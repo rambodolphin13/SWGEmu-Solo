@@ -535,7 +535,13 @@ private:
 	void doSui(ClientCore& core, const JSONSerializationType& step) {
 		PlayEvents& events = PlayEvents::instance();
 		int timeout = (int) num(step, "timeout", 8000);
-		long hit = events.waitFor(cursor, [](const JSONSerializationType& ev) { return ev.value("kind", "") == "sui"; }, timeout);
+		// "match": answer the first window whose text matches (a terminal can open two at once, e.g. the slot
+		// machine's payout table and its game window); without it, the first window that came.
+		std::string match = s(step, "match");
+		std::regex matchRe(match.empty() ? std::string(".*") : match, std::regex::ECMAScript | std::regex::icase);
+		long hit = events.waitFor(cursor, [&](const JSONSerializationType& ev) {
+			return ev.value("kind", "") == "sui" && (match.empty() || std::regex_search(ev.value("text", std::string()), matchRe));
+		}, timeout);
 		if (hit < 0) {
 			++failed;
 			failures.push_back(s(step, "label", "a SUI window opens"));

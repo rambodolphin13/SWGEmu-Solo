@@ -55,7 +55,16 @@ function LifeDay:spawnMobiles()
 	local mobs = self.mobiles
 	for i = 1, #mobs, 1 do
 		if isZoneEnabled(mobs[i].planet) then
-			local pMobile = spawnMobile(mobs[i].planet, mobs[i].mobile, 1, mobs[i].x, mobs[i].z, mobs[i].y, mobs[i].angle, 0)
+			-- Solo: the stock heights put the Dathomir, Endor and Yavin 4 camps about 5 m under the ground, where line of
+			-- sight fails and nobody can talk to them. Stand on the ground (or the listed height, if that is higher).
+			local z = mobs[i].z
+			local floor = getWorldFloor(mobs[i].x, mobs[i].y, mobs[i].planet)
+
+			if floor ~= nil and floor > z then
+				z = floor
+			end
+
+			local pMobile = spawnMobile(mobs[i].planet, mobs[i].mobile, 1, mobs[i].x, z, mobs[i].y, mobs[i].angle, 0)
 
 			if (pMobile ~= nil) then
 				local pOID = SceneObject(pMobile):getObjectID()

@@ -40,7 +40,26 @@ swg backup restore <id|latest> [--name restore] [--replace]
 swg backup sandbox start|stop|status|remove [name] [--wait]
 swg backup probe <live|sandbox-name> [--as tester]   log a tester in: /snoop export + /snoop credits
 swg backup compare <probe-a.json> <probe-b.json>
+swg backup offsite [<id|latest>] [--list]            copy to D:\SWGBackups (another SSD) and check every checksum
+swg backup prune [local|offsite|both] [--keep N]      delete the oldest 'auto' backups; manual ones are never touched
+swg backup auto                                       create + offsite + prune; one JSON line in state/backups/auto.log
+swg backup schedule install|remove|status [--hours 6]  Windows scheduled task that runs `auto`
 ```
+
+### Automatic backups and copies off the WSL disk (live since 2026-12-06)
+
+The WSL disk (`ext4.vhdx`) is on C: (Samsung 970 EVO Plus, disk 2). D: is a different SSD (disk 1), so copies go to
+`D:\SWGBackups` (`/mnt/d/SWGBackups`; setting `backup_offsite_root`). A copy is written as `<id>.partial`, every file is
+checked against the manifest's sha256, and only then is it renamed. A full `verify` (db_verify) of a D: copy passed
+31/31.
+
+The scheduled task **SWGEmu Solo backup** runs `pythonw -m swgkit backup auto` from `DevKit` every 6 hours while the
+owner is logged on (first run 21:00 on 2026-12-06), with no window. Each run backs up the live server (skipped when
+Core3 is not running), copies it to D: and prunes: it keeps the newest 8 automatic backups in WSL (about 4 GB) and 30
+on D: (about 15 GB, a week at 6-hour spacing). Settings: `backup_keep_local`, `backup_keep_offsite`. Prune only deletes
+backups labelled exactly `auto`; manual backups stay until you delete them. History shows these runs as `by schedule`.
+
+To restore from a D: copy, copy its folder back into `/opt/swgemu-backups/` and use `swg backup restore <id>` as usual.
 
 `--skip-navareas` leaves out `navareas.db` (280 MB). Core3 rebuilds it, but the first start then uses a lot of CPU for
 10 to 15 minutes.
@@ -90,7 +109,7 @@ The last row matters for goal 10. The live Core3 does not save on SIGTERM, which
 of progress. The fix is in the next section. Until it is live, wait after the last change for a
 `master transaction commited` line in the log, then stop.
 
-## Save on a planned stop (built and tested in the sandbox, not live yet)
+## Save on a planned stop (live since 2026-12-06 20:18)
 
 **The change.** Core3 now treats SIGTERM (systemd, `stop-server.sh`) and SIGINT (Ctrl-C) as a request to stop cleanly.
 It takes the same path as the console `exit` command: disconnect players, run a full save (`createBackup(SAVE_FULL)`),
@@ -159,7 +178,7 @@ it replaces.
 - Ambient residents and other spawned NPCs may come back as new objects after a restore. That is expected; compare
   characters and player-owned things, not world spawns.
 - Deleting `clientobjects.db` wipes decorations placed in snapshot buildings. Never leave it out of a backup.
-- Backups live on the same disk as the server. Copying them off the WSL disk (to Windows or another drive) is not done
-  yet.
+- Automatic backups are copied to D: (another SSD). A disk failure on C: no longer loses them all; a loss of the whole
+  PC still would (no copy outside this PC yet).
 - Schema changes: a backup records the core3 build and source commit. Restore a backup into a sandbox running the
   same build, or check the sandbox log for `ObjectVersionUpdateManager` upgrades first.
