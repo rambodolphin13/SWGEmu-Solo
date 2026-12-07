@@ -53,6 +53,7 @@ public:
 			case String::hashCode("player_ywing"):				return ASTROMECH;
 			case String::hashCode("player_ywing_longprobe"):		return ASTROMECH;
 			case String::hashCode("player_z95"):				return ASTROMECH;
+			case String::hashCode("player_naboo_n1"):			return ASTROMECH; // Solo (goal 7, nge_ships): astromech socket, Z-95 based
 			case String::hashCode("player_hutt_turret_ship"):		return FLIGHTCOMPUTER;
 			default :return NONE;
 		}
