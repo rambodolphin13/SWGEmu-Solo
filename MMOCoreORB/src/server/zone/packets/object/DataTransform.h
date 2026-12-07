@@ -5,6 +5,7 @@
 #ifndef DATATRANSFORM_H_
 #define DATATRANSFORM_H_
 
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/Zone.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
@@ -178,6 +179,10 @@ public:
 		if (ghost == nullptr) {
 			return updateError(creO, "!ghost");
 		}
+
+		// solo: a passenger's client moves its seat locally; the vehicle carries the passenger (VehiclePassengers.h)
+		if (VehiclePassengers::isSeat(creO->getParent().get()))
+			return;
 
 		validPosition = ghost->getLastValidatedPosition();
 

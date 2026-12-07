@@ -5,6 +5,7 @@
  *      Author: victor
  */
 
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "server/zone/objects/intangible/VehicleControlDevice.h"
 #include "server/zone/objects/intangible/VehicleControlObserver.h"
 #include "server/zone/objects/creature/CreatureObject.h"
@@ -217,6 +218,10 @@ void VehicleControlDeviceImplementation::storeObject(CreatureObject* player, boo
 		decayTask->cancel();
 		controlledObject->removePendingTask("decay");
 	}
+
+	// solo: nobody left aboard (normally the driver's dismount already put them off)
+	if (controlledObject->isCreatureObject())
+		VehiclePassengers::ejectAll(controlledObject->asCreatureObject());
 
 	controlledObject->destroyObjectFromWorld(true);
 

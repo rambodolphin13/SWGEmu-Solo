@@ -44,7 +44,9 @@
 object_mobile_vehicle_landspeeder_x34 = object_mobile_vehicle_shared_landspeeder_x34:new {
 	templateType = VEHICLE,
 	decayRate = 15, -- Damage tick per decay cycle
-	decayCycle = 600 -- Time in seconds per cycle
+	decayCycle = 600, -- Time in seconds per cycle
+	passengerCapacity = 1, -- solo: one passenger seat (NGE had 2 seats; VehiclePassengers.h)
+	passengerSeatTemplate = "object/mobile/vehicle/passenger_seat_landspeeder_x34", -- seat n: <this>_<n>.iff (nge_vehicles)
 }
 
 ObjectTemplates:addTemplate(object_mobile_vehicle_landspeeder_x34, "object/mobile/vehicle/landspeeder_x34.iff")

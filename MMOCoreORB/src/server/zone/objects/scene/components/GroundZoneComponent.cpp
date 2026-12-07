@@ -3,6 +3,7 @@
 		See file COPYING for copying conditions.
  */
 
+#include "server/zone/objects/creature/VehiclePassengers.h"
 #include "GroundZoneComponent.h"
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/objects/area/ActiveArea.h"
@@ -99,8 +100,12 @@ void GroundZoneComponent::updateZone(SceneObject* sceneObject, bool lightUpdate,
 		zone = sceneObjectRootParent->getZone();
 	}
 
-	if (parent != nullptr && (parent->isVehicleObject() || parent->isMount()))
+	// solo: passengers and their seats never steer the vehicle (VehiclePassengers.h)
+	if (parent != nullptr && (parent->isVehicleObject() || parent->isMount()) && !VehiclePassengers::isSeat(parent) && !VehiclePassengers::isSeat(sceneObject))
 		sceneObject->updateVehiclePosition(sendPackets);
+
+	if (sceneObject->isVehicleObject() && parent == nullptr)
+		VehiclePassengers::syncPassengers(sceneObject->asCreatureObject());
 
 	Locker _locker(zone);
 

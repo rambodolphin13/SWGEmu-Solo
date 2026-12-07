@@ -8,6 +8,7 @@
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/managers/objectcontroller/ObjectController.h"
 #include "templates/params/creature/PlayerArrangement.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 
 class MountCommand : public QueueCommand {
 	Vector<uint32> restrictedBuffCRCs;
@@ -66,8 +67,13 @@ public:
 		if (!checkInvalidLocomotions(creature))
 			return INVALIDLOCOMOTION;
 
-		if (vehicle->getCreatureLinkID() != creature->getObjectID())
+		if (vehicle->getCreatureLinkID() != creature->getObjectID()) {
+			// solo: a group member boards a multi-seat vehicle the owner is driving (VehiclePassengers.h)
+			if (VehiclePassengers::canBoard(vehicle, creature) && VehiclePassengers::board(vehicle, creature))
+				return SUCCESS;
+
 			return GENERALERROR;
+		}
 
 		if (!vehicle->isInRange(creature, 7.f) || !CollisionManager::checkLineOfSight(vehicle, creature)) {
 			return GENERALERROR;

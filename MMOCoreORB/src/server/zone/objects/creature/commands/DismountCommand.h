@@ -10,6 +10,7 @@
 #include "templates/creature/SharedCreatureObjectTemplate.h"
 #include "server/zone/packets/object/DataTransform.h"
 #include "server/zone/packets/creature/CreatureObjectDeltaMessage3.h"
+#include "server/zone/objects/creature/VehiclePassengers.h"
 
 class DismountCommand : public QueueCommand {
 	Vector<uint32> restrictedBuffCRCs;
@@ -57,6 +58,20 @@ public:
 		}
 
 		float mountedSpeed = creature->getRunSpeed();
+
+		// solo: a passenger gets off their seat; boarding changed no buffs or speeds (VehiclePassengers.h)
+		{
+			ManagedReference<SceneObject*> seat = creature->getParent().get();
+
+			if (VehiclePassengers::isSeat(seat)) {
+				CreatureObject* seatCreo = seat->asCreatureObject();
+
+				Locker seatLocker(seatCreo, creature);
+				VehiclePassengers::leaveSeat(seatCreo, creature);
+
+				return SUCCESS;
+			}
+		}
 
 		// Remove Mounted combat slow from player
 		creature->removeMountedCombatSlow(false);
@@ -188,6 +203,9 @@ public:
 					validatedPosition.setZ(planetManager->findClosestWorldFloor(validatedPosition.getX(), validatedPosition.getY(), validatedPosition.getZ(), creature->getSwimHeight(), &intersections, (CloseObjectsVector*)creature->getCloseObjects()));
 				}
 			}
+
+			// solo: the driver getting off puts the passengers off too
+			VehiclePassengers::ejectAll(vehicle);
 
 			// Transfer them into the zone
 			zone->transferObject(creature, -1, false, false, false);

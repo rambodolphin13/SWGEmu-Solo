@@ -5,11 +5,14 @@
 
 class VehicleObjectTemplate : public SharedCreatureObjectTemplate {
 	int decayRate, decayCycle;
+	int passengerCapacity; // extra riders besides the driver (solo: VehiclePassengers.h)
+	String passengerSeatTemplate; // seat n is <this>_<n>.iff
 
 public:
 	VehicleObjectTemplate() {
 		decayRate = 0;
 		decayCycle = 0;
+		passengerCapacity = 0;
 	}
 
 	~VehicleObjectTemplate() {
@@ -20,6 +23,8 @@ public:
 		SharedCreatureObjectTemplate::readObject(templateData);
 		decayRate = templateData->getIntField("decayRate");
 		decayCycle = templateData->getIntField("decayCycle");
+		passengerCapacity = templateData->getIntField("passengerCapacity");
+		passengerSeatTemplate = templateData->getStringField("passengerSeatTemplate");
     }
 
 	bool isVehicleObjectTemplate() {
@@ -32,6 +37,14 @@ public:
 
 	int getDecayCycle() {
 		return decayCycle;
+	}
+
+	int getPassengerCapacity() const {
+		return passengerCapacity;
+	}
+
+	const String& getPassengerSeatTemplate() const {
+		return passengerSeatTemplate;
 	}
 
 };
