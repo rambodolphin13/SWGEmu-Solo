@@ -1543,6 +1543,11 @@ bool AuctionManagerImplementation::completeSimulatedMarketPurchase(
 				static_cast<uint64>(templateKey),
 				templatePurchases + 1);
 		}
+
+		// Claim the listing before the item lock is released: a player's instant buy requires FORSALE, so it
+		// can no longer buy this listing while the seller is being paid (both would pay the seller, and the
+		// deleteItem below would destroy what the player bought).
+		item->setStatus(AuctionItem::SOLD);
 	}
 
 	// CreditManager resolves the persistent credit object directly, allowing
@@ -2119,6 +2124,13 @@ void AuctionManagerImplementation::doInstantBuy(CreatureObject* player, AuctionI
 
 
 	Locker locker(item);
+
+	// buyItem checked this before taking the lock; the simulated buyer may have claimed the listing since
+	if (item->getStatus() == AuctionItem::SOLD) {
+		BaseMessage* msg = new BidAuctionResponseMessage(item->getAuctionedItemObjectID(), BidAuctionResponseMessage::INVALIDITEM);
+		player->sendMessage(msg);
+		return;
+	}
 
 	if(item->isOnBazaar() || item->getStatus() == AuctionItem::OFFERED)
 		availableTime = currentTime + AuctionManager::COMMODITYEXPIREPERIOD;
