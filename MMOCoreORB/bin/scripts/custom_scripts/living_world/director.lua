@@ -5,7 +5,7 @@
 -- answer `swg living who` gives), spawns arrivals, despawns leavers, restarts stopped performances and runs chat.
 --
 -- Test commands, said out loud inside a venue (answered as a system message, prefixed "lw-"):
---   lw who      placed/online counts and the plan checksum (compare with `swg living who`)
+--   lw who [t]  placed/online counts and the plan checksum, now or at unix time t (compare with `swg living who`)
 --   lw report   live residents, awake venues
 --   lw tick     run a tick now
 
@@ -779,7 +779,8 @@ function LivingWorldDirector:command(pPlayer, lower)
 	local creo = CreatureObject(pPlayer)
 
 	if (cmd == "who") then
-		local t = self:clock()
+		-- "lw who <unix time>" plans for that moment instead of now (DevKit `swg living verify` compares it with Python)
+		local t = tonumber(words[3] or "") or self:clock()
 		local plan = self:plan(t)
 		local placed = 0
 
