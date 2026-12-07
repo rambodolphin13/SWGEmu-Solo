@@ -536,7 +536,6 @@ DecorVendor.categories = {
 		{ name = "The March to Restuss", template = "object/tangible/furniture/decorative/rebel_community_painting_2008.iff", price = 5000 },
 		{ name = "The Will of Exar Kun", template = "object/tangible/furniture/decorative/heroic_exar_kun_painting.iff", price = 5000 },
 		{ name = "The Wrath of IG-88", template = "object/tangible/furniture/decorative/heroic_ig88_painting.iff", price = 5000 },
-		{ name = "This is a display of a beast.", template = "object/tangible/furniture/decorative/beast_stuffed.iff", price = 5000 },
 		{ name = "Triumph", template = "object/tangible/furniture/decorative/event_lifeday05_painting_03.iff", price = 5000 },
 		{ name = "United in Our Cause", template = "object/tangible/furniture/decorative/imperial_community_painting_2008.iff", price = 5000 },
 		{ name = "Witches of Dathomir Small Potted Plant", template = "object/tangible/furniture/decorative/wod_sm_potted_plant.iff", price = 5000 },
