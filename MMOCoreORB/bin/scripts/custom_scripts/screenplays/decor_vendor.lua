@@ -303,7 +303,6 @@ DecorVendor.categories = {
 	-- server and the mod's server Lua. Prices are the owner's to change.
 	{ name = "NGE Furniture", items = {
 		{ name = "A Cauldron of Fire", template = "object/tangible/furniture/all/emperorsday_cauldron.iff", price = 5000 },
-		{ name = "A Feather Pillow", template = "object/tangible/furniture/all/frn_all_feather_pillow_hue_s01.iff", price = 5000 },
 		{ name = "A Rock Chair", template = "object/tangible/furniture/all/meatlump_reward_rock_chair_01.iff", price = 5000 },
 		{ name = "A hunting trophy of a Scorpion Kliknik", template = "object/tangible/furniture/all/frn_all_trophy_scorpion_kliknik.iff", price = 5000 },
 		{ name = "A hunting trophy of a bane back spider", template = "object/tangible/furniture/all/frn_all_trophy_bane_back_spider.iff", price = 5000 },
@@ -960,7 +959,6 @@ DecorVendor.categories = {
 	}},
 	{ name = "TCG Decorations", items = {
 		{ name = "AT-ST Chair", template = "object/tangible/tcg/series7/decorative_atst_chair.iff", price = 10000 },
-		{ name = "Acklay Target Creature Controller", template = "object/tangible/tcg/series1/target_creature_acklay_display.iff", price = 10000 },
 		{ name = "Baby Colo Claw Fish", template = "object/tangible/tcg/series6/decorative_baby_colo_claw_fish.iff", price = 10000 },
 		{ name = "Baby Colo Claw Fish Tank", template = "object/tangible/tcg/series6/decorative_baby_colo_claw_fishtank.iff", price = 10000 },
 		{ name = "Chandrilan Display Case", template = "object/tangible/tcg/series1/decorative_display_case_02.iff", price = 10000 },
