@@ -8,6 +8,8 @@
 -- The DevKit talks to the runner through files in bin/world_events/:
 --   queue.txt    the kit appends one command per line:  <seq>|run|<name>|<planet>|<x>|<y>
 --                                                      <seq>|stop|<run id or "all">
+--                                                      <seq>|schedule|check          (the schedule's check, now)
+--                                                      <seq>|schedule|force|<name>   (start that listed event now)
 --                (planet/x/y may be empty: the event file's own location is used)
 --   status.json  the runner writes what is running, recent results and problems (read by `swg event status`)
 --
@@ -16,6 +18,9 @@
 --
 -- Mobiles are spawned without respawn and are not saved, so a restart leaves nothing behind.
 -- Messages in the log start with [WorldEvents]; player-facing test lines start with "wev-".
+--
+-- Scheduled events: schedule.lua (next to defs/) says which events may start on their own and when; see the
+-- comments there. Off unless the file says `enabled = true`.
 
 WorldEventRunner = ScreenPlay:new {
 	numberOfActs = 1,
@@ -24,6 +29,7 @@ WorldEventRunner = ScreenPlay:new {
 	tickMs = 2000,
 	dir = "world_events/",
 	defsInScripts = "scripts/custom_scripts/world_events/defs/",
+	scheduleInScripts = "scripts/custom_scripts/world_events/schedule.lua",
 	maxRuns = 5,           -- events running at once
 	maxMobsPerWave = 60,
 	maxRecent = 10,
@@ -160,6 +166,7 @@ function WorldEventRunner:start()
 	self:saveTable("wev:recent", {})
 	self:saveTable("wev:problems", {})
 	writeData("wev:ticks", 0)
+	self:scheduleReset()
 
 	createEvent(self.tickMs, "WorldEventRunner", "tick", nil, "")
 	self:log("runner started")
@@ -177,6 +184,10 @@ end
 
 function WorldEventRunner:tickBody()
 	local changed = self:readQueue()
+
+	if self:scheduleTick() then
+		changed = true
+	end
 
 	local active = self:loadTable("wev:active") or {}
 	local still = {}
@@ -257,6 +268,8 @@ function WorldEventRunner:readQueue()
 			self:startRun(tonumber(c[1]), c[3], c[4], tonumber(c[5]), tonumber(c[6]))
 		elseif c[2] == "stop" then
 			self:stopRuns(c[3])
+		elseif c[2] == "schedule" then
+			self:scheduleCheck(c[3] == "force", c[4], tonumber(c[1]))
 		else
 			self:problem("unknown command: " .. tostring(c[2]))
 		end
@@ -326,12 +339,12 @@ end
 
 -- Runs -----------------------------------------------------------------------------------------------
 
-function WorldEventRunner:startRun(id, name, planet, x, y)
+function WorldEventRunner:startRun(id, name, planet, x, y, scheduled)
 	local active = self:loadTable("wev:active") or {}
 
 	if #active >= self.maxRuns then
 		self:problem("not started " .. tostring(name) .. ": " .. self.maxRuns .. " events already running")
-		return
+		return false
 	end
 
 	local def, err = self:loadDef(name)
@@ -339,7 +352,7 @@ function WorldEventRunner:startRun(id, name, planet, x, y)
 	if def == nil then
 		self:problem("not started: " .. err)
 		self:remember({ id = id, name = name, state = "failed", message = err, endedAt = os.time() })
-		return
+		return false
 	end
 
 	if planet ~= nil and planet ~= "" then
@@ -355,7 +368,7 @@ function WorldEventRunner:startRun(id, name, planet, x, y)
 	if err ~= nil then
 		self:problem("not started " .. name .. ": " .. err)
 		self:remember({ id = id, name = name, state = "failed", message = err, endedAt = os.time() })
-		return
+		return false
 	end
 
 	def.radius = def.radius or 20
@@ -368,7 +381,7 @@ function WorldEventRunner:startRun(id, name, planet, x, y)
 	if pArea == nil then
 		self:problem("not started " .. name .. ": could not place its area")
 		self:remember({ id = id, name = name, state = "failed", message = "could not place its area", endedAt = os.time() })
-		return
+		return false
 	end
 
 	local now = os.time()
@@ -377,6 +390,7 @@ function WorldEventRunner:startRun(id, name, planet, x, y)
 		state = "running", startedAt = now, endsAt = now + def.duration,
 		wave = 0, waveAt = now, clearedAt = now, mobs = {},
 		spawned = 0, killed = 0, participants = {}, areaOid = SceneObject(pArea):getObjectID(),
+		scheduled = scheduled or nil,
 	}
 
 	table.insert(active, id)
@@ -386,6 +400,7 @@ function WorldEventRunner:startRun(id, name, planet, x, y)
 	self:log(string.format("started %s (run %s) on %s at %.0f %.0f", name, tostring(id), def.planet, def.x, def.y))
 	self:announce(run, def.announce and def.announce.start)
 	self:say(run, "wev-start " .. name)
+	return true
 end
 
 function WorldEventRunner:saveRun(run)
@@ -649,6 +664,193 @@ function WorldEventRunner:giveRewards(run)
 	return given
 end
 
+-- Schedule -------------------------------------------------------------------------------------------
+
+function WorldEventRunner:loadSchedule()
+	local paths = { self.dir .. "schedule.lua", self.scheduleInScripts }
+
+	for i = 1, #paths do
+		local f = io.open(paths[i], "r")
+		if f ~= nil then
+			local src = f:read("*a")
+			f:close()
+			local fn, err = loadChunk(src, "=" .. paths[i])
+			if fn == nil then
+				return nil, "cannot read " .. paths[i] .. ": " .. tostring(err)
+			end
+			local ok, sched = pcall(fn)
+			if not ok or type(sched) ~= "table" or type(sched.events) ~= "table" then
+				return nil, paths[i] .. " must return a table with events: " .. tostring(sched)
+			end
+			sched.file = paths[i]
+			return sched, nil
+		end
+	end
+
+	return nil, nil -- no schedule file: nothing scheduled
+end
+
+-- Timers start over at every server start: downtime is never caught up.
+function WorldEventRunner:scheduleReset()
+	local sched = self:loadSchedule()
+	local first = (sched and (sched.firstCheckMinutes or sched.checkEveryMinutes)) or 15
+	self:saveTable("wev:sched", { nextCheckAt = os.time() + first * 60, lastStartAt = 0, starts = {},
+		checks = 0, last = "server started" })
+end
+
+function WorldEventRunner:scheduleTick()
+	local st = self:loadTable("wev:sched")
+	if st == nil or os.time() < (st.nextCheckAt or 0) then
+		return false
+	end
+	self:scheduleCheck(false, nil, nil)
+	return true
+end
+
+local function inHours(hours, h)
+	if type(hours) ~= "table" or hours[1] == nil or hours[2] == nil then
+		return true
+	end
+	local from, to = hours[1] % 24, hours[2]
+	if to == 24 then
+		to = 24
+	else
+		to = to % 24
+	end
+	if from < to then
+		return h >= from and h < to
+	elseif from > to then
+		return h >= from or h < to
+	end
+	return true -- from == to: all day
+end
+
+-- A player within `range` metres of the event's spot (a throwaway area object asks the zone).
+function WorldEventRunner:playerNearSpot(def, range)
+	local z = getWorldFloor(def.x, def.y, def.planet)
+	local pProbe = spawnActiveArea(def.planet, "object/active_area.iff", def.x, z, def.y, 1, 0)
+	if pProbe == nil then
+		return false
+	end
+	local players = SceneObject(pProbe):getPlayersInRange(range) or {}
+	SceneObject(pProbe):destroyObjectFromWorld()
+	return #players > 0
+end
+
+-- One check. force: start the named listed event now, ignoring enabled, chance, hours, gap and cooldowns (tests);
+-- it still needs a player near its spot. Returns nothing; the outcome is in status.json ("schedule.last").
+function WorldEventRunner:scheduleCheck(force, forceName, forceId)
+	local st = self:loadTable("wev:sched") or { lastStartAt = 0, starts = {}, checks = 0 }
+	local sched, err = self:loadSchedule()
+	local now = os.time()
+	local every = (sched and sched.checkEveryMinutes) or 15
+
+	st.nextCheckAt = now + every * 60
+	st.checks = (st.checks or 0) + 1
+	st.lastCheckAt = now
+	st.enabled = sched ~= nil and sched.enabled == true
+	st.starts = st.starts or {}
+
+	local function finish(msg)
+		st.last = msg
+		self:saveTable("wev:sched", st)
+		if force or (sched and sched.enabled) then
+			self:log("schedule: " .. msg)
+		end
+	end
+
+	if sched == nil then
+		if err ~= nil then
+			self:problem("schedule: " .. err)
+		end
+		return finish(err or "no schedule file")
+	end
+	if not force and not sched.enabled then
+		return finish("off (enabled = false)")
+	end
+
+	-- one scheduled event at a time
+	local active = self:loadTable("wev:active") or {}
+	for i = 1, #active do
+		local run = self:loadTable("wev:run:" .. active[i])
+		if run ~= nil and run.scheduled then
+			return finish("waiting: " .. run.name .. " is still running")
+		end
+	end
+
+	local gap = (sched.minGapMinutes or 90) * 60
+	if not force and (st.lastStartAt or 0) > 0 and now - st.lastStartAt < gap then
+		return finish("waiting: " .. math.ceil((gap - (now - st.lastStartAt)) / 60) .. " min of the gap left")
+	end
+
+	local hour = tonumber(os.date("%H", now))
+	local within = sched.playerWithin or 1500
+	local candidates, reasons = {}, {}
+
+	for i = 1, #sched.events do
+		local e = sched.events[i]
+		local name = e.name
+		local why = nil
+
+		if type(name) ~= "string" then
+			why = "entry " .. i .. " has no name"
+		elseif force and name ~= forceName then
+			why = "not the forced one"
+		elseif not force and (e.chance or 0) <= 0 then
+			why = "chance 0"
+		elseif not force and not inHours(e.hours, hour) then
+			why = "outside its hours"
+		elseif not force and e.cooldownMinutes ~= nil and st.starts[name] ~= nil
+			and now - st.starts[name] < e.cooldownMinutes * 60 then
+			why = "cooling down"
+		else
+			local def, derr = self:loadDef(name)
+			if def == nil then
+				why = derr
+			elseif self:checkDef(def) ~= nil then
+				why = self:checkDef(def)
+			elseif not self:playerNearSpot(def, within) then
+				why = "no player within " .. within .. " m"
+			else
+				table.insert(candidates, e)
+			end
+		end
+
+		if why ~= nil and name ~= nil then
+			table.insert(reasons, name .. ": " .. why)
+		end
+	end
+
+	if #candidates == 0 then
+		if force then
+			return finish("forced " .. tostring(forceName) .. " not started: " .. table.concat(reasons, "; "))
+		end
+		return finish("nothing eligible (" .. table.concat(reasons, "; ") .. ")")
+	end
+
+	-- each eligible event rolls its own chance (forced: no roll); among those that pass, pick one at random
+	local passed = {}
+	for i = 1, #candidates do
+		if force or getRandomNumber(1, 100) <= candidates[i].chance then
+			table.insert(passed, candidates[i])
+		end
+	end
+	if #passed == 0 then
+		return finish("rolled, nothing this time (" .. #candidates .. " eligible)")
+	end
+
+	local pick = passed[getRandomNumber(1, #passed)]
+	local id = forceId or (now * 1000 + getRandomNumber(0, 999))
+
+	if self:startRun(id, pick.name, nil, nil, nil, true) then
+		st.lastStartAt = now
+		st.starts[pick.name] = now
+		st.lastRun = id
+		return finish((force and "forced " or "started ") .. pick.name .. " (run " .. tostring(id) .. ")")
+	end
+	return finish(pick.name .. " failed to start (see problems)")
+end
+
 -- Status for the kit ---------------------------------------------------------------------------------
 
 function WorldEventRunner:writeStatus()
@@ -661,7 +863,7 @@ function WorldEventRunner:writeStatus()
 			table.insert(runs, { id = run.id, name = run.name, title = run.title, planet = run.def.planet,
 				x = run.def.x, y = run.def.y, state = run.state, wave = run.wave, waves = #run.def.waves,
 				alive = #run.mobs, spawned = run.spawned, killed = run.killed, startedAt = run.startedAt,
-				endsAt = run.endsAt, participants = run.participants })
+				endsAt = run.endsAt, participants = run.participants, scheduled = run.scheduled })
 		end
 	end
 
@@ -671,6 +873,7 @@ function WorldEventRunner:writeStatus()
 		active = runs,
 		recent = self:loadTable("wev:recent") or {},
 		problems = self:loadTable("wev:problems") or {},
+		schedule = self:loadTable("wev:sched") or {},
 	}
 
 	local tmp = self.dir .. "status.json.tmp"
