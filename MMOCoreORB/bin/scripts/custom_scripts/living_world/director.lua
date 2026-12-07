@@ -751,6 +751,12 @@ function LivingWorldDirector:onChat(pPlayer, pChatMessage)
 		end
 	end
 
+	-- a hello to the room can be answered from across the room (spatial chat carries further than replyRange);
+	-- otherwise a quiet hour with nobody near the door means a player's "hi" goes unanswered
+	if (#near == 0 and intent == "reply_hi") then
+		near = self:talkers(venue)
+	end
+
 	if (#near == 0) then
 		self:log("chat from " .. CreatureObject(pPlayer):getFirstName() .. " in " .. venue .. ": " .. intent .. ", nobody within " .. LivingWorldConfig.replyRange .. " m")
 		return 0
