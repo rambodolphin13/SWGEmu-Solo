@@ -374,5 +374,6 @@ chassisData = {
 	{"player_yt1300_decorated_01", "player_yt1300", "object/ship/player/player_yt1300_decorated_01.iff"},
 	{"player_ywing", "player_ywing", "object/ship/player/player_ywing.iff"},
 	{"player_ywing_longprobe", "player_ywing_longprobe", "object/ship/player/player_ywing_longprobe.iff"},
+	{"player_naboo_n1", "player_naboo_n1", "object/ship/player/player_naboo_n1.iff"}, -- Solo (goal 7, nge_ships mod)
 	{"player_z95", "player_z95", "object/ship/player/player_z95.iff"},
 }

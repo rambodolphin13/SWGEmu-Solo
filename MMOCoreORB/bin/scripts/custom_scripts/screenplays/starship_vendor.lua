@@ -12,6 +12,7 @@ StarshipVendor.categories = {
 		{ name = "Ixiyen Fast Attack Craft Deed, Style 2", template = "object/tangible/ship/crafted/chassis/blacksun_medium_s02_deed.iff", price = 100000 },
 		{ name = "Ixiyen Fast Attack Craft Deed, Style 3", template = "object/tangible/ship/crafted/chassis/blacksun_medium_s03_deed.iff", price = 100000 },
 		{ name = "Ixiyen Fast Attack Craft Deed, Style 4", template = "object/tangible/ship/crafted/chassis/blacksun_medium_s04_deed.iff", price = 100000 },
+		{ name = "Naboo N-1 Starfighter Deed", template = "object/tangible/ship/crafted/chassis/naboo_n1_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
 		{ name = "KSE Firespray Deed", template = "object/tangible/ship/crafted/chassis/firespray_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 1", template = "object/tangible/ship/crafted/chassis/blacksun_light_s01_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 2", template = "object/tangible/ship/crafted/chassis/blacksun_light_s02_deed.iff", price = 100000 },
