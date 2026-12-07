@@ -10,7 +10,7 @@
  *   command  {"command": "grantSkill", "args": "combat_marksman_novice", "target": "self"|"target"|<oid>}
  *   say      {"text": "hello"}
  *   wait     {"ms": 1000}
- *   expect   {"match": "regex", "kind": "system"|["system","combat"], "timeout": 5000, "not": false, "since": "last"|"start",
+ *   expect   {"match": "regex", "kind": "system"|["system","combat"], "from": "speaker regex", "timeout": 5000, "not": false, "since": "last"|"start",
  *             "optional": false, "var": "name"}   (optional: a probe that never fails; var: set to 1 when it matched)
  *   target   {"oid": 123} | {"crc": 123, "name": "regex", "radius": 64, "timeout": 3000, "label": "..."}   (nearest
  *             match; with a label it is a check: finding nothing counts as a failure)
@@ -320,11 +320,15 @@ private:
 		bool negate = step.contains("not") && step["not"].get<bool>();
 		int timeout = (int) num(step, "timeout", negate ? 3000 : 5000);
 		size_t from = s(step, "since") == "start" ? 0 : cursor;
+		// "from": regex on the speaker's name (chat events carry fromName), e.g. "^(?!Testkit)" for anyone else
+		std::string fromPattern = s(step, "from");
+		std::regex fromRe(fromPattern.empty() ? std::string(".*") : fromPattern, std::regex::ECMAScript | std::regex::icase);
 
 		auto test = [&](const JSONSerializationType& ev) {
 			std::string kind = ev.value("kind", "");
 			if (kind == "step" || kind == "object" || kind == "name" || kind == "gone") return false;
 			if (!kinds.empty() && std::find(kinds.begin(), kinds.end(), kind) == kinds.end()) return false;
+			if (!fromPattern.empty() && !std::regex_search(ev.value("fromName", std::string()), fromRe)) return false;
 			std::string text = ev.value("text", "");
 			return std::regex_search(text, re);
 		};

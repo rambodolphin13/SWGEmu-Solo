@@ -51,6 +51,6 @@ includeFile("../custom_scripts/screenplays/jawa_market_spawner.lua")
 -- World events (GOALS.md goal 8): runs event files from custom_scripts/world_events/defs, driven by the DevKit
 includeFile("../custom_scripts/world_events/world_event_runner.lua")
 
--- Living World phase A spike (docs/living-world/LAYER-1-SPEC.md)
--- On since 2026-12-06 (owner OK). Put the "--" back to turn it off, then sync and restart.
-includeFile("../custom_scripts/living_world/spike/lw_spike.lua")
+-- Living World (docs/living-world/LAYER-1-SPEC.md). The phase A spike is replaced by the director (phase B).
+--includeFile("../custom_scripts/living_world/spike/lw_spike.lua")
+includeFile("../custom_scripts/living_world/director.lua")
