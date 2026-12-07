@@ -8,6 +8,13 @@
 --   lw who [t]  placed/online counts and the plan checksum, now or at unix time t (compare with `swg living who`)
 --   lw report   live residents, awake venues
 --   lw tick     run a tick now
+--   lw memory   which residents remember you
+--   lw why <id> why a resident is or isn't live right now (e.g. lw why mo07)
+-- Controls (GMs only; docs/living-world/LAYER-1-SPEC.md section 11.1):
+--   lw pause    despawn every resident and spawn nobody until resume or a server restart
+--   lw resume   back to normal at once
+--   lw cleanup  despawn every resident and clear the director's per-resident state (what start() does)
+--   lw forget   (testing) residents may greet you again today; who you have met is kept
 
 includeFile("../custom_scripts/living_world/config.lua")
 includeFile("../custom_scripts/living_world/schedule.lua")
@@ -179,7 +186,7 @@ function LivingWorldDirector:spawnLater(pNil, rid)
 
 	deleteData("lw:pending:" .. rid)
 
-	if (self:liveNpc(rid) ~= nil) then
+	if (self:isPaused() or self:liveNpc(rid) ~= nil) then
 		return
 	end
 
@@ -386,11 +393,8 @@ function LivingWorldDirector:start()
 	end
 
 	-- after /reloadscreenplays: remove whatever the last run left
-	for _, res in ipairs(self:roster().residents) do
-		self:despawn(res.id)
-		deleteData("lw:pending:" .. res.id)
-	end
-
+	self:cleanup()
+	deleteData("lw:paused")
 	self:spawnAreas()
 	createEvent(LivingWorldConfig.tickSeconds * 1000, "LivingWorldDirector", "tick", nil, "")
 	self:log("director started: " .. #self:roster().residents .. " residents in " .. self.city, true)
@@ -419,8 +423,34 @@ function LivingWorldDirector:canStay(rid, p)
 	return venue == p.venue and readStringData("lw:act:" .. rid) == p.activity
 end
 
+-- Despawn every resident and clear its state (live object, pending spawn, spot, activity). Memories of players
+-- (screenplay data on the player) and venue membership are kept. Returns how many were live.
+function LivingWorldDirector:cleanup()
+	local n = 0
+
+	for _, res in ipairs(self:roster().residents) do
+		if (self:liveNpc(res.id) ~= nil) then
+			n = n + 1
+		end
+
+		self:despawn(res.id)
+		deleteData("lw:pending:" .. res.id)
+		deleteStringData("lw:want:" .. res.id)
+	end
+
+	return n
+end
+
+function LivingWorldDirector:isPaused()
+	return readData("lw:paused") == 1
+end
+
 -- Bring the live residents in line with the plan; with chat, also run idle chatter
 function LivingWorldDirector:update(withChat)
+	if (self:isPaused()) then
+		return
+	end
+
 	local t = os.time()
 	local clockT = self:clock()
 	self:refreshMembers(t)
@@ -804,7 +834,7 @@ function LivingWorldDirector:command(pPlayer, lower)
 
 		table.sort(awake)
 		creo:sendSystemMessage("lw-report live=" .. self:liveCount() .. " awake=" .. table.concat(awake, ",") ..
-			" lastTickMs=" .. readData("lw:lastTickMs"))
+			" lastTickMs=" .. readData("lw:lastTickMs") .. " paused=" .. (self:isPaused() and "yes" or "no"))
 	elseif (cmd == "tick") then
 		self:update(false)
 		creo:sendSystemMessage("lw-tick live=" .. self:liveCount())
@@ -820,5 +850,90 @@ function LivingWorldDirector:command(pPlayer, lower)
 		end
 
 		creo:sendSystemMessage("lw-memory " .. table.concat(known, ","))
+	elseif (cmd == "why") then
+		creo:sendSystemMessage("lw-why " .. self:why(words[3] or ""))
+	elseif (cmd == "pause" or cmd == "resume" or cmd == "cleanup" or cmd == "forget") then
+		local pGhost = creo:getPlayerObject()
+
+		if (pGhost == nil or not PlayerObject(pGhost):isPrivileged()) then
+			creo:sendSystemMessage("lw-" .. cmd .. " refused: GMs only")
+			return
+		end
+
+		if (cmd == "pause") then
+			writeData("lw:paused", 1)
+			local n = self:cleanup()
+			self:log("paused by " .. creo:getFirstName() .. ", " .. n .. " despawned", true)
+			creo:sendSystemMessage("lw-pause despawned=" .. n .. " live=" .. self:liveCount())
+		elseif (cmd == "resume") then
+			deleteData("lw:paused")
+			self:update(false)
+			self:log("resumed by " .. creo:getFirstName(), true)
+			creo:sendSystemMessage("lw-resume live=" .. self:liveCount() .. " (more arrive over a few seconds)")
+		elseif (cmd == "forget") then
+			local n = 0
+
+			for _, res in ipairs(self:roster().residents) do
+				local v = self:memory(pPlayer, "greet:" .. res.id)
+
+				if (v ~= nil and v ~= "") then
+					deleteScreenPlayData(pPlayer, "LivingWorld", "greet:" .. res.id)
+					n = n + 1
+				end
+			end
+
+			deleteData("lw:greetAt:" .. SceneObject(pPlayer):getObjectID())
+			creo:sendSystemMessage("lw-forget greetings=" .. n)
+		else
+			local n = self:cleanup()
+			self:log("cleanup by " .. creo:getFirstName() .. ", " .. n .. " despawned", true)
+			creo:sendSystemMessage("lw-cleanup despawned=" .. n .. " live=" .. self:liveCount() .. " (the next tick brings residents back)")
+		end
 	end
+end
+
+-- One line on why a resident is where it is: schedule, plan, venue state and live object
+function LivingWorldDirector:why(rid)
+	local res = self:resident(rid)
+
+	if (res == nil) then
+		return rid .. ": no such resident (ids look like mo07; see lw who or swg living who)"
+	end
+
+	local out = rid .. " " .. res.name .. " (" .. res.archetype .. ", " .. res.schedule .. ")"
+
+	if (self:isPaused()) then
+		return out .. ": the director is paused"
+	end
+
+	local p = nil
+
+	for _, q in ipairs(self:plan(self:clock())) do
+		if (q.res.id == rid) then
+			p = q
+		end
+	end
+
+	local live = self:liveNpc(rid) ~= nil
+	local at = readStringData("lw:at:" .. rid)
+
+	if (p == nil) then
+		out = out .. ": offline now (its schedule has no session at this time)"
+	elseif (p.venue == nil) then
+		out = out .. ": online, " .. p.activity .. " elsewhere (no venue spot this shift)"
+	elseif (not self:isAwake(p.venue, os.time())) then
+		out = out .. ": planned for the " .. p.venue .. " (" .. p.activity .. "), but no player is there, so it is asleep"
+	else
+		out = out .. ": planned for the " .. p.venue .. " spot " .. p.spot .. " (" .. p.activity .. "), venue awake"
+	end
+
+	if (live) then
+		out = out .. "; live at " .. tostring(at) .. " doing " .. tostring(readStringData("lw:act:" .. rid))
+	elseif (readData("lw:pending:" .. rid) == 1) then
+		out = out .. "; spawn pending"
+	else
+		out = out .. "; not live"
+	end
+
+	return out
 end

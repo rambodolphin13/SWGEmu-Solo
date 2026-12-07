@@ -352,6 +352,32 @@ as kit):**
 | `wakeGraceSeconds` | `120` | Section 6.1 |
 | `debug` | `false` | Log plans and spawns with the `[LivingWorld]` prefix |
 
+### 11.1 Controls, inspection and cleanup (GOALS.md goal 15, first milestone)
+
+Said in spatial chat inside a venue; answered as a system message. Built and tested 2026-12-06
+(`DevKit/scenarios/living_world/controls.json`, 10/10 as kit).
+
+| Command | Who | What it does | What it keeps |
+|---|---|---|---|
+| `lw pause` | GMs | Despawns every resident; ticks and pending spawns spawn nobody; greetings and replies find nobody. | Players' memories (screenplay data on the player), venue membership, the roster. |
+| `lw resume` | GMs | Clears the pause and runs a tick at once; residents arrive over a few seconds. | |
+| `lw cleanup` | GMs | Despawns every resident and clears per-resident state (live object, pending spawn, spot, activity). The next tick rebuilds from the plan. The director does the same at start. | Same as pause. |
+| `lw forget` | GMs | Testing aid: every resident may greet you again today, and the one-greeting-a-minute timer resets. | Who you have met (`met:`, `last:`). |
+| `lw report` | anyone | Live residents, awake venues with players in and residents live, last tick time, `paused=yes/no`. | |
+| `lw why <id>` | anyone | Why a resident is or isn't live now: offline by schedule, online elsewhere, planned for an asleep venue, planned and awake, live (where, doing what) or spawn pending. | |
+| `lw who [t]` | anyone | Online and placed counts and the plan checksum, now or at a unix time. | |
+
+Rules:
+
+- A pause lasts until `lw resume` or a server restart (the flag is screenplay memory, not saved). The lasting off
+  switch is `enabled = false` in `config.lua` plus a restart.
+- Residents are never saved in the database, so pause and cleanup can't leave persistent objects behind; the only
+  persistent Living World state is each player's memory, which neither command touches.
+- The `[LivingWorld]` log line names who paused, resumed or cleaned up and how many residents were despawned
+  (logged even with `debug = false`).
+- The Dev Hub's Living World tab shows the planned state (who should be where); `lw report` and `lw why` show the
+  live state in game.
+
 ## 12. Later layers (not in this spec)
 
 - **Layer 2, the social plumbing (C++)**: residents in `/lfg` and `/find`, tells delivered to a
