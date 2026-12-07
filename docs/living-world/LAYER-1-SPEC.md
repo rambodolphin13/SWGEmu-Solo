@@ -323,6 +323,9 @@ as kit):**
   `lw tick`, `lw memory`.
 - `DevKit/scenarios/living_world/cantina.json` passes 8/8 as kit (wake, greeting, reply to "hi", memory, sleep after
   the grace period, wake again and greet again). Tick cost is 1-4 ms with about 11 live.
+- `DevKit/scenarios/living_world/hours.json` (6/6, 2026-12-07) covers section 9 step 6 at any real time: GM
+  `lw clock at HH:MM` shifts the schedule clock for 15 min (then it reverts by itself; `lw clock reset` ends it). At
+  22:00 the cantina held 12 residents (all able to talk) and answered hi; at 04:00 it held 2.
 - Still open: the owner's peak and dead hour walk-through, and the look (A1).
 
 **Phase C: rest of Mos Eisley, plus the hunting spike**

@@ -15,6 +15,7 @@
 --   lw resume   back to normal at once
 --   lw cleanup  despawn every resident and clear the director's per-resident state (what start() does)
 --   lw forget   (testing) residents may greet you again today; who you have met is kept
+--   lw clock at HH:MM | reset   (testing) the schedule clock reads HH:MM today for 15 min, then real time again
 --   lw hunt     (phase C spike) a hunter and a womp rat spawn beside you 6 s later and fight; polls report
 --               both sides' health and whether you got any XP (works once you have entered a venue this session)
 
@@ -51,8 +52,21 @@ function LivingWorldDirector:planet()
 	return LivingWorldVenues_mos_eisley.planet
 end
 
+-- Schedule clock: real time, plus config clockOffsetHours, plus a GM test shift (`lw clock at HH:MM`) that
+-- expires on its own after LivingWorldDirector.clockShiftSeconds so a forgotten test can't leave it shifted.
+LivingWorldDirector.clockShiftSeconds = 900
+
+function LivingWorldDirector:clockShift()
+	if (readData("lw:clockUntil") > os.time()) then
+		return readData("lw:clockShift")
+	end
+
+	return 0
+end
+
 function LivingWorldDirector:clock()
-	return LivingWorldSchedule.now(LivingWorldConfig.clockOffsetHours)
+	local t = LivingWorldSchedule.now(LivingWorldConfig.clockOffsetHours) + self:clockShift()
+	return t, os.date("*t", t)
 end
 
 function LivingWorldDirector:resident(rid)
@@ -959,7 +973,7 @@ function LivingWorldDirector:command(pPlayer, lower)
 		creo:sendSystemMessage("lw-memory " .. table.concat(known, ","))
 	elseif (cmd == "why") then
 		creo:sendSystemMessage("lw-why " .. self:why(words[3] or ""))
-	elseif (cmd == "pause" or cmd == "resume" or cmd == "cleanup" or cmd == "forget" or cmd == "hunt") then
+	elseif (cmd == "pause" or cmd == "resume" or cmd == "cleanup" or cmd == "forget" or cmd == "hunt" or cmd == "clock") then
 		local pGhost = creo:getPlayerObject()
 
 		if (pGhost == nil or not PlayerObject(pGhost):isPrivileged()) then
@@ -967,7 +981,31 @@ function LivingWorldDirector:command(pPlayer, lower)
 			return
 		end
 
-		if (cmd == "hunt") then
+		if (cmd == "clock") then
+			-- lw clock at HH:MM  (schedule clock reads HH:MM today, for 15 min) | lw clock reset | lw clock
+			if (words[3] == "at" and words[4] ~= nil) then
+				local hh, mm = string.match(words[4], "^(%d%d?):(%d%d)$")
+
+				if (hh == nil or tonumber(hh) > 23 or tonumber(mm) > 59) then
+					creo:sendSystemMessage("lw-clock refused: use lw clock at HH:MM")
+					return
+				end
+
+				writeData("lw:clockUntil", 0)
+				local base = LivingWorldSchedule.now(LivingWorldConfig.clockOffsetHours)
+				local d = os.date("*t", base)
+				local target = os.time({ year = d.year, month = d.month, day = d.day, hour = tonumber(hh), min = tonumber(mm), sec = 0 })
+				writeData("lw:clockShift", target - base)
+				writeData("lw:clockUntil", os.time() + self.clockShiftSeconds)
+			elseif (words[3] == "reset") then
+				writeData("lw:clockUntil", 0)
+				writeData("lw:clockShift", 0)
+			end
+
+			local shift = self:clockShift()
+			creo:sendSystemMessage("lw-clock now=" .. os.date("%Y-%m-%dT%H:%M", self:clock()) .. " shift=" .. shift ..
+				(shift ~= 0 and (" until=" .. os.date("%H:%M", readData("lw:clockUntil"))) or ""))
+		elseif (cmd == "hunt") then
 			-- phase C spike: a hunter and a womp rat spawn next to wherever you stand 6 s from now (step outside first)
 			createEvent(6000, "LivingWorldDirector", "huntStart", pPlayer, "")
 			creo:sendSystemMessage("lw-hunt armed: spawning beside you in 6 s")
