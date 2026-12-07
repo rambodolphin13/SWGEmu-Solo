@@ -152,6 +152,7 @@ object_tangible_terminal_terminal_character_builder = object_tangible_terminal_s
 					"Kimogila Heavy Fighter", "object/ship/player/player_hutt_heavy_s01.iff",
 					"Dunelizard Fighter", "object/ship/player/player_hutt_medium_s01.iff",
 					"Scyk Light Fighter", "object/ship/player/player_hutt_light_s01.iff",
+					"Naboo N-1 Starfighter", "object/ship/player/player_naboo_n1.iff", -- Solo (goal 7, nge_ships mod)
 					"KSE Firespray", "object/ship/player/player_firespray.iff",
 					"YT-1300", "object/ship/player/player_yt1300.iff",
 					"Sorosuub Luxury Yacht", "object/ship/player/player_sorosuub_space_yacht.iff"
