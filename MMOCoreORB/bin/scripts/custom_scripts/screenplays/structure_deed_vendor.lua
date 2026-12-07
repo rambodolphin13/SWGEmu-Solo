@@ -192,29 +192,41 @@ StructureDeedVendor.categories = {
 		{ name = "Bespin House", template = "object/tangible/deed/player_house_deed/bespin_house_deed.iff", price = 500000 },
 		{ name = "Commando House", template = "object/tangible/deed/player_house_deed/commando_house_deed.iff", price = 500000 },
 		{ name = "Emperor's House", template = "object/tangible/deed/player_house_deed/emperors_house_deed.iff", price = 500000 },
-		{ name = "Generic Large Window S01", template = "object/tangible/deed/player_house_deed/gen_large_win_s01_deed.iff", price = 500000 },
-		{ name = "Generic Large Window S02", template = "object/tangible/deed/player_house_deed/gen_large_win_s02_deed.iff", price = 500000 },
-		{ name = "Generic Medium Window S01", template = "object/tangible/deed/player_house_deed/gen_medium_win_s01_deed.iff", price = 500000 },
-		{ name = "Generic Medium Window S02", template = "object/tangible/deed/player_house_deed/gen_medium_win_s02_deed.iff", price = 500000 },
-		{ name = "Generic Small Window S01", template = "object/tangible/deed/player_house_deed/gen_small_win_s01_deed.iff", price = 500000 },
-		{ name = "Generic Small Window S02", template = "object/tangible/deed/player_house_deed/gen_small_win_s02_deed.iff", price = 500000 },
+		{ name = "Generic Large Window S01", template = "object/tangible/deed/player_house_deed/generic_large_window_s01_deed.iff", price = 500000 },
+		{ name = "Generic Large Window S02", template = "object/tangible/deed/player_house_deed/generic_large_window_s02_deed.iff", price = 500000 },
+		{ name = "Generic Medium Window S01", template = "object/tangible/deed/player_house_deed/generic_medium_window_s01_deed.iff", price = 500000 },
+		{ name = "Generic Medium Window S02", template = "object/tangible/deed/player_house_deed/generic_medium_window_s02_deed.iff", price = 500000 },
+		{ name = "Generic Small Window S01", template = "object/tangible/deed/player_house_deed/generic_small_window_s01_deed.iff", price = 500000 },
+		{ name = "Generic Small Window S02", template = "object/tangible/deed/player_house_deed/generic_small_window_s02_deed.iff", price = 500000 },
 		{ name = "Hangar House", template = "object/tangible/deed/player_house_deed/hangar_house_deed.iff", price = 500000 },
 		{ name = "Jabba's House", template = "object/tangible/deed/player_house_deed/jabbas_house_deed.iff", price = 500000 },
 		{ name = "Jedi House", template = "object/tangible/deed/player_house_deed/jedi_house_deed.iff", price = 500000 },
 		{ name = "Mustafar House", template = "object/tangible/deed/player_house_deed/musty_house_deed.iff", price = 500000 },
-		{ name = "Naboo Small Window S01", template = "object/tangible/deed/player_house_deed/nab_small_win_s01_deed.iff", price = 500000 },
+		{ name = "Naboo Small Window S01", template = "object/tangible/deed/player_house_deed/naboo_small_window_s01_deed.iff", price = 500000 },
 		{ name = "Nightsister Hut", template = "object/tangible/deed/player_house_deed/ns_hut_deed.iff", price = 500000 },
 		{ name = "Rebel House", template = "object/tangible/deed/player_house_deed/rebel_house_deed.iff", price = 500000 },
 		{ name = "Relaxation House", template = "object/tangible/deed/player_house_deed/relaxation_house_deed.iff", price = 500000 },
 		{ name = "Sandcrawler House", template = "object/tangible/deed/player_house_deed/sandcrawler_house_deed.iff", price = 500000 },
 		{ name = "Sith House", template = "object/tangible/deed/player_house_deed/sith_house_deed.iff", price = 500000 },
 		{ name = "Singing Mountain Hut", template = "object/tangible/deed/player_house_deed/sm_hut_deed.iff", price = 500000 },
-		{ name = "Tatooine Small Window S01", template = "object/tangible/deed/player_house_deed/tat_small_win_s01_deed.iff", price = 500000 },
+		{ name = "Tatooine Small Window S01", template = "object/tangible/deed/player_house_deed/tatooine_small_window_s01_deed.iff", price = 500000 },
 		{ name = "Tree House", template = "object/tangible/deed/player_house_deed/tree_house_deed.iff", price = 500000 },
 		{ name = "Vehicle Garage House", template = "object/tangible/deed/player_house_deed/vehicle_house_deed.iff", price = 500000 },
 		{ name = "VIP Bunker House", template = "object/tangible/deed/player_house_deed/vipbunker_house_deed.iff", price = 500000 },
 		{ name = "Yoda House", template = "object/tangible/deed/player_house_deed/yoda_house_deed.iff", price = 500000 },
 		{ name = "YT-1300 House", template = "object/tangible/deed/player_house_deed/yt1300_house_deed.iff", price = 500000 },
+	}},
+
+	-- Solo: Resource Depot (GOALS.md goal 24). Needs the resource_depot client TRE and server Lua.
+	{ name = "Resource Depots", deeds = {
+		{ name = "Resource Depot (Corellia style)", template = "object/tangible/deed/player_house_deed/resource_depot_corellia_deed.iff", price = 50000 },
+		{ name = "Resource Depot (Naboo style)", template = "object/tangible/deed/player_house_deed/resource_depot_naboo_deed.iff", price = 50000 },
+		{ name = "Resource Depot (Tatooine style)", template = "object/tangible/deed/player_house_deed/resource_depot_tatooine_deed.iff", price = 50000 },
+	}},
+
+	-- Solo: Business License (GOALS.md goal 5). Founds a business in a building you own. Needs the solo_economy TRE.
+	{ name = "Business Licenses", deeds = {
+		{ name = "Business License", template = "object/tangible/business/business_license.iff", price = 25000 },
 	}},
 }
 
@@ -242,7 +254,7 @@ function StructureDeedVendor:openCategoryMenu(pPlayer, pNpc)
 
 	local sui = SuiListBox.new("StructureDeedVendor", "categoryCallback")
 	sui.setTitle("Structure Deed Vendor")
-	sui.setPrompt("Choose a deed category. Standard deeds cost " .. self.price .. " credits. Special Houses cost 500000 credits. Deeds are created directly in your inventory.")
+	sui.setPrompt("Choose a deed category. Standard deeds cost " .. self.price .. " credits. Special Houses cost 500000 credits, Resource Depots 50000, Business Licenses 25000. Deeds are created directly in your inventory.")
 
 	for i = 1, #self.categories, 1 do
 		sui.add(self.categories[i].name, tostring(i))
