@@ -15,7 +15,7 @@ LivingWorldConfig = {
 	replies = true,           -- answer the player's spatial chat
 	memory = true,            -- greetings that remember you
 	replyRange = 15,          -- metres
-	debug = true,             -- log plans and spawns with the [LivingWorld] prefix
+	debug = false,            -- log plans and spawns with the [LivingWorld] prefix
 
 	dances = { "popular", "rhythmic", "basic", "exotic", "lyrical" },
 	songs = { "starwars1", "starwars2", "starwars3", "folk", "ballad", "jazz" },
