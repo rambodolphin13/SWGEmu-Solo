@@ -124,6 +124,20 @@ void ShipObjectImplementation::notifyLoadFromDatabase() {
 
 	// Make sure no players remain in any of the ships slots
 	removeAllPlayersFromShip();
+
+	// Solo: ships made from an uncrafted (vendor) deed before the ShipDeed fix were saved with 0 max mass and 0
+	// chassis health. Give them the template's values back.
+	auto shipTemp = dynamic_cast<SharedShipObjectTemplate*>(templateObject.get());
+
+	if (shipTemp != nullptr && getOwner().get() != nullptr) {
+		if (getChassisMaxMass() <= 0 && shipTemp->getChassisMass() > 0)
+			setChassisMaxMass(shipTemp->getChassisMass(), false);
+
+		if (getChassisMaxHealth() <= 0 && shipTemp->getChassisHitpoints() > 0) {
+			setChassisMaxHealth(shipTemp->getChassisHitpoints(), false);
+			setCurrentChassisHealth(shipTemp->getChassisHitpoints(), false);
+		}
+	}
 }
 
 void ShipObjectImplementation::loadTemplateData(SharedObjectTemplate* templateData) {

@@ -177,10 +177,16 @@ int ShipDeedImplementation::handleObjectMenuSelect(CreatureObject* player, byte 
 		// Player is locked, cross lock the ship to the player
 		Locker slocker(ship, player);
 
-		ship->setChassisMaxHealth(getMaxHitPoints(), true);
-		ship->setCurrentChassisHealth(getMaxHitPoints() - getHitPointsDamage(), true);
+		// Solo: only a crafted deed carries hit points and mass. A deed made any other way (vendor, GM createitem)
+		// has 0 for both, which gave the ship 0 chassis health and 0 max mass, so every component "overloaded"
+		// it. Keep the ship template's values then.
+		if (getMaxHitPoints() > 0) {
+			ship->setChassisMaxHealth(getMaxHitPoints(), true);
+			ship->setCurrentChassisHealth(getMaxHitPoints() - getHitPointsDamage(), true);
+		}
 
-		ship->setChassisMaxMass(getMass(), true);
+		if (getMass() > 0)
+			ship->setChassisMaxMass(getMass(), true);
 
 		uint64 controlDeviceID = ship->getControlDeviceID();
 
