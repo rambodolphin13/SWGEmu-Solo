@@ -21,6 +21,7 @@
  *   mark     {}   (later expectations only look at events after this point)
  *   note     {"text": "..."}
  *   quit     {}   (stdin mode: stop reading)
+ *   tidy     {"name": "regex", "keep": 0}   (destroy matching inventory items, all but the first "keep")
  *   find     {"crc": 0, "name": "regex", "since": "mark", "ship": false, "in": "self"|<oid>, "var": "scd", "target": false,
  *             "timeout": 5000}   any known object (inventory, datapad, space), newest first; sets {var} for later steps
  *   use      {"target": ..., "radial": 20}   radial menu pick (ObjectMenuSelect; 20 = use)
@@ -249,6 +250,7 @@ private:
 			else if (what == "objects") doObjects(step);
 			else if (what == "mark") { cursor = markCursor = PlayEvents::instance().size(); markSeq = PlayEvents::instance().seqNow(); report(step, true, "mark"); }
 			else if (what == "find") doFind(core, step);
+			else if (what == "tidy") doTidy(core, step);
 			else if (what == "use") doUse(core, step);
 			else if (what == "sui") doSui(core, step);
 			else if (what == "ship") doShip(step);
@@ -522,6 +524,41 @@ private:
 		std::string label = s(step, "label", "find " + (name.empty() ? "crc " + std::to_string(crc) : name));
 		failures.push_back(label);
 		report(step, false, "FAIL " + label + ": nothing found");
+	}
+
+	// tidy {"name": "regex", "keep": 0}: destroy items in the tester's inventory (not datapad) whose name matches (all but the first
+	// "keep"), with /serverDestroyObject like the real client. For scenarios that leave items behind on every run.
+	void doTidy(ClientCore& core, const JSONSerializationType& step) {
+		PlayEvents& events = PlayEvents::instance();
+		std::string name = s(step, "name");
+		if (name.empty()) {
+			report(step, false, "tidy needs a name");
+			return;
+		}
+		std::regex re(name, std::regex::ECMAScript | std::regex::icase);
+		size_t keep = (size_t) num(step, "keep", 0);
+		// only items straight in the tester's own inventory (never the datapad: companion devices live there)
+		const uint32 inventoryCrc = 963242043; // object/tangible/inventory/shared_character_inventory.iff
+		auto items = [&]() {
+			std::vector<uint64> out;
+			for (const PlayObject& o : events.find(0, 0, false, 0, [&](const std::string& n) { return std::regex_search(n, re); }))
+				if (o.container != 0 && events.containerOf(o.container) == events.self && events.crcOf(o.container) == inventoryCrc)
+					out.push_back(o.oid);
+			return out;
+		};
+		// inventory contents arrive some seconds after login: wait for the first match (up to "timeout"), then once more
+		auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds((int) num(step, "timeout", 10000));
+		while (items().empty() && std::chrono::steady_clock::now() < until) Thread::sleep(250);
+		Thread::sleep(1000);
+		auto found = items();
+		size_t seen = 0, destroyed = 0;
+		for (uint64 oid : found) {
+			if (seen++ < keep) continue;
+			sendCommand(core, "serverDestroyObject", "", oid);
+			++destroyed;
+			Thread::sleep(400); // faster and the server drops some (command queue)
+		}
+		report(step, true, "tidy " + name + ": destroyed " + std::to_string(destroyed) + ", kept " + std::to_string(std::min(seen, keep)));
 	}
 
 	void doUse(ClientCore& core, const JSONSerializationType& step) {

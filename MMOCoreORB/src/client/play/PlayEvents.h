@@ -214,6 +214,12 @@ public:
 		return it == objects.end() ? 0 : it->second.moves;
 	}
 
+	uint32 crcOf(uint64 oid) {
+		std::lock_guard<std::mutex> lock(mutex);
+		auto it = objects.find(oid);
+		return it == objects.end() ? 0 : it->second.crc;
+	}
+
 	uint64 containerOf(uint64 oid) {
 		std::lock_guard<std::mutex> lock(mutex);
 		auto it = objects.find(oid);
