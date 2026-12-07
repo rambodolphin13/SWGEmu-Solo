@@ -52,5 +52,5 @@ includeFile("../custom_scripts/screenplays/jawa_market_spawner.lua")
 includeFile("../custom_scripts/world_events/world_event_runner.lua")
 
 -- Living World phase A spike (docs/living-world/LAYER-1-SPEC.md)
--- Held back 2026-12-06 (owner: "not now"); remove the "--" to turn it on, then sync the spike files and restart.
---includeFile("../custom_scripts/living_world/spike/lw_spike.lua")
+-- On since 2026-12-06 (owner OK). Put the "--" back to turn it off, then sync and restart.
+includeFile("../custom_scripts/living_world/spike/lw_spike.lua")

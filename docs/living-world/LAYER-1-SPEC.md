@@ -293,6 +293,17 @@ Each needs a yes or no before Phase B:
 4. The `SPATIALCHATSENT` observer and `getChatMessage` deliver the player's text with no delay.
 5. Measure the cost: 40 live residents with a 30 s tick. Check the server tick time in the log.
 
+**Phase A results (2026-12-06, Claude; spike live on the server, `DevKit/scenarios/living_world/spike-a.json` 10/10
+as kit):**
+
+| | Result |
+|---|---|
+| A1 looks | **Open: needs the owner's eyes.** Residents spawn with their outfits; the test client cannot see hair or render them. Kaelor Vund (hair), Tamsin Orrel (hair) and Dorn Hallick (bald) stand in the cantina main room. |
+| A2 perform | Yes. The dancer dances and the musician plays (checked again after 30 s ticks). |
+| A3 waking | Yes. An active area (radius 60) on the cantina building catches a teleport straight into the main room; leaving and coming back counts as exit + enter and greets again. |
+| A4 chat | Yes. `SPATIALCHATSENT` + `getChatMessage` deliver the text and the resident answers at once. |
+| A5 cost | Yes. A pass over 40 live residents takes 2–3 ms (both `lw tick` and the 30 s periodic tick). |
+
 **Phase B: the Mos Eisley slice**
 
 - Roster generator, director, cantina and starport venues, chat corpus (greet, idle, reply), memory.
