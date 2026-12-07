@@ -84,6 +84,7 @@
 #include "server/ServerCore.h"
 #include "server/zone/managers/gcw/GCWManager.h"
 #include "server/zone/objects/ship/ShipObject.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 #ifdef WITH_SWGREALMS_API
 #include "server/login/SWGRealmsAPI.h"
@@ -1697,6 +1698,13 @@ void PlayerObjectImplementation::notifyOnline() {
 	miliSecsSession = 0;
 
 	resetSessionStats(true);
+
+	// Solo: one companion device for every other character on the account
+	Reference<CreatureObject*> companionOwner = playerCreature;
+
+	Core::getTaskManager()->scheduleTask([companionOwner] () {
+		AccountCompanionManager::instance()->syncCompanionDevices(companionOwner);
+	}, "AccountCompanionSync", 5000);
 
 #ifdef WITH_SWGREALMS_API
 	auto client = playerCreature->getClient();

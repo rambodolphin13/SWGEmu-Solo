@@ -85,6 +85,12 @@ public:
 		auto shipAgent = ship->asShipAiAgent();
 
 		if (shipAgent != nullptr) {
+			// Solo: an account companion's wingman shows its character's name
+			const UnicodeString& customName = shipAgent->getCustomObjectName();
+
+			if (!customName.isEmpty())
+				return customName;
+
 			String stfShip = "@space/ship_names:" + shipAgent->getShipAgentTemplateName();
 			return StringIdManager::instance()->getStringId(stfShip.hashCode());
 		}

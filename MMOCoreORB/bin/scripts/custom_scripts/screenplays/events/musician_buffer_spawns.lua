@@ -3,6 +3,9 @@ MusicianBufferSpawns = ScreenPlay:new {
 
 	-- Generic AI musician buffers paired with the exact marked dancer locations.
 	spawnLocations = {
+		-- Mos Eisley and Bestine cantinas (restored 2026-12-06; same stage spot as the other cantinas)
+		{ planet = "tatooine", x = 21.0161, z = -0.894994, y = -1.34295, heading = 81.926, cellID = 1082877, song = "starwars1" },
+		{ planet = "tatooine", x = 21.0161, z = -0.894994, y = -1.34295, heading = 81.926, cellID = 1028647, song = "starwars1" },
 		{ planet = "tatooine", x = 21.0161, z = -0.894994, y = -1.34295, heading = 81.926, cellID = 1256058, song = "starwars1" },
 		{ planet = "tatooine", x = 2.28257, z = 0.999994, y = 3.65745, heading = 350.832, cellID = 1233975, song = "starwars1" },
 		{ planet = "naboo", x = 20.533, z = -0.894993, y = -1.49515, heading = 142.968, cellID = 5, song = "starwars1" },

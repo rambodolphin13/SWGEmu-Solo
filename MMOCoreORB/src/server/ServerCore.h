@@ -9,6 +9,8 @@
 #include "system/lang/Function.h"
 #include "system/io/Pipe.h"
 
+#include <atomic>
+
 #include "server/features/Features.h"
 
 #include "server/login/LoginServer.h"
@@ -91,6 +93,10 @@ private:
 
 	bool handleCmds;
 
+	// Planned stop by signal (SIGTERM from systemd or stop-server.sh, SIGINT from Ctrl-C): see stopSignalWatcher().
+	std::atomic<bool> consoleOpen{false};
+	std::atomic<bool> stopSignalled{false};
+
 	static SortedVector<String> arguments;
 	static ManagedReference<server::zone::ZoneServer*> zoneServerRef;
 	static bool truncateAllData;
@@ -115,6 +121,13 @@ public:
 	void handleCommands();
 	void processConfig();
 	void signalShutdown(ShutdownFlags flags = ShutdownFlags::DEFAULT);
+
+	// SIGTERM/SIGINT run the normal shutdown (disconnect players, full save) instead of killing the process.
+	// blockStopSignals() must run in main() before any thread starts, so every thread inherits the mask;
+	// startStopSignalWatcher() then waits for the signals on a thread of its own.
+	static void blockStopSignals();
+	void startStopSignalWatcher();
+	void requestStopFromSignal(int sig);
 
 	// getters
 	static server::zone::ZoneServer* getZoneServer() {

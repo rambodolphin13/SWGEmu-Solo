@@ -38,6 +38,8 @@ public:
 		resourceSpawner->sendSampleResults(trx, playerCreature, density, resname);
 		playerCreature->removePendingTask("sampleresults");
 		trx.commit();
+
+		resourceSpawner->sendCompanionSamples(playerCreature, density, resname);
 	}
 
 };

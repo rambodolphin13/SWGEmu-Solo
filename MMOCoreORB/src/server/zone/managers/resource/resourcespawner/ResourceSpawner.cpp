@@ -18,6 +18,9 @@
 #include "server/zone/objects/player/sui/listbox/SuiListBox.h"
 #include "server/zone/objects/player/sessions/survey/SurveySession.h"
 #include "server/zone/managers/stringid/StringIdManager.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
+#include "server/zone/objects/creature/ai/AiAgent.h"
 
 ResourceSpawner::ResourceSpawner(ManagedReference<ZoneServer*> serv,
 		ZoneProcessServer* impl) {
@@ -1065,6 +1068,69 @@ void ResourceSpawner::sendSampleResults(TransactionLog& trx, CreatureObject* pla
 			player->addWounds(CreatureAttribute::HEALTH, wound, true);
 			player->addWounds(CreatureAttribute::ACTION, wound, true);
 			player->addWounds(CreatureAttribute::MIND, wound, true);
+		}
+	}
+}
+
+void ResourceSpawner::sendCompanionSamples(CreatureObject* player, const float density, const String& resname) const {
+	// player is locked coming in
+	auto companions = server::zone::managers::companion::AccountCompanionManager::instance();
+
+	if (density < .10f || player->getZone() == nullptr)
+		return;
+
+	Vector<ManagedReference<AiAgent*> > helpers = companions->getCompanionsNear(player, 10.f);
+
+	for (int i = 0; i < helpers.size(); ++i) {
+		ManagedReference<AiAgent*> helper = helpers.get(i);
+
+		if (!companions->getSettings(helper->getObjectID()).gather)
+			continue;
+
+		// The same rules as a player's sample, with the companion's own surveying skill
+		int surveySkill = helper->getSkillMod("surveying");
+
+		if (surveySkill < 1 || (density * 100) < (32 - ((surveySkill / 20) * 6)))
+			continue;
+
+		float sampleRate = (surveySkill * density) + System::random(100) + helper->getSkillMod("private_spec_samplerate");
+
+		if (sampleRate < 40)
+			continue;
+
+		int maxUnitsExtracted = (int) (density * (25 + System::random(3)));
+		int unitsExtracted = maxUnitsExtracted * (float(surveySkill) / 100.0f) * samplingMultiplier;
+
+		if (unitsExtracted < 2)
+			continue;
+
+		ManagedReference<ResourceSpawn*> resourceSpawn = resourceMap->get(resname.toLowerCase());
+
+		if (resourceSpawn == nullptr)
+			return;
+
+		TransactionLog trx(TrxCode::HARVESTED, player);
+
+		{
+			Locker clocker(resourceSpawn, player);
+			resourceSpawn->extractResource(player->getZone()->getZoneName(), unitsExtracted);
+		}
+
+		if (!addResourceToPlayerInventory(trx, player, resourceSpawn, unitsExtracted))
+			return; // no room: it has told the player and closed the log
+
+		trx.commit();
+
+		player->sendSystemMessage(helper->getDisplayedName() + " samples " + String::valueOf(unitsExtracted) + " units of " + resname + " for you.");
+
+		// Surveying XP goes to the companion's character
+		Reference<CreatureObject*> character = companions->getStandInCharacter(helper);
+		ManagedReference<PlayerManager*> playerManager = server->getPlayerManager();
+
+		if (character != nullptr && playerManager != nullptr) {
+			int xp = (int) (((float) unitsExtracted / (float) Math::max(maxUnitsExtracted, 1)) * 40);
+			Locker clock(character, player);
+			playerManager->awardExperience(character, "resource_harvesting_inorganic", xp, false);
 		}
 	}
 }

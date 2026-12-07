@@ -29,6 +29,8 @@
 #include "templates/customization/AssetCustomizationManagerTemplate.h"
 #include "templates/params/RangedIntCustomizationVariable.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 // #define DEBUG_CRAFTING_SESSION
 // #define DEBUG_EXPERIMENTATION
@@ -760,7 +762,15 @@ void CraftingSessionImplementation::initialAssembly(int clientCounter) {
 	manufactureSchematic->setCrafter(crafter);
 
 	String expskill = draftSchematic->getExperimentationSkill();
-	experimentationPointsTotal = int(crafter->getSkillMod(expskill) / 2);
+	// Solo: a companion beside the crafter helps with assembly and experimentation
+	String helperName;
+	int assemblyHelp = server::zone::managers::companion::AccountCompanionManager::instance()->getCraftingAssist(crafter, draftSchematic->getAssemblySkill(), &helperName);
+	int experimentHelp = server::zone::managers::companion::AccountCompanionManager::instance()->getCraftingAssist(crafter, expskill, assemblyHelp > 0 ? nullptr : &helperName);
+
+	if (assemblyHelp > 0 || experimentHelp > 0)
+		crafter->sendSystemMessage(helperName + " helps you: +" + String::valueOf(assemblyHelp) + " assembly, +" + String::valueOf(experimentHelp) + " experimentation.");
+
+	experimentationPointsTotal = int((crafter->getSkillMod(expskill) + experimentHelp) / 2);
 	experimentationPointsUsed = 0;
 
 	// Calculate exp failure for red bars

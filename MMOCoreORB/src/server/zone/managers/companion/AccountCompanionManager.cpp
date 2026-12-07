@@ -1,0 +1,2426 @@
+/*
+		Solo: account companions. See AccountCompanionManager.h.
+*/
+
+#include "AccountCompanionManager.h"
+
+#include "conf/ConfigManager.h"
+#include "server/db/ServerDatabase.h"
+#include "server/zone/ZoneServer.h"
+#include "server/zone/Zone.h"
+#include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/objects/creature/ai/AiAgent.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/objects/player/PlayerObject.h"
+#include "server/zone/objects/tangible/weapon/WeaponObject.h"
+#include "server/zone/managers/creature/CreatureManager.h"
+#include "server/zone/managers/creature/CreatureTemplateManager.h"
+#include "server/zone/managers/creature/PetManager.h"
+#include "server/zone/managers/group/GroupManager.h"
+#include "server/zone/managers/object/ObjectManager.h"
+#include "server/zone/managers/player/PlayerManager.h"
+#include "server/zone/objects/intangible/tasks/PetControlDeviceStoreTask.h"
+#include "templates/params/creature/CreatureAttribute.h"
+#include "server/zone/managers/resource/ResourceManager.h"
+#include "server/zone/objects/resource/ResourceSpawn.h"
+#include "server/zone/objects/resource/ResourceContainer.h"
+#include "server/zone/objects/player/sui/listbox/SuiListBox.h"
+#include "server/zone/packets/object/ObjectMenuResponse.h"
+#include "server/zone/managers/radial/RadialOptions.h"
+#include "server/zone/managers/stringid/StringIdManager.h"
+#include "server/zone/managers/objectcontroller/ObjectController.h"
+#include "server/zone/objects/creature/commands/CombatQueueCommand.h"
+#include "server/zone/objects/player/variables/AbilityList.h"
+#include "server/zone/objects/tangible/tool/SurveyTool.h"
+#include "server/zone/managers/companion/AccountCompanionSuiCallback.h"
+#include "server/zone/managers/companion/CompanionSupportTask.h"
+#include "server/zone/managers/companion/CompanionGunnerTask.h"
+#include "server/zone/managers/companion/CompanionWingmanTask.h"
+#include "server/zone/managers/ship/ShipAgentTemplateManager.h"
+#include "server/zone/objects/intangible/ShipControlDevice.h"
+#include "server/zone/managers/companion/CompanionAbilities.h"
+#include "server/ServerCore.h"
+#include "server/zone/managers/skill/SkillModManager.h"
+#include "server/zone/objects/scene/TransferErrorCode.h"
+#include "server/chat/StringIdChatParameter.h"
+
+const String AccountCompanionManager::MOBILE_TEMPLATE = "account_companion";
+
+// Seconds a fallen companion needs before it can be called again.
+static const int COMPANION_RECOVERY_SECONDS = 60;
+
+AccountCompanionManager::AccountCompanionManager() : Logger("AccountCompanionManager") {
+	outDevices.setNoDuplicateInsertPlan();
+}
+
+bool AccountCompanionManager::isEnabled() const {
+	return ConfigManager::instance()->getBool("Core3.AccountCompanions.Enabled", true);
+}
+
+Reference<CreatureObject*> AccountCompanionManager::getCompanionCharacter(PetControlDevice* device) {
+	if (device == nullptr || !device->isAccountCompanion())
+		return nullptr;
+
+	auto zoneServer = device->getZoneServer();
+
+	if (zoneServer == nullptr)
+		return nullptr;
+
+	Reference<SceneObject*> object = zoneServer->getObject(device->getCompanionCharacterID());
+
+	if (object == nullptr || !object->isPlayerCreature())
+		return nullptr;
+
+	return object->asCreatureObject();
+}
+
+bool AccountCompanionManager::isCompanionOut(uint64 characterID) {
+	Locker locker(&mutex);
+
+	int idx = outDevices.find(characterID);
+
+	if (idx < 0)
+		return false;
+
+	ManagedReference<PetControlDevice*> device = outDevices.elementAt(idx).getValue().get();
+
+	if (device == nullptr || device->getStatus() != 1) {
+		outDevices.drop(characterID);
+		return false;
+	}
+
+	return true;
+}
+
+String AccountCompanionManager::getStandInObjectTemplate(CreatureObject* character) {
+	// object/creature/player/human_male.iff -> object/mobile/human_male.iff
+	String path = character->getObjectTemplate() != nullptr ? character->getObjectTemplate()->getFullTemplateString() : "";
+	int slash = path.lastIndexOf('/');
+	String body = slash >= 0 ? path.subString(slash + 1) : path;
+
+	if (body.beginsWith("shared_"))
+		body = body.subString(7);
+
+	if (body.endsWith(".iff"))
+		body = body.subString(0, body.length() - 4);
+
+	// Companion bodies (bin/scripts/object/mobile/account_companion) use the vendor client
+	// templates: object/mobile/<species>.iff has client data that dresses it as a fixed
+	// commoner, so the client would ignore the character's looks and gear.
+	String result = "object/mobile/account_companion/" + body + ".iff";
+
+	if (TemplateManager::instance()->getTemplate(result.hashCode()) == nullptr) {
+		error() << "no companion body " << result << " for " << character->getFirstName() << ", using human_male";
+		result = "object/mobile/account_companion/human_male.iff";
+	}
+
+	return result;
+}
+
+PetControlDevice* AccountCompanionManager::createCompanionDevice(CreatureObject* owner, SceneObject* datapad, uint64 characterID, const String& name) {
+	auto zoneServer = owner->getZoneServer();
+	auto zone = owner->getZone();
+
+	if (zoneServer == nullptr || zone == nullptr)
+		return nullptr;
+
+	Reference<SceneObject*> characterObject = zoneServer->getObject(characterID);
+
+	if (characterObject == nullptr || !characterObject->isPlayerCreature())
+		return nullptr;
+
+	CreatureTemplate* mobileTemplate = CreatureTemplateManager::instance()->getTemplate(MOBILE_TEMPLATE.hashCode());
+
+	if (mobileTemplate == nullptr) {
+		error() << "mobile template " << MOBILE_TEMPLATE << " is missing";
+		return nullptr;
+	}
+
+	String bodyTemplate = getStandInObjectTemplate(characterObject->asCreatureObject());
+
+	ManagedReference<PetControlDevice*> device = zoneServer->createObject(STRING_HASHCODE("object/intangible/pet/pet_control.iff"), 1).castTo<PetControlDevice*>();
+
+	if (device == nullptr)
+		return nullptr;
+
+	CreatureManager* creatureManager = zone->getCreatureManager();
+	ManagedReference<CreatureObject*> creature = creatureManager->createCreature(bodyTemplate.hashCode(), true, MOBILE_TEMPLATE.hashCode());
+
+	if (creature == nullptr || !creature->isAiAgent()) {
+		Locker dlock(device, owner);
+		device->destroyObjectFromDatabase(true);
+
+		if (creature != nullptr) {
+			Locker clock(creature, owner);
+			creature->destroyObjectFromDatabase(true);
+		}
+
+		return nullptr;
+	}
+
+	AiAgent* pet = creature->asAiAgent();
+
+	{
+		Locker plock(pet, owner);
+
+		pet->loadTemplateData(mobileTemplate);
+		pet->setCustomObjectName(name, false);
+	}
+
+	Locker dlock(device, owner);
+
+	device->setControlledObject(pet);
+	device->setPetType(PetManager::FACTIONPET);
+	device->setCompanionCharacterID(characterID);
+	device->setMaxVitality(100);
+	device->setVitality(100);
+	device->setCustomObjectName(name, false);
+	device->setDefaultCommands();
+
+	if (!datapad->transferObject(device, -1, true)) {
+		device->destroyObjectFromDatabase(true);
+		return nullptr;
+	}
+
+	// Like the pet and droid deeds: the transfer alone does not show a new device in an open session.
+	datapad->broadcastObject(device, true);
+
+	return device;
+}
+
+bool AccountCompanionManager::hasCurrentBody(PetControlDevice* device, uint64 characterID) {
+	auto zoneServer = device->getZoneServer();
+
+	if (zoneServer == nullptr)
+		return true;
+
+	ManagedReference<TangibleObject*> controlled = device->getControlledObject();
+	Reference<SceneObject*> character = zoneServer->getObject(characterID);
+
+	if (controlled == nullptr || character == nullptr || !character->isPlayerCreature())
+		return true; // nothing to compare; leave it alone
+
+	auto bodyTemplate = controlled->getObjectTemplate();
+
+	return bodyTemplate != nullptr && bodyTemplate->getFullTemplateString() == getStandInObjectTemplate(character->asCreatureObject());
+}
+
+void AccountCompanionManager::syncCompanionDevices(CreatureObject* owner) {
+	if (owner == nullptr || !isEnabled())
+		return;
+
+	auto zoneServer = owner->getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	uint32 accountID = 0;
+
+	{
+		Locker locker(owner);
+
+		auto ghost = owner->getPlayerObject();
+
+		if (ghost == nullptr || owner->getZone() == nullptr)
+			return;
+
+		accountID = ghost->getAccountID();
+	}
+
+	// The other characters on this account in this galaxy (deleted characters are not in this table).
+	VectorMap<uint64, String> characters;
+
+	try {
+		StringBuffer query;
+		// A new character sits in characters_dirty until the next save moves it to characters
+		// (the login server's CharacterList reads both the same way).
+		query << "SELECT character_oid, firstname FROM characters WHERE account_id = " << accountID
+			<< " AND galaxy_id = " << zoneServer->getGalaxyID()
+			<< " UNION SELECT character_oid, firstname FROM characters_dirty WHERE account_id = " << accountID
+			<< " AND galaxy_id = " << zoneServer->getGalaxyID() << " ORDER BY character_oid;";
+
+		UniqueReference<ResultSet*> res(ServerDatabase::instance()->executeQuery(query));
+
+		while (res != nullptr && res->next()) {
+			uint64 oid = res->getUnsignedLong(0);
+
+			if (oid != owner->getObjectID())
+				characters.put(oid, res->getString(1));
+		}
+	} catch (const Exception& e) {
+		error() << "character query failed: " << e.getMessage();
+		return;
+	}
+
+	// Tasks: settle the ones that ended while the server was down, time the rest
+	for (int i = 0; i < characters.size(); ++i)
+		resumeTask(characters.elementAt(i).getKey());
+
+	Locker locker(owner);
+
+	ManagedReference<SceneObject*> datapad = owner->getSlottedObject("datapad");
+
+	if (datapad == nullptr)
+		return;
+
+	// Existing companion devices: keep the ones whose character still exists.
+	Vector<ManagedReference<PetControlDevice*> > staleDevices;
+	SortedVector<uint64> present;
+
+	for (int i = 0; i < datapad->getContainerObjectsSize(); ++i) {
+		Reference<SceneObject*> object = datapad->getContainerObject(i);
+
+		if (object == nullptr || !object->isPetControlDevice())
+			continue;
+
+		PetControlDevice* device = object.castTo<PetControlDevice*>();
+
+		if (device == nullptr || !device->isAccountCompanion())
+			continue;
+
+		uint64 characterID = device->getCompanionCharacterID();
+
+		if (!characters.contains(characterID) || present.contains(characterID)) {
+			staleDevices.add(device);
+			continue;
+		}
+
+		// A stand-in made on an older body is rebuilt (unless it is out right now).
+		if (device->getStatus() != 1 && !hasCurrentBody(device, characterID)) {
+			staleDevices.add(device);
+			continue;
+		}
+
+		present.put(characterID);
+	}
+
+	for (int i = 0; i < staleDevices.size(); ++i) {
+		ManagedReference<PetControlDevice*> device = staleDevices.get(i);
+
+		if (device->getStatus() == 1)
+			continue; // out right now; leave it until it is stored
+
+		Locker dlock(device, owner);
+
+		ManagedReference<TangibleObject*> controlled = device->getControlledObject();
+
+		if (controlled != nullptr) {
+			Locker clock(controlled, owner);
+			controlled->destroyObjectFromDatabase(true);
+		}
+
+		device->destroyObjectFromWorld(true);
+		device->destroyObjectFromDatabase(true);
+	}
+
+	int added = 0;
+
+	for (int i = 0; i < characters.size(); ++i) {
+		uint64 characterID = characters.elementAt(i).getKey();
+
+		if (present.contains(characterID))
+			continue;
+
+		const String& name = characters.elementAt(i).getValue();
+
+		if (createCompanionDevice(owner, datapad, characterID, name) != nullptr) {
+			added++;
+			owner->sendSystemMessage(name + " can now come with you as a companion: use " + name + " in your datapad to call them.");
+		} else {
+			error() << "could not make a companion device for " << name << " (" << characterID << ") on " << owner->getFirstName();
+		}
+	}
+
+	if (added > 0)
+		info(true) << owner->getFirstName() << ": added " << added << " account companion device(s)";
+}
+
+// A logout outside a safe area leaves the character link-dead in the world for 3 minutes. For a character on your
+// own account that is only in the way: end the wait now (its next recovery tick unloads it) and say so.
+static bool refuseInWorld(CreatureObject* owner, CreatureObject* character) {
+	if (character->getZone() == nullptr)
+		return false;
+
+	bool finishing = false;
+
+	{
+		Locker clock(character, owner);
+
+		auto ghost = character->getPlayerObject();
+
+		if (ghost != nullptr && ghost->isLinkDead()) {
+			ghost->setLinkDead(true);
+			finishing = true;
+		}
+	}
+
+	if (finishing)
+		owner->sendSystemMessage(character->getFirstName() + " is finishing logging out. Try again in a few seconds.");
+	else
+		owner->sendSystemMessage(character->getFirstName() + " is in the world right now. Log them out first.");
+
+	return true;
+}
+
+bool AccountCompanionManager::canCallCompanion(CreatureObject* owner, PetControlDevice* device) {
+	if (!isEnabled()) {
+		owner->sendSystemMessage("Account companions are turned off on this server.");
+		return false;
+	}
+
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (character == nullptr) {
+		owner->sendSystemMessage("That character can no longer be found.");
+		return false;
+	}
+
+	if (refuseInWorld(owner, character))
+		return false;
+
+	if (getTaskEnd(character) != 0) {
+		Locker clock(character, owner);
+
+		// Settles the task if it has ended
+		String refusal = getPlayRefusal(character);
+
+		if (!refusal.isEmpty()) {
+			owner->sendSystemMessage(refusal);
+			return false;
+		}
+	}
+
+	if (isCompanionOut(character->getObjectID())) {
+		Locker locker(&mutex);
+
+		ManagedReference<PetControlDevice*> other = outDevices.get(character->getObjectID()).get();
+
+		if (other != nullptr && other != device) {
+			owner->sendSystemMessage(character->getFirstName() + " is already out with another of your characters.");
+			return false;
+		}
+	}
+
+	return true;
+}
+
+// The stand-in is in storage (not in a zone) when it is re-dressed, so destroyObjectFromWorld
+// does nothing there: take the object out of its slot or container by hand, or the next
+// summon's copies cannot go on.
+static void detachStandInObject(SceneObject* object) {
+	// Out in the world: this also takes it off the stand-in and tells everyone nearby.
+	if (object->getZone() != nullptr)
+		object->destroyObjectFromWorld(true);
+
+	ManagedReference<SceneObject*> parent = object->getParent().get();
+
+	if (parent != nullptr)
+		parent->removeObject(object, nullptr, false);
+}
+
+void AccountCompanionManager::clearStandInGear(AiAgent* pet) {
+	// Slots still naming copies an earlier summon deleted (before the detach fix) load empty
+	// after a restart; drop them so they no longer block the slot.
+	{
+		Locker contLocker(pet->getContainerLock());
+
+		auto slots = pet->getSlottedObjects();
+
+		for (int i = slots->size() - 1; i >= 0; --i) {
+			if (slots->elementAt(i).getValue() == nullptr)
+				slots->remove(i);
+		}
+	}
+
+	ManagedReference<WeaponObject*> defaultWeapon = pet->getDefaultWeapon();
+
+	// Weapons first: put the agent back on its default weapon.
+	pet->setCurrentWeapon(defaultWeapon);
+
+	ManagedReference<WeaponObject*> primary = pet->getPrimaryWeapon();
+
+	if (primary != nullptr && primary != defaultWeapon) {
+		pet->setPrimaryWeapon(defaultWeapon);
+
+		Locker wlock(primary, pet);
+		detachStandInObject(primary);
+		primary->destroyObjectFromDatabase(true);
+	}
+
+	VectorMap<String, ManagedReference<SceneObject*> > slotted;
+	pet->getSlottedObjects(slotted);
+
+	SortedVector<SceneObject*> seen;
+	seen.setNoDuplicateInsertPlan();
+
+	Vector<ManagedReference<SceneObject*> > toDestroy;
+
+	for (int i = 0; i < slotted.size(); ++i) {
+		const String& slot = slotted.elementAt(i).getKey();
+		ManagedReference<SceneObject*> object = slotted.elementAt(i).getValue();
+
+		if (object == nullptr || seen.put(object.get()) == -1)
+			continue;
+
+		if (object == defaultWeapon || slot == "inventory" || slot == "datapad" || slot == "default_weapon")
+			continue;
+
+		if (object->isWearableObject() || object->isArmorObject() || object->isWeaponObject() || slot == "hair")
+			toDestroy.add(object);
+	}
+
+	for (int i = 0; i < toDestroy.size(); ++i) {
+		ManagedReference<SceneObject*> object = toDestroy.get(i);
+
+		Locker olock(object, pet);
+		detachStandInObject(object);
+		object->destroyObjectFromDatabase(true);
+	}
+}
+
+void AccountCompanionManager::copyGear(CreatureObject* character, AiAgent* pet) {
+	VectorMap<String, ManagedReference<SceneObject*> > slotted;
+	character->getSlottedObjects(slotted);
+
+	SortedVector<SceneObject*> seen;
+	seen.setNoDuplicateInsertPlan();
+
+	ObjectManager* objectManager = ObjectManager::instance();
+	int copied = 0;
+
+	for (int i = 0; i < slotted.size(); ++i) {
+		const String& slot = slotted.elementAt(i).getKey();
+		ManagedReference<SceneObject*> object = slotted.elementAt(i).getValue();
+
+		if (object == nullptr || seen.put(object.get()) == -1)
+			continue;
+
+		bool isHair = slot == "hair";
+
+		if (!isHair && !object->isWearableObject() && !object->isArmorObject())
+			continue;
+
+		// Backpacks and anything else holding items stay with the character.
+		if (object->isWearableContainerObject() || object->getContainerObjectsSize() > 0)
+			continue;
+
+		ManagedReference<SceneObject*> clone = objectManager->cloneObject(object, false);
+
+		if (clone == nullptr)
+			continue;
+
+		Locker clock(clone, pet);
+
+		if (!pet->transferObject(clone, 4, false)) {
+			error() << pet->getDisplayedName() << ": stand-in could not wear " << object->getObjectTemplate()->getFullTemplateString() << " (slot " << slot << ")";
+			clone->destroyObjectFromDatabase(true);
+		} else {
+			copied++;
+		}
+	}
+
+	info(true) << pet->getDisplayedName() << ": stand-in wears " << copied << " cop" << (copied == 1 ? "y" : "ies") << " of " << character->getFirstName() << "'s gear";
+}
+
+void AccountCompanionManager::copyWeapon(CreatureObject* character, AiAgent* pet) {
+	ManagedReference<WeaponObject*> weapon = character->getWeapon();
+
+	if (weapon == nullptr || weapon == character->getDefaultWeapon())
+		return; // unarmed: the stand-in fights with its default weapon
+
+	SceneObject* inventory = pet->getSlottedObject("inventory");
+
+	if (inventory == nullptr)
+		return;
+
+	ManagedReference<SceneObject*> clone = ObjectManager::instance()->cloneObject(weapon, false);
+
+	if (clone == nullptr || !clone->isWeaponObject()) {
+		if (clone != nullptr)
+			clone->destroyObjectFromDatabase(true);
+		return;
+	}
+
+	WeaponObject* cloneWeapon = clone.castTo<WeaponObject*>();
+
+	Locker clock(clone, pet);
+
+	if (!inventory->transferObject(clone, -1, false, true)) {
+		clone->destroyObjectFromDatabase(true);
+		return;
+	}
+
+	clock.release();
+
+	pet->setPrimaryWeapon(cloneWeapon);
+	pet->equipPrimaryWeapon();
+}
+
+// Gear, weapon and attacks: copies of what the character wears and holds, so the real items never
+// wear out. Rebuilt on every call and whenever the gear window changes the character's gear.
+// Pre: pet and character locked.
+void AccountCompanionManager::dressStandIn(CreatureObject* character, AiAgent* pet) {
+	auto zoneServer = pet->getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	clearStandInGear(pet);
+	copyGear(character, pet);
+	copyWeapon(character, pet);
+
+	// Combat role: everything the character has learned, sorted by what it is for (CompanionAbilities).
+	// The attack maps get every damaging special; each map keeps only those that suit its weapon.
+	CompanionAbilities sorted = CompanionAbilities::sort(character, zoneServer->getObjectController());
+	Vector<String> attacks = sorted.getAttacks();
+
+	info("stand-in " + character->getFirstName() + " knows " + String::valueOf(sorted.getAll().size()) + " fighting abilities, " + String::valueOf(attacks.size()) + " attacks", true);
+
+	pet->setCompanionAttacks(attacks);
+
+	{
+		Locker locker(&mutex);
+		kits.drop(pet->getObjectID());
+		kits.put(pet->getObjectID(), sorted);
+	}
+
+	cacheSettings(pet->getObjectID(), readSettings(character));
+
+	// The character's skill mods from the skills it has learned (taunt, accuracy, defenses...):
+	// combat reads them from the stand-in as it would from the player.
+	pet->removeAllSkillModsOfType(SkillModManager::SKILLBOX, false);
+
+	SkillModList* mods = character->getSkillModList();
+
+	for (int i = 0; mods != nullptr && i < mods->size(); ++i) {
+		const String& mod = mods->getKeyAt(i);
+		int value = character->getSkillModOfType(mod, SkillModManager::SKILLBOX);
+
+		if (value != 0)
+			pet->addSkillMod(SkillModManager::SKILLBOX, mod, value, false);
+	}
+}
+
+Vector<uint64> AccountCompanionManager::getCompanionsOut(CreatureObject* owner) {
+	Vector<uint64> out;
+
+	if (!isEnabled() || owner == nullptr)
+		return out;
+
+	SceneObject* datapad = owner->getSlottedObject("datapad");
+
+	for (int i = 0; datapad != nullptr && i < datapad->getContainerObjectsSize(); ++i) {
+		SceneObject* object = datapad->getContainerObject(i);
+
+		if (object == nullptr || !object->isPetControlDevice())
+			continue;
+
+		PetControlDevice* device = cast<PetControlDevice*>(object);
+
+		if (!device->isAccountCompanion())
+			continue;
+
+		ManagedReference<TangibleObject*> controlled = device->getControlledObject();
+
+		if (controlled != nullptr && controlled->getZone() != nullptr)
+			out.add(device->getObjectID());
+	}
+
+	return out;
+}
+
+namespace {
+	// Calls the owner's companions again once the owner is in the world after travel.
+	class RecallAfterTravelTask : public Task {
+		ManagedWeakReference<CreatureObject*> ownerRef;
+		Vector<uint64> deviceIDs;
+		int tries = 0;
+
+		static const int RETRY_MS = 2000;
+		static const int MAX_TRIES = 15;
+
+	public:
+		RecallAfterTravelTask(CreatureObject* owner, const Vector<uint64>& ids) : ownerRef(owner), deviceIDs(ids) {
+		}
+
+		void run() {
+			ManagedReference<CreatureObject*> owner = ownerRef.get();
+
+			if (owner == nullptr)
+				return;
+
+			Locker locker(owner);
+
+			auto ghost = owner->getPlayerObject();
+
+			if (ghost == nullptr || !ghost->isOnline())
+				return;
+
+			Zone* arrived = owner->getZone();
+
+			// Launched into space: they come aboard once you are in your seat. (The loading-screen and
+			// teleporting flags only clear when you move on foot, which a pilot never does.)
+			if (arrived != nullptr && arrived->isSpaceZone()) {
+				ManagedReference<SceneObject*> root = owner->getRootParent();
+
+				if (root == nullptr || !root->isShipObject()) {
+					if (++tries < MAX_TRIES)
+						reschedule(RETRY_MS);
+
+					return;
+				}
+
+				AccountCompanionManager::instance()->boardShip(owner, deviceIDs);
+				return;
+			}
+
+			// Still on the loading screen: try again shortly
+			if (arrived == nullptr || ghost->isOnLoadScreen() || ghost->isTeleporting()) {
+				if (++tries < MAX_TRIES)
+					reschedule(RETRY_MS);
+
+				return;
+			}
+
+			SceneObject* datapad = owner->getSlottedObject("datapad");
+
+			if (datapad == nullptr)
+				return;
+
+			for (int i = 0; i < deviceIDs.size(); ++i) {
+				ManagedReference<SceneObject*> object = datapad->getContainerObject(deviceIDs.get(i));
+
+				if (object == nullptr || !object->isPetControlDevice())
+					continue;
+
+				ManagedReference<PetControlDevice*> device = object.castTo<PetControlDevice*>();
+				ManagedReference<TangibleObject*> controlled = device->getControlledObject();
+
+				if (controlled != nullptr && controlled->getZone() != nullptr)
+					continue; // already out
+
+				Locker dlock(device, owner);
+				device->callObject(owner);
+			}
+		}
+	};
+}
+
+void AccountCompanionManager::recallAfterTravel(CreatureObject* owner, const Vector<uint64>& deviceIDs) {
+	if (owner == nullptr || deviceIDs.size() == 0)
+		return;
+
+	Reference<RecallAfterTravelTask*> task = new RecallAfterTravelTask(owner, deviceIDs);
+	task->schedule(3000);
+}
+
+Vector<ManagedReference<AiAgent*> > AccountCompanionManager::getCompanionsNear(CreatureObject* owner, float range) {
+	Vector<ManagedReference<AiAgent*> > out;
+
+	if (!isEnabled() || owner == nullptr || owner->getZone() == nullptr)
+		return out;
+
+	auto ghost = owner->getPlayerObject();
+
+	if (ghost == nullptr)
+		return out;
+
+	for (int i = 0; i < ghost->getActivePetsSize(); ++i) {
+		ManagedReference<AiAgent*> pet = ghost->getActivePet(i);
+
+		if (pet == nullptr || pet->getZone() != owner->getZone() || pet->isDead() || pet->isIncapacitated() || pet->isInCombat())
+			continue;
+
+		ManagedReference<PetControlDevice*> device = pet->getControlDevice().get().castTo<PetControlDevice*>();
+
+		if (device == nullptr || !device->isAccountCompanion())
+			continue;
+
+		if (!pet->isInRange(owner, range))
+			continue;
+
+		out.add(pet);
+	}
+
+	return out;
+}
+
+Reference<CreatureObject*> AccountCompanionManager::getStandInCharacter(AiAgent* standIn) {
+	if (standIn == nullptr)
+		return nullptr;
+
+	ManagedReference<PetControlDevice*> device = standIn->getControlDevice().get().castTo<PetControlDevice*>();
+
+	if (device == nullptr || !device->isAccountCompanion())
+		return nullptr;
+
+	return getCompanionCharacter(device);
+}
+
+int AccountCompanionManager::getCraftingAssist(CreatureObject* crafter, const String& skillMod, String* helperName) {
+	if (skillMod.isEmpty())
+		return 0;
+
+	Vector<ManagedReference<AiAgent*> > helpers = getCompanionsNear(crafter, CRAFTING_ASSIST_RANGE);
+
+	int best = 0;
+
+	for (int i = 0; i < helpers.size(); ++i) {
+		AiAgent* helper = helpers.get(i);
+		int bonus = helper->getSkillMod(skillMod) / CRAFTING_ASSIST_SHARE;
+
+		if (bonus > best) {
+			best = bonus;
+
+			if (helperName != nullptr)
+				*helperName = helper->getDisplayedName();
+		}
+	}
+
+	return best;
+}
+
+void AccountCompanionManager::boardShip(CreatureObject* owner, const Vector<uint64>& deviceIDs) {
+	// owner is locked coming in
+	SceneObject* datapad = owner->getSlottedObject("datapad");
+
+	if (datapad == nullptr || deviceIDs.size() == 0)
+		return;
+
+	Vector<String> names; // gunners
+	Vector<CompanionWingmanTask::Wingman> wingmen;
+
+	for (int i = 0; i < deviceIDs.size(); ++i) {
+		ManagedReference<SceneObject*> object = datapad->getContainerObject(deviceIDs.get(i));
+
+		if (object == nullptr || !object->isPetControlDevice())
+			continue;
+
+		PetControlDevice* device = cast<PetControlDevice*>(object.get());
+		Reference<CreatureObject*> character = getCompanionCharacter(device);
+		String shipTemplate;
+
+		if (character != nullptr) {
+			Locker clock(character, owner);
+			shipTemplate = getWingmanShipTemplate(character);
+		}
+
+		if (shipTemplate.isEmpty()) {
+			names.add(device->getDisplayedName());
+		} else {
+			CompanionWingmanTask::Wingman wingman;
+			wingman.name = device->getDisplayedName();
+			wingman.shipTemplate = shipTemplate;
+			wingmen.add(wingman);
+		}
+	}
+
+	if (names.size() == 0 && wingmen.size() == 0)
+		return;
+
+	uint32 token;
+
+	{
+		Locker locker(&mutex);
+
+		aboard.drop(owner->getObjectID());
+		aboard.put(owner->getObjectID(), deviceIDs);
+
+		token = ++supportCounter;
+		gunnerTokens.drop(owner->getObjectID());
+		gunnerTokens.put(owner->getObjectID(), token);
+	}
+
+	if (wingmen.size() > 0) {
+		Reference<CompanionWingmanTask*> wingTask = new CompanionWingmanTask(owner, wingmen, token);
+		wingTask->start();
+	}
+
+	if (names.size() == 0)
+		return;
+
+	String who = names.get(0);
+
+	for (int i = 1; i < names.size(); ++i)
+		who += (i == names.size() - 1 ? " and " : ", ") + names.get(i);
+
+	int turrets = 0;
+	ManagedReference<SceneObject*> root = owner->getRootParent();
+
+	if (root != nullptr && root->isShipObject()) {
+		ShipObject* ship = root->asShipObject();
+
+		for (int i = 0; i < 8; ++i) {
+			if (ShipManager::instance()->getShipTurretData(ship->getShipChassisName(), i) != nullptr)
+				++turrets;
+		}
+	}
+
+	String verb = names.size() == 1 ? " comes" : " come";
+
+	AccountCompanionManager::instance()->info(true) << owner->getFirstName() << ": " << who << " aboard, " << turrets << " turret(s)";
+
+	if (turrets > 0)
+		owner->sendSystemMessage(who + verb + " aboard and takes " + (turrets == 1 ? "the turret." : "the turrets."));
+	else
+		owner->sendSystemMessage(who + verb + " aboard. This ship has no turrets to man.");
+
+	Reference<CompanionGunnerTask*> task = new CompanionGunnerTask(owner, names, token);
+	task->start();
+}
+
+Vector<uint64> AccountCompanionManager::takeAboard(uint64 ownerID) {
+	Locker locker(&mutex);
+
+	Vector<uint64> ids;
+	int index = aboard.find(ownerID);
+
+	if (index >= 0) {
+		ids = aboard.elementAt(index).getValue();
+		aboard.drop(ownerID);
+	}
+
+	gunnerTokens.drop(ownerID); // stops the gunners
+
+	return ids;
+}
+
+void AccountCompanionManager::addWingman(uint64 agentID, uint64 ownerID) {
+	Locker locker(&mutex);
+
+	wingmanOwners.drop(agentID);
+	wingmanOwners.put(agentID, ownerID);
+}
+
+void AccountCompanionManager::removeWingman(uint64 agentID) {
+	Locker locker(&mutex);
+
+	wingmanOwners.drop(agentID);
+}
+
+uint64 AccountCompanionManager::getWingmanOwner(uint64 agentID) {
+	Locker locker(&mutex);
+
+	int index = wingmanOwners.find(agentID);
+
+	return index >= 0 ? wingmanOwners.elementAt(index).getValue() : 0;
+}
+
+String AccountCompanionManager::getWingmanShipTemplate(CreatureObject* character) {
+	Vector<String> skills;
+	character->getSkillList()->getStringList(skills);
+
+	int pilotSkills = 0;
+
+	for (int i = 0; i < skills.size(); ++i) {
+		if (skills.get(i).beginsWith("pilot_"))
+			++pilotSkills;
+	}
+
+	if (pilotSkills == 0)
+		return "";
+
+	int tier = Math::clamp(1, 1 + pilotSkills / 4, 5);
+
+	// The character's own ship, if it has one: player_xwing -> xwing
+	String chassis = "z95";
+	SceneObject* datapad = character->getSlottedObject("datapad");
+
+	for (int i = 0; datapad != nullptr && i < datapad->getContainerObjectsSize(); ++i) {
+		SceneObject* object = datapad->getContainerObject(i);
+
+		if (object == nullptr || !object->isShipControlDevice())
+			continue;
+
+		ManagedReference<TangibleObject*> controlled = cast<ShipControlDevice*>(object)->getControlledObject();
+
+		if (controlled == nullptr || !controlled->isShipObject())
+			continue;
+
+		String name = controlled->asShipObject()->getShipChassisName();
+
+		if (name.beginsWith("player_"))
+			name = name.subString(7);
+
+		if (ShipAgentTemplateManager::instance()->getTemplate("account_companion_" + name + "_tier1") != nullptr) {
+			chassis = name;
+			break;
+		}
+	}
+
+	return "account_companion_" + chassis + "_tier" + String::valueOf(tier);
+}
+
+bool AccountCompanionManager::isCurrentGunner(uint64 ownerID, uint32 token) {
+	Locker locker(&mutex);
+
+	int index = gunnerTokens.find(ownerID);
+
+	return index >= 0 && gunnerTokens.elementAt(index).getValue() == token;
+}
+
+CompanionSettings AccountCompanionManager::getSettings(uint64 standInID) {
+	Locker locker(&mutex);
+
+	int index = settingsCache.find(standInID);
+
+	if (index < 0)
+		return CompanionSettings();
+
+	return settingsCache.elementAt(index).getValue();
+}
+
+void AccountCompanionManager::cacheSettings(uint64 standInID, const CompanionSettings& settings) {
+	Locker locker(&mutex);
+
+	settingsCache.drop(standInID);
+	settingsCache.put(standInID, settings);
+}
+
+uint32 AccountCompanionManager::startSupport(uint64 standInID) {
+	Locker locker(&mutex);
+
+	uint32 token = ++supportCounter;
+
+	supportTokens.drop(standInID);
+	supportTokens.put(standInID, token);
+
+	return token;
+}
+
+bool AccountCompanionManager::isCurrentSupport(uint64 standInID, uint32 token) {
+	Locker locker(&mutex);
+
+	int index = supportTokens.find(standInID);
+
+	return index >= 0 && supportTokens.elementAt(index).getValue() == token;
+}
+
+CompanionAbilities AccountCompanionManager::getKit(uint64 standInID) {
+	Locker locker(&mutex);
+
+	int index = kits.find(standInID);
+
+	if (index < 0)
+		return CompanionAbilities();
+
+	return kits.elementAt(index).getValue();
+}
+
+bool AccountCompanionManager::prepareStandIn(CreatureObject* owner, PetControlDevice* device, AiAgent* pet) {
+	if (!canCallCompanion(owner, device))
+		return false;
+
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (character == nullptr)
+		return false;
+
+	auto zoneServer = owner->getZoneServer();
+
+	if (zoneServer == nullptr)
+		return false;
+
+	Locker characterLock(character, pet);
+
+	// Name and looks
+	String name = character->getFirstName();
+	pet->setCustomObjectName(name, false);
+
+	String customization;
+	character->getCustomizationString(customization);
+	pet->setCustomizationString(customization);
+
+	info(true) << name << ": stand-in body " << pet->getObjectTemplate()->getFullTemplateString()
+		<< " for " << character->getObjectTemplate()->getFullTemplateString()
+		<< ", customization " << customization.length() << " bytes";
+
+	pet->setHeight(character->getHeight(), false);
+
+	// Level, then the default weapon's damage scaled to it
+	int level = zoneServer->getPlayerManager()->calculatePlayerLevel(character);
+
+	if (level < 1)
+		level = 1;
+
+	pet->setLevel(level, false);
+	pet->setWeaponStats();
+
+	// The character's own health, action and mind pools
+	for (int i = 0; i < 9; ++i) {
+		int value = Math::max(character->getBaseHAM(i), character->getMaxHAM(i));
+
+		if (value < 1)
+			value = 1;
+
+		pet->setBaseHAM(i, value, false);
+		pet->setMaxHAM(i, value, false);
+		pet->setHAM(i, value, false);
+	}
+
+	dressStandIn(character, pet);
+
+	// Its own target tree (bin/scripts/ai/companion.lua): joins the group's fights like a player would.
+	pet->setCustomAiMap(String("accountCompanion").hashCode());
+
+	return true;
+}
+
+void AccountCompanionManager::onStandInSpawned(CreatureObject* owner, PetControlDevice* device, AiAgent* pet) {
+	uint64 characterID = device->getCompanionCharacterID();
+
+	{
+		Locker locker(&mutex);
+		outDevices.drop(characterID);
+		outDevices.put(characterID, device);
+	}
+
+	owner->sendSystemMessage(pet->getDisplayedName() + " joins you.");
+
+	// Support brain: heals, cures, revives with the character's own abilities and medicine, and
+	// rests between fights. One per stand-in: an older one from an earlier call stops itself.
+	Reference<CompanionSupportTask*> support = new CompanionSupportTask(pet, owner, device, startSupport(pet->getObjectID()));
+	support->start();
+
+	// Join the owner's group (or start one), the same way inviting your own pet works.
+	Reference<CreatureObject*> ownerRef = owner;
+	Reference<AiAgent*> petRef = pet;
+
+	Core::getTaskManager()->scheduleTask([ownerRef, petRef] () {
+		if (petRef->getZone() == nullptr || petRef->isGrouped())
+			return;
+
+		Locker locker(ownerRef);
+
+		if (ownerRef->getZone() == nullptr)
+			return;
+
+		GroupManager::instance()->inviteToGroup(ownerRef, petRef);
+	}, "AccountCompanionGroupInvite", 1000);
+}
+
+void AccountCompanionManager::onStandInDied(CreatureObject* owner, PetControlDevice* device, AiAgent* pet) {
+	pet->updateCooldownTimer("call_cooldown", COMPANION_RECOVERY_SECONDS * 1000);
+
+	if (owner == nullptr)
+		return;
+
+	owner->sendSystemMessage(pet->getDisplayedName() + " has fallen and goes home to recover. You can call them again in " + String::valueOf(COMPANION_RECOVERY_SECONDS) + " seconds.");
+
+	Reference<PetControlDeviceStoreTask*> task = new PetControlDeviceStoreTask(device, owner, true);
+	task->execute();
+}
+
+// ---------------------------------------------------------------------------
+// Tasks
+// ---------------------------------------------------------------------------
+
+namespace {
+	const String TASK_SCREENPLAY = "account_companion";
+
+	const String TASK_HUNT = "hunt";
+	const String TASK_SURVEY = "survey";
+
+	// Radial entries on a companion device
+	const int MENU_SEND = RadialOptions::SERVER_MENU1;
+	const int MENU_STATUS = RadialOptions::SERVER_MENU2;
+	const int MENU_RECALL = RadialOptions::SERVER_MENU3;
+	const int MENU_ABILITIES = RadialOptions::SERVER_MENU4;
+	const int MENU_GEAR = RadialOptions::SERVER_MENU5;
+	const int MENU_BEHAVIOR = RadialOptions::SERVER_MENU6;
+
+	// Rows of the Behavior window
+	enum BehaviorRow { ROW_FIGHT = 1, ROW_TANK, ROW_SPECIALS, ROW_HEAL, ROW_REST, ROW_LEASH, ROW_LOOT, ROW_GATHER };
+
+	// Rows of the gear window that aren't items
+	const uint64 GEAR_GIVE = 1;
+	const uint64 GEAR_WEAR = 1;
+	const uint64 GEAR_TAKE = 2;
+
+	const int TASK_LENGTHS[] = { 30, 60, 120, 240, 480 };
+
+	struct SurveyClass {
+		int type;
+		const char* name;
+	};
+
+	const SurveyClass SURVEY_CLASSES[] = {
+		{ SurveyTool::MINERAL, "Mineral" },
+		{ SurveyTool::CHEMICAL, "Chemical" },
+		{ SurveyTool::FLORA, "Flora" },
+		{ SurveyTool::GAS, "Gas" },
+		{ SurveyTool::WATER, "Water" },
+	};
+
+	// What a hunt brings back, by resource type prefix
+	const char* HUNT_RESOURCES[] = { "meat_", "hide_", "bone_" };
+
+	int64 now() {
+		return (int64)time(nullptr);
+	}
+
+	String formatDuration(int64 seconds) {
+		if (seconds < 60)
+			return "less than a minute";
+
+		int64 minutes = (seconds + 59) / 60;
+
+		if (minutes < 60)
+			return String::valueOf((int)minutes) + (minutes == 1 ? " minute" : " minutes");
+
+		int64 hours = minutes / 60;
+		int64 rest = minutes % 60;
+
+		String result = String::valueOf((int)hours) + (hours == 1 ? " hour" : " hours");
+
+		if (rest > 0)
+			result += " " + String::valueOf((int)rest) + (rest == 1 ? " minute" : " minutes");
+
+		return result;
+	}
+
+	String planetName(const String& zoneName) {
+		String name = StringIdManager::instance()->getStringId("@planet_n:" + zoneName).toString();
+		return name.isEmpty() ? zoneName : name;
+	}
+
+	String xpName(const String& xpType) {
+		String name = StringIdManager::instance()->getStringId("@exp_n:" + xpType).toString();
+		return name.isEmpty() ? xpType : name;
+	}
+
+	String getTaskValue(PlayerObject* ghost, const String& key) {
+		return ghost->getScreenPlayData(TASK_SCREENPLAY, key);
+	}
+
+	int64 getTaskNumber(PlayerObject* ghost, const String& key) {
+		String value = getTaskValue(ghost, key);
+		return value.isEmpty() ? 0 : Long::valueOf(value);
+	}
+}
+
+int64 AccountCompanionManager::getTaskEnd(CreatureObject* character) {
+	auto ghost = character != nullptr ? character->getPlayerObject() : nullptr;
+
+	if (ghost == nullptr)
+		return 0;
+
+	return getTaskNumber(ghost, "task_end");
+}
+
+String AccountCompanionManager::describeTask(CreatureObject* character) {
+	auto ghost = character->getPlayerObject();
+
+	if (ghost == nullptr)
+		return "";
+
+	String kind = getTaskValue(ghost, "task");
+	String planet = planetName(getTaskValue(ghost, "task_zone"));
+
+	if (kind == TASK_HUNT)
+		return "hunting on " + planet;
+
+	if (kind == TASK_SURVEY)
+		return "surveying for " + getTaskValue(ghost, "task_spawn") + " on " + planet;
+
+	return "on a task";
+}
+
+String AccountCompanionManager::getPlayRefusal(CreatureObject* character) {
+	if (!isEnabled())
+		return "";
+
+	if (isCompanionOut(character->getObjectID()))
+		return character->getFirstName() + " is out as a companion right now. Store them from your other character's datapad first.";
+
+	int64 end = getTaskEnd(character);
+
+	if (end == 0)
+		return "";
+
+	if (now() < end)
+		return character->getFirstName() + " is away " + describeTask(character) + " and will be back in " + formatDuration(end - now()) + ".";
+
+	String report = finishTask(character, false);
+
+	auto ghost = character->getPlayerObject();
+
+	if (ghost != nullptr && !report.isEmpty())
+		notifyOwner(getTaskNumber(ghost, "last_owner"), report);
+
+	return "";
+}
+
+PetControlDevice* AccountCompanionManager::getOwnedDevice(CreatureObject* owner, uint64 deviceID) {
+	auto zoneServer = owner->getZoneServer();
+
+	if (zoneServer == nullptr)
+		return nullptr;
+
+	ManagedReference<SceneObject*> object = zoneServer->getObject(deviceID);
+
+	if (object == nullptr || !object->isPetControlDevice())
+		return nullptr;
+
+	PetControlDevice* device = object.castTo<PetControlDevice*>();
+
+	if (device == nullptr || !device->isAccountCompanion())
+		return nullptr;
+
+	SceneObject* datapad = owner->getSlottedObject("datapad");
+
+	if (datapad == nullptr || device->getParent().get() != datapad)
+		return nullptr;
+
+	return device;
+}
+
+void AccountCompanionManager::fillCompanionMenu(CreatureObject* owner, PetControlDevice* device, ObjectMenuResponse* menuResponse) {
+	if (!isEnabled())
+		return;
+
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (character == nullptr)
+		return;
+
+	if (getTaskEnd(character) == 0) {
+		if (device->getStatus() != 1)
+			menuResponse->addRadialMenuItem(MENU_SEND, 3, "Send on a task");
+
+		menuResponse->addRadialMenuItem(MENU_STATUS, 3, "Last task report");
+	} else {
+		menuResponse->addRadialMenuItem(MENU_STATUS, 3, "Task status");
+		menuResponse->addRadialMenuItem(MENU_RECALL, 3, "Call back early");
+	}
+
+	menuResponse->addRadialMenuItem(MENU_BEHAVIOR, 3, "Behavior");
+	menuResponse->addRadialMenuItem(MENU_GEAR, 3, "Gear and inventory");
+	menuResponse->addRadialMenuItem(MENU_ABILITIES, 3, "Abilities");
+}
+
+bool AccountCompanionManager::handleCompanionMenu(CreatureObject* owner, PetControlDevice* device, int selectedID) {
+	if (selectedID != MENU_SEND && selectedID != MENU_STATUS && selectedID != MENU_RECALL && selectedID != MENU_ABILITIES && selectedID != MENU_GEAR && selectedID != MENU_BEHAVIOR)
+		return false;
+
+	if (!isEnabled()) {
+		owner->sendSystemMessage("Account companions are turned off on this server.");
+		return true;
+	}
+
+	if (selectedID == MENU_BEHAVIOR) {
+		showBehavior(owner, device);
+	} else if (selectedID == MENU_GEAR) {
+		showGear(owner, device);
+	} else if (selectedID == MENU_ABILITIES) {
+		showAbilities(owner, device);
+	} else if (selectedID == MENU_SEND) {
+		sendTaskKindMenu(owner, device);
+	} else if (selectedID == MENU_STATUS) {
+		showTaskStatus(owner, device);
+	} else {
+		Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+		if (character == nullptr)
+			return true;
+
+		Locker clock(character, owner);
+
+		if (getTaskEnd(character) == 0) {
+			owner->sendSystemMessage(character->getFirstName() + " is not on a task.");
+			return true;
+		}
+
+		bool ended = now() >= getTaskEnd(character);
+		String report = finishTask(character, !ended);
+
+		owner->sendSystemMessage(report.isEmpty() ? character->getFirstName() + " comes back with nothing." : report);
+	}
+
+	return true;
+}
+
+void AccountCompanionManager::showTaskStatus(CreatureObject* owner, PetControlDevice* device) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (character == nullptr)
+		return;
+
+	Locker clock(character, owner);
+
+	auto ghost = character->getPlayerObject();
+
+	if (ghost == nullptr)
+		return;
+
+	int64 end = getTaskEnd(character);
+
+	if (end != 0 && now() < end) {
+		owner->sendSystemMessage(character->getFirstName() + " is away " + describeTask(character) + " and will be back in " + formatDuration(end - now()) + ".");
+		return;
+	}
+
+	if (end != 0) {
+		String report = finishTask(character, false);
+		owner->sendSystemMessage(report.isEmpty() ? character->getFirstName() + " comes back with nothing." : report);
+		return;
+	}
+
+	String report = getTaskValue(ghost, "last_report");
+	owner->sendSystemMessage(report.isEmpty() ? character->getFirstName() + " has not been on a task yet." : report);
+}
+
+bool AccountCompanionManager::canSendOnTask(CreatureObject* owner, PetControlDevice* device, CreatureObject* character) {
+	if (character == nullptr) {
+		owner->sendSystemMessage("That character can no longer be found.");
+		return false;
+	}
+
+	if (device->getStatus() == 1 || isCompanionOut(character->getObjectID())) {
+		owner->sendSystemMessage(character->getFirstName() + " is out with you. Store them first.");
+		return false;
+	}
+
+	if (refuseInWorld(owner, character))
+		return false;
+
+	if (getTaskEnd(character) != 0) {
+		owner->sendSystemMessage(character->getFirstName() + " is already away " + describeTask(character) + ".");
+		return false;
+	}
+
+	if (owner->getZone() == nullptr || owner->getZone()->isSpaceZone()) {
+		owner->sendSystemMessage("You can only send companions out from the ground.");
+		return false;
+	}
+
+	return true;
+}
+
+void AccountCompanionManager::sendTaskKindMenu(CreatureObject* owner, PetControlDevice* device) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (!canSendOnTask(owner, device, character))
+		return;
+
+	auto ghost = owner->getPlayerObject();
+
+	if (ghost == nullptr)
+		return;
+
+	String name = character->getFirstName();
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle("Send " + name + " on a task");
+	box->setPromptText("Where should " + name + " go? While away, " + name + " can't be called or played. What they bring back goes to their own inventory and experience.");
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	box->addMenuItem("Hunting on " + planetName(owner->getZone()->getZoneName()) + " (combat experience, meat, hide, bone)", 1);
+
+	if (character->getSkillMod("surveying") > 0)
+		box->addMenuItem("Surveying on " + planetName(owner->getZone()->getZoneName()) + " (a resource of your choice)", 2);
+	else
+		box->addMenuItem("Surveying (" + name + " needs surveying skill)", 0);
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_KIND));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::showAbilities(CreatureObject* owner, PetControlDevice* device) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto ghost = owner->getPlayerObject();
+
+	if (character == nullptr || ghost == nullptr) {
+		owner->sendSystemMessage("That character can no longer be found.");
+		return;
+	}
+
+	CompanionAbilities sorted;
+
+	{
+		Locker clock(character, owner);
+		sorted = CompanionAbilities::sort(character, owner->getZoneServer()->getObjectController());
+	}
+
+	String name = character->getFirstName();
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle(name + "'s abilities");
+	box->setPromptText("How " + name + " reads what they have learned. Marked (later) are not used in fights yet; (Force) needs a Force pool, which companions don't have yet.");
+	box->setForceCloseDistance(0);
+	box->setCancelButton(false, "");
+
+	const Vector<CompanionAbilities::SortedAbility>& all = sorted.getAll();
+
+	for (int role = 0; role < CompanionAbilities::ROLE_COUNT; ++role) {
+		for (int i = 0; i < all.size(); ++i) {
+			const CompanionAbilities::SortedAbility& ability = all.get(i);
+
+			if (ability.role != role)
+				continue;
+
+			StringBuffer line;
+			line << CompanionAbilities::getRoleTitle(role) << ": " << ability.name;
+
+			if (!ability.effects.isEmpty())
+				line << " (" << ability.effects << ")";
+
+			if (ability.force)
+				line << " (Force)";
+			else if (!CompanionAbilities::isUsedInFights(role))
+				line << " (later)";
+
+			box->addMenuItem(line.toString(), 0);
+		}
+	}
+
+	if (all.size() == 0)
+		box->addMenuItem(name + " has no fighting abilities beyond a basic attack.", 0);
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+// ---------------------------------------------------------------------------
+// Gear and inventory: the character's real items, changed from the device.
+// The stand-in only ever wears copies, so the real items never lose condition.
+// ---------------------------------------------------------------------------
+
+static bool isGearItem(SceneObject* object) {
+	return object != nullptr && (object->isWearableObject() || object->isArmorObject() || object->isWeaponObject());
+}
+
+static void sendContainerError(CreatureObject* owner, const String& why, const String& fallback) {
+	if (why.beginsWith("@")) {
+		StringIdChatParameter message(why);
+		owner->sendSystemMessage(message);
+	} else {
+		owner->sendSystemMessage(why.isEmpty() ? fallback : why);
+	}
+}
+
+bool AccountCompanionManager::canChangeGear(CreatureObject* owner, CreatureObject* character) {
+	if (refuseInWorld(owner, character))
+		return false;
+
+	Locker clock(character, owner);
+
+	if (getTaskEnd(character) != 0) {
+		owner->sendSystemMessage(character->getFirstName() + " is away " + describeTask(character) + ". Their gear goes with them.");
+		return false;
+	}
+
+	return true;
+}
+
+void AccountCompanionManager::showGear(CreatureObject* owner, PetControlDevice* device) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto ghost = owner->getPlayerObject();
+
+	if (character == nullptr || ghost == nullptr) {
+		owner->sendSystemMessage("That character can no longer be found.");
+		return;
+	}
+
+	if (!canChangeGear(owner, character))
+		return;
+
+	String name = character->getFirstName();
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle(name + "'s gear and inventory");
+	box->setPromptText("What " + name + " wears and carries. Pick something worn to take it off, or something carried to wear it or take it. Changes are made to " + name + " for real; their items don't wear out while they fight beside you.");
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	box->addMenuItem("[ Give " + name + " something from your inventory ]", GEAR_GIVE);
+
+	{
+		Locker clock(character, owner);
+
+		ManagedReference<WeaponObject*> weapon = character->getWeapon();
+
+		if (weapon != nullptr && weapon != character->getDefaultWeapon())
+			box->addMenuItem("Holding: " + weapon->getDisplayedName(), weapon->getObjectID());
+
+		VectorMap<String, ManagedReference<SceneObject*> > slotted;
+		character->getSlottedObjects(slotted);
+
+		SortedVector<uint64> seen;
+		seen.setNoDuplicateInsertPlan();
+
+		if (weapon != nullptr)
+			seen.put(weapon->getObjectID());
+
+		for (int i = 0; i < slotted.size(); ++i) {
+			SceneObject* object = slotted.elementAt(i).getValue();
+
+			if (!isGearItem(object) || object == character->getDefaultWeapon() || seen.put(object->getObjectID()) == -1)
+				continue;
+
+			box->addMenuItem("Wearing: " + object->getDisplayedName(), object->getObjectID());
+		}
+
+		SceneObject* inventory = character->getInventory();
+
+		for (int i = 0; inventory != nullptr && i < inventory->getContainerObjectsSize(); ++i) {
+			SceneObject* object = inventory->getContainerObject(i);
+
+			if (object == nullptr)
+				continue;
+
+			StringBuffer line;
+			line << "Carrying: " << object->getDisplayedName();
+
+			if (object->getContainerObjectsSize() > 0)
+				line << " (" << object->getContainerObjectsSize() << " inside)";
+			else if (isGearItem(object))
+				line << " (can wear)";
+
+			box->addMenuItem(line.toString(), object->getObjectID());
+		}
+	}
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_GEAR));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::chooseGearItem(CreatureObject* owner, PetControlDevice* device, uint64 itemID) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto zoneServer = owner->getZoneServer();
+	auto ghost = owner->getPlayerObject();
+
+	if (character == nullptr || zoneServer == nullptr || ghost == nullptr || !canChangeGear(owner, character))
+		return;
+
+	ManagedReference<SceneObject*> item = zoneServer->getObject(itemID);
+	bool changed = false;
+
+	{
+		Locker clock(character, owner);
+
+		SceneObject* inventory = character->getInventory();
+		ManagedReference<SceneObject*> parent = item != nullptr ? item->getParent().get() : nullptr;
+
+		if (item == nullptr || inventory == nullptr || (parent != character && parent != inventory)) {
+			owner->sendSystemMessage("That item isn't there any more.");
+		} else if (parent == character) {
+			// Worn or held: take it off into their inventory
+			String why;
+
+			if (inventory->canAddObject(item, -1, why) != 0) {
+				sendContainerError(owner, why, character->getFirstName() + "'s inventory is too full to take that off.");
+			} else if (!inventory->transferObject(item, -1, false)) {
+				owner->sendSystemMessage(character->getFirstName() + " couldn't take that off.");
+			} else {
+				owner->sendSystemMessage(character->getFirstName() + " takes off " + item->getDisplayedName() + ".");
+				changed = true;
+			}
+		} else {
+			// Carried: ask what to do with it
+			String name = item->getDisplayedName();
+
+			ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+			box->setPromptTitle(name);
+			box->setPromptText("What should " + character->getFirstName() + " do with " + name + "?");
+			box->setUsingObject(device);
+			box->setForceCloseDistance(0);
+			box->setCancelButton(true, "@cancel");
+
+			if (isGearItem(item))
+				box->addMenuItem(item->isWeaponObject() ? "Hold it" : "Wear it", GEAR_WEAR);
+
+			box->addMenuItem("Hand it to you", GEAR_TAKE);
+
+			box->setCallback(new AccountCompanionSuiCallback(zoneServer, device->getObjectID(), STAGE_GEAR_ITEM, String::valueOf(itemID)));
+
+			ghost->addSuiBox(box);
+			owner->sendMessage(box->generateMessage());
+			return;
+		}
+	}
+
+	if (changed)
+		redressIfOut(owner, device);
+
+	showGear(owner, device);
+}
+
+bool AccountCompanionManager::wearItem(CreatureObject* character, SceneObject* item, String& why) {
+	SceneObject* inventory = character->getInventory();
+
+	if (inventory == nullptr || !isGearItem(item) || item == character->getDefaultWeapon()) {
+		why = "That isn't something to wear or hold.";
+		return false;
+	}
+
+	int result = character->canAddObject(item, 4, why);
+
+	// Something is in the way: put it in their inventory first, every slot the item needs.
+	if (result == TransferErrorCode::SLOTOCCUPIED && item->getArrangementDescriptorSize() > 0) {
+		const Vector<String>* slots = item->getArrangementDescriptor(0);
+
+		for (int i = 0; i < slots->size(); ++i) {
+			ManagedReference<SceneObject*> occupant = character->getSlottedObject(slots->get(i));
+
+			if (occupant == nullptr || occupant == item)
+				continue;
+
+			if (!isGearItem(occupant)) {
+				why = "Something that can't be taken off is in the way.";
+				return false;
+			}
+
+			String full;
+
+			if (inventory->canAddObject(occupant, -1, full) != 0 || !inventory->transferObject(occupant, -1, false)) {
+				why = character->getFirstName() + "'s inventory is too full to take off " + occupant->getDisplayedName() + ".";
+				return false;
+			}
+		}
+
+		why = "";
+		result = character->canAddObject(item, 4, why);
+	}
+
+	if (result != 0) {
+		if (why.isEmpty())
+			why = character->getFirstName() + " can't wear that.";
+
+		return false;
+	}
+
+	if (!character->transferObject(item, 4, false)) {
+		why = character->getFirstName() + " can't wear that.";
+		return false;
+	}
+
+	return true;
+}
+
+void AccountCompanionManager::useGearItem(CreatureObject* owner, PetControlDevice* device, uint64 itemID, uint64 action) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto zoneServer = owner->getZoneServer();
+
+	if (character == nullptr || zoneServer == nullptr || !canChangeGear(owner, character))
+		return;
+
+	ManagedReference<SceneObject*> item = zoneServer->getObject(itemID);
+	bool changed = false;
+
+	{
+		Locker clock(character, owner);
+
+		SceneObject* inventory = character->getInventory();
+		SceneObject* ownerInventory = owner->getInventory();
+
+		if (item == nullptr || inventory == nullptr || item->getParent().get() != inventory) {
+			owner->sendSystemMessage("That item isn't there any more.");
+		} else if (action == GEAR_WEAR) {
+			String why;
+
+			if (wearItem(character, item, why)) {
+				owner->sendSystemMessage(character->getFirstName() + (item->isWeaponObject() ? " now holds " : " now wears ") + item->getDisplayedName() + ".");
+				changed = true;
+			} else {
+				sendContainerError(owner, why, character->getFirstName() + " can't wear that.");
+			}
+		} else if (action == GEAR_TAKE && ownerInventory != nullptr) {
+			String why;
+
+			if (ownerInventory->canAddObject(item, -1, why) != 0) {
+				sendContainerError(owner, why, "Your inventory is full.");
+			} else if (ownerInventory->transferObject(item, -1, true)) {
+				item->sendTo(owner, true);
+				owner->sendSystemMessage(character->getFirstName() + " hands you " + item->getDisplayedName() + ".");
+			}
+		}
+	}
+
+	if (changed)
+		redressIfOut(owner, device);
+
+	showGear(owner, device);
+}
+
+void AccountCompanionManager::showGiveMenu(CreatureObject* owner, PetControlDevice* device) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto ghost = owner->getPlayerObject();
+	SceneObject* ownerInventory = owner->getInventory();
+
+	if (character == nullptr || ghost == nullptr || ownerInventory == nullptr || !canChangeGear(owner, character))
+		return;
+
+	String name = character->getFirstName();
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle("Give " + name + " an item");
+	box->setPromptText("Pick something from your inventory. It goes into " + name + "'s inventory; open the gear window again to have them wear it.");
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	for (int i = 0; i < ownerInventory->getContainerObjectsSize(); ++i) {
+		SceneObject* object = ownerInventory->getContainerObject(i);
+
+		if (object == nullptr || !object->isTangibleObject())
+			continue;
+
+		StringBuffer line;
+		line << object->getDisplayedName();
+
+		if (object->getContainerObjectsSize() > 0)
+			line << " (" << object->getContainerObjectsSize() << " inside)";
+
+		box->addMenuItem(line.toString(), object->getObjectID());
+	}
+
+	if (box->getMenuSize() == 0) {
+		owner->sendSystemMessage("Your inventory is empty.");
+		return;
+	}
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_GIVE));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::giveItem(CreatureObject* owner, PetControlDevice* device, uint64 itemID) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto zoneServer = owner->getZoneServer();
+	SceneObject* ownerInventory = owner->getInventory();
+
+	if (character == nullptr || zoneServer == nullptr || ownerInventory == nullptr || !canChangeGear(owner, character))
+		return;
+
+	ManagedReference<SceneObject*> item = zoneServer->getObject(itemID);
+
+	{
+		Locker clock(character, owner);
+
+		SceneObject* inventory = character->getInventory();
+
+		if (item == nullptr || inventory == nullptr || item->getParent().get() != ownerInventory) {
+			owner->sendSystemMessage("That item isn't in your inventory any more.");
+		} else {
+			String why;
+
+			if (inventory->canAddObject(item, -1, why) != 0) {
+				sendContainerError(owner, why, character->getFirstName() + "'s inventory is full.");
+			} else if (inventory->transferObject(item, -1, false)) {
+				item->sendDestroyTo(owner);
+				owner->sendSystemMessage("You give " + character->getFirstName() + " " + item->getDisplayedName() + ".");
+			}
+		}
+	}
+
+	showGear(owner, device);
+}
+
+void AccountCompanionManager::redressIfOut(CreatureObject* owner, PetControlDevice* device) {
+	ManagedReference<TangibleObject*> controlled = device->getControlledObject();
+
+	if (controlled == nullptr || !controlled->isAiAgent() || controlled->getZone() == nullptr)
+		return;
+
+	ManagedReference<AiAgent*> pet = controlled->asAiAgent();
+
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (character == nullptr)
+		return;
+
+	Locker plock(pet, owner);
+	Locker clock(character, pet);
+
+	dressStandIn(character, pet);
+}
+
+// ---------------------------------------------------------------------------
+// Behavior: the companion's settings, saved on its character.
+// ---------------------------------------------------------------------------
+
+static String onOff(bool value) {
+	return value ? "On" : "Off";
+}
+
+CompanionSettings AccountCompanionManager::readSettings(CreatureObject* character) {
+	CompanionSettings settings;
+	auto ghost = character != nullptr ? character->getPlayerObject() : nullptr;
+
+	if (ghost == nullptr)
+		return settings;
+
+	auto read = [&](const String& key) {
+		return ghost->getScreenPlayData(TASK_SCREENPLAY, key);
+	};
+
+	settings.fight = CompanionSettings::parseFight(read("set_fight"));
+	settings.tank = read("set_tank") != "off";
+	settings.specials = read("set_specials") != "off";
+	settings.heal = read("set_heal") != "off";
+	settings.rest = read("set_rest") != "off";
+	settings.loot = read("set_loot") == "on";
+	settings.gather = read("set_gather") != "off";
+
+	String leash = read("set_leash");
+
+	if (!leash.isEmpty()) {
+		int value = Integer::valueOf(leash);
+
+		if (value >= 16 && value <= 64)
+			settings.leash = value;
+	}
+
+	return settings;
+}
+
+void AccountCompanionManager::showBehavior(CreatureObject* owner, PetControlDevice* device) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto ghost = owner->getPlayerObject();
+
+	if (character == nullptr || ghost == nullptr) {
+		owner->sendSystemMessage("That character can no longer be found.");
+		return;
+	}
+
+	CompanionSettings settings;
+
+	{
+		Locker clock(character, owner);
+		settings = readSettings(character);
+	}
+
+	String name = character->getFirstName();
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle(name + "'s behavior");
+	box->setPromptText("How " + name + " acts beside you. Pick a line to change it. Saved on " + name + ", so it stays for next time.");
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	String fightHelp;
+
+	switch (settings.fight) {
+	case CompanionSettings::DEFENSIVE: fightHelp = "fights only what attacks you, the group or " + name; break;
+	case CompanionSettings::PASSIVE: fightHelp = "fights only when you command it"; break;
+	default: fightHelp = "joins any fight of yours or the group's"; break;
+	}
+
+	box->addMenuItem("Fighting: " + CompanionSettings::getFightName(settings.fight) + " (" + fightHelp + ")", ROW_FIGHT);
+	box->addMenuItem("Tanking: " + onOff(settings.tank) + " (taunt, intimidate, warcry; pulls enemies off you)", ROW_TANK);
+	box->addMenuItem("Specials: " + onOff(settings.specials) + " (uses its specials; they cost action and mind)", ROW_SPECIALS);
+	box->addMenuItem("Healing: " + onOff(settings.heal) + " (heals, cures and revives the group)", ROW_HEAL);
+	box->addMenuItem("Resting: " + onOff(settings.rest) + " (sits down to recover between fights)", ROW_REST);
+	box->addMenuItem("Stays within: " + String::valueOf(settings.leash) + " m of you", ROW_LEASH);
+	box->addMenuItem("Looting: " + onOff(settings.loot) + " (loots your and your group's kills into your inventory)", ROW_LOOT);
+	box->addMenuItem("Gathering: " + onOff(settings.gather) + " (harvests corpses and samples beside you, for you)", ROW_GATHER);
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_BEHAVIOR));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::changeBehavior(CreatureObject* owner, PetControlDevice* device, uint64 row) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (character == nullptr)
+		return;
+
+	String name = character->getFirstName();
+	String message;
+	CompanionSettings settings;
+
+	{
+		Locker clock(character, owner);
+
+		auto ghost = character->getPlayerObject();
+
+		if (ghost == nullptr)
+			return;
+
+		settings = readSettings(character);
+
+		auto write = [&](const String& key, const String& value) {
+			ghost->setScreenPlayData(TASK_SCREENPLAY, key, value);
+		};
+
+		switch (row) {
+		case ROW_FIGHT:
+			settings.fight = (settings.fight + 1) % CompanionSettings::FIGHT_COUNT;
+			write("set_fight", CompanionSettings::getFightKey(settings.fight));
+			message = name + "'s fighting is now " + CompanionSettings::getFightName(settings.fight) + ".";
+			break;
+
+		case ROW_TANK:
+			settings.tank = !settings.tank;
+			write("set_tank", settings.tank ? "on" : "off");
+			message = name + "'s tanking is now " + onOff(settings.tank) + ".";
+			break;
+
+		case ROW_SPECIALS:
+			settings.specials = !settings.specials;
+			write("set_specials", settings.specials ? "on" : "off");
+			message = name + "'s specials are now " + onOff(settings.specials) + ".";
+			break;
+
+		case ROW_HEAL:
+			settings.heal = !settings.heal;
+			write("set_heal", settings.heal ? "on" : "off");
+			message = name + "'s healing is now " + onOff(settings.heal) + ".";
+			break;
+
+		case ROW_REST:
+			settings.rest = !settings.rest;
+			write("set_rest", settings.rest ? "on" : "off");
+			message = name + "'s resting is now " + onOff(settings.rest) + ".";
+			break;
+
+		case ROW_LEASH: {
+			int next = 0;
+
+			for (int i = 0; i < CompanionSettings::LEASH_COUNT; ++i) {
+				if (CompanionSettings::getLeashOption(i) == settings.leash)
+					next = i + 1;
+			}
+
+			settings.leash = CompanionSettings::getLeashOption(next);
+			write("set_leash", String::valueOf(settings.leash));
+			message = name + " now stays within " + String::valueOf(settings.leash) + " m of you.";
+			break;
+		}
+
+		case ROW_LOOT:
+			settings.loot = !settings.loot;
+			write("set_loot", settings.loot ? "on" : "off");
+			message = name + "'s looting is now " + onOff(settings.loot) + ".";
+			break;
+
+		case ROW_GATHER:
+			settings.gather = !settings.gather;
+			write("set_gather", settings.gather ? "on" : "off");
+			message = name + "'s gathering is now " + onOff(settings.gather) + ".";
+			break;
+
+		default:
+			return;
+		}
+	}
+
+	// A stand-in that is out follows the change at once
+	ManagedReference<TangibleObject*> controlled = device->getControlledObject();
+
+	if (controlled != nullptr && controlled->isAiAgent())
+		cacheSettings(controlled->getObjectID(), settings);
+
+	owner->sendSystemMessage(message);
+
+	showBehavior(owner, device);
+}
+
+void AccountCompanionManager::sendSurveyClassMenu(CreatureObject* owner, PetControlDevice* device) {
+	auto ghost = owner->getPlayerObject();
+
+	if (ghost == nullptr)
+		return;
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle("Survey for");
+	box->setPromptText("What kind of resource?");
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	for (const auto& surveyClass : SURVEY_CLASSES)
+		box->addMenuItem(surveyClass.name, surveyClass.type);
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_SURVEY_CLASS, TASK_SURVEY));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::sendSurveySpawnMenu(CreatureObject* owner, PetControlDevice* device, int surveyType) {
+	auto ghost = owner->getPlayerObject();
+	auto zoneServer = owner->getZoneServer();
+
+	if (ghost == nullptr || zoneServer == nullptr || owner->getZone() == nullptr)
+		return;
+
+	Vector<ManagedReference<ResourceSpawn*> > spawns;
+	zoneServer->getResourceManager()->getResourceListByType(spawns, surveyType, owner->getZone()->getZoneName());
+
+	if (spawns.size() == 0) {
+		owner->sendSystemMessage("There is nothing of that kind to survey for on this planet right now.");
+		return;
+	}
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle("Survey for");
+	box->setPromptText("Which resource? These are in season on " + planetName(owner->getZone()->getZoneName()) + " now.");
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	for (int i = 0; i < spawns.size(); ++i) {
+		ResourceSpawn* spawn = spawns.get(i);
+		box->addMenuItem(spawn->getName() + " (" + spawn->getFinalClass() + ")", spawn->getObjectID());
+	}
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_SURVEY_SPAWN, TASK_SURVEY));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::sendTaskLengthMenu(CreatureObject* owner, PetControlDevice* device, const String& kind, const String& spawnName) {
+	auto ghost = owner->getPlayerObject();
+
+	if (ghost == nullptr)
+		return;
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle("How long?");
+	box->setPromptText("The longer the task, the more they bring back. You can call them back early for part of it.");
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	for (int minutes : TASK_LENGTHS)
+		box->addMenuItem(formatDuration(minutes * 60), minutes);
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_LENGTH, kind, spawnName));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::handleTaskSui(CreatureObject* owner, uint64 deviceID, int stage, uint64 choice, const String& kind, const String& spawnName) {
+	if (!isEnabled())
+		return;
+
+	ManagedReference<PetControlDevice*> device = getOwnedDevice(owner, deviceID);
+
+	if (device == nullptr)
+		return;
+
+	switch (stage) {
+	case STAGE_KIND:
+		if (choice == 1)
+			sendTaskLengthMenu(owner, device, TASK_HUNT, "");
+		else if (choice == 2)
+			sendSurveyClassMenu(owner, device);
+		else
+			owner->sendSystemMessage("They need surveying skill (Novice Artisan) to survey.");
+		break;
+
+	case STAGE_SURVEY_CLASS:
+		sendSurveySpawnMenu(owner, device, (int)choice);
+		break;
+
+	case STAGE_SURVEY_SPAWN: {
+		auto zoneServer = owner->getZoneServer();
+		ManagedReference<SceneObject*> object = zoneServer != nullptr ? zoneServer->getObject(choice) : nullptr;
+
+		if (object == nullptr || !object->isResourceSpawn())
+			return;
+
+		sendTaskLengthMenu(owner, device, TASK_SURVEY, object.castTo<ResourceSpawn*>()->getName());
+		break;
+	}
+
+	case STAGE_LENGTH:
+		startTask(owner, device, kind, spawnName, (int)choice);
+		break;
+
+	case STAGE_GEAR:
+		if (choice == GEAR_GIVE)
+			showGiveMenu(owner, device);
+		else
+			chooseGearItem(owner, device, choice);
+		break;
+
+	case STAGE_GEAR_ITEM:
+		useGearItem(owner, device, Long::valueOf(kind), choice);
+		break;
+
+	case STAGE_GIVE:
+		giveItem(owner, device, choice);
+		break;
+
+	case STAGE_BEHAVIOR:
+		changeBehavior(owner, device, choice);
+		break;
+	}
+}
+
+void AccountCompanionManager::startTask(CreatureObject* owner, PetControlDevice* device, const String& kind, const String& spawnName, int minutes) {
+	bool validLength = false;
+
+	for (int length : TASK_LENGTHS)
+		validLength |= (length == minutes);
+
+	if (!validLength || (kind != TASK_HUNT && kind != TASK_SURVEY))
+		return;
+
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+	if (!canSendOnTask(owner, device, character))
+		return;
+
+	Locker clock(character, owner);
+
+	auto ghost = character->getPlayerObject();
+
+	if (ghost == nullptr)
+		return;
+
+	if (kind == TASK_SURVEY && character->getSkillMod("surveying") <= 0) {
+		owner->sendSystemMessage(character->getFirstName() + " needs surveying skill to survey.");
+		return;
+	}
+
+	// TaskTimeScale shortens the real wait (for testing); rewards follow the chosen length.
+	float scale = ConfigManager::instance()->getFloat("Core3.AccountCompanions.TaskTimeScale", 1.f);
+	int64 seconds = Math::max((int64)10, (int64)(minutes * 60 * scale));
+	int64 start = now();
+	int64 end = start + seconds;
+
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "task", kind);
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_spawn", spawnName);
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_zone", owner->getZone()->getZoneName());
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_minutes", String::valueOf(minutes));
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_start", String::valueOf(start));
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_end", String::valueOf(end));
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "last_owner", String::valueOf(owner->getObjectID()));
+
+	scheduleTaskTimer(character->getObjectID(), end);
+
+	owner->sendSystemMessage(character->getFirstName() + " heads out " + describeTask(character) + " and will be back in " + formatDuration(seconds) + ".");
+
+	info(true) << owner->getFirstName() << " sent " << character->getFirstName() << " " << describeTask(character) << " for " << minutes << " min";
+}
+
+void AccountCompanionManager::scheduleTaskTimer(uint64 characterID, int64 taskEnd) {
+	int64 delay = Math::max((int64)1, taskEnd - now()) * 1000;
+
+	Core::getTaskManager()->scheduleTask([characterID, taskEnd] () {
+		AccountCompanionManager::instance()->onTaskTimer(characterID, taskEnd);
+	}, "AccountCompanionTaskTimer", delay);
+}
+
+void AccountCompanionManager::resumeTask(uint64 characterID) {
+	auto zoneServer = ServerCore::getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	Reference<SceneObject*> object = zoneServer->getObject(characterID);
+
+	if (object == nullptr || !object->isPlayerCreature())
+		return;
+
+	CreatureObject* character = object->asCreatureObject();
+
+	int64 end = getTaskEnd(character);
+
+	if (end == 0)
+		return;
+
+	if (now() < end)
+		scheduleTaskTimer(characterID, end);
+	else
+		onTaskTimer(characterID, end);
+}
+
+void AccountCompanionManager::onTaskTimer(uint64 characterID, int64 taskEnd) {
+	auto zoneServer = ServerCore::getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	Reference<SceneObject*> object = zoneServer->getObject(characterID);
+
+	if (object == nullptr || !object->isPlayerCreature())
+		return;
+
+	CreatureObject* character = object->asCreatureObject();
+
+	Locker locker(character);
+
+	if (getTaskEnd(character) != taskEnd)
+		return; // settled already, or a different task
+
+	auto ghost = character->getPlayerObject();
+	uint64 ownerID = ghost != nullptr ? getTaskNumber(ghost, "last_owner") : 0;
+
+	String report = finishTask(character, false);
+
+	locker.release();
+
+	if (!report.isEmpty())
+		notifyOwner(ownerID, report);
+}
+
+void AccountCompanionManager::notifyOwner(uint64 ownerID, const String& message) {
+	auto zoneServer = ServerCore::getZoneServer();
+
+	if (zoneServer == nullptr || ownerID == 0)
+		return;
+
+	Reference<SceneObject*> object = zoneServer->getObject(ownerID);
+
+	if (object == nullptr || !object->isPlayerCreature())
+		return;
+
+	CreatureObject* owner = object->asCreatureObject();
+
+	if (owner->getZone() != nullptr && owner->isOnline())
+		owner->sendSystemMessage(message);
+}
+
+int AccountCompanionManager::giveResource(CreatureObject* character, ResourceSpawn* spawn, int quantity) {
+	ManagedReference<SceneObject*> inventory = character->getSlottedObject("inventory");
+
+	if (inventory == nullptr || spawn == nullptr || quantity <= 0)
+		return 0;
+
+	int given = 0;
+
+	Locker slocker(spawn, character);
+
+	while (given < quantity && !inventory->isContainerFullRecursive()) {
+		int amount = Math::min(quantity - given, (int)ResourceContainer::MAXSIZE);
+
+		Reference<ResourceContainer*> container = spawn->createResource(amount);
+
+		if (container == nullptr)
+			break;
+
+		Locker rlocker(container, character);
+
+		if (!inventory->transferObject(container, -1, false)) {
+			container->destroyObjectFromDatabase(true);
+			break;
+		}
+
+		spawn->extractResource("", amount);
+		given += amount;
+	}
+
+	return given;
+}
+
+String AccountCompanionManager::finishTask(CreatureObject* character, bool early) {
+	auto ghost = character->getPlayerObject();
+	auto zoneServer = ServerCore::getZoneServer();
+
+	if (ghost == nullptr || zoneServer == nullptr)
+		return "";
+
+	String kind = getTaskValue(ghost, "task");
+	String spawnName = getTaskValue(ghost, "task_spawn");
+	String zoneName = getTaskValue(ghost, "task_zone");
+	int64 minutes = getTaskNumber(ghost, "task_minutes");
+	int64 start = getTaskNumber(ghost, "task_start");
+	int64 end = getTaskNumber(ghost, "task_end");
+	String where = describeTask(character);
+
+	const char* keys[] = { "task", "task_spawn", "task_zone", "task_minutes", "task_start", "task_end" };
+
+	for (const char* key : keys)
+		ghost->deleteScreenPlayData(TASK_SCREENPLAY, key);
+
+	// Called back early: rewards for the part that was done
+	float done = 1.f;
+
+	if (early && end > start)
+		done = Math::min(1.f, Math::max(0.f, (now() - start) / (float)(end - start)));
+
+	float rewardScale = ConfigManager::instance()->getFloat("Core3.AccountCompanions.TaskRewardScale", 1.f);
+	float workMinutes = minutes * done * rewardScale;
+
+	String name = character->getFirstName();
+	StringBuffer report;
+	report << name << " is back from " << where << (early ? " (called back early)" : "") << ".";
+
+	PlayerManager* playerManager = zoneServer->getPlayerManager();
+	ResourceManager* resourceManager = zoneServer->getResourceManager();
+
+	int level = Math::max(1, playerManager->calculatePlayerLevel(character));
+	bool gotSomething = false;
+
+	if (workMinutes >= 1.f && kind == TASK_HUNT) {
+		// About one kill every four minutes
+		int kills = Math::max(1, (int)(workMinutes / 4.f));
+
+		ManagedReference<WeaponObject*> weapon = character->getWeapon();
+		String xpType = weapon != nullptr ? weapon->getXpType() : "";
+
+		if (xpType.isEmpty())
+			xpType = "combat_meleespecialize_unarmed";
+
+		int xp = kills * (40 + level * 12);
+
+		int gained = playerManager->awardExperience(character, xpType, xp, false);
+		playerManager->awardExperience(character, "combat_general", xp, false, 0.1f);
+
+		report << " " << kills << " kills, " << gained << " " << xpName(xpType) << " experience";
+		gotSomething = true;
+
+		for (const char* prefix : HUNT_RESOURCES) {
+			ManagedReference<ResourceSpawn*> spawn = resourceManager->getCurrentSpawn(prefix, zoneName);
+
+			if (spawn == nullptr)
+				continue;
+
+			int amount = giveResource(character, spawn, kills * (15 + level));
+
+			if (amount > 0)
+				report << ", " << amount << " " << spawn->getName() << " (" << spawn->getFinalClass() << ")";
+		}
+
+		report << ".";
+	} else if (workMinutes >= 1.f && kind == TASK_SURVEY) {
+		ManagedReference<ResourceSpawn*> spawn = resourceManager->getResourceSpawn(spawnName);
+
+		int surveying = character->getSkillMod("surveying");
+		int amount = (int)(workMinutes * (10 + surveying / 2));
+		int xp = (int)(workMinutes * 15);
+
+		int given = giveResource(character, spawn, amount);
+		int gained = playerManager->awardExperience(character, "resource_harvesting_inorganic", xp, false);
+
+		report << " " << given << " " << spawnName;
+
+		if (spawn != nullptr)
+			report << " (" << spawn->getFinalClass() << ")";
+
+		report << ", " << gained << " " << xpName("resource_harvesting_inorganic") << " experience.";
+		gotSomething = true;
+
+		if (given < amount)
+			report << " Their inventory was too full to carry it all.";
+	}
+
+	if (!gotSomething)
+		report << " They didn't have time to find anything.";
+
+	String result = report.toString();
+
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "last_report", result);
+
+	info(true) << result;
+
+	return result;
+}

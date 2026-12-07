@@ -32,11 +32,20 @@ public:
 		auto player = play.get();
 		auto shipObject = ship.get();
 
-		if (player == nullptr || shipObject == nullptr) {
+		if (shipObject == nullptr) {
 			return;
 		}
 
-		if (!shipObject->isHyperspacing() || !shipObject->isShipLaunched()) {
+		if (!shipObject->isHyperspacing()) {
+			return;
+		}
+
+		// Solo fix: the pilot is gone, or the ship was destroyed or stored mid-countdown.
+		// Clear the flag before giving up, or the ship stays "hyperspacing" in memory until
+		// a restart: every later /hyperspace is refused and its pilot is sent no new objects.
+		if (player == nullptr || !shipObject->isShipLaunched() || shipObject->isShipDestroyed()) {
+			Locker locker(shipObject);
+			shipObject->setHyperspacing(false);
 			return;
 		}
 

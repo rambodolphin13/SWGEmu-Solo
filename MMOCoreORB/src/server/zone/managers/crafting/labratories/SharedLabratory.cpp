@@ -3,6 +3,8 @@
 		See file COPYING for copying conditions. */
 
 #include "SharedLabratory.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 #include "server/zone/managers/crafting/CraftingManager.h"
 #include "server/zone/objects/tangible/misc/CustomIngredient.h"
 #include "server/zone/objects/manufactureschematic/ingredientslots/ComponentSlot.h"
@@ -146,10 +148,11 @@ int SharedLabratory::calculateAssemblySuccess(CreatureObject* player,DraftSchema
 	float cityBonus = player->getSkillMod("private_spec_assembly");
 
 	int assemblySkill = player->getSkillMod(draftSchematic->getAssemblySkill());
+	assemblySkill += server::zone::managers::companion::AccountCompanionManager::instance()->getCraftingAssist(player, draftSchematic->getAssemblySkill()); // Solo: companion helps
 	assemblySkill += player->getSkillMod("force_assembly");
 
 	float assemblyPoints = ((float)assemblySkill) / 10.0f;
-	int failMitigate = (player->getSkillMod(draftSchematic->getAssemblySkill()) - 100 + cityBonus) / 7;
+	int failMitigate = (player->getSkillMod(draftSchematic->getAssemblySkill()) + server::zone::managers::companion::AccountCompanionManager::instance()->getCraftingAssist(player, draftSchematic->getAssemblySkill()) - 100 + cityBonus) / 7;
 	failMitigate += player->getSkillMod("force_failure_reduction");
 
 	if(failMitigate < 0)

@@ -84,7 +84,11 @@ int main(int argc, char* argv[]) {
 		} else {
 			bool truncateData = arguments.contains("clean");
 
+			// Before ServerCore starts any thread: SIGTERM/SIGINT become a clean shutdown with a full save.
+			ServerCore::blockStopSignals();
+
 			ServerCore core(truncateData, arguments);
+			core.startStopSignalWatcher();
 			core.start();
 		}
 

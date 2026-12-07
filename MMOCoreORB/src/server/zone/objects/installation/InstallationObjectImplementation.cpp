@@ -861,7 +861,7 @@ bool InstallationObjectImplementation::isAttackableBy(CreatureObject* creature) 
 	if (creature->isPet()) {
 		ManagedReference<PetControlDevice*> pcd = creature->getControlDevice().get().castTo<PetControlDevice*>();
 
-		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && isNeutral()) {
+		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && !pcd->isAccountCompanion() && isNeutral()) {
 			return false;
 		}
 

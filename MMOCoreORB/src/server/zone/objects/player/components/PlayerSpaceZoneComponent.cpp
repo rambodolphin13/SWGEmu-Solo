@@ -13,6 +13,8 @@
 #include "server/zone/Zone.h"
 #include "server/zone/SpaceZone.h"
 #include "server/zone/TreeEntry.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 void PlayerSpaceZoneComponent::notifyInsertToZone(SceneObject* sceneObject, SpaceZone* newSpaceZone) const {
 	String zoneName = newSpaceZone->getZoneName();
@@ -68,6 +70,8 @@ void PlayerSpaceZoneComponent::notifyDissapear(SceneObject* sceneObject, TreeEnt
 }
 
 void PlayerSpaceZoneComponent::switchZone(SceneObject* sceneObject, const String& newTerrainName, float newPostionX, float newPositionZ, float newPositionY, uint64 parentID, bool toggleInvisibility, int playerArrangement) const {
+	Vector<uint64> travellingCompanions;
+
 	// info(true) << "PlayerSpaceZoneComponent::switchZone called for: " << sceneObject->getDisplayedName();
 
 	if (!sceneObject->isPlayerCreature()) {
@@ -96,12 +100,26 @@ void PlayerSpaceZoneComponent::switchZone(SceneObject* sceneObject, const String
 		ghost->updateLastValidatedPosition();
 		ghost->setClientLastMovementStamp(0);
 
+		// Solo: account companions that are out (or already aboard) come along into space
+		travellingCompanions = AccountCompanionManager::instance()->getCompanionsOut(player);
+
+		Vector<uint64> aboard = AccountCompanionManager::instance()->takeAboard(player->getObjectID());
+
+		for (int i = 0; i < aboard.size(); ++i) {
+			if (!travellingCompanions.contains(aboard.get(i)))
+				travellingCompanions.add(aboard.get(i));
+		}
+
 		ghost->unloadSpawnedChildren(true);
 	}
 
 	player->notifyObservers(ObserverEventType::ZONESWITCHED, nullptr, newTerrainName.hashCode());
 
 	SpaceZoneComponent::switchZone(sceneObject, newTerrainName, newPostionX, newPositionZ, newPositionY, parentID, toggleInvisibility, playerArrangement);
+
+	// They come aboard once you are seated
+	if (travellingCompanions.size() > 0)
+		AccountCompanionManager::instance()->recallAfterTravel(player, travellingCompanions);
 
 	if (ghost != nullptr && player->getParentID() == parentID) {
 		ghost->setSavedParentID(parentID);

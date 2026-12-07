@@ -1,3 +1,4 @@
+includeFile("misc/account_companion.lua")
 includeFile("misc/agrilatracecoordinator.lua")
 includeFile("misc/bossk.lua")
 includeFile("misc/cll_8.lua")

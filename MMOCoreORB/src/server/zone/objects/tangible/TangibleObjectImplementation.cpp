@@ -1489,7 +1489,7 @@ bool TangibleObjectImplementation::isAttackableBy(CreatureObject* creature) {
 		if (agent->isPet()) {
 			ManagedReference<PetControlDevice*> pcd = agent->getControlDevice().get().castTo<PetControlDevice*>();
 
-			if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && isNeutral()) {
+			if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && !pcd->isAccountCompanion() && isNeutral()) {
 				return false;
 			}
 

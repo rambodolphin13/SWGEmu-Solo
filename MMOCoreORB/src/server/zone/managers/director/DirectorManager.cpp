@@ -2608,7 +2608,8 @@ int DirectorManager::checkTooManyHirelings(lua_State* L) {
 		if (object != nullptr && object->isPetControlDevice()) {
 			PetControlDevice* device = object.castTo<PetControlDevice*>();
 
-			if (device->getPetType() == PetManager::FACTIONPET)
+			// Solo: account companions are not hirelings and don't use up hireling slots
+			if (device->getPetType() == PetManager::FACTIONPET && !device->isAccountCompanion())
 				numberOfHirelings++;
 		}
 	}

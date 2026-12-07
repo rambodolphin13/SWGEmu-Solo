@@ -4,10 +4,15 @@ includeFile("attackableSpaceStation.lua")
 includeFile("spaceStations.lua")
 includeFile("turretship.lua")
 includeFile("waveAttack.lua")
+includeFile("companion_wingman.lua")
 
 customMap = {
 	{ "spaceStations", {
 		{NONESPACE, "rootSpacestations"}
+	}},
+
+	{ "companionWingman", {
+		{IDLESPACE, "idleWingman"},
 	}},
 
 	{ "attackableSpaceStations", {

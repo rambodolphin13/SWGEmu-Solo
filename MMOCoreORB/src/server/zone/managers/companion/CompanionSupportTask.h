@@ -1,0 +1,709 @@
+/*
+		Solo: account companions. The companion's support brain.
+
+		Every couple of seconds while a stand-in is out it looks after its group the way its
+		character would, with the character's real abilities and real medicine:
+		  1. revive a dead group member (revivePlayer + a resuscitation kit)
+		  2. stop bleeding (firstAid / stopBleeding)
+		  3. cure poison or disease (curePoison / cureDisease + a cure pack)
+		  4. heal the most hurt (healDamage + a stimpack, or tendDamage without one)
+		  5. after a fight, sit down to rest when tired
+		Medicine comes from the character's own inventory and is used up as a player's would be.
+		Numbers follow the real commands (HealDamageCommand, TendCommand, FirstAidCommand,
+		CurePackCommand, RevivePlayerCommand).
+*/
+
+#ifndef COMPANIONSUPPORTTASK_H_
+#define COMPANIONSUPPORTTASK_H_
+
+#include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/objects/creature/ai/AiAgent.h"
+#include "server/zone/objects/group/GroupObject.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/objects/tangible/pharmaceutical/StimPack.h"
+#include "server/zone/objects/tangible/pharmaceutical/CurePack.h"
+#include "server/zone/objects/tangible/pharmaceutical/RevivePack.h"
+#include "server/zone/managers/player/PlayerManager.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
+#include "server/zone/Zone.h"
+#include "server/zone/objects/creature/ai/Creature.h"
+#include "server/zone/managers/resource/ResourceManager.h"
+#include "server/zone/objects/resource/ResourceSpawn.h"
+#include "server/zone/objects/transaction/TransactionLog.h"
+#include "templates/params/creature/CreatureAttribute.h"
+#include "templates/params/creature/CreaturePosture.h"
+#include "templates/params/creature/CreatureState.h"
+
+class CompanionSupportTask : public Task {
+	ManagedWeakReference<AiAgent*> petRef;
+	ManagedWeakReference<CreatureObject*> ownerRef;
+	ManagedWeakReference<PetControlDevice*> deviceRef;
+	uint32 token;
+
+	static const int INTERVAL_MS = 2000;
+	static constexpr float RANGE = 32.f;
+	static constexpr float REVIVE_RANGE = 10.f;
+	static constexpr float HURT_FRACTION = 0.2f;
+
+	// Mind costs of the real commands (bin/scripts/commands and the command classes)
+	static const int HEAL_MIND_COST = 50;
+	static const int TEND_MIND_COST = 50;
+	static const int FIRST_AID_MIND_COST = 50;
+	static const int CURE_MIND_COST = 100;
+	static const int REVIVE_MIND_COST = 200;
+
+	// How often each kind of help can be given
+	static const int HEAL_DELAY_MS = 5000;
+	static const int CURE_DELAY_MS = 4000;
+	static const int REVIVE_DELAY_MS = 10000;
+
+	// Resting: sit when below this share of action or mind, stand again above the other
+	static constexpr float REST_BELOW = 0.5f;
+	static constexpr float REST_UNTIL = 0.95f;
+	static constexpr float REST_LEASH = 8.f;
+
+	// Keeping up: warp to you when left behind (too far, or outside the building you are in)
+	static constexpr float CATCH_UP_RANGE = 40.f;
+	static const int CATCH_UP_TICKS = 3;
+
+	int behindTicks = 0;
+
+	// Other work: corpses within this range of the companion, each looted or harvested once
+	static constexpr float WORK_RANGE = 16.f;
+	static constexpr float HARVEST_RANGE = 10.f;
+
+	SortedVector<uint64> looted;
+	SortedVector<uint64> harvested;
+
+public:
+	CompanionSupportTask(AiAgent* pet, CreatureObject* owner, PetControlDevice* device, uint32 token) : petRef(pet), ownerRef(owner), deviceRef(device), token(token) {
+	}
+
+	void start() {
+		schedule(INTERVAL_MS);
+	}
+
+	void run() {
+		ManagedReference<AiAgent*> pet = petRef.get();
+		ManagedReference<CreatureObject*> owner = ownerRef.get();
+		ManagedReference<PetControlDevice*> device = deviceRef.get();
+
+		if (pet == nullptr || owner == nullptr || device == nullptr || pet->getZone() == nullptr || owner->getZone() == nullptr)
+			return;
+
+		if (pet->getLinkedCreature().get() != owner)
+			return; // stored, or given to someone else: stop
+
+		if (!AccountCompanionManager::instance()->isCurrentSupport(pet->getObjectID(), token))
+			return; // called again: a newer task has taken over
+
+		if (!pet->isDead() && !pet->isIncapacitated()) {
+			Reference<CreatureObject*> character = AccountCompanionManager::instance()->getCompanionCharacter(device);
+			CompanionAbilities kit = AccountCompanionManager::instance()->getKit(pet->getObjectID());
+
+			CompanionSettings settings = AccountCompanionManager::instance()->getSettings(pet->getObjectID());
+
+			bool helped = false;
+
+			if (character != nullptr && settings.heal)
+				helped = support(pet, owner, character, kit);
+
+			// Resting off: treat it as always busy, so it gets up and never sits
+			rest(pet, owner, helped || !settings.rest);
+
+			keepUp(pet, owner);
+
+			work(pet, owner, character, settings);
+		}
+
+		reschedule(INTERVAL_MS);
+	}
+
+private:
+	// --- who needs help ---
+
+	static void getPatients(AiAgent* pet, CreatureObject* owner, Vector<ManagedReference<CreatureObject*> >& out) {
+		out.add(owner);
+		out.add(pet);
+
+		ManagedReference<GroupObject*> group = owner->getGroup();
+
+		if (group == nullptr)
+			return;
+
+		Locker glock(group);
+
+		for (int i = 0; i < group->getGroupSize(); ++i) {
+			Reference<CreatureObject*> member = group->getGroupMember(i);
+
+			if (member != nullptr && member != owner && member != pet)
+				out.add(member.get());
+		}
+	}
+
+	static float getHurtFraction(CreatureObject* creature, int pool) {
+		int max = creature->getMaxHAM(pool);
+
+		if (max <= 0)
+			return 0.f;
+
+		return (max - creature->getHAM(pool)) / (float)max;
+	}
+
+	static bool inReach(AiAgent* pet, CreatureObject* patient, float range) {
+		return patient->getZone() == pet->getZone() && pet->isInRange(patient, range);
+	}
+
+	static bool hasMind(AiAgent* pet, int cost) {
+		return pet->getHAM(CreatureAttribute::MIND) > pet->calculateCostAdjustment(CreatureAttribute::FOCUS, cost);
+	}
+
+	static void payMind(AiAgent* pet, int cost) {
+		pet->inflictDamage(pet, CreatureAttribute::MIND, pet->calculateCostAdjustment(CreatureAttribute::FOCUS, cost), false);
+	}
+
+	static void tell(AiAgent* pet, CreatureObject* owner, CreatureObject* patient, const String& toPatient, const String& toOwner) {
+		if (patient->isPlayerCreature())
+			patient->sendSystemMessage(toPatient);
+
+		if (patient != owner)
+			owner->sendSystemMessage(toOwner);
+	}
+
+	// --- medicine from the character's own inventory ---
+
+	template <class T>
+	static ManagedReference<T*> findPack(CreatureObject* character, AiAgent* pet, bool (*matches)(PharmaceuticalObject*, int)) {
+		Locker clock(character, pet);
+
+		SceneObject* inventory = character->getInventory();
+
+		if (inventory == nullptr)
+			return nullptr;
+
+		int medicineUse = character->getSkillMod("healing_ability");
+
+		for (int i = 0; i < inventory->getContainerObjectsSize(); ++i) {
+			SceneObject* item = inventory->getContainerObject(i);
+
+			if (item == nullptr || !item->isPharmaceuticalObject())
+				continue;
+
+			PharmaceuticalObject* pharma = cast<PharmaceuticalObject*>(item);
+
+			if (pharma->getUseCount() > 0 && pharma->getMedicineUseRequired() <= medicineUse && matches(pharma, medicineUse))
+				return cast<T*>(pharma);
+		}
+
+		return nullptr;
+	}
+
+	static bool isStim(PharmaceuticalObject* pharma, int) {
+		return pharma->isStimPack() && !pharma->isRangedStimPack() && !pharma->isPetStimPack() && !pharma->isDroidRepairKit();
+	}
+
+	static bool isPoisonCure(PharmaceuticalObject* pharma, int) {
+		return pharma->isCurePack() && cast<CurePack*>(pharma)->getState() == CreatureState::POISONED;
+	}
+
+	static bool isDiseaseCure(PharmaceuticalObject* pharma, int) {
+		return pharma->isCurePack() && cast<CurePack*>(pharma)->getState() == CreatureState::DISEASED;
+	}
+
+	static bool isRevive(PharmaceuticalObject* pharma, int) {
+		return pharma->isRevivePack();
+	}
+
+	static void usePack(PharmaceuticalObject* pack, AiAgent* pet) {
+		Locker plock(pack, pet);
+		pack->decreaseUseCount(1, false);
+	}
+
+	static void awardMedicalXp(CreatureObject* character, AiAgent* pet, int amount) {
+		if (amount <= 0)
+			return;
+
+		auto zoneServer = pet->getZoneServer();
+
+		if (zoneServer == nullptr)
+			return;
+
+		Locker clock(character, pet);
+		zoneServer->getPlayerManager()->awardExperience(character, "medical", amount, false);
+	}
+
+	// --- the brain ---
+
+	bool support(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionAbilities& kit) {
+		Vector<ManagedReference<CreatureObject*> > patients;
+		getPatients(pet, owner, patients);
+
+		if (kit.knows("revivePlayer") && pet->checkCooldownRecovery("companion_revive") && revive(pet, owner, character, patients))
+			return true;
+
+		if (pet->checkCooldownRecovery("companion_cure") && cure(pet, owner, character, kit, patients))
+			return true;
+
+		if ((kit.knows("healDamage") || kit.knows("tendDamage")) && pet->checkCooldownRecovery("companion_heal") && heal(pet, owner, character, kit, patients))
+			return true;
+
+		return false;
+	}
+
+	bool revive(AiAgent* pet, CreatureObject* owner, CreatureObject* character, Vector<ManagedReference<CreatureObject*> >& patients) {
+		for (int i = 0; i < patients.size(); ++i) {
+			CreatureObject* patient = patients.get(i);
+
+			if (patient == pet || !patient->isPlayerCreature() || !inReach(pet, patient, REVIVE_RANGE))
+				continue;
+
+			Locker plock(pet);
+			Locker tlock(patient, pet);
+
+			if (!patient->isDead() || !patient->isResuscitable() || !hasMind(pet, REVIVE_MIND_COST))
+				continue;
+
+			tlock.release();
+			plock.release();
+
+			ManagedReference<RevivePack*> pack = findPack<RevivePack>(character, pet, isRevive);
+
+			if (pack == nullptr)
+				return false;
+
+			Locker plock2(pet);
+			Locker tlock2(patient, pet);
+
+			if (!patient->isDead())
+				return false;
+
+			patient->healDamage(pet, CreatureAttribute::HEALTH, Math::max(1, (int) round(pack->getHealthHealed())));
+			patient->healDamage(pet, CreatureAttribute::ACTION, Math::max(1, (int) round(pack->getActionHealed())));
+			patient->healDamage(pet, CreatureAttribute::MIND, Math::max(1, (int) round(pack->getMindHealed())));
+			patient->setPosture(CreaturePosture::UPRIGHT);
+			patient->removeFeignedDeath();
+			patient->notifyObservers(ObserverEventType::CREATUREREVIVED, pet, 0);
+
+			payMind(pet, REVIVE_MIND_COST);
+			pet->doAnimation("heal_other");
+			pet->updateCooldownTimer("companion_revive", REVIVE_DELAY_MS);
+
+			tlock2.release();
+
+			usePack(pack, pet);
+
+			plock2.release();
+
+			awardMedicalXp(character, pet, 250);
+
+			tell(pet, owner, patient, pet->getDisplayedName() + " revives you.", pet->getDisplayedName() + " revives " + patient->getDisplayedName() + ".");
+			return true;
+		}
+
+		return false;
+	}
+
+	bool cure(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionAbilities& kit, Vector<ManagedReference<CreatureObject*> >& patients) {
+		bool firstAid = kit.knows("firstAid") || kit.knows("stopBleeding");
+		bool poison = kit.knows("curePoison");
+		bool disease = kit.knows("cureDisease");
+
+		if (!firstAid && !poison && !disease)
+			return false;
+
+		for (int i = 0; i < patients.size(); ++i) {
+			CreatureObject* patient = patients.get(i);
+
+			if (!inReach(pet, patient, RANGE) || patient->isDead())
+				continue;
+
+			bool bleeding, poisoned, diseased;
+
+			{
+				Locker tlock(patient);
+				bleeding = patient->isBleeding();
+				poisoned = patient->isPoisoned();
+				diseased = patient->isDiseased();
+			}
+
+			// Bleeding: first aid needs no medicine
+			if (bleeding && firstAid) {
+				Locker plock(pet);
+
+				if (!hasMind(pet, FIRST_AID_MIND_COST))
+					return false;
+
+				Locker tlock(patient, pet);
+
+				patient->healDot(CreatureState::BLEEDING, pet->getSkillMod("healing_injury_treatment") * 3);
+				payMind(pet, FIRST_AID_MIND_COST);
+				pet->doAnimation("heal_other");
+				pet->updateCooldownTimer("companion_cure", CURE_DELAY_MS);
+
+				tell(pet, owner, patient, pet->getDisplayedName() + " treats your bleeding.", pet->getDisplayedName() + " treats " + patient->getDisplayedName() + "'s bleeding.");
+				return true;
+			}
+
+			// Poison or disease: a cure pack
+			uint64 state = 0;
+			ManagedReference<CurePack*> pack;
+
+			if (poisoned && poison) {
+				state = CreatureState::POISONED;
+				pack = findPack<CurePack>(character, pet, isPoisonCure);
+			}
+
+			if (pack == nullptr && diseased && disease) {
+				state = CreatureState::DISEASED;
+				pack = findPack<CurePack>(character, pet, isDiseaseCure);
+			}
+
+			if (pack == nullptr)
+				continue;
+
+			Locker plock(pet);
+
+			if (!hasMind(pet, CURE_MIND_COST))
+				return false;
+
+			Locker tlock(patient, pet);
+
+			patient->healDot(state, pack->calculatePower(pet));
+			payMind(pet, CURE_MIND_COST);
+			pet->doAnimation("heal_other");
+			pet->updateCooldownTimer("companion_cure", CURE_DELAY_MS);
+
+			tlock.release();
+
+			usePack(pack, pet);
+
+			String what = state == CreatureState::POISONED ? "poison" : "disease";
+			tell(pet, owner, patient, pet->getDisplayedName() + " cures your " + what + ".", pet->getDisplayedName() + " cures " + patient->getDisplayedName() + "'s " + what + ".");
+			return true;
+		}
+
+		return false;
+	}
+
+	bool heal(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionAbilities& kit, Vector<ManagedReference<CreatureObject*> >& patients) {
+		ManagedReference<CreatureObject*> target;
+		float worst = HURT_FRACTION;
+
+		for (int i = 0; i < patients.size(); ++i) {
+			CreatureObject* patient = patients.get(i);
+
+			if (!inReach(pet, patient, RANGE) || patient->isDead())
+				continue;
+
+			float hurt = Math::max(getHurtFraction(patient, CreatureAttribute::HEALTH), getHurtFraction(patient, CreatureAttribute::ACTION));
+
+			if (hurt >= worst) {
+				worst = hurt;
+				target = patient;
+			}
+		}
+
+		if (target == nullptr)
+			return false;
+
+		// A stimpack if the character has one it may use, else tend without medicine
+		ManagedReference<StimPack*> stim;
+
+		if (kit.knows("healDamage"))
+			stim = findPack<StimPack>(character, pet, isStim);
+
+		if (stim == nullptr && !kit.knows("tendDamage"))
+			return false;
+
+		int mindCost = stim != nullptr ? HEAL_MIND_COST : TEND_MIND_COST;
+
+		Locker plock(pet);
+
+		if (!hasMind(pet, mindCost))
+			return false;
+
+		Locker tlock(target, pet);
+
+		int healed = 0;
+
+		if (stim != nullptr) {
+			uint32 power = stim->calculatePower(pet, target);
+			Vector<byte> atts = stim->getAttributes();
+
+			if (atts.contains(CreatureAttribute::HEALTH))
+				healed += target->healDamage(pet, CreatureAttribute::HEALTH, power);
+
+			if (atts.contains(CreatureAttribute::ACTION))
+				healed += target->healDamage(pet, CreatureAttribute::ACTION, power, true, false);
+		} else {
+			int power = round(((float) pet->getSkillMod("healing_injury_treatment") / 3.f + 20.f) * target->calculateBFRatio());
+
+			healed += target->healDamage(pet, CreatureAttribute::HEALTH, power);
+			healed += target->healDamage(pet, CreatureAttribute::ACTION, power, true, false);
+		}
+
+		if (healed <= 0)
+			return false;
+
+		payMind(pet, mindCost);
+		pet->doAnimation(target == pet ? "heal_self" : "heal_other");
+		pet->updateCooldownTimer("companion_heal", HEAL_DELAY_MS);
+
+		tlock.release();
+
+		if (stim != nullptr)
+			usePack(stim, pet);
+
+		plock.release();
+
+		awardMedicalXp(character, pet, healed);
+
+		String how = stim != nullptr ? " heals " : " tends ";
+		tell(pet, owner, target, pet->getDisplayedName() + how + "you for " + String::valueOf(healed) + ".", pet->getDisplayedName() + how + target->getDisplayedName() + " for " + String::valueOf(healed) + ".");
+		return true;
+	}
+
+	// Left behind out of a fight (owner ran off on a mount, went into a building the pet can't path
+	// into, took an elevator): after a few ticks, put it next to the owner and follow on from there.
+	void keepUp(AiAgent* pet, CreatureObject* owner) {
+		Locker plock(pet);
+		Locker olock(owner, pet);
+
+		if (pet->getZone() != owner->getZone() || pet->isInCombat() || owner->isInCombat() || pet->isSitting()) {
+			behindTicks = 0;
+			return;
+		}
+
+		ManagedReference<SceneObject*> ownerParent = owner->getParent().get();
+		bool ownerInCell = ownerParent != nullptr && ownerParent->isCellObject();
+
+		bool behind = !pet->isInRange(owner, CATCH_UP_RANGE);
+
+		if (!behind && ownerInCell) {
+			ManagedReference<SceneObject*> ownerBuilding = owner->getRootParent();
+			ManagedReference<SceneObject*> petBuilding = pet->getRootParent();
+			behind = petBuilding == nullptr || ownerBuilding == nullptr || petBuilding->getObjectID() != ownerBuilding->getObjectID();
+		}
+
+		if (!behind) {
+			behindTicks = 0;
+			return;
+		}
+
+		if (++behindTicks < CATCH_UP_TICKS)
+			return;
+
+		behindTicks = 0;
+
+		uint64 cellID = ownerInCell ? ownerParent->getObjectID() : 0;
+		const Vector3& pos = ownerInCell ? owner->getPosition() : owner->getWorldPosition();
+
+		pet->clearCurrentPath();
+		pet->teleport(pos.getX(), pos.getZ(), pos.getY(), cellID);
+
+		if (ownerInCell)
+			ownerParent->broadcastObject(pet, true);
+	}
+
+	// --- other work: loot and harvest the owner's (or the group's) kills, out of a fight ---
+
+	void work(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionSettings& settings) {
+		if (!settings.loot && !settings.gather)
+			return;
+
+		if (pet->isInCombat() || owner->isInCombat() || pet->isSitting())
+			return;
+
+		Zone* zone = pet->getZone();
+
+		if (zone == nullptr)
+			return;
+
+		auto inRange = SortedVector<ManagedReference<TreeEntry*> >();
+		inRange.setAllowDuplicateInsertPlan();
+
+		zone->getInRangeObjects(pet->getWorldPositionX(), pet->getWorldPositionZ(), pet->getWorldPositionY(), WORK_RANGE, &inRange, true);
+
+		for (int i = 0; i < inRange.size(); ++i) {
+			SceneObject* object = static_cast<SceneObject*>(inRange.get(i).get());
+
+			if (object == nullptr || !object->isAiAgent() || object == pet)
+				continue;
+
+			ManagedReference<AiAgent*> corpse = object->asAiAgent();
+
+			if (corpse == nullptr || !corpse->isDead() || corpse->isPet() || !pet->isInRange(corpse, WORK_RANGE))
+				continue;
+
+			if (!isOwnersKill(corpse, owner))
+				continue;
+
+			// One job per tick, like a player working through the kills
+			if (settings.loot && loot(pet, owner, corpse))
+				return;
+
+			if (settings.gather && character != nullptr && harvest(pet, owner, character, corpse))
+				return;
+		}
+	}
+
+	static bool isOwnersKill(AiAgent* corpse, CreatureObject* owner) {
+		SceneObject* inventory = corpse->getSlottedObject("inventory");
+
+		if (inventory == nullptr || inventory->getContainerPermissions() == nullptr)
+			return false;
+
+		uint64 lootOwnerID = inventory->getContainerPermissions()->getOwnerID();
+
+		return lootOwnerID == owner->getObjectID() || (owner->isGrouped() && owner->getGroupID() == lootOwnerID);
+	}
+
+	bool loot(AiAgent* pet, CreatureObject* owner, AiAgent* corpse) {
+		uint64 id = corpse->getObjectID();
+
+		if (looted.contains(id))
+			return false;
+
+		SceneObject* inventory = corpse->getSlottedObject("inventory");
+
+		if (inventory == nullptr || (inventory->getContainerObjectsSize() == 0 && corpse->getCashCredits() <= 0))
+			return false;
+
+		looted.put(id);
+
+		if (looted.size() > 200)
+			looted.removeAll();
+
+		auto zoneServer = pet->getZoneServer();
+
+		if (zoneServer == nullptr)
+			return false;
+
+		owner->sendSystemMessage(pet->getDisplayedName() + " loots " + corpse->getDisplayedName() + " for you.");
+		zoneServer->getPlayerManager()->lootAll(owner, corpse);
+
+		return true;
+	}
+
+	// Like a scout's Harvest Corpse, with the companion's own skill; the resources go to the owner,
+	// the scout XP to its character. It is its own harvest, so the owner can still harvest too.
+	bool harvest(AiAgent* pet, CreatureObject* owner, CreatureObject* character, AiAgent* corpse) {
+		uint64 id = corpse->getObjectID();
+
+		if (!corpse->isCreature() || harvested.contains(id) || !pet->isInRange(corpse, HARVEST_RANGE))
+			return false;
+
+		Creature* creature = cast<Creature*>(corpse);
+
+		if (creature == nullptr || !creature->hasOrganics())
+			return false;
+
+		int harvestSkill = pet->getSkillMod("creature_harvesting");
+
+		if (harvestSkill < 1 || !character->hasSkill("outdoors_scout_novice"))
+			return false;
+
+		harvested.put(id);
+
+		if (harvested.size() > 200)
+			harvested.removeAll();
+
+		Vector<int> kinds;
+
+		if (creature->getMeatMax() > 0 && !creature->getMeatType().isEmpty())
+			kinds.add(0);
+
+		if (creature->getHideMax() > 0 && !creature->getHideType().isEmpty())
+			kinds.add(1);
+
+		if (creature->getBoneMax() > 0 && !creature->getBoneType().isEmpty())
+			kinds.add(2);
+
+		if (kinds.size() == 0)
+			return false;
+
+		String resType;
+		float quantity = 0;
+
+		switch (kinds.get(System::random(kinds.size() - 1))) {
+		case 0: resType = creature->getMeatType(); quantity = creature->getMeatMax(); break;
+		case 1: resType = creature->getHideType(); quantity = creature->getHideMax(); break;
+		default: resType = creature->getBoneType(); quantity = creature->getBoneMax(); break;
+		}
+
+		auto zoneServer = pet->getZoneServer();
+		Zone* zone = pet->getZone();
+
+		if (zoneServer == nullptr || zone == nullptr)
+			return false;
+
+		ManagedReference<ResourceManager*> resourceManager = zoneServer->getResourceManager();
+		ManagedReference<ResourceSpawn*> resourceSpawn = resourceManager->getCurrentSpawn(resType, zone->getZoneName());
+
+		if (resourceSpawn == nullptr)
+			return false;
+
+		int extracted = Math::max(int(quantity * float(harvestSkill) / 100.0f), 3);
+		float density = resourceSpawn->getDensityAt(zone->getZoneName(), pet->getPositionX(), pet->getPositionY());
+
+		if (density > 0.75f)
+			extracted = int(extracted * 1.25f);
+		else if (density > 0.25f && density <= 0.50f)
+			extracted = int(extracted * 0.75f);
+		else if (density <= 0.25f)
+			extracted = int(extracted * 0.50f);
+
+		if (creature->getParent().get() != nullptr)
+			extracted = 1;
+
+		extracted = Math::max(extracted, 1);
+
+		{
+			Locker olock(owner);
+
+			if (owner->isGrouped() && owner->getGroup() != nullptr)
+				extracted = Math::max(1, int(extracted * owner->getGroup()->getGroupHarvestModifier(owner)));
+
+			TransactionLog trx(TrxCode::HARVESTED, owner, resourceSpawn);
+			resourceManager->harvestResourceToPlayer(trx, owner, resourceSpawn, extracted);
+			trx.commit();
+
+			owner->sendSystemMessage(pet->getDisplayedName() + " harvests " + String::valueOf(extracted) + " " + resourceSpawn->getFinalClass() + " from " + corpse->getDisplayedName() + " for you.");
+		}
+
+		{
+			Locker clock(creature);
+			creature->addAlreadyHarvested(pet);
+		}
+
+		{
+			Locker clock(character);
+			zoneServer->getPlayerManager()->awardExperience(character, "scout", creature->getLevel() * 5 + 19, false);
+		}
+
+		return true;
+	}
+
+	// Sit down to recover between fights, like a player would; get up for a fight or to follow.
+	void rest(AiAgent* pet, CreatureObject* owner, bool busy) {
+		Locker plock(pet);
+
+		bool fighting = pet->isInCombat() || owner->isInCombat();
+		bool tooFar = !pet->isInRange(owner, REST_LEASH);
+		float action = 1.f - getHurtFraction(pet, CreatureAttribute::ACTION);
+		float mind = 1.f - getHurtFraction(pet, CreatureAttribute::MIND);
+		float health = 1.f - getHurtFraction(pet, CreatureAttribute::HEALTH);
+
+		if (pet->isSitting()) {
+			if (fighting || tooFar || busy || (action >= REST_UNTIL && mind >= REST_UNTIL && health >= REST_UNTIL))
+				pet->setPosture(CreaturePosture::UPRIGHT, true);
+
+			return;
+		}
+
+		if (!fighting && !tooFar && !busy && (action < REST_BELOW || mind < REST_BELOW || health < REST_BELOW) && pet->getPosture() == CreaturePosture::UPRIGHT)
+			pet->setPosture(CreaturePosture::SITTING, true);
+	}
+};
+
+#endif /* COMPANIONSUPPORTTASK_H_ */

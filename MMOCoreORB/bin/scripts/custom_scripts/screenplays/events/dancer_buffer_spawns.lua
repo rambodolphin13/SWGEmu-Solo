@@ -4,6 +4,9 @@ DancerBufferSpawns = ScreenPlay:new {
 	-- Generic AI dancer buffers placed at the exact marked cantina locations.
 	-- Coordinates are local to each interior cell.
 	spawnLocations = {
+		-- Mos Eisley and Bestine cantinas (restored 2026-12-06; same stage spot as the other cantinas)
+		{ planet = "tatooine", x = 21.0504, z = -0.894993, y = 0.952242, heading = 90.3948, cellID = 1082877, dance = "popular", greeter = true },
+		{ planet = "tatooine", x = 21.0504, z = -0.894993, y = 0.952242, heading = 90.3948, cellID = 1028647, dance = "popular", greeter = true },
 		{ planet = "tatooine", x = 21.0504, z = -0.894993, y = 0.952242, heading = 90.3948, cellID = 1256058, dance = "popular", greeter = true },
 		{ planet = "tatooine", x = -1.01469, z = 0.999982, y = 4.07318, heading = 356.445, cellID = 1233975, dance = "popular", greeter = true },
 		{ planet = "naboo", x = 20.0152, z = -0.894993, y = 2.24212, heading = 87.2524, cellID = 5, dance = "popular", greeter = true },

@@ -27,6 +27,8 @@
 #include "server/login/SWGRealmsAPI.h"
 #endif // WITH_SWGREALMS_API
 
+#include "server/zone/managers/companion/AccountCompanionManager.h"
+
 // #define DEBUG_SELECT_CHAR_CALLBACK
 
 class SelectCharacterCallback : public MessageCallback {
@@ -55,6 +57,15 @@ public:
 		if (zoneServer->isServerLocked() && (ghost->getAdminLevel() == 0)) {
 			ErrorMessage* errMsg = new ErrorMessage("Login Error", "Server is currently locked", 0);
 			client->sendMessage(errMsg);
+
+			return;
+		}
+
+		// Solo: a character can't be played while it is out as another character's companion or away on a task
+		String companionRefusal = AccountCompanionManager::instance()->getPlayRefusal(player);
+
+		if (!companionRefusal.isEmpty()) {
+			client->sendMessage(new ErrorMessage("Login Error", companionRefusal, 0));
 
 			return;
 		}

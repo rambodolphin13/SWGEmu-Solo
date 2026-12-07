@@ -58,6 +58,8 @@
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/faction/FactionManager.h"
 #include "server/zone/objects/ship/transform/ShipObjectTransform.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 #include "server/zone/objects/ship/ai/SquadronObserver.h"
 
 
@@ -1844,6 +1846,18 @@ bool ShipAiAgentImplementation::isAttackableBy(TangibleObject* attackerTano) {
 
 	if (attackerShip == nullptr) {
 		return false;
+	}
+
+	// Solo: an account companion's wingman can't be hurt by its owner or the owner's other wingmen
+	auto companions = server::zone::managers::companion::AccountCompanionManager::instance();
+	uint64 wingmanOwner = companions->getWingmanOwner(getObjectID());
+
+	if (wingmanOwner != 0) {
+		auto attackerOwner = attackerShip->getOwner().get();
+		uint64 attackerOwnerID = attackerOwner != nullptr ? attackerOwner->getObjectID() : companions->getWingmanOwner(attackerShip->getObjectID());
+
+		if (attackerOwnerID == wingmanOwner)
+			return false;
 	}
 
 	if (isMissionShip() && attackerShip->isPlayerShip()) {

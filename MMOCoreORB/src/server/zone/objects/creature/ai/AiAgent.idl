@@ -589,6 +589,21 @@ class AiAgent extends CreatureObject {
 	@local
 	public native void setupAttackMaps();
 
+	/**
+	 * Solo account companions: replace the template's attacks with the
+	 * given commands (the specials the stand-in's character knows),
+	 * keeping the ones that suit the equipped weapons.
+	 */
+	@local
+	public native void setCompanionAttacks(@dereferenced Vector<string> commands);
+
+	/**
+	 * Solo account companions: the next attack is this command, chosen by the companion's own
+	 * attack tree (SelectCompanionAttack).
+	 */
+	@local
+	public native void setNextAction(final string command, final string arguments);
+
 	@local
 	public native void unequipWeapons();
 

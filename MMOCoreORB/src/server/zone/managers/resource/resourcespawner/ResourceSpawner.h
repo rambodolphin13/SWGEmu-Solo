@@ -118,6 +118,8 @@ public:
 	void sendSurvey(CreatureObject* player, const String& resname) const;
 	void sendSample(CreatureObject* player, const String& resname, const String& sampleAnimation) const;
 	void sendSampleResults(TransactionLog& trx, CreatureObject* player, const float density, const String& resname) const;
+	// Solo: account companions beside the player take their own sample of the same resource, for the player
+	void sendCompanionSamples(CreatureObject* player, const float density, const String& resname) const;
 
 	Reference<ResourceContainer*> harvestResource(CreatureObject* player, const String& type, const int quantity);
 	bool harvestResource(TransactionLog& trx, CreatureObject* player, ResourceSpawn* resourceSpawn, int quantity);

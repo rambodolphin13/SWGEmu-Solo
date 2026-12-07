@@ -17,6 +17,7 @@
 #include "server/chat/ChatManager.h"
 #include "server/zone/objects/player/FactionStatus.h"
 #include "server/zone/objects/creature/commands/QueueCommand.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 void PetManagerImplementation::loadLuaConfig() {
 	info("Loading configuration file.", true);
@@ -605,7 +606,12 @@ void PetManagerImplementation::killPet(TangibleObject* attacker, AiAgent* pet, b
 		petControlDevice->setLastCommandTarget(nullptr);
 		petControlDevice->setLastCommand(PetManager::FOLLOW);
 
-		if (petControlDevice->getPetType() == FACTIONPET) {
+		if (petControlDevice->isAccountCompanion()) {
+			// Solo: a fallen account companion goes home to recover; its device stays.
+			ManagedReference<CreatureObject*> owner = zoneServer->getObject(pet->getCreatureLinkID()).castTo<CreatureObject*>();
+
+			AccountCompanionManager::instance()->onStandInDied(owner, petControlDevice, pet);
+		} else if (petControlDevice->getPetType() == FACTIONPET) {
 			ManagedReference<CreatureObject*> owner = zoneServer->getObject(pet->getCreatureLinkID()).castTo<CreatureObject*>();
 
 			if (owner != nullptr) {

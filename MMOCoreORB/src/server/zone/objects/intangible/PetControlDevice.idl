@@ -9,6 +9,7 @@ import server.zone.objects.creature.CreatureObject;
 import server.zone.objects.creature.ai.AiAgent;
 import server.zone.objects.scene.SceneObject;
 import server.zone.packets.scene.AttributeListMessage;
+import server.zone.packets.object.ObjectMenuResponse;
 import system.util.VectorMap;
 include server.zone.objects.creature.ai.PatrolPointsVector;
 include server.zone.objects.creature.ai.PatrolPoint;
@@ -68,6 +69,10 @@ class PetControlDevice extends ControlDevice {
 
 	protected boolean useRanged;
 
+	// Solo account companions: the character on the owner's account this
+	// device stands in for (0 = an ordinary pet or hireling).
+	protected unsigned long companionCharacterID;
+
 	@dereferenced
 	protected transient Vector<unsigned long> friends;
 
@@ -90,6 +95,7 @@ class PetControlDevice extends ControlDevice {
 		growthStage = 0;
 		trainedAsMount = false;
 		useRanged = false;
+		companionCharacterID = 0;
 
 		lastGrowth.updateToCurrentTime();
 
@@ -130,6 +136,10 @@ class PetControlDevice extends ControlDevice {
 	@preLocked
 	@arg1preLocked
 	public native int handleObjectMenuSelect(CreatureObject player, byte selectedID);
+
+	@local
+	@dirty
+	public native void fillObjectMenuResponse(ObjectMenuResponse menuResponse, CreatureObject player);
 
 	/**
 	 * Destroys this object from database
@@ -380,6 +390,20 @@ class PetControlDevice extends ControlDevice {
 		} else {
 			friends.add(playerID);
 		}
+	}
+
+	@read
+	public boolean isAccountCompanion() {
+		return companionCharacterID != 0;
+	}
+
+	@read
+	public unsigned long getCompanionCharacterID() {
+		return companionCharacterID;
+	}
+
+	public void setCompanionCharacterID(unsigned long characterID) {
+		companionCharacterID = characterID;
 	}
 
 	@dirty

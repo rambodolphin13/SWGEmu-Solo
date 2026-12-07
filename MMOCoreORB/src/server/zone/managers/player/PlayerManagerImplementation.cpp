@@ -2051,6 +2051,63 @@ void PlayerManagerImplementation::disseminateExperience(TangibleObject* destruct
 
 			PetControlDevice* pcd = attackerCreo->getControlDevice().get().castTo<PetControlDevice*>();
 
+			// Solo: an account companion earns combat experience for its own character,
+			// worked out the way a player's is, using that character's level.
+			if (pcd != nullptr && pcd->isAccountCompanion()) {
+				if (!(attackerCreo->getZone() == zone && destructedObject->isInRangeZoneless(attackerCreo, 80))) {
+					continue;
+				}
+
+				ManagedReference<CreatureObject*> companionCharacter = server->getObject(pcd->getCompanionCharacterID()).castTo<CreatureObject*>();
+
+				if (companionCharacter == nullptr || !companionCharacter->isPlayerCreature() || companionCharacter->getZone() != nullptr) {
+					continue;
+				}
+
+				ManagedReference<GroupObject*> companionGroup = attackerCreo->getGroup();
+				ManagedReference<CreatureObject*> companionOwner = attackerCreo->getLinkedCreature().get();
+
+				Locker companionLocker(companionCharacter, destructedObject);
+
+				uint32 companionCombatXp = 0;
+				int companionXpGained = 0;
+
+				for (int j = 0; j < entry->size(); ++j) {
+					uint32 damage = entry->elementAt(j).getValue();
+					String xpType = entry->elementAt(j).getKey();
+
+					float xpAmount = baseXp;
+					int characterLevel = calculatePlayerLevel(companionCharacter, xpType);
+
+					xpAmount *= (float) damage / totalDamage;
+					xpAmount = Math::min(xpAmount, characterLevel * 300.f);
+
+					if (companionGroup != nullptr)
+						xpAmount *= groupExpMultiplier;
+
+					if (winningFaction != Factions::FACTIONNEUTRAL && winningFaction == attackerCreo->getFaction())
+						xpAmount *= gcwBonus;
+
+					if (xpType != "jedi_general")
+						companionCombatXp += xpAmount;
+					else
+						xpAmount *= 0.2f;
+
+					if (xpType == "dotDMG")
+						continue;
+
+					companionXpGained += awardExperience(companionCharacter, xpType, xpAmount, false);
+				}
+
+				companionXpGained += awardExperience(companionCharacter, "combat_general", companionCombatXp, false, 0.1f);
+
+				if (companionOwner != nullptr && companionXpGained > 0) {
+					companionOwner->sendSystemMessage(companionCharacter->getFirstName() + " earned " + String::valueOf(companionXpGained) + " experience.");
+				}
+
+				continue;
+			}
+
 			// only creature pets will award exp, so discard anything else
 			if (pcd == nullptr || pcd->getPetType() != PetManager::CREATUREPET) {
 				continue;

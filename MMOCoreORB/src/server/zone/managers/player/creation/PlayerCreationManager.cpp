@@ -449,7 +449,10 @@ bool PlayerCreationManager::createCharacter(ClientCreateCharacterCallback* callb
 					playerManager->updatePermissionLevel(playerCreature, accountPermissionLevel);
 				}
 
-				if (accountPermissionLevel < 9) {
+				// Solo: the one-character-per-hour limit is off unless Core3.CharacterCreationCooldown (seconds) is set
+				const int64 creationCooldownMs = (int64) ConfigManager::instance()->getInt("Core3.CharacterCreationCooldown", 0) * 1000;
+
+				if (accountPermissionLevel < 9 && creationCooldownMs > 0) {
 #ifndef WITH_SWGREALMS_API
 					try {
 						StringBuffer query;
@@ -464,7 +467,7 @@ bool PlayerCreationManager::createCharacter(ClientCreateCharacterCallback* callb
 
 							Time timeVal(sec);
 
-							if (timeVal.miliDifference() < 3600000) {
+							if (timeVal.miliDifference() < creationCooldownMs) {
 								ErrorMessage* errMsg = new ErrorMessage("Create Error", "You are only permitted to create one character per hour. Repeat attempts prior to 1 hour elapsing will reset the timer.", 0x0);
 								client->sendMessage(errMsg);
 
@@ -486,7 +489,7 @@ bool PlayerCreationManager::createCharacter(ClientCreateCharacterCallback* callb
 					if (lastCreatedCharacter.containsKey(accID)) {
 						Time lastCreatedTime = lastCreatedCharacter.get(accID);
 
-						if (lastCreatedTime.miliDifference() < 3600000) {
+						if (lastCreatedTime.miliDifference() < creationCooldownMs) {
 							ErrorMessage* errMsg = new ErrorMessage("Create Error", "You are only permitted to create one character per hour. Repeat attempts prior to 1 hour elapsing will reset the timer.", 0x0);
 							client->sendMessage(errMsg);
 
@@ -623,12 +626,14 @@ bool PlayerCreationManager::createCharacter(ClientCreateCharacterCallback* callb
 	//Join auction chat room
 	ghost->addChatRoom(chatManager->getAuctionRoom()->getRoomID());
 
-	ManagedReference<SuiMessageBox*> box = new SuiMessageBox(playerCreature, SuiWindowType::NONE);
-	box->setPromptTitle("PLEASE NOTE");
-	box->setPromptText("You are limited to creating one character per hour. Attempting to create another character or deleting your character before the 1 hour timer expires will reset the timer.");
+	if (ConfigManager::instance()->getInt("Core3.CharacterCreationCooldown", 0) > 0) {
+		ManagedReference<SuiMessageBox*> box = new SuiMessageBox(playerCreature, SuiWindowType::NONE);
+		box->setPromptTitle("PLEASE NOTE");
+		box->setPromptText("You are limited to creating one character per hour. Attempting to create another character or deleting your character before the 1 hour timer expires will reset the timer.");
 
-	ghost->addSuiBox(box);
-	playerCreature->sendMessage(box->generateMessage());
+		ghost->addSuiBox(box);
+		playerCreature->sendMessage(box->generateMessage());
+	}
 
 	return true;
 }

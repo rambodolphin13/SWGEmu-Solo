@@ -93,15 +93,24 @@ public:
 			return;
 		}
 
+		// zoneHost (options JSON) overrides the galaxy's published address: a local test must reach the local
+		// zone server even when the galaxy row names a public host.
+		String zoneHost = galaxy.getAddress();
+		std::string zoneHostOption = core.options.get<std::string>("/zoneHost", "");
+		if (!zoneHostOption.empty()) {
+			zoneHost = String(zoneHostOption.c_str());
+		}
+
 		info() << "Connecting to zone: " << galaxy.getName()
-		       << " at " << galaxy.getAddress() << ":" << galaxy.getPort();
+		       << " at " << zoneHost << ":" << galaxy.getPort()
+		       << (zoneHost != galaxy.getAddress() ? " (zoneHost override; galaxy says " + galaxy.getAddress() + ")" : "");
 
 		// Create and start zone connection (just socket, no packets)
 		// SelectCharacterAction or CreateCharacterAction will handle character selection
 		uint32 accountId = core.loginSession->getAccountID();
 		const String& sessionId = core.loginSession->getSessionID();
 
-		core.zone = new Zone(&core, accountId, sessionId, galaxy.getAddress(), galaxy.getPort());
+		core.zone = new Zone(&core, accountId, sessionId, zoneHost, galaxy.getPort());
 		core.zone->start();
 
 		// Wait briefly for connection to establish

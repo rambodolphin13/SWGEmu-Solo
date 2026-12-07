@@ -7,6 +7,8 @@
 #include "server/zone/managers/crafting/labratories/ResourceLabratory.h"
 #include "server/zone/managers/crafting/labratories/GeneticLabratory.h"
 #include "server/zone/managers/crafting/labratories/DroidLabratory.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 void CraftingManagerImplementation::initialize() {
 	schematicMap = SchematicMap::instance();
@@ -48,7 +50,7 @@ int CraftingManagerImplementation::calculateExperimentationFailureRate(CreatureO
 
 	// Get Experimentation skill
 	String expSkill = manufactureSchematic->getDraftSchematic()->getExperimentationSkill();
-	float expPoints = player->getSkillMod(expSkill) / 10.0f;
+	float expPoints = (player->getSkillMod(expSkill) + server::zone::managers::companion::AccountCompanionManager::instance()->getCraftingAssist(player, expSkill)) / 10.0f;
 
 	int failure = int((50.0f + (ma - 500.0f) / 40.0f + expPoints - 5.0f * float(pointsUsed)));
 
@@ -66,12 +68,13 @@ int CraftingManagerImplementation::calculateExperimentationSuccess(CreatureObjec
 	float cityBonus = player->getSkillMod("private_spec_experimentation");
 
 	int experimentationSkill = player->getSkillMod(draftSchematic->getExperimentationSkill());
+	experimentationSkill += server::zone::managers::companion::AccountCompanionManager::instance()->getCraftingAssist(player, draftSchematic->getExperimentationSkill()); // Solo: companion helps
 	int forceSkill = player->getSkillMod("force_experimentation");
 	experimentationSkill += forceSkill;
 
 	float experimentingPoints = ((float)experimentationSkill) / 10.0f;
 
-	int failMitigate = (player->getSkillMod(draftSchematic->getAssemblySkill()) - 100 + cityBonus) / 7;
+	int failMitigate = (player->getSkillMod(draftSchematic->getAssemblySkill()) + server::zone::managers::companion::AccountCompanionManager::instance()->getCraftingAssist(player, draftSchematic->getAssemblySkill()) - 100 + cityBonus) / 7;
 	failMitigate += player->getSkillMod("force_failure_reduction");
 
 	if(failMitigate < 0)

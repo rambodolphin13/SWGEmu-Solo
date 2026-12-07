@@ -5,6 +5,13 @@
 #include "ServerCore.h"
 
 #include <type_traits>
+#include <thread>
+
+#ifndef PLATFORM_WIN
+#include <csignal>
+#include <pthread.h>
+#include <unistd.h>
+#endif
 
 #include "db/MySqlDatabase.h"
 #include "db/ServerDatabase.h"
@@ -60,6 +67,10 @@ namespace coredetail {
 #else
 	static const char* EngineConfigName = "core3engine";
 #endif
+
+	// Set when the server has finished shutting down, so the stop signal watcher thread can end
+	// (main() ends with pthread_exit, which waits for every thread).
+	static std::atomic<bool> stopWatcherDone{false};
 }
 
 ServerCore::ServerCore(bool truncateDatabases, const SortedVector<String>& args) :
@@ -603,6 +614,8 @@ void ServerCore::registerConsoleCommmands() {
 }
 
 ServerCore::~ServerCore() {
+	coredetail::stopWatcherDone = true;
+
 	finalizeContext();
 }
 
@@ -1030,6 +1043,66 @@ void ServerCore::shutdown() {
 	zoneServerRef = nullptr;
 
 	info("server closed", true);
+
+	coredetail::stopWatcherDone = true;
+}
+
+void ServerCore::blockStopSignals() {
+#ifndef PLATFORM_WIN
+	sigset_t set;
+	sigemptyset(&set);
+	sigaddset(&set, SIGTERM);
+	sigaddset(&set, SIGINT);
+	pthread_sigmask(SIG_BLOCK, &set, nullptr);
+#endif
+}
+
+void ServerCore::startStopSignalWatcher() {
+#ifndef PLATFORM_WIN
+	// SIGTERM and SIGINT are blocked in every thread (blockStopSignals), so only this thread takes them, and no
+	// other thread's system call (select, read, ...) is interrupted by them.
+	std::thread([this]() {
+		sigset_t set;
+		sigemptyset(&set);
+		sigaddset(&set, SIGTERM);
+		sigaddset(&set, SIGINT);
+
+		int received = 0;
+
+		while (!coredetail::stopWatcherDone.load()) {
+			struct timespec timeout = {1, 0};
+
+			int sig = sigtimedwait(&set, nullptr, &timeout);
+
+			if (sig < 0)
+				continue; // EAGAIN (timeout) or EINTR
+
+			if (++received == 1) {
+				requestStopFromSignal(sig);
+			} else {
+				// A second signal while the save runs: the operator wants out now. BerkeleyDB recovers at the next
+				// start, but changes since the last completed save are lost.
+				fprintf(stderr, "\nSecond stop signal (%d): exiting without waiting for the shutdown save.\n", sig);
+				fflush(stderr);
+				_exit(128 + sig);
+			}
+		}
+	}).detach();
+#endif
+}
+
+void ServerCore::requestStopFromSignal(int sig) {
+#ifndef PLATFORM_WIN
+	info(true) << "Received " << (sig == SIGTERM ? "SIGTERM" : (sig == SIGINT ? "SIGINT" : "signal"))
+			<< ": shutting down with a full save (send the signal again to exit without saving)";
+#endif
+
+	stopSignalled = true;
+
+	// Before the console loop is open (still initializing) the pipe does not exist yet; handleCommands() picks the
+	// request up as soon as it opens (seq_cst on both flags: one of the two sides always sees the other).
+	if (consoleOpen.load())
+		queueConsoleCommand("exit");
 }
 
 ServerCore::CommandResult ServerCore::processConsoleCommand(const String& commandString) {
@@ -1080,6 +1153,11 @@ void ServerCore::handleCommands() {
 
 	auto reader = coredetail::ConsoleReaderService(instance);
 	reader.start(true);
+
+	consoleOpen = true;
+
+	if (stopSignalled.load())
+		queueConsoleCommand("exit");
 
 	while (handleCmds) {
 		Thread::sleep(500);
@@ -1193,8 +1271,16 @@ void coredetail::ConsoleReaderService::run() {
 
 		res = fgets(line, sizeof(line), stdin);
 
-		if (!res)
+		if (!res) {
+			// stdin at EOF (e.g. /dev/null under nohup/systemd-run): select() reports it readable forever,
+			// so without a pause this loop pins a full core. Back off and keep checking doRun.
+			if (feof(stdin)) {
+				clearerr(stdin);
+				Thread::sleep(1000);
+			}
+
 			continue;
+		}
 
 		auto cmd = String(line).trim();
 

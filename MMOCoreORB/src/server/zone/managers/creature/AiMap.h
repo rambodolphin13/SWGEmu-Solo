@@ -24,6 +24,7 @@
 #include "server/zone/objects/creature/ai/bt/node/Sequence.h"
 #include "server/zone/objects/creature/ai/bt/leaf/Checks.h"
 #include "server/zone/objects/creature/ai/bt/leaf/FollowActions.h"
+#include "server/zone/objects/creature/ai/bt/leaf/CompanionActions.h" // Solo: account companions
 #include "server/zone/objects/creature/ai/bt/leaf/SimpleActions.h"
 #include "server/zone/objects/creature/ai/bt/decorator/AlwaysFail.h"
 #include "server/zone/objects/creature/ai/bt/decorator/AlwaysSucceed.h"
@@ -475,6 +476,8 @@ private:
 		_REGISTERLEAF(GetProspectFromDefenders);
 		_REGISTERLEAF(GetProspectFromTarget);
 		_REGISTERLEAF(GetProspectFromCommand);
+		_REGISTERLEAF(GetProspectFromCompanion);
+		_REGISTERLEAF(SelectCompanionAttack); // Solo: account companions
 		_REGISTERLEAF(RestoreFollow);
 		_REGISTERLEAF(DropProspectFromDefenders);
 		_REGISTERLEAF(SetDefenderFromProspect);

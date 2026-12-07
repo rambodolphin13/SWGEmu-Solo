@@ -2923,8 +2923,18 @@ void CombatManager::showHitLocationFlyText(CreatureObject* attacker, CreatureObj
 
 // Special Attack Cost
 
+// Solo: account companions pay for their specials like the player they stand in for.
+static bool isAccountCompanionAgent(CreatureObject* creature) {
+	if (creature == nullptr || !creature->isAiAgent() || !creature->isPet())
+		return false;
+
+	ManagedReference<PetControlDevice*> device = creature->asAiAgent()->getControlDevice().get().castTo<PetControlDevice*>();
+
+	return device != nullptr && device->isAccountCompanion();
+}
+
 bool CombatManager::applySpecialAttackCost(CreatureObject* attacker, WeaponObject* weapon, const CreatureAttackData& data) const {
-	if (attacker->isAiAgent() || data.isForceAttack())
+	if ((attacker->isAiAgent() && !isAccountCompanionAgent(attacker)) || data.isForceAttack())
 		return true;
 
 	float force = weapon->getForceCost() * data.getForceCostMultiplier();

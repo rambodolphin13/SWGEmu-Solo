@@ -28,6 +28,7 @@ public:
 	void handleChatSystemMessage(Message* pack);
 	void handleObjectControllerMessage(Message* pack);
 	void handleUpdateContainmentMessage(Message* pack);
+	void handleUpdateTransform(Message* pack);
 	void handleClientPermissionsMessage(Message* pack);
 	void handleCmdSceneReady(Message* pack);
 	void handleClientCreateCharacterSuccess(Message* pack);

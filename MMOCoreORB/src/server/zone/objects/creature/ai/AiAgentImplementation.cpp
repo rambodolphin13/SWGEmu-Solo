@@ -1086,6 +1086,52 @@ void AiAgentImplementation::setupAttackMaps() {
 	attackMap = nullptr;
 }
 
+void AiAgentImplementation::setCompanionAttacks(Vector<String>& commands) {
+	ZoneServer* zoneServer = getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	ObjectController* objectController = zoneServer->getObjectController();
+
+	if (objectController == nullptr)
+		return;
+
+	Reference<WeaponObject*> defaultWeap = getDefaultWeapon();
+	Reference<WeaponObject*> primaryWeap = getPrimaryWeapon();
+
+	primaryAttackMap = new CreatureAttackMap();
+	secondaryAttackMap = nullptr;
+	defaultAttackMap = new CreatureAttackMap();
+
+	for (int i = 0; i < commands.size(); ++i) {
+		const String& command = commands.get(i);
+		const CombatQueueCommand* attack = dynamic_cast<const CombatQueueCommand*>(objectController->getQueueCommand(command));
+
+		if (attack == nullptr)
+			continue;
+
+		// Unarmed, the primary weapon is the default weapon, and getAttackMap() then reads the
+		// primary map: fill it too, or an unarmed companion never uses a special.
+		if (primaryWeap != nullptr && (attack->getWeaponType() & primaryWeap->getWeaponBitmask()))
+			primaryAttackMap->addAttack(command, "");
+
+		if (defaultWeap != nullptr && (attack->getWeaponType() & defaultWeap->getWeaponBitmask()))
+			defaultAttackMap->addAttack(command, "");
+	}
+
+	if (primaryAttackMap->isEmpty())
+		primaryAttackMap = nullptr;
+
+	if (defaultAttackMap->isEmpty())
+		defaultAttackMap = nullptr;
+}
+
+void AiAgentImplementation::setNextAction(const String& command, const String& arguments) {
+	nextActionCRC = command.hashCode();
+	nextActionArgs = arguments;
+}
+
 void AiAgentImplementation::equipPrimaryWeapon() {
 	ManagedReference<WeaponObject*> primaryWeap = getPrimaryWeapon();
 	ManagedReference<WeaponObject*> currentWeap = getCurrentWeapon();
@@ -2655,6 +2701,26 @@ bool AiAgentImplementation::findNextPosition(float maxDistance, bool walk) {
 		return false;
 
 	float newSpeed = runSpeed;
+
+	// Solo: an account companion keeps up with its owner on a mount or vehicle.
+	if (isPet() && movementState == AiAgent::FOLLOWING && !walk) {
+		ManagedReference<SceneObject*> followCopy = getFollowObject().get();
+
+		if (followCopy != nullptr && followCopy->isCreatureObject() && followCopy->asCreatureObject()->isRidingMount()) {
+			ManagedReference<PetControlDevice*> device = getControlDevice().get().castTo<PetControlDevice*>();
+
+			if (device != nullptr && device->isAccountCompanion()) {
+				CreatureObject* rider = followCopy->asCreatureObject();
+				ManagedReference<SceneObject*> mount = rider->getParent().get();
+				float riderSpeed = rider->getRunSpeed();
+
+				if (mount != nullptr && mount->isCreatureObject())
+					riderSpeed = Math::max(riderSpeed, mount->asCreatureObject()->getRunSpeed());
+
+				newSpeed = Math::max(newSpeed, riderSpeed * 1.1f);
+			}
+		}
+	}
 
 	if (movementState == AiAgent::FLEEING && isInCombat())
 		newSpeed *= 0.7f;
@@ -4227,7 +4293,7 @@ bool AiAgentImplementation::isAggressive(TangibleObject* target) {
 	if (targetIsAgent && targetCreo->isPet() && !targetCreo->asAiAgent()->isMindTricked()) {
 		ManagedReference<PetControlDevice*> pcd = targetCreo->getControlDevice().get().castTo<PetControlDevice*>();
 
-		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && isNeutral())
+		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && !pcd->isAccountCompanion() && isNeutral())
 			return false;
 
 		ManagedReference<CreatureObject*> owner = targetCreo->getLinkedCreature().get();
@@ -4241,7 +4307,7 @@ bool AiAgentImplementation::isAggressive(TangibleObject* target) {
 	if (isPet() && !isMindTricked()) {
 		ManagedReference<PetControlDevice*> pcd = getControlDevice().get().castTo<PetControlDevice*>();
 
-		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && targetCreo->isNeutral()) {
+		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && !pcd->isAccountCompanion() && targetCreo->isNeutral()) {
 			return false;
 		}
 
@@ -4371,7 +4437,7 @@ bool AiAgentImplementation::isAttackableBy(TangibleObject* object) {
 	if (isPet() && !isMindTricked()) {
 		ManagedReference<PetControlDevice*> pcd = getControlDevice().get().castTo<PetControlDevice*>();
 
-		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && object->isNeutral())
+		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && !pcd->isAccountCompanion() && object->isNeutral())
 			return false;
 
 		ManagedReference<CreatureObject*> owner = getLinkedCreature().get();
@@ -4426,7 +4492,7 @@ bool AiAgentImplementation::isAttackableBy(CreatureObject* creature) {
 	// Handle Pets - Check against owner
 	if (isPet() && !isMindTricked()) {
 		ManagedReference<PetControlDevice*> pcd = getControlDevice().get().castTo<PetControlDevice*>();
-		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && creature->isNeutral()) {
+		if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && !pcd->isAccountCompanion() && creature->isNeutral()) {
 			return false;
 		}
 
@@ -4445,7 +4511,7 @@ bool AiAgentImplementation::isAttackableBy(CreatureObject* creature) {
 	if (creature->isPet()) {
 		ManagedReference<PetControlDevice*> controlDevice = creature->getControlDevice().get().castTo<PetControlDevice*>();
 
-		if (controlDevice != nullptr && controlDevice->getPetType() == PetManager::FACTIONPET && isNeutral())
+		if (controlDevice != nullptr && controlDevice->getPetType() == PetManager::FACTIONPET && !controlDevice->isAccountCompanion() && isNeutral())
 			return false;
 
 		ManagedReference<CreatureObject*> owner = creature->getLinkedCreature().get();

@@ -1,3 +1,4 @@
+includeFile("account_companion_wingmen.lua")
 includeFile("anthropology_collector.lua")
 includeFile("anthropology_diplomat.lua")
 includeFile("anthropology_guardian.lua")

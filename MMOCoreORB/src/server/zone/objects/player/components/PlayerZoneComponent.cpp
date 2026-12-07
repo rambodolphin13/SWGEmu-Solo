@@ -14,6 +14,8 @@
 #include "server/zone/SpaceZone.h"
 #include "server/zone/TreeEntry.h"
 #include "server/zone/objects/creature/buffs/ConcealBuff.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 void PlayerZoneComponent::notifyInsertToZone(SceneObject* sceneObject, Zone* newZone) const {
 	if (sceneObject->isPlayerCreature() && newZone != nullptr) {
@@ -103,6 +105,8 @@ void PlayerZoneComponent::notifyDissapear(SceneObject* sceneObject, TreeEntry* e
 }
 
 void PlayerZoneComponent::switchZone(SceneObject* sceneObject, const String& newTerrainName, float newPostionX, float newPositionZ, float newPositionY, uint64 parentID, bool toggleInvisibility, int playerArrangement) const {
+	Vector<uint64> travellingCompanions;
+
 	if (sceneObject->isPlayerCreature()) {
 		CreatureObject* player = sceneObject->asCreatureObject();
 		PlayerObject* ghost = player->getPlayerObject();
@@ -123,6 +127,17 @@ void PlayerZoneComponent::switchZone(SceneObject* sceneObject, const String& new
 			ghost->updateLastValidatedPosition();
 			ghost->setClientLastMovementStamp(0);
 
+			// Solo: account companions that are out travel with you (called again on arrival)
+			travellingCompanions = AccountCompanionManager::instance()->getCompanionsOut(player);
+
+			// Landing: the ones aboard your ship come back out too
+			Vector<uint64> aboard = AccountCompanionManager::instance()->takeAboard(player->getObjectID());
+
+			for (int i = 0; i < aboard.size(); ++i) {
+				if (!travellingCompanions.contains(aboard.get(i)))
+					travellingCompanions.add(aboard.get(i));
+			}
+
 			ghost->unloadSpawnedChildren();
 		}
 
@@ -130,6 +145,9 @@ void PlayerZoneComponent::switchZone(SceneObject* sceneObject, const String& new
 	}
 
 	GroundZoneComponent::switchZone(sceneObject, newTerrainName, newPostionX, newPositionZ, newPositionY, parentID, toggleInvisibility, playerArrangement);
+
+	if (travellingCompanions.size() > 0)
+		AccountCompanionManager::instance()->recallAfterTravel(sceneObject->asCreatureObject(), travellingCompanions);
 }
 
 void PlayerZoneComponent::teleport(SceneObject* sceneObject, float newPositionX, float newPositionZ, float newPositionY, uint64 parentID) const {

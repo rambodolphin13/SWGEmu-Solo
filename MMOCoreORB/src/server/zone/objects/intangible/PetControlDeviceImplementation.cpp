@@ -29,6 +29,7 @@
 #include "server/zone/managers/frs/FrsManager.h"
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/objects/intangible/tasks/PetControlDeviceStoreTask.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 void PetControlDeviceImplementation::callObject(CreatureObject* player, bool initialCall) {
 	if (player == nullptr) {
@@ -90,6 +91,11 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 	ManagedReference<PlayerObject*> ghost = player->getPlayerObject();
 
 	if (ghost == nullptr || ghost->hasActivePet(pet)) {
+		return;
+	}
+
+	// Solo: account companions can only come while their character is offline and not already out
+	if (isAccountCompanion() && !AccountCompanionManager::instance()->canCallCompanion(player, _this.getReferenceUnsafeStaticCast())) {
 		return;
 	}
 
@@ -331,8 +337,19 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 	enqueueCommand->schedule(50);
 }
 
+void PetControlDeviceImplementation::fillObjectMenuResponse(ObjectMenuResponse* menuResponse, CreatureObject* player) {
+	ControlDeviceImplementation::fillObjectMenuResponse(menuResponse, player);
+
+	if (isAccountCompanion() && player != nullptr)
+		AccountCompanionManager::instance()->fillCompanionMenu(player, _this.getReferenceUnsafeStaticCast(), menuResponse);
+}
+
 int PetControlDeviceImplementation::handleObjectMenuSelect(CreatureObject* player, byte selectedID) {
 	//Logger::info("selected call");
+
+	// Solo: account companion tasks
+	if (isAccountCompanion() && AccountCompanionManager::instance()->handleCompanionMenu(player, _this.getReferenceUnsafeStaticCast(), selectedID))
+		return 0;
 
 	Reference<TangibleObject*> strongRef = controlledObject.get();
 
@@ -410,6 +427,14 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 
 	if (tradeContainer != nullptr) {
 		server->getZoneServer()->getPlayerManager()->handleAbortTradeMessage(player);
+	}
+
+	// Solo: rebuild an account companion's stand-in from its character before it enters the world
+	if (isAccountCompanion()) {
+		AiAgent* standIn = controlledObject->asAiAgent();
+
+		if (standIn == nullptr || !AccountCompanionManager::instance()->prepareStandIn(player, _this.getReferenceUnsafeStaticCast(), standIn))
+			return;
 	}
 
 	controlledObject->initializePosition(player->getPositionX() + System::random(5) - 2, player->getPositionZ(), player->getPositionY() + System::random(5) - 2);
@@ -529,6 +554,10 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 	setLastCommander(player);
 	setLastCommandTarget(nullptr);
 	setLastCommand(PetManager::FOLLOW);
+
+	if (isAccountCompanion()) {
+		AccountCompanionManager::instance()->onStandInSpawned(player, _this.getReferenceUnsafeStaticCast(), pet);
+	}
 }
 
 void PetControlDeviceImplementation::cancelSpawnObject(CreatureObject* player) {
@@ -602,7 +631,7 @@ void PetControlDeviceImplementation::storeObject(CreatureObject* player, bool fo
 		return;
 
 	// Store non-faction pets immediately.  Store faction pets after 60sec delay.
-	if (getPetType() != PetManager::FACTIONPET || force || (ghost != nullptr && ghost->isPrivileged())) {
+	if (getPetType() != PetManager::FACTIONPET || isAccountCompanion() || force || (ghost != nullptr && ghost->isPrivileged())) {
 		task->execute();
 	} else if (pet->getPendingTask("store_pet") == nullptr) {
 		// Cross lock the pet to add the task

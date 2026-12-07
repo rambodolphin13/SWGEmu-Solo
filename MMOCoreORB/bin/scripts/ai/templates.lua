@@ -9,8 +9,15 @@ includeFile("herd.lua")
 includeFile("pet.lua")
 includeFile("static.lua")
 includeFile("villageRaider.lua")
+includeFile("companion.lua") -- Solo: account companions
 
 customMap = {
+	-- Solo: account companions (stand-ins for another character on your account)
+	{ "accountCompanion", {
+		{TARGET, "targetCompanion"},
+		{ATTACK, "attackCompanion"}
+	}},
+
 	{ "crackdown", {
 		{NONE, "rootCrackdown"},
 		{AWARE, "awareCrackdown"},

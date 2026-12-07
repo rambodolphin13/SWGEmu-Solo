@@ -3680,7 +3680,7 @@ bool CreatureObjectImplementation::isAttackableBy(CreatureObject* creature, bool
 			if (creature->isPet() && (agentCreo != nullptr && !agentCreo->isMindTricked())) {
 				ManagedReference<PetControlDevice*> pcd = creature->getControlDevice().get().castTo<PetControlDevice*>();
 
-				if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && isNeutral()) {
+				if (pcd != nullptr && pcd->getPetType() == PetManager::FACTIONPET && !pcd->isAccountCompanion() && isNeutral()) {
 					return false;
 				}
 
