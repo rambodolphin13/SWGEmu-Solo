@@ -218,3 +218,15 @@ function LivingWorldSchedule.checksum(plan)
 
 	return LivingWorldSchedule.hash(table.concat(parts))
 end
+
+-- Progression (spec section 4.3), faked from the calendar. Same integer maths as DevKit living.level(), so the two
+-- agree exactly (`swg living verify` checks `lw levels <t>`). 90 = master of the resident's profession.
+LivingWorldSchedule.LEVEL_CAP = 90
+LivingWorldSchedule.LEVEL_SHARE = { evening = 30, daytime = 25, nightowl = 30, weekend = 15, always = 100 }
+
+function LivingWorldSchedule.level(roster, res, t)
+	local days = math.max(0, math.floor((t - roster.epoch) / 86400))
+	local growth100 = math.floor(res.growth * 100 + 0.5)
+	local gain = math.floor(growth100 * days * (LivingWorldSchedule.LEVEL_SHARE[res.schedule] or 25) / 10000)
+	return math.min(LivingWorldSchedule.LEVEL_CAP, res.startLevel + gain)
+end

@@ -10,12 +10,13 @@
 --   lw tick     run a tick now
 --   lw memory   which residents remember you
 --   lw why <id> why a resident is or isn't live right now (e.g. lw why mo07)
+--   lw levels [t] sum of all residents' progression levels and how many are master, now or at unix time t
 -- Controls (GMs only; docs/living-world/LAYER-1-SPEC.md section 11.1):
 --   lw pause    despawn every resident and spawn nobody until resume or a server restart
 --   lw resume   back to normal at once
 --   lw cleanup  despawn every resident and clear the director's per-resident state (what start() does)
---   lw forget   (testing) residents may greet you again today; who you have met is kept
---   lw clock at HH:MM | reset   (testing) the schedule clock reads HH:MM today for 15 min, then real time again
+--   lw forget   (testing) residents may greet you again today; who you have met is kept; milestones may be announced again
+--   lw clock at HH:MM [+Nd] | reset   (testing) the schedule clock reads HH:MM today (or N days ahead) for 15 min
 --   lw hunt     (phase C spike) a hunter and a womp rat spawn beside you 6 s later and fight; polls report
 --               both sides' health and whether you got any XP (works once you have entered a venue this session)
 
@@ -671,6 +672,56 @@ function LivingWorldDirector:talkers(venue)
 	return out
 end
 
+-- Progression (spec 4.3) ---------------------------------------------------------------------------
+
+LivingWorldDirector.professions = {
+	dancer = { "dancer" }, musician = { "musician" }, barfly = { "image designer", "entertainer" },
+	crafter = { "weaponsmith", "armorsmith", "architect", "chef", "tailor", "droid engineer" },
+	hunter = { "marksman", "rifleman", "brawler", "scout", "carbineer", "ranger" },
+	traveller = { "scout", "pistoleer", "smuggler" }, medic = { "doctor", "combat medic" },
+	afk = { "entertainer", "politician" },
+}
+
+function LivingWorldDirector:level(res, t)
+	return LivingWorldSchedule.level(self:roster(), res, t)
+end
+
+function LivingWorldDirector:profession(res)
+	return self:pick(self.professions[res.archetype] or { "artisan" }, res.id .. ":prof") or "artisan"
+end
+
+-- Returns true if a resident bragged. Milestones: every 10 levels, and master at the cap.
+function LivingWorldDirector:brag(talkers)
+	local t = self:clock()
+
+	for _, live in ipairs(talkers) do
+		local res = live.res
+		local now, before = self:level(res, t), self:level(res, t - 86400)
+		local step = math.floor(now / 10)
+
+		if (step > math.floor(before / 10) or (now >= LivingWorldSchedule.LEVEL_CAP and before < LivingWorldSchedule.LEVEL_CAP)) then
+			if (readData("lw:bragged:" .. res.id) < now) then
+				writeData("lw:bragged:" .. res.id, now)
+				local intent = (now >= LivingWorldSchedule.LEVEL_CAP) and "brag_master" or "brag_progress"
+				self:say(live.npc, res, intent, { prof = self:profession(res), level = tostring(now) })
+				self:log("brag " .. res.id .. " level " .. now .. " (" .. intent .. ")")
+
+				for _, other in ipairs(talkers) do
+					if (other.res.id ~= res.id and getRandomNumber(1, 3) > 1) then
+						createEvent(3000 + getRandomNumber(0, 3000), "LivingWorldDirector", "replyLater", other.npc,
+							"grats|" .. string.match(res.name, "^(%S+)"))
+						break
+					end
+				end
+
+				return true
+			end
+		end
+	end
+
+	return false
+end
+
 function LivingWorldDirector:idleChat(venue, t)
 	if (LivingWorldConfig.chatRate <= 0) then
 		return
@@ -678,6 +729,12 @@ function LivingWorldDirector:idleChat(venue, t)
 
 	-- never more than two lines in ten seconds
 	if (readData("lw:prevTalk") > t - 10) then
+		return
+	end
+
+	-- a resident who passed a milestone in the last day says so once (no chance roll: it's rare), and someone may
+	-- congratulate them
+	if (self:brag(self:talkers(venue))) then
 		return
 	end
 
@@ -973,6 +1030,20 @@ function LivingWorldDirector:command(pPlayer, lower)
 		creo:sendSystemMessage("lw-memory " .. table.concat(known, ","))
 	elseif (cmd == "why") then
 		creo:sendSystemMessage("lw-why " .. self:why(words[3] or ""))
+	elseif (cmd == "levels") then
+		local t = tonumber(words[3] or "") or self:clock()
+		local total, masters = 0, 0
+
+		for _, res in ipairs(self:roster().residents) do
+			local lv = self:level(res, t)
+			total = total + lv
+
+			if (lv >= LivingWorldSchedule.LEVEL_CAP) then
+				masters = masters + 1
+			end
+		end
+
+		creo:sendSystemMessage("lw-levels t=" .. t .. " sum=" .. total .. " masters=" .. masters)
 	elseif (cmd == "pause" or cmd == "resume" or cmd == "cleanup" or cmd == "forget" or cmd == "hunt" or cmd == "clock") then
 		local pGhost = creo:getPlayerObject()
 
@@ -982,7 +1053,7 @@ function LivingWorldDirector:command(pPlayer, lower)
 		end
 
 		if (cmd == "clock") then
-			-- lw clock at HH:MM  (schedule clock reads HH:MM today, for 15 min) | lw clock reset | lw clock
+			-- lw clock at HH:MM [+Nd]  (schedule clock reads HH:MM today or N days ahead, for 15 min) | reset | (show)
 			if (words[3] == "at" and words[4] ~= nil) then
 				local hh, mm = string.match(words[4], "^(%d%d?):(%d%d)$")
 
@@ -994,7 +1065,8 @@ function LivingWorldDirector:command(pPlayer, lower)
 				writeData("lw:clockUntil", 0)
 				local base = LivingWorldSchedule.now(LivingWorldConfig.clockOffsetHours)
 				local d = os.date("*t", base)
-				local target = os.time({ year = d.year, month = d.month, day = d.day, hour = tonumber(hh), min = tonumber(mm), sec = 0 })
+				local plusDays = tonumber(string.match(words[5] or "", "^%+(%d+)d$") or "0")
+				local target = os.time({ year = d.year, month = d.month, day = d.day + plusDays, hour = tonumber(hh), min = tonumber(mm), sec = 0 })
 				writeData("lw:clockShift", target - base)
 				writeData("lw:clockUntil", os.time() + self.clockShiftSeconds)
 			elseif (words[3] == "reset") then
@@ -1029,6 +1101,8 @@ function LivingWorldDirector:command(pPlayer, lower)
 					deleteScreenPlayData(pPlayer, "LivingWorld", "greet:" .. res.id)
 					n = n + 1
 				end
+
+				deleteData("lw:bragged:" .. res.id) -- milestones may be announced again
 			end
 
 			deleteData("lw:greetAt:" .. SceneObject(pPlayer):getObjectID())
@@ -1049,7 +1123,8 @@ function LivingWorldDirector:why(rid)
 		return rid .. ": no such resident (ids look like mo07; see lw who or swg living who)"
 	end
 
-	local out = rid .. " " .. res.name .. " (" .. res.archetype .. ", " .. res.schedule .. ")"
+	local out = rid .. " " .. res.name .. " (" .. res.archetype .. ", " .. res.schedule .. ", level " ..
+		self:level(res, self:clock()) .. " " .. self:profession(res) .. ")"
 
 	if (self:isPaused()) then
 		return out .. ": the director is paused"

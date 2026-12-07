@@ -119,6 +119,15 @@ The level is used only for the gear tier of the outfit (section 8) and for chat 
 master dancer!"). A level crossing a profession milestone on a day you're around is a chance for a
 grats moment (section 7).
 
+**Built (2026-12-07, Claude):** integer version in `schedule.lua` (`LivingWorldSchedule.level`) and DevKit
+`living.level()`: `min(90, startLevel + growth100 * days * share / 10000)` with share by schedule (evening and
+nightowl 30, daytime 25, weekend 15, always 100) and 90 = master. Milestones are every 10 levels and master. In
+the last 24 h after one, the resident announces it once in idle chat (`brag_progress` / `brag_master`), and another
+resident congratulates them 2 times in 3 (`grats`). `lw why <id>` shows level and profession (picked per resident
+from the archetype); `lw levels [t]` gives the sum and master count, which `swg living verify` compares with the
+DevKit once per test day; `swg living who` has a level column. The old idle line "my dancer finally hit master!!"
+is gone (it was said by anyone). Gear tiers wait for the look (A1). Test: `living_world/progress`.
+
 ## 5. Archetypes and activities
 
 Each archetype has a weight table. Once per shift, an online resident picks a spot type by weight

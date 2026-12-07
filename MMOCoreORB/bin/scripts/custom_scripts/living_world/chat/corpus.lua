@@ -41,7 +41,7 @@ LivingWorldChat = {
 
 	idle_cantina = {
 		lowercase_chatty = { "anyone know where to find good bone armor", "this song again lol", "i love this place",
-			"so who's going to the krayt hunt later", "my dancer finally hit master!!", "brb getting food irl",
+			"so who's going to the krayt hunt later", "brb getting food irl",
 			"the band never takes a break huh", "lol that bith keeps looking at me", "anyone headed to naboo?",
 			"ugh i need a mind buff so bad", "it's packed tonight", "anyone selling a speederbike?" },
 		proper = { "A busy night.", "Has anyone seen the bounty board today?", "The music is rather good tonight.",
@@ -149,6 +149,38 @@ LivingWorldChat = {
 		l33t = { "lolol", "rofl" },
 		grumpy_vet = { "sure", "whatever you say", "mhm" },
 		any = { "heh" },
+	},
+
+	-- progression moments (spec 4.3): {prof} is the resident's profession, {level} its new level; in grats {player}
+	-- is the resident being congratulated
+	brag_master = {
+		lowercase_chatty = { "omg i finally hit master {prof}!!", "MASTER {prof} :D :D", "my {prof} finally hit master!!" },
+		proper = { "I have finally mastered {prof}.", "Master {prof}, at long last." },
+		terse = { "master {prof}. finally", "4096 xp later... master {prof}" },
+		roleplayer = { "*grins* The guild finally named me a master {prof}.", "*raises a glass* To mastery!" },
+		l33t = { "MASTER {prof} W00T", "m4st3r {prof} ftw" },
+		grumpy_vet = { "master {prof}. took long enough with these xp rates", "finally master {prof}. now what" },
+		any = { "just hit master {prof}!" },
+	},
+
+	brag_progress = {
+		lowercase_chatty = { "just hit {level} on my {prof} :)", "ding {level}!", "{level} {prof} yay" },
+		proper = { "I have reached level {level} as a {prof}.", "Level {level}. Progress." },
+		terse = { "ding", "ding {level}", "{level}" },
+		roleplayer = { "*stretches* The {prof} trade is coming along." },
+		l33t = { "DING {level}!!1" },
+		grumpy_vet = { "{level}. halfway to being useful", "ding. {level}. whatever" },
+		any = { "ding {level}" },
+	},
+
+	grats = {
+		lowercase_chatty = { "grats!!", "gratz {player}!", "omg grats :D", "wooo grats" },
+		proper = { "Congratulations.", "Well done, {player}." },
+		terse = { "gz", "grats", "gj" },
+		roleplayer = { "*applauds*", "*raises a glass to {player}*" },
+		l33t = { "gz gz", "GRATZ" },
+		grumpy_vet = { "grats. now go buff me", "about time. grats" },
+		any = { "grats" },
 	},
 
 	farewell = {

@@ -10,7 +10,7 @@
  *   command  {"command": "grantSkill", "args": "combat_marksman_novice", "target": "self"|"target"|<oid>}
  *   say      {"text": "hello"}
  *   wait     {"ms": 1000}
- *   expect   {"match": "regex", "kind": "system"|["system","combat"], "from": "speaker regex", "timeout": 5000, "not": false, "since": "last"|"start",
+ *   expect   {"match": "regex", "kind": "system"|["system","combat"], "from": "speaker regex", "timeout": 5000, "not": false, "since": "last"|"start"|"mark",
  *             "optional": false, "var": "name"}   (optional: a probe that never fails; var: set to 1 when it matched)
  *   target   {"oid": 123} | {"crc": 123, "name": "regex", "radius": 64, "timeout": 3000, "label": "..."}   (nearest
  *             match; with a label it is a check: finding nothing counts as a failure)
@@ -71,6 +71,7 @@ class PlayAction : public ActionBase {
 	bool quit = false;
 	JSONSerializationType failures = JSONSerializationType::array();
 	uint32 markSeq = 0;
+	size_t markCursor = 0;   // event index at the last "mark" (expect "since": "mark")
 	float heading = 0;   // ship yaw (radians), kept between fly steps
 
 public:
@@ -246,7 +247,7 @@ private:
 			else if (what == "move") doMove(core, step);
 			else if (what == "where") doWhere(step);
 			else if (what == "objects") doObjects(step);
-			else if (what == "mark") { cursor = PlayEvents::instance().size(); markSeq = PlayEvents::instance().seqNow(); report(step, true, "mark"); }
+			else if (what == "mark") { cursor = markCursor = PlayEvents::instance().size(); markSeq = PlayEvents::instance().seqNow(); report(step, true, "mark"); }
 			else if (what == "find") doFind(core, step);
 			else if (what == "use") doUse(core, step);
 			else if (what == "sui") doSui(core, step);
@@ -319,7 +320,7 @@ private:
 		}
 		bool negate = step.contains("not") && step["not"].get<bool>();
 		int timeout = (int) num(step, "timeout", negate ? 3000 : 5000);
-		size_t from = s(step, "since") == "start" ? 0 : cursor;
+		size_t from = s(step, "since") == "start" ? 0 : s(step, "since") == "mark" ? markCursor : cursor;
 		// "from": regex on the speaker's name (chat events carry fromName), e.g. "^(?!Testkit)" for anyone else
 		std::string fromPattern = s(step, "from");
 		std::regex fromRe(fromPattern.empty() ? std::string(".*") : fromPattern, std::regex::ECMAScript | std::regex::icase);
