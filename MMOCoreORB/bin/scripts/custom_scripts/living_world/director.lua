@@ -857,7 +857,9 @@ function LivingWorldDirector:onChat(pPlayer, pChatMessage)
 	end
 
 	if (#near == 0) then
-		self:log("chat from " .. CreatureObject(pPlayer):getFirstName() .. " in " .. venue .. ": " .. intent .. ", nobody within " .. LivingWorldConfig.replyRange .. " m")
+		-- afk residents never talk, so a venue of only afk residents stays quiet
+		local why = (#self:talkers(venue) == 0) and "nobody here can talk (all afk)" or ("nobody within " .. LivingWorldConfig.replyRange .. " m")
+		self:log("chat from " .. CreatureObject(pPlayer):getFirstName() .. " in " .. venue .. ": " .. intent .. ", " .. why)
 		return 0
 	end
 
@@ -933,7 +935,7 @@ function LivingWorldDirector:command(pPlayer, lower)
 
 		for name, _ in pairs(self:venues()) do
 			if (self:isAwake(name, t)) then
-				table.insert(awake, name .. "(" .. #self:members(name) .. " in, " .. #self:liveIn(name) .. " live)")
+				table.insert(awake, name .. "(" .. #self:members(name) .. " in, " .. #self:liveIn(name) .. " live, " .. #self:talkers(name) .. " talk)")
 			end
 		end
 
