@@ -1,7 +1,22 @@
-# Companions step 3: the companion window (draft for owner review)
+# Companions step 3: the companion window
 
 Goal 2, step 3. Design doc for companions as a whole: https://claude.ai/artifact/MAbzfmqFgSSo35NXevm1RT
-("Control panel" section). Status: **spec only, nothing built.** Claude, 2026-12-06.
+("Control panel" section). Claude, 2026-12-06.
+
+**Status (2026-12-06): the window is live, opened from the radial (option 3, first half).** Every companion device's
+radial menu has an **All companions** row (radial id 74, `SERVER_MENU7`) that opens the roster; picking a row opens that
+companion's window. Test: `DevKit/scenarios/companion/window.json`, 10/10 as kit and as claude. `/companion` and the
+quick commands wait for the client command-table TRE (second half of option 3). Owner choices: option 3; the roster
+shows only the alts (question 3 left at the default); the quick-command list (question 2) is decided with the command.
+
+What was built differs from the draft below in small ways:
+- Roster rows read `Name (Professions): status`, and the header says how many are out (there is no "out of N" limit
+  yet: that comes with several companions out at once, step 4).
+- Status words: Out with you (health %, fight setting) · In the datapad · Away (task, back in) · Back from (report
+  waiting) · Recovering after a fall · With you in space.
+- The companion window lists `<< All companions` first, then the rows for its state, then Behavior, Gear and
+  inventory (not while away), Abilities and Refresh. After Call or Store the window opens again with the new state
+  (2 s later). The Behavior, Gear and task windows do not reopen the companion window yet when they close.
 
 ## Why
 

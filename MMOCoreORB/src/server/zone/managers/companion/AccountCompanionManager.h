@@ -189,7 +189,13 @@ public:
 	// --- Tasks ---
 
 	// Steps of the "send on a task" windows
-	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR };
+	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR, STAGE_ROSTER, STAGE_PANEL };
+
+	/**
+	 * The companion window (step 3): every companion on the account with its status, and one companion's
+	 * actions. Opened from the "All companions" radial row on any companion device. Pre: owner locked.
+	 */
+	void showRoster(CreatureObject* owner);
 
 	/**
 	 * Why this character can't be played right now, or "" if it can.
@@ -227,6 +233,14 @@ private:
 	void sendTaskLengthMenu(CreatureObject* owner, PetControlDevice* device, const String& kind, const String& spawnName);
 
 	void showAbilities(CreatureObject* owner, PetControlDevice* device);
+
+	// --- Companion window ---
+	void showPanel(CreatureObject* owner, PetControlDevice* device);
+	void handlePanel(CreatureObject* owner, PetControlDevice* device, uint64 row);
+	// One line about where the companion is and what it is doing. Pre: nothing of the character locked.
+	String describeStatus(CreatureObject* owner, PetControlDevice* device, CreatureObject* character, bool full);
+	// Up to three profession names from the character's skills (elite ones first). Pre: character locked.
+	String describeProfessions(CreatureObject* character);
 
 	// --- Behavior: the companion's settings ---
 	void showBehavior(CreatureObject* owner, PetControlDevice* device);

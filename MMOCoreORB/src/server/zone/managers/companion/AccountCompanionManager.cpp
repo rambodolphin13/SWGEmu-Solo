@@ -1128,6 +1128,33 @@ namespace {
 	const int MENU_ABILITIES = RadialOptions::SERVER_MENU4;
 	const int MENU_GEAR = RadialOptions::SERVER_MENU5;
 	const int MENU_BEHAVIOR = RadialOptions::SERVER_MENU6;
+	const int MENU_ROSTER = RadialOptions::SERVER_MENU7;
+
+	// Rows of one companion's window (the roster's rows are device object ids)
+	enum PanelRow { PANEL_ROSTER = 1, PANEL_CALL, PANEL_STORE, PANEL_SEND, PANEL_STATUS, PANEL_RECALL, PANEL_BEHAVIOR, PANEL_GEAR, PANEL_ABILITIES, PANEL_REFRESH };
+
+	// Novice skill box -> profession name, for the roster. Elite professions are listed first.
+	const char* const PROFESSIONS[][2] = {
+		{ "combat_bountyhunter_novice", "Bounty Hunter" }, { "combat_commando_novice", "Commando" },
+		{ "combat_smuggler_novice", "Smuggler" }, { "combat_rifleman_novice", "Rifleman" },
+		{ "combat_pistol_novice", "Pistoleer" }, { "combat_carbine_novice", "Carbineer" },
+		{ "combat_1hsword_novice", "Fencer" }, { "combat_2hsword_novice", "Swordsman" },
+		{ "combat_polearm_novice", "Pikeman" }, { "combat_unarmed_novice", "Teras Kasi Artist" },
+		{ "science_doctor_novice", "Doctor" }, { "science_combatmedic_novice", "Combat Medic" },
+		{ "outdoors_squadleader_novice", "Squad Leader" }, { "outdoors_ranger_novice", "Ranger" },
+		{ "outdoors_creaturehandler_novice", "Creature Handler" }, { "outdoors_bio_engineer_novice", "Bio-Engineer" },
+		{ "social_musician_novice", "Musician" }, { "social_dancer_novice", "Dancer" },
+		{ "social_imagedesigner_novice", "Image Designer" }, { "social_politician_novice", "Politician" },
+		{ "crafting_architect_novice", "Architect" }, { "crafting_armorsmith_novice", "Armorsmith" },
+		{ "crafting_weaponsmith_novice", "Weaponsmith" }, { "crafting_tailor_novice", "Tailor" },
+		{ "crafting_chef_novice", "Chef" }, { "crafting_droidengineer_novice", "Droid Engineer" },
+		{ "crafting_merchant_novice", "Merchant" }, { "crafting_shipwright_novice", "Shipwright" },
+		{ "pilot_rebel_navy_novice", "Rebel Pilot" }, { "pilot_imperial_navy_novice", "Imperial Pilot" },
+		{ "pilot_neutral_novice", "Freelance Pilot" }, { "force_sensitive_novice", "Force Sensitive" },
+		{ "combat_brawler_novice", "Brawler" }, { "combat_marksman_novice", "Marksman" },
+		{ "science_medic_novice", "Medic" }, { "outdoors_scout_novice", "Scout" },
+		{ "crafting_artisan_novice", "Artisan" }, { "social_entertainer_novice", "Entertainer" },
+	};
 
 	// Rows of the Behavior window
 	enum BehaviorRow { ROW_FIGHT = 1, ROW_TANK, ROW_SPECIALS, ROW_HEAL, ROW_REST, ROW_LEASH, ROW_LOOT, ROW_GATHER };
@@ -1294,13 +1321,14 @@ void AccountCompanionManager::fillCompanionMenu(CreatureObject* owner, PetContro
 		menuResponse->addRadialMenuItem(MENU_RECALL, 3, "Call back early");
 	}
 
+	menuResponse->addRadialMenuItem(MENU_ROSTER, 3, "All companions");
 	menuResponse->addRadialMenuItem(MENU_BEHAVIOR, 3, "Behavior");
 	menuResponse->addRadialMenuItem(MENU_GEAR, 3, "Gear and inventory");
 	menuResponse->addRadialMenuItem(MENU_ABILITIES, 3, "Abilities");
 }
 
 bool AccountCompanionManager::handleCompanionMenu(CreatureObject* owner, PetControlDevice* device, int selectedID) {
-	if (selectedID != MENU_SEND && selectedID != MENU_STATUS && selectedID != MENU_RECALL && selectedID != MENU_ABILITIES && selectedID != MENU_GEAR && selectedID != MENU_BEHAVIOR)
+	if (selectedID != MENU_SEND && selectedID != MENU_STATUS && selectedID != MENU_RECALL && selectedID != MENU_ABILITIES && selectedID != MENU_GEAR && selectedID != MENU_BEHAVIOR && selectedID != MENU_ROSTER)
 		return false;
 
 	if (!isEnabled()) {
@@ -1308,7 +1336,9 @@ bool AccountCompanionManager::handleCompanionMenu(CreatureObject* owner, PetCont
 		return true;
 	}
 
-	if (selectedID == MENU_BEHAVIOR) {
+	if (selectedID == MENU_ROSTER) {
+		showRoster(owner);
+	} else if (selectedID == MENU_BEHAVIOR) {
 		showBehavior(owner, device);
 	} else if (selectedID == MENU_GEAR) {
 		showGear(owner, device);
@@ -1368,6 +1398,248 @@ void AccountCompanionManager::showTaskStatus(CreatureObject* owner, PetControlDe
 
 	String report = getTaskValue(ghost, "last_report");
 	owner->sendSystemMessage(report.isEmpty() ? character->getFirstName() + " has not been on a task yet." : report);
+}
+
+// ---------------------------------------------------------------------------
+// Companion window (step 3): the roster and one companion's actions
+// ---------------------------------------------------------------------------
+
+static String onOff(bool value) {
+	return value ? "On" : "Off";
+}
+
+String AccountCompanionManager::describeProfessions(CreatureObject* character) {
+	StringBuffer out;
+	int found = 0;
+	auto skills = character->getSkillList();
+
+	for (const auto& entry : PROFESSIONS) {
+		if (found >= 3)
+			break;
+
+		if (skills == nullptr || !skills->containsSkill(entry[0]))
+			continue;
+
+		out << (found > 0 ? ", " : "") << entry[1];
+		++found;
+	}
+
+	return found > 0 ? out.toString() : String("no professions");
+}
+
+String AccountCompanionManager::describeStatus(CreatureObject* owner, PetControlDevice* device, CreatureObject* character, bool full) {
+	String name = character->getFirstName();
+	ManagedReference<AiAgent*> standIn = device->getControlledObject() != nullptr ? device->getControlledObject()->asAiAgent() : nullptr;
+
+	int64 end = 0;
+	String task;
+
+	{
+		Locker clock(character, owner);
+		end = getTaskEnd(character);
+
+		if (end != 0)
+			task = describeTask(character);
+	}
+
+	if (end != 0 && now() < end)
+		return full ? name + " is away " + task + " and will be back in " + formatDuration(end - now()) + "." : "Away " + task + ", back in " + formatDuration(end - now());
+
+	if (end != 0)
+		return full ? name + " is back from " + task + ". Pick Task report to collect what they brought." : "Back from " + task + " (report waiting)";
+
+	if (device->getStatus() == 1 && standIn != nullptr) {
+		CompanionSettings settings = getSettings(standIn->getObjectID());
+		int health = standIn->getMaxHAM(CreatureAttribute::HEALTH) > 0 ? standIn->getHAM(CreatureAttribute::HEALTH) * 100 / standIn->getMaxHAM(CreatureAttribute::HEALTH) : 0;
+
+		if (!full)
+			return "Out with you: " + String::valueOf(health) + "% health, " + CompanionSettings::getFightName(settings.fight);
+
+		int action = standIn->getMaxHAM(CreatureAttribute::ACTION) > 0 ? standIn->getHAM(CreatureAttribute::ACTION) * 100 / standIn->getMaxHAM(CreatureAttribute::ACTION) : 0;
+		int mind = standIn->getMaxHAM(CreatureAttribute::MIND) > 0 ? standIn->getHAM(CreatureAttribute::MIND) * 100 / standIn->getMaxHAM(CreatureAttribute::MIND) : 0;
+
+		return name + " is out with you. Health " + String::valueOf(health) + "%, action " + String::valueOf(action) + "%, mind " + String::valueOf(mind) +
+			"%. Fighting: " + CompanionSettings::getFightName(settings.fight) + ". Looting: " + onOff(settings.loot) + ".";
+	}
+
+	if (owner->getZone() != nullptr && owner->getZone()->isSpaceZone() && device->getStatus() == 1)
+		return full ? name + " is with you in space." : "With you in space";
+
+	if (standIn != nullptr && !standIn->checkCooldownRecovery("call_cooldown"))
+		return full ? name + " fell and is recovering; they can be called again shortly." : "Recovering after a fall";
+
+	return full ? name + " is in your datapad, ready to call." : "In the datapad";
+}
+
+void AccountCompanionManager::showRoster(CreatureObject* owner) {
+	auto ghost = owner->getPlayerObject();
+	SceneObject* datapad = owner->getSlottedObject("datapad");
+
+	if (ghost == nullptr || datapad == nullptr)
+		return;
+
+	Vector<ManagedReference<PetControlDevice*> > devices;
+
+	for (int i = 0; i < datapad->getContainerObjectsSize(); ++i) {
+		ManagedReference<SceneObject*> object = datapad->getContainerObject(i);
+
+		if (object == nullptr || !object->isPetControlDevice())
+			continue;
+
+		PetControlDevice* device = object.castTo<PetControlDevice*>();
+
+		if (device != nullptr && device->isAccountCompanion())
+			devices.add(device);
+	}
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle("Companions");
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	int out = 0;
+
+	for (int i = 0; i < devices.size(); ++i) {
+		PetControlDevice* device = devices.get(i);
+		Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+		if (character == nullptr)
+			continue;
+
+		String professions;
+
+		{
+			Locker clock(character, owner);
+			professions = describeProfessions(character);
+		}
+
+		if (device->getStatus() == 1)
+			++out;
+
+		box->addMenuItem(character->getFirstName() + " (" + professions + "): " + describeStatus(owner, device, character, false), device->getObjectID());
+	}
+
+	if (box->getMenuSize() == 0) {
+		owner->sendSystemMessage("You have no companions yet: every other character on your account becomes one.");
+		return;
+	}
+
+	box->setPromptText("Your other characters. " + String::valueOf(out) + " out with you now. Pick one to call, store, send on a task or change how they act.");
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), 0, STAGE_ROSTER));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::showPanel(CreatureObject* owner, PetControlDevice* device) {
+	Reference<CreatureObject*> character = getCompanionCharacter(device);
+	auto ghost = owner->getPlayerObject();
+
+	if (character == nullptr || ghost == nullptr) {
+		owner->sendSystemMessage("That character can no longer be found.");
+		return;
+	}
+
+	int64 end = 0;
+	String professions;
+
+	{
+		Locker clock(character, owner);
+		end = getTaskEnd(character);
+		professions = describeProfessions(character);
+	}
+
+	String name = character->getFirstName();
+	bool isOut = device->getStatus() == 1;
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle(name + " (" + professions + ")");
+	box->setPromptText(describeStatus(owner, device, character, true));
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+
+	box->addMenuItem("<< All companions", PANEL_ROSTER);
+
+	if (end != 0) {
+		box->addMenuItem(now() < end ? "Task status" : "Task report (collect what they brought)", PANEL_STATUS);
+
+		if (now() < end)
+			box->addMenuItem("Call back early", PANEL_RECALL);
+	} else if (isOut) {
+		box->addMenuItem("Store " + name, PANEL_STORE);
+	} else {
+		box->addMenuItem("Call " + name, PANEL_CALL);
+		box->addMenuItem("Send on a task", PANEL_SEND);
+		box->addMenuItem("Last task report", PANEL_STATUS);
+	}
+
+	box->addMenuItem("Behavior", PANEL_BEHAVIOR);
+
+	if (end == 0)
+		box->addMenuItem("Gear and inventory", PANEL_GEAR);
+
+	box->addMenuItem("Abilities", PANEL_ABILITIES);
+	box->addMenuItem("Refresh", PANEL_REFRESH);
+
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_PANEL));
+
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+void AccountCompanionManager::handlePanel(CreatureObject* owner, PetControlDevice* device, uint64 row) {
+	switch (row) {
+	case PANEL_ROSTER:
+		showRoster(owner);
+		break;
+	case PANEL_REFRESH:
+		showPanel(owner, device);
+		break;
+	case PANEL_CALL:
+	case PANEL_STORE: {
+		bool isOut = device->getStatus() == 1;
+
+		if ((row == PANEL_CALL) == isOut) {
+			showPanel(owner, device); // the state changed since the window opened
+			break;
+		}
+
+		{
+			// The datapad's own Call (radial 44) or Store (59): the same checks as clicking the device
+			Locker clocker(device, owner);
+			device->handleObjectMenuSelect(owner, row == PANEL_CALL ? 44 : 59);
+		}
+
+		// Show the window again once the call or store has happened
+		ManagedReference<CreatureObject*> ownerRef = owner;
+		ManagedReference<PetControlDevice*> deviceRef = device;
+
+		Core::getTaskManager()->scheduleTask([ownerRef, deviceRef]() {
+			Locker locker(ownerRef);
+			AccountCompanionManager::instance()->showPanel(ownerRef, deviceRef);
+		}, "AccountCompanionPanelReopen", 2000);
+		break;
+	}
+	case PANEL_SEND:
+		sendTaskKindMenu(owner, device);
+		break;
+	case PANEL_STATUS:
+		showTaskStatus(owner, device);
+		break;
+	case PANEL_RECALL:
+		handleCompanionMenu(owner, device, MENU_RECALL);
+		break;
+	case PANEL_BEHAVIOR:
+		showBehavior(owner, device);
+		break;
+	case PANEL_GEAR:
+		showGear(owner, device);
+		break;
+	case PANEL_ABILITIES:
+		showAbilities(owner, device);
+		break;
+	}
 }
 
 bool AccountCompanionManager::canSendOnTask(CreatureObject* owner, PetControlDevice* device, CreatureObject* character) {
@@ -1848,10 +2120,6 @@ void AccountCompanionManager::redressIfOut(CreatureObject* owner, PetControlDevi
 // Behavior: the companion's settings, saved on its character.
 // ---------------------------------------------------------------------------
 
-static String onOff(bool value) {
-	return value ? "On" : "Off";
-}
-
 CompanionSettings AccountCompanionManager::readSettings(CreatureObject* character) {
 	CompanionSettings settings;
 	auto ghost = character != nullptr ? character->getPlayerObject() : nullptr;
@@ -2109,12 +2377,26 @@ void AccountCompanionManager::handleTaskSui(CreatureObject* owner, uint64 device
 	if (!isEnabled())
 		return;
 
+	// The roster's rows are devices: open that companion's window
+	if (stage == STAGE_ROSTER) {
+		ManagedReference<PetControlDevice*> picked = getOwnedDevice(owner, choice);
+
+		if (picked != nullptr)
+			showPanel(owner, picked);
+
+		return;
+	}
+
 	ManagedReference<PetControlDevice*> device = getOwnedDevice(owner, deviceID);
 
 	if (device == nullptr)
 		return;
 
 	switch (stage) {
+	case STAGE_PANEL:
+		handlePanel(owner, device, choice);
+		break;
+
 	case STAGE_KIND:
 		if (choice == 1)
 			sendTaskLengthMenu(owner, device, TASK_HUNT, "");
