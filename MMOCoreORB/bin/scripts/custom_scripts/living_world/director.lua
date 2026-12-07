@@ -167,6 +167,8 @@ function LivingWorldDirector:despawn(rid)
 	local pNpc = self:liveNpc(rid)
 
 	if (pNpc ~= nil) then
+		-- a musician's slitherhorn/nalargon sits on the floor and would stay behind
+		CreatureObject(pNpc):removeSpawnedInstruments()
 		SceneObject(pNpc):destroyObjectFromWorld()
 	end
 

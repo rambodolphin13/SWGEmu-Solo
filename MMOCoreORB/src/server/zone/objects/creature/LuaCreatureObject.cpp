@@ -139,6 +139,7 @@ Luna<LuaCreatureObject>::RegType LuaCreatureObject::Register[] = {
 		{ "startDance", &LuaCreatureObject::startDance},
 		{ "startMusic", &LuaCreatureObject::startMusic},
 		{ "stopMusicPerformance", &LuaCreatureObject::stopMusicPerformance},
+		{ "removeSpawnedInstruments", &LuaCreatureObject::removeSpawnedInstruments},
 		{ "getWalkSpeed", &LuaCreatureObject::getWalkSpeed },
 		{ "isAttackableBy", &LuaCreatureObject::isAttackableBy },
 		{ "getSpecies", &LuaCreatureObject::getSpecies },
@@ -1305,6 +1306,44 @@ int LuaCreatureObject::getPerformanceName(lua_State* L) {
 	return 1;
 }
 
+// Instruments an NPC placed on the floor with startMusic (spawner is the NPC). Without this a new one was
+// left behind every time the NPC's target changed (a player talking to it) or it despawned.
+static Vector<ManagedReference<Instrument*>> spawnedFloorInstruments(CreatureObject* creo) {
+	Vector<ManagedReference<Instrument*>> found;
+	CloseObjectsVector* vec = creo->getCloseObjects();
+
+	if (vec == nullptr)
+		return found;
+
+	SortedVector<TreeEntry*> closeObjects;
+	vec->safeCopyTo(closeObjects);
+
+	for (int i = 0; i < closeObjects.size(); ++i) {
+		SceneObject* obj = static_cast<SceneObject*>(closeObjects.get(i));
+
+		if (obj == nullptr || !obj->isInstrument())
+			continue;
+
+		Instrument* instrument = static_cast<Instrument*>(obj);
+
+		if (instrument->getSpawnerPlayer().get() == creo)
+			found.add(instrument);
+	}
+
+	return found;
+}
+
+int LuaCreatureObject::removeSpawnedInstruments(lua_State* L) {
+	Vector<ManagedReference<Instrument*>> found = spawnedFloorInstruments(realObject);
+
+	for (int i = 0; i < found.size(); ++i) {
+		Locker locker(found.get(i));
+		found.get(i)->destroyObjectFromWorld(true);
+	}
+
+	lua_pushinteger(L, found.size());
+	return 1;
+}
 
 int LuaCreatureObject::startMusic(lua_State* L) {
 	const int argumentCount = lua_gettop(L);
@@ -1348,6 +1387,26 @@ int LuaCreatureObject::startMusic(lua_State* L) {
 	}
 
 	ManagedReference<Instrument*> instrument = realObject->getPlayableInstrument();
+
+	if (instrument == nullptr || instrument->getInstrumentType() != instrumentType) {
+		// reuse the one this NPC already put down; remove any extra or wrong-type ones
+		Vector<ManagedReference<Instrument*>> placed = spawnedFloorInstruments(realObject);
+		instrument = nullptr;
+
+		for (int i = 0; i < placed.size(); ++i) {
+			Instrument* own = placed.get(i);
+
+			if (instrument == nullptr && own->getInstrumentType() == instrumentType && own->getParentID() == realObject->getParentID()) {
+				instrument = own;
+			} else {
+				Locker locker(own);
+				own->destroyObjectFromWorld(true);
+			}
+		}
+
+		if (instrument != nullptr)
+			realObject->setTargetID(instrument->getObjectID(), false);
+	}
 
 	if (instrument == nullptr || instrument->getInstrumentType() != instrumentType) {
 		ZoneServer* zoneServer = realObject->getZoneServer();
