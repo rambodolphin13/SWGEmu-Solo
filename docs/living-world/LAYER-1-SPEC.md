@@ -310,6 +310,21 @@ as kit):**
 - Done when the scenario in section 9 passes, and the owner walks in at a peak and a dead hour and
   agrees it feels populated.
 
+**Phase B status (2026-12-06, Claude): live, waiting for the owner's walk-through.**
+
+- Code: `bin/scripts/custom_scripts/living_world/` (`director.lua`, `schedule.lua`, `config.lua`,
+  `chat/corpus.lua`, `lw_mobiles.lua`, generated `rosters/` and `venues/`). The phase A spike files stay but are no
+  longer included.
+- DevKit: `swg living gen` writes the roster and venues and prints a 24 h headcount (peak 16-18 of 30, quietest 2);
+  `swg living who [--at TIME]` and `swg living venues`. The Python and Lua schedules agree (same checksum in game).
+- A resident whose venue and activity stay the same across a shift change keeps standing where it is instead of
+  being respawned.
+- Test commands for scenarios (said in spatial chat, answered as system messages): `lw who`, `lw report`,
+  `lw tick`, `lw memory`.
+- `DevKit/scenarios/living_world/cantina.json` passes 8/8 as kit (wake, greeting, reply to "hi", memory, sleep after
+  the grace period, wake again and greet again). Tick cost is 1-4 ms with about 11 live.
+- Still open: the owner's peak and dead hour walk-through, and the look (A1).
+
 **Phase C: rest of Mos Eisley, plus the hunting spike**
 
 - Bazaar, plaza and city-edge venues. Medical center if it's mapped.
