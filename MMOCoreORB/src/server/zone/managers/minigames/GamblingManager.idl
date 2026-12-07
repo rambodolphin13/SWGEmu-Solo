@@ -89,7 +89,9 @@ class GamblingManager extends Observer implements Logger {
 	}
 
 	public void initializeSlotsWinnings() {
-		slot.add(4);
+		// Solo: 000 pays 3x (stock 4x). With the stock table slots paid back about 104% of every bet, so players won
+		// over time; at 3x the machine returns about 91%, so it works as a credit sink (GOALS.md goal 18).
+		slot.add(3);
 		slot.add(50);
 		slot.add(75);
 		slot.add(100);

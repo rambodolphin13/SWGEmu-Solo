@@ -123,7 +123,7 @@ uint32 GamblingManagerImplementation::createRouletteWindow(CreatureObject* playe
 
 	int totalBet = 0;
 
-	String prompt = "The following is a summary of your current bets...\n\nUse /bet <amount> <1-36,0,00,red,black,odd,even,high,low> to wager.\nExample: '/bet 5 black' to wager 5 credits on black\n\nCash : " + String::valueOf(player->getCashCredits()) + "\nBank : " + String::valueOf(player->getBankCredits()) +
+	String prompt = "The following is a summary of your current bets...\n\nUse /bet <amount> <1-36,0,00,red,black,odd,even,high,low> to wager.\nExample: '/bet 500 black' to wager 500 credits on black\nBets: " + String::valueOf(GamblingTerminal::SOLO_MIN_BET) + " to " + String::valueOf(GamblingTerminal::SOLO_MAX_BET) + " credits per target.\n\nCash : " + String::valueOf(player->getCashCredits()) + "\nBank : " + String::valueOf(player->getBankCredits()) +
 					"\nTotal: " + String::valueOf(player->getCashCredits() + player->getBankCredits()) + "\n\nNOTE: If you leave the table after placing a bet, all of your outstanding bets will be forfeit.";
 
 	// create new window
@@ -200,15 +200,16 @@ uint32 GamblingManagerImplementation::createPayoutWindow(CreatureObject* player)
 	ManagedReference<SuiListBox*> box = new SuiListBox(player, SuiWindowType::GAMBLING_SLOT_PAYOUT, 1);
 	box->setPromptTitle("PAYOUT SCHEDULE");
 	box->setPromptText(prompt);
-	box->addMenuItem("*1|2|3 -> base:2 max:6", 0);
-	box->addMenuItem("000 -> base:4 max:12", 1);
-	box->addMenuItem("111 -> base:50 max:150", 2);
-	box->addMenuItem("222 -> base:75 max:225", 3);
-	box->addMenuItem("333 -> base:100 max:300", 3);
-	box->addMenuItem("444 -> base:250 max:750", 3);
-	box->addMenuItem("555 -> base:500 max:1500", 3);
-	box->addMenuItem("666 -> base:1000 max:3000", 3);
-	box->addMenuItem("777 -> base:1500 max:5000", 3);
+	// Solo: pays this many times the bet (bets 100-10,000 credits)
+	box->addMenuItem("*1|2|3 -> x2", 0);
+	box->addMenuItem("000 -> x3", 1);
+	box->addMenuItem("111 -> x50", 2);
+	box->addMenuItem("222 -> x75", 3);
+	box->addMenuItem("333 -> x100", 3);
+	box->addMenuItem("444 -> x250", 3);
+	box->addMenuItem("555 -> x500", 3);
+	box->addMenuItem("666 -> x1000", 3);
+	box->addMenuItem("777 -> x1500 (x1666 at max bet)", 3);
 	box->setCancelButton(false, "");
 	box->setOtherButton(false, "");
 	box->setOkButton(true, "@ui:ok");
@@ -328,12 +329,14 @@ void GamblingManagerImplementation::handleSlot(CreatureObject* player, bool canc
 		else
 			leaveTerminal(player, GamblingTerminal::SLOTMACHINE);
 	} else if (other) {
-		bet(terminal, player, 1, 0);
+		// "Bet One": add one minimum bet (Solo: 100 credits) up to the max
+		int current = hasBets ? terminal->getBets()->get(0)->getAmount() : 0;
+		bet(terminal, player, Math::min(terminal->getMinBet(), terminal->getMaxBet() - current), 0);
 	} else {
 		if (hasBets)
 			bet(terminal, player, terminal->getMaxBet() - terminal->getBets()->get(0)->getAmount(), 0);
 		else
-			bet(terminal, player, 3, 0);
+			bet(terminal, player, terminal->getMaxBet(), 0);
 	}
 }
 
@@ -703,8 +706,8 @@ void GamblingManagerImplementation::calculateOutcome(GamblingTerminal* terminal)
 					Locker _locker(player);
 
 					int win = bet->getAmount() * slot.get(terminal->getFirst());
-					if (win == 4500) {
-						win += 500; // 500 extra credits for betting 3 credits and getting 777.
+					if (terminal->getFirst() == 7 && bet->getAmount() >= terminal->getMaxBet()) {
+						win += win / 9; // jackpot bonus at max bet (stock: 4,500 + 500 for 777 at the old 3-credit max)
 					}
 
 					StringIdChatParameter textPlayer("gambling/default_interface", "winner_to_winner");
