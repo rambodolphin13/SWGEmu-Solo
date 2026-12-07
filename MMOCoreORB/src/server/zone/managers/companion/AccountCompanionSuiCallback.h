@@ -23,7 +23,16 @@ public:
 	void run(CreatureObject* creature, SuiBox* sui, uint32 eventIndex, Vector<UnicodeString>* args) {
 		bool cancelPressed = (eventIndex == 1);
 
-		if (cancelPressed || creature == nullptr || sui == nullptr || !sui->isListBox() || args == nullptr || args->size() < 1)
+		if (creature == nullptr || sui == nullptr)
+			return;
+
+		// Closed, or OK on an information window (Abilities): back to the companion window it came from, if any
+		if (cancelPressed || stage == AccountCompanionManager::STAGE_INFO) {
+			AccountCompanionManager::instance()->handleSuiClosed(creature, deviceID, stage);
+			return;
+		}
+
+		if (!sui->isListBox() || args == nullptr || args->size() < 1)
 			return;
 
 		SuiListBox* listBox = cast<SuiListBox*>(sui);

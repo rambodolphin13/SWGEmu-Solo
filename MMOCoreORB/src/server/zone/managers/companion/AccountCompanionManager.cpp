@@ -51,6 +51,7 @@ static const int COMPANION_RECOVERY_SECONDS = 60;
 
 AccountCompanionManager::AccountCompanionManager() : Logger("AccountCompanionManager") {
 	outDevices.setNoDuplicateInsertPlan();
+	panelReturns.setNoDuplicateInsertPlan();
 }
 
 bool AccountCompanionManager::isEnabled() const {
@@ -1336,6 +1337,8 @@ bool AccountCompanionManager::handleCompanionMenu(CreatureObject* owner, PetCont
 		return true;
 	}
 
+	takePanelReturn(owner);
+
 	if (selectedID == MENU_ROSTER) {
 		showRoster(owner);
 	} else if (selectedID == MENU_BEHAVIOR) {
@@ -1471,14 +1474,12 @@ String AccountCompanionManager::describeStatus(CreatureObject* owner, PetControl
 	return full ? name + " is in your datapad, ready to call." : "In the datapad";
 }
 
-void AccountCompanionManager::showRoster(CreatureObject* owner) {
-	auto ghost = owner->getPlayerObject();
+Vector<ManagedReference<PetControlDevice*> > AccountCompanionManager::getCompanionDevices(CreatureObject* owner) {
+	Vector<ManagedReference<PetControlDevice*> > devices;
 	SceneObject* datapad = owner->getSlottedObject("datapad");
 
-	if (ghost == nullptr || datapad == nullptr)
-		return;
-
-	Vector<ManagedReference<PetControlDevice*> > devices;
+	if (datapad == nullptr)
+		return devices;
 
 	for (int i = 0; i < datapad->getContainerObjectsSize(); ++i) {
 		ManagedReference<SceneObject*> object = datapad->getContainerObject(i);
@@ -1491,6 +1492,191 @@ void AccountCompanionManager::showRoster(CreatureObject* owner) {
 		if (device != nullptr && device->isAccountCompanion())
 			devices.add(device);
 	}
+
+	return devices;
+}
+
+PetControlDevice* AccountCompanionManager::findCompanion(CreatureObject* owner, const String& name) {
+	String wanted = name.trim().toLowerCase();
+	Vector<ManagedReference<PetControlDevice*> > devices = getCompanionDevices(owner);
+	Vector<ManagedReference<PetControlDevice*> > matches;
+	StringBuffer names;
+
+	for (int i = 0; i < devices.size(); ++i) {
+		Reference<CreatureObject*> character = getCompanionCharacter(devices.get(i));
+
+		if (character == nullptr)
+			continue;
+
+		String first = character->getFirstName().toLowerCase();
+
+		if (first == wanted)
+			return devices.get(i);
+
+		if (first.beginsWith(wanted)) {
+			names << (matches.size() > 0 ? ", " : "") << character->getFirstName();
+			matches.add(devices.get(i));
+		}
+	}
+
+	if (matches.size() == 1)
+		return matches.get(0);
+
+	if (matches.size() == 0)
+		owner->sendSystemMessage("No companion is called \"" + name + "\". /companion status lists them.");
+	else
+		owner->sendSystemMessage("\"" + name + "\" could be " + names.toString() + ". Type more of the name.");
+
+	return nullptr;
+}
+
+bool AccountCompanionManager::callOrStore(CreatureObject* owner, PetControlDevice* device, bool call) {
+	if ((device->getStatus() == 1) == call)
+		return false;
+
+	// The datapad's own Call (radial 44) or Store (59): the same checks as clicking the device
+	Locker clocker(device, owner);
+	device->handleObjectMenuSelect(owner, call ? 44 : 59);
+
+	return true;
+}
+
+void AccountCompanionManager::setPanelReturn(CreatureObject* owner, PetControlDevice* device) {
+	Locker locker(&mutex);
+	panelReturns.put(owner->getObjectID(), device->getObjectID());
+}
+
+uint64 AccountCompanionManager::takePanelReturn(CreatureObject* owner) {
+	Locker locker(&mutex);
+	uint64 deviceID = panelReturns.contains(owner->getObjectID()) ? panelReturns.get(owner->getObjectID()) : 0;
+	panelReturns.drop(owner->getObjectID());
+
+	return deviceID;
+}
+
+void AccountCompanionManager::handleSuiClosed(CreatureObject* owner, uint64 deviceID, int stage) {
+	if (!isEnabled() || stage == STAGE_ROSTER || stage == STAGE_PANEL)
+		return;
+
+	uint64 returnTo = takePanelReturn(owner);
+
+	if (returnTo == 0)
+		return;
+
+	ManagedReference<PetControlDevice*> device = getOwnedDevice(owner, returnTo);
+
+	if (device != nullptr)
+		showPanel(owner, device);
+}
+
+void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, const String& arguments) {
+	if (!isEnabled()) {
+		owner->sendSystemMessage("Companions are turned off on this server.");
+		return;
+	}
+
+	String args = arguments.trim();
+	int space = args.indexOf(" ");
+	String verb = (space < 0 ? args : args.subString(0, space)).toLowerCase();
+	String rest = space < 0 ? String("") : args.subString(space + 1).trim();
+
+	if (verb.isEmpty()) {
+		showRoster(owner);
+		return;
+	}
+
+	if (verb == "help") {
+		owner->sendSystemMessage("/companion: all companions. /companion <name>: that companion's window. "
+			"/companion call <name>, /companion store [<name>|all], /companion status. Names can be shortened.");
+		return;
+	}
+
+	Vector<ManagedReference<PetControlDevice*> > devices = getCompanionDevices(owner);
+
+	if (devices.size() == 0) {
+		owner->sendSystemMessage("You have no companions yet: every other character on your account becomes one.");
+		return;
+	}
+
+	if (verb == "status") {
+		for (int i = 0; i < devices.size(); ++i) {
+			PetControlDevice* device = devices.get(i);
+			Reference<CreatureObject*> character = getCompanionCharacter(device);
+
+			if (character == nullptr)
+				continue;
+
+			String professions;
+
+			{
+				Locker clock(character, owner);
+				professions = describeProfessions(character);
+			}
+
+			owner->sendSystemMessage(character->getFirstName() + " (" + professions + "): " + describeStatus(owner, device, character, false));
+		}
+
+		return;
+	}
+
+	if (verb == "call" || verb == "store") {
+		bool call = verb == "call";
+
+		if (!call && (rest.isEmpty() || rest.toLowerCase() == "all")) {
+			int stored = 0;
+
+			for (int i = 0; i < devices.size(); ++i) {
+				if (callOrStore(owner, devices.get(i), false))
+					++stored;
+			}
+
+			if (stored == 0)
+				owner->sendSystemMessage("None of your companions is out.");
+
+			return;
+		}
+
+		ManagedReference<PetControlDevice*> device;
+
+		if (rest.isEmpty()) {
+			if (devices.size() == 1) {
+				device = devices.get(0);
+			} else {
+				owner->sendSystemMessage("Which one? /companion call <name> (/companion status lists them).");
+				return;
+			}
+		} else {
+			device = findCompanion(owner, rest);
+		}
+
+		if (device == nullptr)
+			return;
+
+		if (!callOrStore(owner, device, call)) {
+			Reference<CreatureObject*> character = getCompanionCharacter(device);
+			String name = character != nullptr ? character->getFirstName() : String("That companion");
+			owner->sendSystemMessage(call ? name + " is already out with you." : name + " is not out.");
+		}
+
+		return;
+	}
+
+	// Anything else is a name: that companion's window
+	ManagedReference<PetControlDevice*> device = findCompanion(owner, args);
+
+	if (device != nullptr)
+		showPanel(owner, device);
+}
+
+void AccountCompanionManager::showRoster(CreatureObject* owner) {
+	auto ghost = owner->getPlayerObject();
+
+	if (ghost == nullptr)
+		return;
+
+	takePanelReturn(owner);
+
+	Vector<ManagedReference<PetControlDevice*> > devices = getCompanionDevices(owner);
 
 	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
 	box->setPromptTitle("Companions");
@@ -1605,11 +1791,7 @@ void AccountCompanionManager::handlePanel(CreatureObject* owner, PetControlDevic
 			break;
 		}
 
-		{
-			// The datapad's own Call (radial 44) or Store (59): the same checks as clicking the device
-			Locker clocker(device, owner);
-			device->handleObjectMenuSelect(owner, row == PANEL_CALL ? 44 : 59);
-		}
+		callOrStore(owner, device, row == PANEL_CALL);
 
 		// Show the window again once the call or store has happened
 		ManagedReference<CreatureObject*> ownerRef = owner;
@@ -1622,21 +1804,28 @@ void AccountCompanionManager::handlePanel(CreatureObject* owner, PetControlDevic
 		break;
 	}
 	case PANEL_SEND:
+		setPanelReturn(owner, device);
 		sendTaskKindMenu(owner, device);
 		break;
 	case PANEL_STATUS:
+		// Status and reports go to chat; the window comes back with the new state
 		showTaskStatus(owner, device);
+		showPanel(owner, device);
 		break;
 	case PANEL_RECALL:
 		handleCompanionMenu(owner, device, MENU_RECALL);
+		showPanel(owner, device);
 		break;
 	case PANEL_BEHAVIOR:
+		setPanelReturn(owner, device);
 		showBehavior(owner, device);
 		break;
 	case PANEL_GEAR:
+		setPanelReturn(owner, device);
 		showGear(owner, device);
 		break;
 	case PANEL_ABILITIES:
+		setPanelReturn(owner, device);
 		showAbilities(owner, device);
 		break;
 	}
@@ -1753,6 +1942,7 @@ void AccountCompanionManager::showAbilities(CreatureObject* owner, PetControlDev
 	if (all.size() == 0)
 		box->addMenuItem(name + " has no fighting abilities beyond a basic attack.", 0);
 
+	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_INFO));
 	ghost->addSuiBox(box);
 	owner->sendMessage(box->generateMessage());
 }
@@ -2423,6 +2613,10 @@ void AccountCompanionManager::handleTaskSui(CreatureObject* owner, uint64 device
 
 	case STAGE_LENGTH:
 		startTask(owner, device, kind, spawnName, (int)choice);
+
+		if (takePanelReturn(owner) == device->getObjectID())
+			showPanel(owner, device);
+
 		break;
 
 	case STAGE_GEAR:

@@ -5,9 +5,18 @@ Goal 2, step 3. Design doc for companions as a whole: https://claude.ai/artifact
 
 **Status (2026-12-06): the window is live, opened from the radial (option 3, first half).** Every companion device's
 radial menu has an **All companions** row (radial id 74, `SERVER_MENU7`) that opens the roster; picking a row opens that
-companion's window. Test: `DevKit/scenarios/companion/window.json`, 10/10 as kit and as claude. `/companion` and the
-quick commands wait for the client command-table TRE (second half of option 3). Owner choices: option 3; the roster
-shows only the alts (question 3 left at the default); the quick-command list (question 2) is decided with the command.
+companion's window. Test: `DevKit/scenarios/companion/window.json`, 10/10 as kit and as claude.
+
+**`/companion` is live on the server (same day); the client needs the TRE to send it.** `CompanionCommand.h`,
+registered in code (`registerSpecialCommands`), so the server does not need any TRE. The client row is in
+`DevKit/mods/solo_commands/solo_commands.tre` (a copy of `command_table_ground.iff` with a `companion` row; see that
+mod's README for rebuilding and installing). Installing it into the client is the owner's step. Test:
+`DevKit/scenarios/companion/command.json`, 12/12 as kit. Owner choices: option 3; the roster shows only the alts
+(question 3 left at the default); quick commands as listed below, except `call` without a name only works when you
+have a single companion (there is no "last called" memory).
+
+Closing Behavior, Gear, Abilities or the task windows (or sending a task) now brings the companion window back when
+they were opened from it; opened from the datapad radial, they close as before.
 
 What was built differs from the draft below in small ways:
 - Roster rows read `Name (Professions): status`, and the header says how many are out (there is no "out of N" limit
@@ -16,7 +25,7 @@ What was built differs from the draft below in small ways:
   waiting) · Recovering after a fall · With you in space.
 - The companion window lists `<< All companions` first, then the rows for its state, then Behavior, Gear and
   inventory (not while away), Abilities and Refresh. After Call or Store the window opens again with the new state
-  (2 s later). The Behavior, Gear and task windows do not reopen the companion window yet when they close.
+  (2 s later).
 
 ## Why
 

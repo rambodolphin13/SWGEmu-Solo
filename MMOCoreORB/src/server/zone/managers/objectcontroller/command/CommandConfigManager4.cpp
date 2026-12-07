@@ -131,6 +131,7 @@
 #include "server/zone/objects/creature/commands/EjectCommand.h"
 #include "server/zone/objects/creature/commands/LaunchIntoSpaceCommand.h"
 #include "server/zone/objects/creature/commands/UnstickCommand.h"
+#include "server/zone/objects/creature/commands/CompanionCommand.h"
 #include "server/zone/objects/creature/commands/WaypointCommand.h"
 #include "server/zone/objects/creature/commands/CreateVendorCommand.h"
 #include "server/zone/objects/creature/commands/RequestQuestTimersAndCountersCommand.h"
@@ -276,6 +277,7 @@ void CommandConfigManager::registerCommands4() {
 	commandFactory.registerCommand<EjectCommand>(String("eject").toLowerCase());
 	commandFactory.registerCommand<LaunchIntoSpaceCommand>(String("launchIntoSpace").toLowerCase());
 	commandFactory.registerCommand<UnstickCommand>(String("unstick").toLowerCase());
+	commandFactory.registerCommand<CompanionCommand>(String("companion").toLowerCase()); // Solo: account companions
 	commandFactory.registerCommand<WaypointCommand>(String("waypoint").toLowerCase());
 	commandFactory.registerCommand<CreateVendorCommand>(String("createVendor").toLowerCase());
 	commandFactory.registerCommand<PilotShipCommand>(String("pilotShip").toLowerCase());

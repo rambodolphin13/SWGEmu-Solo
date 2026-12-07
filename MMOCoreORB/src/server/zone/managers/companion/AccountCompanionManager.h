@@ -89,6 +89,10 @@ class AccountCompanionManager : public Singleton<AccountCompanionManager>, publi
 	VectorMap<uint64, uint32> gunnerTokens;
 	VectorMap<uint64, uint64> wingmanOwners; // wingman ship agent -> owner
 
+	// Companion window: owner id -> device whose window opened the Behavior/Gear/Abilities/task window now showing,
+	// so closing that window brings the companion window back
+	VectorMap<uint64, uint64> panelReturns;
+
 public:
 	AccountCompanionManager();
 
@@ -189,13 +193,24 @@ public:
 	// --- Tasks ---
 
 	// Steps of the "send on a task" windows
-	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR, STAGE_ROSTER, STAGE_PANEL };
+	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR, STAGE_ROSTER, STAGE_PANEL, STAGE_INFO };
 
 	/**
 	 * The companion window (step 3): every companion on the account with its status, and one companion's
 	 * actions. Opened from the "All companions" radial row on any companion device. Pre: owner locked.
 	 */
 	void showRoster(CreatureObject* owner);
+
+	/**
+	 * /companion [name] | call [name] | store [name|all] | status | help. Pre: owner locked.
+	 */
+	void handleCompanionCommand(CreatureObject* owner, const String& arguments);
+
+	/**
+	 * One of the companion windows was closed (Cancel, or OK on an information window): reopens the companion
+	 * window it was opened from, if any. Pre: owner locked.
+	 */
+	void handleSuiClosed(CreatureObject* owner, uint64 deviceID, int stage);
 
 	/**
 	 * Why this character can't be played right now, or "" if it can.
@@ -241,6 +256,18 @@ private:
 	String describeStatus(CreatureObject* owner, PetControlDevice* device, CreatureObject* character, bool full);
 	// Up to three profession names from the character's skills (elite ones first). Pre: character locked.
 	String describeProfessions(CreatureObject* character);
+
+	// The account companions in the owner's datapad, in datapad order
+	Vector<ManagedReference<PetControlDevice*> > getCompanionDevices(CreatureObject* owner);
+
+	// The companion whose first name is, or starts with, the given text; tells the owner when none or several match
+	PetControlDevice* findCompanion(CreatureObject* owner, const String& name);
+
+	// Call or store through the device's own radial handler (all its checks). Returns false if already in that state.
+	bool callOrStore(CreatureObject* owner, PetControlDevice* device, bool call);
+
+	void setPanelReturn(CreatureObject* owner, PetControlDevice* device);
+	uint64 takePanelReturn(CreatureObject* owner);
 
 	// --- Behavior: the companion's settings ---
 	void showBehavior(CreatureObject* owner, PetControlDevice* device);

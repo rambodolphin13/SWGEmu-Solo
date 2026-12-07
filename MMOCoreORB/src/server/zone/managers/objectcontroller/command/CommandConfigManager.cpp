@@ -344,6 +344,10 @@ void CommandConfigManager::registerSpecialCommands(CommandList* sCommands) {
 	QueueCommand* admin = new AdminCommand("admin", server);
 	slashCommands->put(admin);
 
+	// Solo: /companion is not in the stock command tables. The client needs the row from the solo_commands mod
+	// (DevKit/mods/solo_commands) to send it; if the server mounts that table too, its row replaces this one.
+	createCommand(String("companion").toLowerCase());
+
 	// Fri Oct  7 17:09:26 PDT 2011 - Karl Bunch <karlbunch@karlbunch.com>
 	// Turns out this isn't in the base datatables/command/command_tables_shared.iff file
 	// Meanwhile the client sends this to the server as part of the /logout command sequence
