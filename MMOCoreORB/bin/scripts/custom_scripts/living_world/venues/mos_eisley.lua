@@ -211,9 +211,9 @@ LivingWorldVenues_mos_eisley = {
 				{
 					type = "watch",
 					cell = 1082877,
-					x = 15.2,
+					x = 14.0,
 					z = -0.894992,
-					y = 0.6,
+					y = 1.2,
 					heading = 90,
 					mood = "entertained",
 				},
@@ -238,9 +238,9 @@ LivingWorldVenues_mos_eisley = {
 				{
 					type = "watch",
 					cell = 1082877,
-					x = 14.8,
+					x = 13.0,
 					z = -0.894992,
-					y = -2.0,
+					y = -1.7,
 					heading = 60,
 					mood = "entertained",
 				},
