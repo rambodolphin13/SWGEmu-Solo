@@ -1,6 +1,6 @@
 # Living World, layer 1: residents, roster and director (Mos Eisley)
 
-Status: **design spec, nothing built yet** (2026-12-05).
+Status: phase B **live** on the WSL server, waiting for the owner's walk-through (see section 10); first written 2026-12-05.
 Scope: ambient bots that make the world feel populated by other players. Companion bots (bots you
 command) are a separate project in another session and are **out of scope** here; the two must not
 share code paths beyond ordinary Core3 APIs.
@@ -331,6 +331,15 @@ as kit):**
 - Spike: can a resident AiAgent fight a spawned womp rat (NPC against creature aggro, damage, death,
   no XP or loot to the player)? If it's cheap, hunters actually fight at the city edge. If not,
   hunters only walk back in, looking battle-worn.
+- **Spike result (2026-12-07, Claude): yes, and it's cheap.** GM test command `lw hunt` spawns a test hunter
+  (`spike/lw_hunt_mobiles.lua`: attackable, no faction, level 12, ranged weapon, brawler and marksman attacks) and a
+  stock `womp_rat` beside you outdoors and calls `engageCombat`. The rat fights back; the hunter wins in about 15 s
+  (1800 -> 1674 health), the player standing 8 m away gets no XP and is not pulled into combat, and the spawns are
+  removed 15 s later. `DevKit/scenarios/living_world/hunt-spike.json` 3/3 as kit; per-poll health is in the server
+  log (`[LivingWorld] hunt spike poll`). Notes for building it: roster residents are `pvpBitmask = NONE`, so real
+  hunters need their own attackable template; a creature killed by an NPC leaves a corpse a player could still
+  harvest (decide: despawn it, or let it be a small reward); health reads as `1800.0` in Lua 5.3, so format it
+  before showing it; the test client receives no packets while the fight runs, so tests read the server log.
 
 **Phase D: second city**, to test that venues are pure data: Coronet or Theed, reusing the same code.
 

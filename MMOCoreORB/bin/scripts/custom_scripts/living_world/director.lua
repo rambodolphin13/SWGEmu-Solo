@@ -15,6 +15,8 @@
 --   lw resume   back to normal at once
 --   lw cleanup  despawn every resident and clear the director's per-resident state (what start() does)
 --   lw forget   (testing) residents may greet you again today; who you have met is kept
+--   lw hunt     (phase C spike) a hunter and a womp rat spawn beside you 6 s later and fight; polls report
+--               both sides' health and whether you got any XP (works once you have entered a venue this session)
 
 includeFile("../custom_scripts/living_world/config.lua")
 includeFile("../custom_scripts/living_world/schedule.lua")
@@ -155,6 +157,103 @@ function LivingWorldDirector:despawn(rid)
 
 	self:forget(rid)
 	self:log("despawned " .. rid)
+end
+
+-- Phase C spike (LAYER-1-SPEC.md section 10): can a resident fight a creature? ----------------------------
+
+function LivingWorldDirector:huntStart(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local creo = CreatureObject(pPlayer)
+
+	if (SceneObject(pPlayer):getParentID() ~= 0) then
+		creo:sendSystemMessage("lw-hunt refused: stand outdoors")
+		return
+	end
+
+	local planet = SceneObject(pPlayer):getZoneName()
+	local x = SceneObject(pPlayer):getWorldPositionX()
+	local z = SceneObject(pPlayer):getWorldPositionZ()
+	local y = SceneObject(pPlayer):getWorldPositionY()
+	local pHunter = spawnMobile(planet, "lw_spike_hunter", 0, x + 8, z, y, 0, 0)
+	local pRat = spawnMobile(planet, "womp_rat", 0, x + 8, z, y + 14, 180, 0)
+
+	if (pHunter == nil or pRat == nil) then
+		creo:sendSystemMessage("lw-hunt failed: spawn")
+		return
+	end
+
+	writeData("lw:hunt:hunter", SceneObject(pHunter):getObjectID())
+	writeData("lw:hunt:rat", SceneObject(pRat):getObjectID())
+	writeData("lw:hunt:startXp", self:combatXp(pPlayer))
+	CreatureObject(pHunter):engageCombat(pRat)
+	creo:sendSystemMessage("lw-hunt spawned hunter=" .. CreatureObject(pHunter):getHAM(0) .. " rat=" .. CreatureObject(pRat):getHAM(0))
+	createEvent(3000, "LivingWorldDirector", "huntPoll", pPlayer, "1")
+end
+
+function LivingWorldDirector:combatXp(pPlayer)
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+	if (pGhost == nil) then
+		return 0
+	end
+
+	return PlayerObject(pGhost):getExperience("combat_general")
+end
+
+function LivingWorldDirector:huntState(key)
+	local p = getSceneObject(readData("lw:hunt:" .. key))
+
+	if (p == nil) then
+		return "gone", true
+	end
+
+	local c = CreatureObject(p)
+
+	if (c:isDead()) then
+		return "dead", true
+	end
+
+	return c:getHAM(0) .. (c:isInCombat() and "+fight" or ""), false
+end
+
+function LivingWorldDirector:huntPoll(pPlayer, args)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local n = tonumber(args) or 1
+	local creo = CreatureObject(pPlayer)
+	local hunter, hunterDown = self:huntState("hunter")
+	local rat, ratDown = self:huntState("rat")
+	creo:sendSystemMessage("lw-hunt poll=" .. n .. " hunter=" .. hunter .. " rat=" .. rat)
+	self:log("hunt spike poll " .. n .. ": hunter " .. hunter .. ", rat " .. rat, true)
+
+	if (hunterDown or ratDown or n >= 30) then
+		local xp = self:combatXp(pPlayer) - readData("lw:hunt:startXp")
+		local result = ratDown and "rat_down" or (hunterDown and "hunter_down" or "timeout")
+		creo:sendSystemMessage("lw-hunt done result=" .. result .. " polls=" .. n .. " hunter=" .. hunter .. " rat=" .. rat .. " playerXp=" .. xp ..
+			" playerInCombat=" .. (creo:isInCombat() and "yes" or "no"))
+		self:log("hunt spike: " .. result .. " after " .. n .. " polls, player xp +" .. xp, true)
+		createEvent(15000, "LivingWorldDirector", "huntClear", pPlayer, "")
+		return
+	end
+
+	createEvent(3000, "LivingWorldDirector", "huntPoll", pPlayer, tostring(n + 1))
+end
+
+function LivingWorldDirector:huntClear(pPlayer)
+	for _, key in ipairs({ "hunter", "rat" }) do
+		local p = getSceneObject(readData("lw:hunt:" .. key))
+
+		if (p ~= nil) then
+			SceneObject(p):destroyObjectFromWorld()
+		end
+
+		deleteData("lw:hunt:" .. key)
+	end
 end
 
 function LivingWorldDirector:spawn(p)
@@ -858,7 +957,7 @@ function LivingWorldDirector:command(pPlayer, lower)
 		creo:sendSystemMessage("lw-memory " .. table.concat(known, ","))
 	elseif (cmd == "why") then
 		creo:sendSystemMessage("lw-why " .. self:why(words[3] or ""))
-	elseif (cmd == "pause" or cmd == "resume" or cmd == "cleanup" or cmd == "forget") then
+	elseif (cmd == "pause" or cmd == "resume" or cmd == "cleanup" or cmd == "forget" or cmd == "hunt") then
 		local pGhost = creo:getPlayerObject()
 
 		if (pGhost == nil or not PlayerObject(pGhost):isPrivileged()) then
@@ -866,7 +965,11 @@ function LivingWorldDirector:command(pPlayer, lower)
 			return
 		end
 
-		if (cmd == "pause") then
+		if (cmd == "hunt") then
+			-- phase C spike: a hunter and a womp rat spawn next to wherever you stand 6 s from now (step outside first)
+			createEvent(6000, "LivingWorldDirector", "huntStart", pPlayer, "")
+			creo:sendSystemMessage("lw-hunt armed: spawning beside you in 6 s")
+		elseif (cmd == "pause") then
 			writeData("lw:paused", 1)
 			local n = self:cleanup()
 			self:log("paused by " .. creo:getFirstName() .. ", " .. n .. " despawned", true)

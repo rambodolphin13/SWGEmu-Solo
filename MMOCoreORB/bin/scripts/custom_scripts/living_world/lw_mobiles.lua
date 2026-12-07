@@ -73,3 +73,5 @@ local function lwAddRoster(roster)
 end
 
 lwAddRoster(LivingWorldRoster_mos_eisley)
+
+includeFile("../custom_scripts/living_world/spike/lw_hunt_mobiles.lua")
