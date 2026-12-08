@@ -230,8 +230,11 @@ TEST_F(LuaMobileTest, LuaMobileTemplatesTest) {
 		EXPECT_TRUE( level > 0 ) << "Level is not a positive value on mobile: " << templateName;
 
 		// Verify level
+		// Solo: Living World residents (lw_res_*) have no mobType on purpose, so they act like players and not like
+		// stock NPCs (no NPC moods or reaction chatter).
 		int mobType = creature->getMobType();
-		EXPECT_TRUE( mobType > 0 ) << "mobType is not a valid value on mobile: " << templateName;
+		bool soloResident = creature->getTemplateName().beginsWith("lw_res_");
+		EXPECT_TRUE( mobType > 0 || soloResident ) << "mobType is not a valid value on mobile: " << templateName;
 
 		// Verify hit chance
 		float hitChance = creature->getChanceHit();
@@ -495,7 +498,8 @@ TEST_F(LuaMobileTest, LuaMobileTemplatesTest) {
 
 		// Very attackable npcs
 		uint32 pvpBitmask = creature->getPvpBitmask();
-		if ((pvpBitmask & ObjectFlag::ATTACKABLE) && objectType == 1025) {
+		// Solo: account_companion gets its attacks from the character's skills on every call (AccountCompanionManager).
+		if ((pvpBitmask & ObjectFlag::ATTACKABLE) && objectType == 1025 && templateName != "account_companion") {
 			// Verify attackable npcs have attacks
 			EXPECT_TRUE( cam->size() > 0 ) << "Attackable npc " << templateName << " does not have attacks.";
 		}

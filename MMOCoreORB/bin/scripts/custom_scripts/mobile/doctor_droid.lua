@@ -1,5 +1,6 @@
 doctor_droid = Creature:new {
 	customName = "Doctor Droid (Buffer)",
+	mobType = MOB_DROID,
 	socialGroup = "townsperson",
 	faction = "",
 	level = 1,

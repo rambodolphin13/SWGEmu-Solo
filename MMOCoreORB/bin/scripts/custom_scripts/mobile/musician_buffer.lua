@@ -1,5 +1,6 @@
 musician_buffer = Creature:new {
 	customName = "Rinna Valen (Musician Buffer)",
+	mobType = MOB_NPC,
 	socialGroup = "townsperson",
 	faction = "",
 	level = 1,

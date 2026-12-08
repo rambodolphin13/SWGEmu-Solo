@@ -1,5 +1,4 @@
 structure_deed_vendor = Creature:new {
-	objectName = "Deeds",
 	customName = "Structure Dealer",
 	randomNameType = NAME_GENERIC,
 	randomNameTag = true,

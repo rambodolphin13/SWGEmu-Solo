@@ -84,8 +84,20 @@ TEST_F(ConfigManagerTest, TreFiles) {
 
 	auto latestTreFile = configManager->getLatestTre();
 
-	// Make sure it's not sorted
-	ASSERT_TRUE(treFilesToLoad.get(0) == latestTreFile);
+	// Solo: the mod TREs come first on purpose (the first one carries the CRC table for all of them), so the stock
+	// patch TRE is not at index 0. Check that it is loaded and that the list keeps config order (is not sorted).
+	ASSERT_TRUE(treFilesToLoad.contains(latestTreFile));
+
+	bool sorted = true;
+
+	for (int i = 1; i < treFilesToLoad.size(); i++) {
+		if (treFilesToLoad.get(i - 1).compareTo(treFilesToLoad.get(i)) > 0) {
+			sorted = false;
+			break;
+		}
+	}
+
+	ASSERT_TRUE(treFilesToLoad.size() < 2 || !sorted);
 
 	std::cerr << "[>>>>>>>>>>] TreFiles = { '";
 

@@ -101,3 +101,21 @@ off.
    when convenient (save something, shut down Windows, check after restart).
 8. **(suggested)** `ShipAiAgent::isAttackableBy` takes the companion manager's mutex for every ship-vs-ship check;
    an "any wingmen out" flag would skip it. Not measurable at today's numbers.
+
+## Owner answers and follow-up (2026-12-08 ~12:15)
+
+Answers: "1A, 2A, 3A, 4B, 6A still in testing so faster is better, 7A".
+
+- **1, 5, 6 kept as they are**: buyer budget resets on restart, slice retries allowed, 5-minute saves. Night
+  question on `TaskTimeScale = 0.01`: kept while companions are in testing.
+- **2 done, live 12:25** (backup `before-bazaar-expiry`): `doAuctionMaint` now hands unsold system listings past
+  their expiry to `expireSale`, so the hourly pass clears them and the refill replaces them. The first pass removed
+  1,331 of 6,000; the refill adds 250 a pass until the target is back. The maintenance log line now counts them.
+- **Unit tests fixed** (night question 2): 269/269 pass. The 11 Solo vendors got `mobType = MOB_NPC` (as
+  `structure_deed_vendor` already had), damage 1 (they are invulnerable) and no placeholder `objectName` (their
+  `customName` is what shows). The dancer/musician buffers are `MOB_NPC`, the doctor droid `MOB_DROID`. The tests now
+  allow Solo's mod-first TRE order, untyped Living World residents (`lw_res_*`, so they act like players, not NPCs)
+  and `account_companion` without template attacks (it takes them from the character at call time).
+- New DevKit scenario `gm/jawa-market-vendors`: the Weapon & Armor Dealer and the Jawa Buyer each open their
+  conversation. It needs the player within 5 m and with line of sight (a first version stood too far away).
+- Live checks as Testkit: smoke 2/2, gm/jawa-market-vendors 2/2, companion heal 4/4, living_world/cantina 7/7.

@@ -358,6 +358,7 @@ void AuctionManagerImplementation::doAuctionMaint(TerminalListVector* items, con
 	int countTotal = 0;
 	int countUpdated = 0;
 	int countInvalid = 0;
+	int countSimulatedExpired = 0;
 
 	for (int i = 0; i < items->size(); ++i) {
 		Reference<TerminalItemList*>& terminalList = items->get(i);
@@ -477,6 +478,14 @@ void AuctionManagerImplementation::doAuctionMaint(TerminalListVector* items, con
 					expireSale(item);
 					continue;
 				}
+
+				// Solo: remove unsold simulated listings once they expire, not only when a search reaches them, so
+				// the refill below replaces them and the bazaar turns over.
+				if (item->isSystemGenerated() && item->getStatus() == AuctionItem::FORSALE) {
+					expireSale(item);
+					countSimulatedExpired++;
+					continue;
+				}
 			}
 
 			if (item->getStatus() == AuctionItem::RETRIEVED) {
@@ -553,7 +562,8 @@ void AuctionManagerImplementation::doAuctionMaint(TerminalListVector* items, con
 
 	msg << logTag
 		<< ": Checked " << countTotal << " auction item(s),"
-		<< " updated " << countUpdated << " item(s)"
+		<< " updated " << countUpdated << " item(s),"
+		<< " expired " << countSimulatedExpired << " simulated listing(s)"
 		;
 
 	if (startupTask && ConfigManager::instance()->getBool("Core3.AuctionManager.Startup.ExpireInvalid", false)) {

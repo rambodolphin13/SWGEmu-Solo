@@ -1,5 +1,6 @@
 dancer_buffer = Creature:new {
 	customName = "Vessa Talorin (Dancer Buffer)",
+	mobType = MOB_NPC,
 	socialGroup = "townsperson",
 	faction = "",
 	level = 1,
