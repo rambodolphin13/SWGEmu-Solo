@@ -67,6 +67,12 @@ public:
 				CreatureObject* seatCreo = seat->asCreatureObject();
 
 				Locker seatLocker(seatCreo, creature);
+
+				// The cross-lock may let go of us while it waits for the seat: if the driver got everyone off in that
+				// gap, we are already on the ground.
+				if (creature->getParent().get() != seat)
+					return SUCCESS;
+
 				VehiclePassengers::leaveSeat(seatCreo, creature);
 
 				return SUCCESS;

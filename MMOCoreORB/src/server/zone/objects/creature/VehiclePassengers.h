@@ -223,7 +223,12 @@ public:
 
 			if (passenger != nullptr) {
 				Locker passengerLocker(passenger, seat);
-				leaveSeat(seat, passenger);
+
+				// The cross-lock may let go of the seat while it waits: the passenger may have got off in that gap
+				if (passenger->getParent().get() == seat)
+					leaveSeat(seat, passenger);
+				else
+					seat->destroyObjectFromWorld(true);
 			} else {
 				seat->destroyObjectFromWorld(true);
 			}

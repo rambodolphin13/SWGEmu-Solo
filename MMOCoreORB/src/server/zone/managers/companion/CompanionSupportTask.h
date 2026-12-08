@@ -174,7 +174,9 @@ private:
 
 	template <class T>
 	static ManagedReference<T*> findPack(CreatureObject* character, AiAgent* pet, bool (*matches)(PharmaceuticalObject*, int)) {
-		Locker clock(character, pet);
+		// Callers hold no lock here, so a plain lock: a cross-lock needs the pet held, and with it unheld the engine
+		// unlocks and relocks a lock this thread never took (and can leave the pet locked for good).
+		Locker clock(character);
 
 		SceneObject* inventory = character->getInventory();
 
@@ -228,7 +230,7 @@ private:
 		if (zoneServer == nullptr)
 			return;
 
-		Locker clock(character, pet);
+		Locker clock(character); // callers released the pet first: plain lock, see findPack
 		zoneServer->getPlayerManager()->awardExperience(character, "medical", amount, false);
 	}
 
@@ -580,6 +582,8 @@ private:
 			return false;
 
 		owner->sendSystemMessage(pet->getDisplayedName() + " loots " + corpse->getDisplayedName() + " for you.");
+		// lootAll cross-locks the corpse against the player, so the player must already be locked (as in /loot)
+		Locker olock(owner);
 		zoneServer->getPlayerManager()->lootAll(owner, corpse);
 
 		return true;

@@ -1346,6 +1346,10 @@ int LuaCreatureObject::removeSpawnedInstruments(lua_State* L) {
 }
 
 int LuaCreatureObject::startMusic(lua_State* L) {
+	// Solo: the Living World director calls this from a timed event with nothing locked; the NPC's own AI changes
+	// the same posture/session state under its lock, so take it here as the stock bindings do.
+	Locker creoLocker(realObject);
+
 	const int argumentCount = lua_gettop(L);
 	const char* instrumentArg = argumentCount >= 3 ? lua_tostring(L, -1) : nullptr;
 	const char* musicArg = argumentCount >= 3 ? lua_tostring(L, -2) : lua_tostring(L, -1);
@@ -1467,6 +1471,8 @@ int LuaCreatureObject::startMusic(lua_State* L) {
 }
 
 int LuaCreatureObject::stopMusicPerformance(lua_State* L) {
+	Locker creoLocker(realObject); // see startMusic
+
 	ManagedReference<Facade*> facade = realObject->getActiveSession(SessionFacadeType::ENTERTAINING);
 	ManagedReference<EntertainingSession*> session = dynamic_cast<EntertainingSession*> (facade.get());
 
@@ -1479,6 +1485,8 @@ int LuaCreatureObject::stopMusicPerformance(lua_State* L) {
 }
 
 int LuaCreatureObject::startDance(lua_State* L) {
+	Locker creoLocker(realObject); // see startMusic
+
 	const char* danceArg = lua_tostring(L, -1);
 
 	if (danceArg == nullptr) {

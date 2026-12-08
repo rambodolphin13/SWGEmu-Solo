@@ -30,6 +30,8 @@
 #include "CheckAuctionsTask.h"
 #include "SimulatedBazaarPool.h"
 #include "DelayedBazaarRefillTask.h"
+
+#include <atomic>
 #include "ExpireAuctionTask.h"
 #include "server/zone/managers/vendor/VendorManager.h"
 #include "server/zone/objects/tangible/components/vendor/VendorDataComponent.h"
@@ -1444,6 +1446,13 @@ bool AuctionManagerImplementation::completeSimulatedMarketPurchase(
 			Locker managerLocker(
 				_this.getReferenceUnsafeStaticCast(), item);
 
+			// The cross-lock above may release the item lock while it waits for the manager: a player's instant
+			// buy can take the listing in that gap, so check it again before paying the seller.
+			if (item->getStatus() != AuctionItem::FORSALE ||
+					item->getOwnerID() != sellerID ||
+					item->getPrice() != purchasePrice)
+				return false;
+
 			if (simulatedBuyerDay != currentDay)
 				resetSimulatedBuyerDailyAccounting(currentDay);
 
@@ -1611,6 +1620,22 @@ bool AuctionManagerImplementation::completeSimulatedMarketPurchase(
 }
 
 void AuctionManagerImplementation::refillSimulatedBazaar(bool startupTask) {
+	// Solo: one refill at a time. The startup check, the delayed 120 s refill and the hourly check can overlap on
+	// the slow queue; two refills would both count the same "existing" listings and share static state unlocked.
+	static std::atomic<bool> refillRunning(false);
+
+	bool expected = false;
+
+	if (!refillRunning.compare_exchange_strong(expected, true)) {
+		info(true) << "Simulated bazaar refill already running; skipping this one.";
+		return;
+	}
+
+	struct RefillDone {
+		std::atomic<bool>& flag;
+		~RefillDone() { flag.store(false); }
+	} refillDone{refillRunning};
+
 	static const int TARGET_LISTINGS = 6000;
 	static const int MAX_PER_REFILL = 250;
 
@@ -3182,6 +3207,18 @@ void AuctionManagerImplementation::cancelItem(CreatureObject* player, uint64 obj
 
 void AuctionManagerImplementation::expireSale(AuctionItem* item) {
 	if (item != nullptr && item->isSystemGenerated()) {
+		Locker slocker(item);
+
+		// Solo: only an unsold simulated listing is removed. One a player bought (SOLD, waiting in their available
+		// items) keeps waiting for them; this also stops a queued expiry from deleting a listing bought meanwhile.
+		if (item->getStatus() == AuctionItem::SOLD) {
+			item->setExpireTime(time(0) + AuctionManager::COMMODITYEXPIREPERIOD);
+			return;
+		}
+
+		if (item->getStatus() != AuctionItem::FORSALE)
+			return;
+
 		ManagedReference<SceneObject*> vendor = zoneServer->getObject(item->getVendorID());
 
 		if (vendor != nullptr) {
