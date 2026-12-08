@@ -112,14 +112,6 @@ public:
 	bool createCharacter(ClientCreateCharacterCallback* callback) const;
 
 	/**
-	 * Solo: a character's total skill point budget (skillPoints in player_creation_manager.lua). The award, surrender
-	 * and on-load recounts all use this, so they can never disagree.
-	 */
-	int getSkillPointBudget() const {
-		return skillPoints;
-	}
-
-	/**
 	 * Returns the requested maximum attribute limit for the specified race.
 	 * @param race the race of interest.
 	 * @param attributeNumber The attribute number (starting from 0).
