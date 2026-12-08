@@ -38,6 +38,10 @@
 #include "server/zone/objects/ship/ai/events/DespawnAiShipOnNoPlayersInRange.h"
 #include "server/zone/objects/ship/ai/events/DespawnShipAgentTask.h"
 #include "server/zone/objects/ship/ai/events/DestroyDisabledShipTask.h"
+
+// Solo: an NPC ship with no player ship in range thinks this often (msec) instead of every 2 s. Without it, every
+// ship in every space zone kept its full AI tick forever and idle CPU climbed for the first hour after a restart.
+static constexpr int SOLO_IDLE_BEHAVIOR_INTERVAL = 30000;
 #include "templates/params/ship/ShipFlag.h"
 #include "templates/params/creature/ObjectFlag.h"
 #include "server/zone/objects/ship/ai/events/RotationLookupTable.h"
@@ -463,7 +467,18 @@ void ShipAiAgentImplementation::notifyInsert(TreeEntry* entry) {
 	if (pilot != nullptr)
 		sendPvpStatusTo(pilot);
 
-	numberOfPlayersInRange.increment();
+	// Solo: the first player ship in range wakes an idle ship at once instead of after its slow idle tick. Deferred
+	// to a task: we hold the zone lock here, and activateAiBehavior takes the event mutex and then the zone.
+	if ((int)numberOfPlayersInRange.increment() == 1) {
+		Reference<ShipAiAgent*> agentRef = asShipAiAgent();
+
+		Core::getTaskManager()->executeTask([agentRef] () {
+			Locker lock(agentRef);
+
+			agentRef->cancelBehaviorEvent();
+			agentRef->activateAiBehavior();
+		}, "wakeShipAiLambda");
+	}
 }
 
 void ShipAiAgentImplementation::notifyDissapear(TreeEntry* entry) {
@@ -612,6 +627,13 @@ void ShipAiAgentImplementation::activateAiBehavior(bool reschedule) {
 	Locker locker(&behaviorEventMutex);
 
 	int interval = Math::clamp((int)BEHAVIORINTERVALMIN, nextBehaviorInterval, (int)BEHAVIORINTERVALMAX);
+
+	// Solo: slow tick while no player ship is in range. A first schedule (new spawn, or just woken) keeps the normal
+	// rate so the ship gets its in-range scan first; mission, escort and following ships (wingmen) never slow down.
+	if (behaviorEvent != nullptr && numberOfPlayersInRange.get() <= 0 && getMissionOwnerID() == 0 && !(shipBitmask & ShipFlag::ESCORT)
+		&& getFollowShipObject().get() == nullptr) {
+		interval = SOLO_IDLE_BEHAVIOR_INTERVAL;
+	}
 
 	if (behaviorEvent == nullptr) {
 		behaviorEvent = new ShipAiBehaviorEvent(asShipAiAgent());
