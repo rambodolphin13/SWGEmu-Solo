@@ -146,9 +146,34 @@ Core3 = {
 		--"space_tatooine_2",
 	},
 
+	-- Solo: JTL content switch. Off by default upstream; pilot trainers and greeters refuse everyone while it is off.
+	-- LaunchFromDevice (launch from the datapad anywhere) stays off: launch from a starport terminal.
+	-- AtmosphericFlight: "Fly From Here" on a ship's datapad entry while outdoors on a planet, "Land Here" while
+	-- flying. Non-POB ships only (Solo, goal 1).
+	JTL = {
+		JTLEnabled = true,
+		LaunchFromDevice = false,
+		AtmosphericFlight = true,
+	},
+
 	------TRE config------
+	-- Solo: reload string/en/*.stf from the TREs at every start. Without it the server keeps the strings it read the
+	-- first time, so names added by mods (solo_economy and later) show blank in server messages.
+	TreManager = {
+		ReloadStrings = true,
+	},
 	TrePath = "/home/swgemu/tre",
 	TreFiles = {
+		"nge_tcg.tre", -- Solo: decor from the SWG trading card game, 211 pieces (DevKit/mods/nge_tcg, goal 7); first: its CRC table and shared strings include every mod below it
+		"nge_ships.tre", -- Solo: Naboo N-1 starfighter, player ship pilot (DevKit/mods/nge_ships, goal 7); first: its CRC table and shared strings include every mod below it
+		"nge_wearables.tre", -- Solo: 162 CU/NGE clothing and accessories (DevKit/mods/nge_wearables, goal 7); first: its CRC table and shared strings include every mod below it
+		"nge_armor.tre", -- Solo: 355 CU/NGE armor pieces, 23 sets, stock pre-CU stats (DevKit/mods/nge_armor, goal 7); first: its CRC table and shared strings include every mod below it
+		"nge_weapons.tre", -- Solo: 311 CU/NGE weapons, pre-CU stats (DevKit/mods/nge_weapons, goal 7); first: its CRC table and shared strings include every mod below it
+		"nge_decor.tre", -- Solo: 502 CU/NGE furniture and decor pieces (DevKit/mods/nge_decor, goal 7); first: its CRC table and shared strings include every mod below it
+		"nge_vehicles.tre", -- Solo: vehicle batch 2, 16 deeded CU/NGE vehicles (DevKit/mods/nge_vehicles, goal 7); first: its CRC/mount tables, strings and all_m.lat include nge_speeders'
+		"nge_speeders.tre", -- Solo: 14 single-rider CU/NGE speeders (DevKit/mods/nge_speeders, goal 7); first: its CRC/mount tables and all_m.lat include barc_speeder's
+		"barc_speeder.tre", -- Solo: BARC speeder pilot (DevKit/mods/barc_speeder, goal 7); first: its CRC table includes solo_economy's
+		"solo_economy.tre", -- Solo: Resource Depot + businesses (DevKit/mods/solo_economy); first so it wins
 		"default_patch.tre",
 		"patch_sku1_14_00.tre",
 		"patch_14_00.tre",
@@ -239,7 +264,7 @@ Core3 = {
 	------Extra Config ------
 	MaxNavMeshJobs = 6,
 	MaxAuctionSearchJobs = 1,
-	DumpObjFiles = 1,
+	DumpObjFiles = 0, -- Solo: 1 writes a debug .obj per navmesh (1.3 GB, unused)
 	ProgressMonitors = "true",
 	UnloadContainers = 1, -- Whether to unload container contents from RAM after the container hasn't been accessed for a time
 
