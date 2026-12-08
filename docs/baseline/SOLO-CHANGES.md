@@ -260,6 +260,7 @@ The "Test" column names a DevKit scenario (`DevKit/scenarios/<name>.json`) that 
 ## Bugs or unclear
 
 1. Skill points 11,250 live in three places (`skillPoints` in `player_creation_manager.lua`, and hard-coded twice in `SkillManager.cpp`). Change one alone and every skill change "fixes" the player's points with a mismatch error. 64e7077d9e, 0d21b75eb5.
+   **Fixed 2026-12-08 (Claude):** a fourth copy, the on-load check in `CreatureObjectImplementation.cpp`, still said the stock 250, so every restart cut characters past 250 points off from learning skills. It now says 11250; the Solo Manager's Save rewrites all the C++ copies from its setting. 05ebe819f2; tests `server/skill-points-*`; `docs/server/SERVER-DEEP-DIVE.md` section 1.
 2. Pet limits are hard-coded in C++ (`maxPets = 10`, `maxLevelofPets = 1000`); the `keep_creature`/`tame_level` skill mods are ignored, and non-Creature Handlers can also call 10 creature pets of any level. Unclear if intended. `CreatureManagerImplementation.cpp`, `PetControlDeviceImplementation.cpp`, 559d6d0fe0.
 3. `/loot all` on one corpse is gone (`lootAll = false`); "all" now means area loot. `LootCommand.h`, b7e4a65475.
 4. Two `jawa_market_spawner.lua` files define `JawaMarketSpawner`; only `screenplays/jawa_market_spawner.lua` is included. The `screenplays/events/` copy (spawn table, debug prints) is unused. `screenplays.lua` repeats the "--Jawa Market Startup Spawner" comment. f12f5bf1d1, 69604eb4e3.
