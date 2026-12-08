@@ -134,8 +134,8 @@ Proposed (files in `SWGSPProject/wsl/proposed/`, nothing installed):
   backtrace pointing at the crashing line, core dump removed, new core3 started; planned stop -> clean exit, pid files
   removed, no restart; three quick crashes -> gave up, `core3.pid` left. Not yet tried with the real core3 (the SIGTERM
   save path is unchanged: the stop script still signals core3 itself).
-- To install: copy the three files to `D:\SWGSPProject\wsl\` (`run-core3.sh` also to `/opt/swgemu-solo/`, `chmod +x`),
-  then stop/start the server once. Note `bin/` will briefly hold a core dump after a crash (several GB) until gdb
+- Installed: all files live in `D:\SWGSPProject\wsl\` (source copy `SWGSPProject/wsl/`); `start-server.sh` runs the
+  `run-core3.sh` next to it. Note `bin/` will briefly hold a core dump after a crash (several GB) until gdb
   has read it.
 
 ## 5. Build time: every Manager build is a full rebuild (installed 2026-12-08)
