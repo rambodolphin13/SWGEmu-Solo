@@ -13,6 +13,18 @@ StarshipVendor.categories = {
 		{ name = "Ixiyen Fast Attack Craft Deed, Style 3", template = "object/tangible/ship/crafted/chassis/blacksun_medium_s03_deed.iff", price = 100000 },
 		{ name = "Ixiyen Fast Attack Craft Deed, Style 4", template = "object/tangible/ship/crafted/chassis/blacksun_medium_s04_deed.iff", price = 100000 },
 		{ name = "Naboo N-1 Starfighter Deed", template = "object/tangible/ship/crafted/chassis/naboo_n1_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Advanced X-Wing Deed", template = "object/tangible/ship/crafted/chassis/advanced_xwing_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "ARC-170 Deed", template = "object/tangible/ship/crafted/chassis/arc170_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Vaksai Starfighter Deed", template = "object/tangible/ship/crafted/chassis/blacksun_vaksai_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Vaksai Heavy Starfighter Deed", template = "object/tangible/ship/crafted/chassis/blacksun_vaksai_s02_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Vulture Droid Starfighter Deed", template = "object/tangible/ship/crafted/chassis/droid_fighter_s01_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Grievous' Starship Deed", template = "object/tangible/ship/crafted/chassis/grievous_starship_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Havoc Starfighter Deed", template = "object/tangible/ship/crafted/chassis/havoc_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Jedi Starfighter Deed", template = "object/tangible/ship/crafted/chassis/jedi_starfighter_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "Space Snowspeeder Deed", template = "object/tangible/ship/crafted/chassis/snow_speeder_s01_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "TIE Defender Deed", template = "object/tangible/ship/crafted/chassis/tiedefender_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "TIE Interceptor (Imperial Guard) Deed", template = "object/tangible/ship/crafted/chassis/tieinterceptor_imperial_guard_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "T-Wing Deed", template = "object/tangible/ship/crafted/chassis/twing_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
 		{ name = "KSE Firespray Deed", template = "object/tangible/ship/crafted/chassis/firespray_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 1", template = "object/tangible/ship/crafted/chassis/blacksun_light_s01_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 2", template = "object/tangible/ship/crafted/chassis/blacksun_light_s02_deed.iff", price = 100000 },

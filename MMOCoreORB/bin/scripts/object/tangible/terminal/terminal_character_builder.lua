@@ -153,6 +153,22 @@ object_tangible_terminal_terminal_character_builder = object_tangible_terminal_s
 					"Dunelizard Fighter", "object/ship/player/player_hutt_medium_s01.iff",
 					"Scyk Light Fighter", "object/ship/player/player_hutt_light_s01.iff",
 					"Naboo N-1 Starfighter", "object/ship/player/player_naboo_n1.iff", -- Solo (goal 7, nge_ships mod)
+					"Advanced X-Wing", "object/ship/player/player_advanced_xwing.iff", -- Solo (goal 7, nge_ships mod)
+					"Advanced Z-95", "object/ship/player/player_advanced_z95.iff", -- Solo (goal 7, nge_ships mod)
+					"ARC-170", "object/ship/player/player_arc170.iff", -- Solo (goal 7, nge_ships mod)
+					"Vaksai Starfighter", "object/ship/player/player_blacksun_vaksai.iff", -- Solo (goal 7, nge_ships mod)
+					"Vaksai Heavy Starfighter", "object/ship/player/player_blacksun_vaksai_s02.iff", -- Solo (goal 7, nge_ships mod)
+					"Vulture Droid Starfighter", "object/ship/player/player_droid_fighter_s01.iff", -- Solo (goal 7, nge_ships mod)
+					"Grievous' Starship", "object/ship/player/player_grievous_starship.iff", -- Solo (goal 7, nge_ships mod)
+					"Havoc Starfighter", "object/ship/player/player_havoc.iff", -- Solo (goal 7, nge_ships mod)
+					"Jedi Starfighter", "object/ship/player/player_jedi_starfighter.iff", -- Solo (goal 7, nge_ships mod)
+					"Space Snowspeeder", "object/ship/player/player_snow_speeder_s01.iff", -- Solo (goal 7, nge_ships mod)
+					"TIE Defender", "object/ship/player/player_tiedefender.iff", -- Solo (goal 7, nge_ships mod)
+					"TIE Advanced (Modified)", "object/ship/player/player_tieadvanced_modified.iff", -- Solo (goal 7, nge_ships mod)
+					"TIE Fighter (Modified)", "object/ship/player/player_tiefighter_modified.iff", -- Solo (goal 7, nge_ships mod)
+					"TIE Interceptor (Imperial Guard)", "object/ship/player/player_tieinterceptor_imperial_guard.iff", -- Solo (goal 7, nge_ships mod)
+					"T-Wing", "object/ship/player/player_twing.iff", -- Solo (goal 7, nge_ships mod)
+					"V-Wing", "object/ship/player/player_vwing.iff", -- Solo (goal 7, nge_ships mod)
 					"KSE Firespray", "object/ship/player/player_firespray.iff",
 					"YT-1300", "object/ship/player/player_yt1300.iff",
 					"Sorosuub Luxury Yacht", "object/ship/player/player_sorosuub_space_yacht.iff"

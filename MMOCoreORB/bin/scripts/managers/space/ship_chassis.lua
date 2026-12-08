@@ -375,5 +375,21 @@ chassisData = {
 	{"player_ywing", "player_ywing", "object/ship/player/player_ywing.iff"},
 	{"player_ywing_longprobe", "player_ywing_longprobe", "object/ship/player/player_ywing_longprobe.iff"},
 	{"player_naboo_n1", "player_naboo_n1", "object/ship/player/player_naboo_n1.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_advanced_xwing", "player_advanced_xwing", "object/ship/player/player_advanced_xwing.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_advanced_z95", "player_advanced_z95", "object/ship/player/player_advanced_z95.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_arc170", "player_arc170", "object/ship/player/player_arc170.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_blacksun_vaksai", "player_blacksun_vaksai", "object/ship/player/player_blacksun_vaksai.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_blacksun_vaksai_s02", "player_blacksun_vaksai_s02", "object/ship/player/player_blacksun_vaksai_s02.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_droid_fighter_s01", "player_droid_fighter_s01", "object/ship/player/player_droid_fighter_s01.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_grievous_starship", "player_grievous_starship", "object/ship/player/player_grievous_starship.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_havoc", "player_havoc", "object/ship/player/player_havoc.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_jedi_starfighter", "player_jedi_starfighter", "object/ship/player/player_jedi_starfighter.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_snow_speeder_s01", "player_snow_speeder_s01", "object/ship/player/player_snow_speeder_s01.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_tiedefender", "player_tiedefender", "object/ship/player/player_tiedefender.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_tieadvanced_modified", "player_tieadvanced_modified", "object/ship/player/player_tieadvanced_modified.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_tiefighter_modified", "player_tiefighter_modified", "object/ship/player/player_tiefighter_modified.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_tieinterceptor_imperial_guard", "player_tieinterceptor_imperial_guard", "object/ship/player/player_tieinterceptor_imperial_guard.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_twing", "player_twing", "object/ship/player/player_twing.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_vwing", "player_vwing", "object/ship/player/player_vwing.iff"}, -- Solo (goal 7, nge_ships mod)
 	{"player_z95", "player_z95", "object/ship/player/player_z95.iff"},
 }

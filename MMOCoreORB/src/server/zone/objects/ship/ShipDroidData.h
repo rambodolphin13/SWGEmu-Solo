@@ -54,6 +54,22 @@ public:
 			case String::hashCode("player_ywing_longprobe"):		return ASTROMECH;
 			case String::hashCode("player_z95"):				return ASTROMECH;
 			case String::hashCode("player_naboo_n1"):			return ASTROMECH; // Solo (goal 7, nge_ships): astromech socket, Z-95 based
+			case String::hashCode("player_advanced_xwing"):		return ASTROMECH; // Solo (nge_ships): astromech socket on the model
+			case String::hashCode("player_advanced_z95"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_arc170"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_blacksun_vaksai"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_blacksun_vaksai_s02"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_droid_fighter_s01"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_grievous_starship"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_havoc"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_jedi_starfighter"):		return ASTROMECH; // Solo (nge_ships): astromech socket on the model
+			case String::hashCode("player_snow_speeder_s01"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_tiedefender"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_tieadvanced_modified"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_tiefighter_modified"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_tieinterceptor_imperial_guard"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_twing"):		return FLIGHTCOMPUTER; // Solo (nge_ships): no astromech socket
+			case String::hashCode("player_vwing"):		return ASTROMECH; // Solo (nge_ships): astromech socket on the model
 			case String::hashCode("player_hutt_turret_ship"):		return FLIGHTCOMPUTER;
 			default :return NONE;
 		}
