@@ -12,8 +12,8 @@ sandbox (`/opt/swgemu-sandbox/perf`, from backup `20261207-231014-before-server-
 | 1 | Skill point budget: on-load check still used stock 250 | after every restart, characters past 250 points could not learn new skills | fixed, tested (see 1) |
 | 2 | NPC ships in space think every 2 s forever, even with nobody near | idle server CPU climbs to 12-16 % of a core | fixed, measured (see 2) |
 | 3 | Test client wrote DEBUG logs to a file whatever its level | 21 GB of logs in two days | fixed (see 3) |
-| 4 | A crash kills the server silently: no restart, no backtrace, no core dump | an overnight crash = server down until morning, no clue why | wrapper written and tested, **owner to install** |
-| 5 | Every Manager "Build" wipes the build folder | 8+ min per C++ deploy instead of ~1 min | script written, **owner to install** |
+| 4 | A crash kills the server silently: no restart, no backtrace, no core dump | an overnight crash = server down until morning, no clue why | **installed 2026-12-08** (owner OK), crash-tested |
+| 5 | Every Manager "Build" wipes the build folder | 8+ min per C++ deploy instead of ~1 min | **installed 2026-12-08** (owner OK): no-change build 8 s |
 | 6 | -O3 + ThinLTO build (the "64-bit client" question) | ~3 % less CPU at startup, same 20 s | measured, not worth it |
 | 7 | Smaller items (config, disk, dead knobs) | see 7 | listed, owner's call |
 
@@ -109,7 +109,7 @@ sandbox (`/opt/swgemu-sandbox/perf`, from backup `20261207-231014-before-server-
 - Not done (deleting files is the owner's call): the 21 GB already there can go with
   `rm /opt/swgemu-solo/source/MMOCoreORB/bin/log/zArchive/core3client-*.log` (as root in WSL).
 
-## 4. Crash resilience: a crash today is silent and final (wrapper ready, owner to install)
+## 4. Crash resilience: a crash today is silent and final (installed 2026-12-08)
 
 What happens today when core3 crashes (from the engine3 source and the live setup):
 - No handler prints a backtrace (engine3's SIGSEGV translator is commented out), `ulimit -c` is 0 so no core dump,
@@ -138,7 +138,7 @@ Proposed (files in `SWGSPProject/wsl/proposed/`, nothing installed):
   then stop/start the server once. Note `bin/` will briefly hold a core dump after a crash (several GB) until gdb
   has read it.
 
-## 5. Build time: every Manager build is a full rebuild (script ready, owner to install)
+## 5. Build time: every Manager build is a full rebuild (installed 2026-12-08)
 
 - `build-server.sh` starts with `rm -rf build/unix`, and ccache is enabled in CMake but not installed. So every C++
   deploy compiles all 1,541 files. Measured here: **full build 8.3 min** (ninja -j22), **the same tree after 5 changed
@@ -192,9 +192,11 @@ Proposed (files in `SWGSPProject/wsl/proposed/`, nothing installed):
 
 ## Left for the owner
 
-1. Install the crash wrapper (section 4): three files from `SWGSPProject/wsl/proposed/`.
-2. Install the incremental build script (section 5); optionally `apt install ccache` in WSL.
-3. `DumpObjFiles = 0`, and delete `bin/navmeshes/*.obj` (1.3 GB) and `bin/log/zArchive/core3client-*.log` (21 GB).
-4. Companion `TaskTimeScale = 0.01` on live: keep or remove?
-5. Unit-test hygiene (section 7): fix the solo NPC templates, or mark them as known in the test.
+Installed 2026-12-08 06:04 with the owner's OK: crash wrapper, incremental build script (same make target and flags as
+before, the build folder is no longer wiped; `CLEAN=1` for a full rebuild), `DumpObjFiles = 0` and the 22 GB cleanup.
+Checks: restart under the wrapper + smoke 2/2; a real SIGSEGV on a sandbox copy restarted in 18 s with a backtrace in
+`logs/runs/<start>-crashed/`, and a planned stop after it ended cleanly. Old scripts: `D:\SWGSPProject\wsl\*.bak-20261208`.
 
+Still open:
+1. Companion `TaskTimeScale = 0.01` on live: keep or remove?
+2. Unit-test hygiene (section 7): fix the solo NPC templates, or mark them as known in the test.
