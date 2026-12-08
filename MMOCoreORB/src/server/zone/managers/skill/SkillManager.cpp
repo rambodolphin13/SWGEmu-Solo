@@ -13,6 +13,7 @@
 #include "server/zone/objects/group/GroupObject.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/jedi/JediManager.h"
+#include "server/zone/managers/player/creation/PlayerCreationManager.h"
 #include "templates/manager/TemplateManager.h"
 #include "templates/datatables/DataTableIff.h"
 #include "templates/datatables/DataTableRow.h"
@@ -424,7 +425,7 @@ bool SkillManager::awardSkill(const String& skillName, CreatureObject* creature,
 
 		const SkillList* list = creature->getSkillList();
 
-		int totalSkillPointsWasted = 11250;
+		int totalSkillPointsWasted = PlayerCreationManager::instance()->getSkillPointBudget();
 
 		for (int i = 0; i < list->size(); ++i) {
 			Skill* skill = list->get(i);
@@ -630,7 +631,7 @@ bool SkillManager::surrenderSkill(const String& skillName, CreatureObject* creat
 
 		const SkillList* list = creature->getSkillList();
 
-		int totalSkillPointsWasted = 11250;
+		int totalSkillPointsWasted = PlayerCreationManager::instance()->getSkillPointBudget();
 
 		for (int i = 0; i < list->size(); ++i) {
 			Skill* skill = list->get(i);
