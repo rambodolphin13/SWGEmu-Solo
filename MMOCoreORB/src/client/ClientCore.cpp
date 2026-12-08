@@ -260,6 +260,11 @@ ClientCore::ClientCore(const ClientCoreOptions& opts) : Core("log/core3client.lo
 
 	int logLevel = options.get<int>("/logLevel", Logger::INFO);
 	setLogLevel(static_cast<LogLevel>(logLevel));
+
+	// Solo: the global file log (log/core3client.log, archived to log/zArchive on every start) defaulted to DEBUG
+	// whatever --log-level said: ~100 MB of per-packet lines per test run, 21 GB in two days. Cap it at INFO.
+	Logger::setGlobalFileLogLevel(static_cast<LogLevel>(Math::min(logLevel, (int)Logger::INFO)));
+
 	info(true) << "Log level set to: " << Logger::getLogType(static_cast<LogLevel>(logLevel)) << "(" << logLevel << ")";
 
 	info(true) << "Current options: " << options;
