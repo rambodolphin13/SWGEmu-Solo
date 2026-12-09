@@ -29,6 +29,8 @@
 #include "server/chat/ChatManager.h"
 #include "CheckAuctionsTask.h"
 #include "SimulatedBazaarPool.h"
+#include "SimulatedMarketLedger.h"
+#include "server/zone/managers/director/DirectorManager.h"
 #include "DelayedBazaarRefillTask.h"
 
 #include <atomic>
@@ -277,6 +279,8 @@ void AuctionManagerImplementation::initialize() {
 
 		auctionMap->updateUID(vendor, oldUID, uid);
 	}
+
+	loadSimulatedBuyerState();
 
 	locker.release();
 
@@ -1050,6 +1054,10 @@ AuctionItem* AuctionManagerImplementation::createVendorItem(CreatureObject* play
 	item->setSellerAccountID(
 		sellerGhost != nullptr ? sellerGhost->getAccountID() : 0);
 
+	// Solo: start the simulated buyer's 2-hour clock now. Without it the next hourly check backfilled the time, so a
+	// listing waited 2-3 hours (2 hours after that check) instead of 2.
+	item->setListingCreatedTime(static_cast<unsigned int>(time(nullptr)));
+
 	ObjectManager::instance()->persistObject(item, 0, "auctionitems");
 	updateAuctionOwner(item, player);
 
@@ -1183,10 +1191,74 @@ void AuctionManagerImplementation::resetSimulatedBuyerDailyAccounting(
 	simulatedBuyerAccountSpent.removeAll();
 	simulatedBuyerTemplatePurchases.removeAll();
 
+	saveSimulatedBuyerState();
+
 	info(true) << "Simulated market buyer daily accounting reset:"
 		<< " day=" << currentDay
 		<< " totalBudget=10000000"
 		<< " accountCap=1000000";
+}
+
+// Solo (goal 16): the daily counters live in questdata so a restart does not reopen the day's budget. Callers hold
+// the manager lock.
+void AuctionManagerImplementation::loadSimulatedBuyerState() {
+	String text = DirectorManager::instance()->getQuestStatus(SIMULATED_BUYER_STATE_KEY);
+
+	if (text.isEmpty())
+		return;
+
+	SimulatedBuyerDailyState state;
+
+	if (!state.decode(text)) {
+		warning() << "Simulated market buyer: ignoring unreadable saved daily state [" << text << "]";
+		return;
+	}
+
+	simulatedBuyerDay = state.day;
+	simulatedBuyerSpent = state.spent;
+
+	simulatedBuyerWeaponsArmorSpent = state.weaponsArmorSpent;
+	simulatedBuyerComponentsSpent = state.componentsSpent;
+	simulatedBuyerConsumablesSpent = state.consumablesSpent;
+	simulatedBuyerMiscSpent = state.miscSpent;
+	simulatedBuyerReserveSpent = state.reserveSpent;
+
+	simulatedBuyerAccountSpent.removeAll();
+	simulatedBuyerTemplatePurchases.removeAll();
+
+	for (int i = 0; i < state.accountSpent.size(); ++i)
+		simulatedBuyerAccountSpent.put(state.accountSpent.elementAt(i).getKey(), state.accountSpent.elementAt(i).getValue());
+
+	for (int i = 0; i < state.templatePurchases.size(); ++i)
+		simulatedBuyerTemplatePurchases.put(state.templatePurchases.elementAt(i).getKey(), state.templatePurchases.elementAt(i).getValue());
+
+	info(true) << "Simulated market buyer daily state loaded:"
+		<< " day=" << simulatedBuyerDay
+		<< " spentToday=" << simulatedBuyerSpent
+		<< " reserveSpent=" << simulatedBuyerReserveSpent
+		<< " accounts=" << simulatedBuyerAccountSpent.size()
+		<< " templates=" << simulatedBuyerTemplatePurchases.size();
+}
+
+void AuctionManagerImplementation::saveSimulatedBuyerState() {
+	SimulatedBuyerDailyState state;
+
+	state.day = simulatedBuyerDay;
+	state.spent = simulatedBuyerSpent;
+
+	state.weaponsArmorSpent = simulatedBuyerWeaponsArmorSpent;
+	state.componentsSpent = simulatedBuyerComponentsSpent;
+	state.consumablesSpent = simulatedBuyerConsumablesSpent;
+	state.miscSpent = simulatedBuyerMiscSpent;
+	state.reserveSpent = simulatedBuyerReserveSpent;
+
+	for (int i = 0; i < simulatedBuyerAccountSpent.size(); ++i)
+		state.accountSpent.put(simulatedBuyerAccountSpent.elementAt(i).getKey(), simulatedBuyerAccountSpent.elementAt(i).getValue());
+
+	for (int i = 0; i < simulatedBuyerTemplatePurchases.size(); ++i)
+		state.templatePurchases.put(simulatedBuyerTemplatePurchases.elementAt(i).getKey(), simulatedBuyerTemplatePurchases.elementAt(i).getValue());
+
+	DirectorManager::instance()->setQuestStatus(SIMULATED_BUYER_STATE_KEY, state.encode());
 }
 
 void AuctionManagerImplementation::runSimulatedMarketBuyer(
@@ -1561,6 +1633,8 @@ bool AuctionManagerImplementation::completeSimulatedMarketPurchase(
 			simulatedBuyerTemplatePurchases.put(
 				static_cast<uint64>(templateKey),
 				templatePurchases + 1);
+
+			saveSimulatedBuyerState();
 		}
 
 		// Claim the listing before the item lock is released: a player's instant buy requires FORSALE, so it
@@ -1572,6 +1646,11 @@ bool AuctionManagerImplementation::completeSimulatedMarketPurchase(
 	// CreditManager resolves the persistent credit object directly, allowing
 	// sellers to be paid while offline.
 	CreditManager::addBankCredits(sellerID, purchasePrice, false);
+
+	// Solo (goal 16): credits created, item destroyed (deleteItem below).
+	SimulatedMarketLedger::append(SimulatedMarketLedger::formatEntry(time(nullptr), "buyer_purchase",
+		purchasePrice, 0, sellerID, sellerAccountID, sellingObjectID, templateKey, itemName, "destroyed",
+		simulatedBuyerSpent));
 
 	ManagedReference<ChatManager*> chatManager =
 		zoneServer->getChatManager();
@@ -2087,6 +2166,15 @@ void AuctionManagerImplementation::doSystemInstantBuy(CreatureObject* player, Au
 	TransactionLog trx(player, TrxCode::INSTANTBUY, item->getPrice(), false);
 	trx.addRelatedObject(item->getAuctionedItemObjectID(), true);
 	player->subtractBankCredits(item->getPrice());
+
+	// Solo (goal 16): nobody receives these credits; the item (made by the system seller) goes to the player.
+	{
+		PlayerObject* buyerGhost = player->getPlayerObject();
+
+		SimulatedMarketLedger::append(SimulatedMarketLedger::formatEntry(time(nullptr), "system_sale",
+			0, item->getPrice(), player->getObjectID(), buyerGhost != nullptr ? buyerGhost->getAccountID() : 0,
+			item->getAuctionedItemObjectID(), 0, itemName, "to_player", 0));
+	}
 
 	BaseMessage* response = new BidAuctionResponseMessage(item->getAuctionedItemObjectID(), BidAuctionResponseMessage::SUCCEDED);
 	player->sendMessage(response);

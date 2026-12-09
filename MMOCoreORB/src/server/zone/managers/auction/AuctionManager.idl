@@ -36,7 +36,8 @@ class AuctionManager extends ManagedService implements Logger {
 	@dereferenced
 	protected VectorMap<unsigned long, unsigned long> registeredBazaarTerminals;
 
-	// Persistent server-wide simulated buyer accounting.
+	// Server-wide simulated buyer accounting for the current UTC day. Saved in questdata after every change and
+	// loaded in initialize() (Solo, SimulatedMarketLedger.h), so a restart keeps the day's limits.
 	protected unsigned int simulatedBuyerDay;
 	protected unsigned int simulatedBuyerSpent;
 
@@ -155,6 +156,8 @@ class AuctionManager extends ManagedService implements Logger {
 
 	private native int getSimulatedBuyerCategory(SceneObject item);
 	private native void resetSimulatedBuyerDailyAccounting(unsigned int currentDay);
+	private native void loadSimulatedBuyerState();
+	private native void saveSimulatedBuyerState();
 
 	public native int checkBidAuction(CreatureObject player, AuctionItem item, int price1, int price2);
 
