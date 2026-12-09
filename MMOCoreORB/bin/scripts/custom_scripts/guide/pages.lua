@@ -1,0 +1,188 @@
+-- Solo: the Galactic Guide's pages (GOALS.md goal 20, spec docs/guide/GUIDE-SPEC.md).
+--
+-- The only file a writer touches. When you change a custom system, update its page here in the same commit.
+-- Each page states only what is live on the server: a planned system gets no page.
+--
+-- Fields:
+--   id        internal name (used by tests and logs)
+--   title     the row in the topic list
+--   text      the page (keep it under about 1,500 characters; "\n" starts a new line)
+--   sources   the files and docs the page was written from, so a writer knows what to reread
+--   waypoints optional places; the guide offers the nearest one on the player's planet (or the first one).
+--             Either { planet, x, y, label } or { planet, cell, label } (the building that holds that cell).
+--   waypointSource optional name of a list the guide builds at runtime ("buffers": the cantina buffers)
+--
+-- The server reads this file at start; a change needs a restart (no rebuild).
+
+GalacticGuidePages = {
+	{
+		id = "welcome",
+		title = "Welcome: what is different here",
+		sources = { "GOALS.md (Vision)" },
+		text = "This galaxy is set up for one player, or a few friends, with pre-CU rules.\n\n"
+			.. "- Your other characters on this account travel with you as companions.\n"
+			.. "- The Jawa market outside the Mos Eisley starport sells deeds, gear, vehicles, ships and decor.\n"
+			.. "- Dancer and musician buffers work in the cantinas.\n"
+			.. "- The Mos Eisley cantina and starport are full of residents who remember you.\n"
+			.. "- You can found a business, store resources in a Resource Depot and open a better bank account.\n"
+			.. "- Starfighters can fly over planets as well as in space.\n\n"
+			.. "Pick a topic for the details. Most pages can put a waypoint in your datapad.",
+	},
+	{
+		id = "companions",
+		title = "Companions (your other characters)",
+		sources = { "docs/companions/COMPANION-WINDOW.md", "src/server/zone/managers/companion/AccountCompanionManager.cpp" },
+		text = "Every other character on your account is a companion. Each one has a control device in your datapad.\n\n"
+			.. "Call: use the device to bring the companion out. It joins your group, fights beside you, heals, "
+			.. "follows you on travel and comes back after you use a shuttle.\n"
+			.. "All companions: on any companion device's menu, opens one window for all of them (call, store, "
+			.. "tasks, behavior, gear, abilities). /companion does the same if your client has the command.\n"
+			.. "Behavior: fighting style, looting your kills, gathering (harvesting corpses and sampling beside you).\n"
+			.. "Gear and inventory: dress and arm the companion from your inventory.\n"
+			.. "Send on a task: from the ground, send a companion hunting, or surveying if it has the skill. While "
+			.. "away it can't be called or played; what it brings back goes to its own inventory.\n"
+			.. "Crafting: a companion out with you adds a quarter of its own assembly and experimentation skill.\n"
+			.. "Space: companions come aboard when you launch and man the turrets; a pilot companion flies as your "
+			.. "wingman in its own ship.",
+	},
+	{
+		id = "jawa_market",
+		title = "The Jawa market (vendors)",
+		sources = { "custom_scripts/screenplays/jawa_market_spawner.lua", "custom_scripts/screenplays/*_vendor.lua" },
+		text = "A row of Jawa traders stands outside the Mos Eisley starport. Talk to each one to browse.\n\n"
+			.. "Structure Dealer: house, factory and harvester deeds, Business Licenses and Resource Depots.\n"
+			.. "Weapon & Armor Dealer: weapons, armour, clothing and accessories, including many NGE-era designs.\n"
+			.. "Vehicle Dealer: speeders, bikes, walkers and novelty vehicles.\n"
+			.. "Starship Dealer: ship deeds (including NGE-era fighters), ship components, repair and customization kits.\n"
+			.. "Droid Dealer, Crafting Supplier, Supply Dealer, Furniture Dealer and Veteran Dealer.\n"
+			.. "Jawa Black Market Dealer: rare goods; its stock changes.\n"
+			.. "Jawa Buyer: buys almost anything you carry (cheaply). Resource crates pay 1 credit per unit.",
+		waypoints = {
+			{ planet = "tatooine", x = 3496, y = -4945, label = "Jawa market (Galactic Guide)" },
+		},
+	},
+	{
+		id = "buffers",
+		title = "Buffers in the cantinas",
+		sources = { "custom_scripts/screenplays/events/dancer_buffer_spawns.lua", "custom_scripts/mobile/conversations/dancer_buffer_conv.lua" },
+		text = "A dancer and a musician perform in the main cantinas of Tatooine, Naboo, Corellia and Talus. "
+			.. "Talk to either one and pay for a buff package:\n\n"
+			.. "Basic: 2,000 credits, +750 health, action and mind for 2 hours.\n"
+			.. "Enhanced: 7,500 credits, +1,500 to all three for 4 hours.\n"
+			.. "Premium: 25,000 credits, +3,000 to all three for 8 hours and 25% run speed for 2 hours.\n\n"
+			.. "Each package also heals your wounds and battle fatigue. You can ask them to change the dance or song.",
+		waypointSource = "buffers",
+	},
+	{
+		id = "living_world",
+		title = "Living World residents",
+		sources = { "docs/living-world/LAYER-1-SPEC.md", "custom_scripts/living_world/" },
+		text = "The Mos Eisley cantina and starport have regulars: about thirty residents with their own names, "
+			.. "trades and daily routines. They come and go with the time of day, sit at tables, dance, play "
+			.. "music and wait for shuttles.\n\n"
+			.. "Say hello when you're near one. They answer, and they remember you: the next time you meet, "
+			.. "they greet you by name. Some chat among themselves while you're around.\n\n"
+			.. "More cities and more things for them to do (crafting, trading, hunting) are planned.",
+		waypoints = {
+			{ planet = "tatooine", cell = 1082877, label = "Mos Eisley cantina (Galactic Guide)" },
+		},
+	},
+	{
+		id = "starships",
+		title = "Starships and flying over planets",
+		sources = { "GOALS.md goal 1", "docs/jtl/ATMOSPHERIC-FLIGHT.md", "docs/jtl/JTL-GAPS.md" },
+		text = "Jump to Lightspeed is on. To become a pilot, talk to a pilot recruiter: Sergeant Rhea in Coronet "
+			.. "(CorSec), Dinge in Theed (RSF) or Kreezo in Tyrena (Havoc Squadron, Rebel). You get the novice "
+			.. "pilot skill, a starter ship and your first patrol.\n\n"
+			.. "Launch from a starport's space terminal. More ships, including NGE-era fighters such as the "
+			.. "Naboo N-1, are sold by the Starship Dealer at the Jawa market.\n\n"
+			.. "Flying over planets: outdoors and on foot, open your datapad and use Fly From Here on a "
+			.. "starfighter. Use Land Here on the same ship to set down where you are. You need to be certified "
+			.. "for the ship and have an engine installed. Not inside buildings, mounted or in combat. Ships "
+			.. "you can walk around inside stay in space.\n\n"
+			.. "Companions come aboard with you (see Companions).",
+	},
+	{
+		id = "vehicles",
+		title = "Vehicles",
+		sources = { "GOALS.md goal 7", "custom_scripts/screenplays/vehicle_deed_vendor.lua", "DevKit/mods/nge_vehicles/README.md" },
+		text = "The Vehicle Dealer at the Jawa market sells the classic speeders and bikes plus about thirty "
+			.. "vehicles from later in SWG's life: BARC speeders, the Flare-S, skiffs, podracers, the T-47 "
+			.. "snowspeeder, hover chairs and walkers (AT-PT, AT-XT).\n\n"
+			.. "Use the deed to get the vehicle's control device in your datapad, then call it and mount up as usual.",
+		waypoints = {
+			{ planet = "tatooine", x = 3496, y = -4945, label = "Jawa market (Galactic Guide)" },
+		},
+	},
+	{
+		id = "businesses",
+		title = "Businesses",
+		sources = { "docs/businesses/BUSINESS-V1.md", "custom_scripts/businesses/business_types.lua" },
+		text = "You can turn a building you own into the headquarters of a business. The building keeps its normal use.\n\n"
+			.. "1. Buy a Business License from the Structure Dealer (Business Licenses, 25,000 credits).\n"
+			.. "2. Stand inside a house, guild hall or tent you own and use the license. Pick a type and a name.\n"
+			.. "3. A Business Terminal appears in your inventory. Place it in the headquarters.\n"
+			.. "4. The terminal holds the books: treasury, tier, milestones and a log.\n\n"
+			.. "Open today: the Mining Company. Link one of your Resource Depots to it, and everything your "
+			.. "linked harvesters bring in counts toward its milestones. When the milestones are met, Raise tier "
+			.. "(the cost comes out of the treasury). Tiers run from I to V and can't be bought outright.\n\n"
+			.. "Up to 3 businesses per character. More business types are planned.",
+		waypoints = {
+			{ planet = "tatooine", x = 3496, y = -4945, label = "Structure Dealer (Galactic Guide)" },
+		},
+	},
+	{
+		id = "resource_depot",
+		title = "Resource Depot",
+		sources = { "docs/resource-depot/RESOURCE-DEPOT.md (section 11)" },
+		text = "A Resource Depot stores any amount of resources, with no stack limits. Deeds cost 50,000 credits "
+			.. "from the Structure Dealer (Resource Depots); there are three styles. It has no upkeep and can't "
+			.. "be raided.\n\n"
+			.. "Place it like a house. A Depot Link appears in your datapad: it shows the depot's stock from anywhere.\n"
+			.. "At the depot's terminal: deposit stacks or all your resources, withdraw any amount, search by stat "
+			.. "and read the log.\n"
+			.. "Harvesters: with the Depot Link in your datapad, a harvester's Structure Management menu offers "
+			.. "Link to Resource Depot. Linked harvesters are emptied into the depot every 10 minutes.\n\n"
+			.. "A depot that still holds resources can't be destroyed.",
+		waypoints = {
+			{ planet = "tatooine", x = 3496, y = -4945, label = "Structure Dealer (Galactic Guide)" },
+		},
+	},
+	{
+		id = "banking",
+		title = "Banking",
+		sources = { "docs/banking/BANKING-V1.md", "custom_scripts/banking/banking_config.lua" },
+		text = "Every bank terminal has a Banking menu:\n\n"
+			.. "Account overview: your tier, balance and storage.\n"
+			.. "Account tiers: Standard (free), Silver, Gold and Platinum. Higher tiers cost a fee every 30 days "
+			.. "and give more bank item slots (100 up to 300) and cheaper transfers. From Gold up, your item "
+			.. "storage opens at any bank on any planet. The fee is taken at your next bank visit, never for "
+			.. "time you were away.\n"
+			.. "Transfers: send credits to another character by name (5% fee on Standard, less on higher tiers).\n"
+			.. "Account log: your recent fees and transfers.",
+	},
+	{
+		id = "stats",
+		title = "Your stats (/stat)",
+		sources = { "src/server/zone/managers/skill/StatBreakdown.cpp" },
+		text = "Type /stat to see where every number on your character comes from.\n\n"
+			.. "The window lists each skill modifier and its parts: skills, worn gear, buffs, buildings, your city "
+			.. "and droids. It also shows your health, action and mind pools, your resists and your caps.",
+	},
+	{
+		id = "holidays",
+		title = "Holidays and events",
+		sources = { "screenplays/events/lifeDay.lua", "custom_scripts/world_events/" },
+		text = "Life Day runs from 1 to 31 December. Find Kkatamk, a Wookiee who stands near Anchorhead on Tatooine, "
+			.. "by the Lake Retreat on Naboo and on Vreni Island on Corellia. Kkatamk sends you to the Wookiee "
+			.. "camps on Dathomir, Endor and Yavin 4 to meet the elders, and the trip ends with a gift. You can do it once per character each "
+			.. "year. Characters younger than 30 days don't get the gift.\n\n"
+			.. "World events, such as a Tusken raid on Mos Eisley, are announced in game when one starts. "
+			.. "Join in to fight the waves and earn the event's reward.",
+		waypoints = {
+			{ planet = "tatooine", x = 130, y = -5384, label = "Kkatamk, Life Day (Galactic Guide)" },
+			{ planet = "naboo", x = -5587, y = -34, label = "Kkatamk, Life Day (Galactic Guide)" },
+			{ planet = "corellia", x = -5545, y = -6177, label = "Kkatamk, Life Day (Galactic Guide)" },
+		},
+	},
+}

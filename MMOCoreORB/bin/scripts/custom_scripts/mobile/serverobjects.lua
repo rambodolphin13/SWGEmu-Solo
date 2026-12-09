@@ -16,3 +16,6 @@ includeFile("../custom_scripts/mobile/jawa_black_market_vendor.lua")
 -- Living World phase A spike (docs/living-world/LAYER-1-SPEC.md)
 --includeFile("../custom_scripts/living_world/spike/lw_spike_mobiles.lua")
 includeFile("../custom_scripts/living_world/lw_mobiles.lua")
+
+-- Galactic Guide (GOALS.md goal 20, custom_scripts/guide/guide.lua)
+includeFile("../custom_scripts/mobile/galactic_guide.lua")

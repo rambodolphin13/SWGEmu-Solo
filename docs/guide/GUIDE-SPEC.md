@@ -1,7 +1,6 @@
 # In-game guide (GOALS.md goal 20): first spec
 
-Status: **suggested** (Claude, 2026-12-06). Nothing is built yet. The owner approves the scope before work starts;
-the open choices are listed at the end.
+Status: **phase 1 live since 2026-12-08 21:30** (Claude; owner said "Galactic Guide", then "Yes, deploy it"). The owner's choices are in section 6. What was built is in section 7.
 
 ## 1. Goal
 
@@ -73,9 +72,40 @@ Each page states only what is live. A system that is planned gets no page.
 - AGENTS.md could add one line: "when you change a custom system, update its page in `custom_scripts/guide/pages.lua`".
   (Owner decision.)
 
-## 6. Open choices for the owner
+## 6. Owner's choices (2026-12-08)
 
-1. NPC in the starports first (phase 1, no client change), or wait and do the holobook item first?
-2. Which cities get a guide NPC? (Suggested: the starting cities' starports.)
-3. Starter steps with rewards (phase 3): wanted, and how big a reward?
-4. Should the guide speak in character ("Welcome, traveller...") or plainly?
+1. NPC in the starports first; the holobook item later.
+2. The starting cities' starports (all nine).
+3. Starter steps and rewards later, none now (they wait for the economy rules, goals 11 and 16).
+4. A short in-character greeting, then plain pages.
+
+Still open: the AGENTS.md line from section 5, and the `swg guide check` tool.
+
+## 7. Phase 1 as built (2026-12-08)
+
+- Files, all in `MMOCoreORB/bin/scripts/custom_scripts/`:
+  - `guide/pages.lua`: 12 pages (welcome, companions, Jawa market, buffers, Living World, starships and
+    atmospheric flight, vehicles, businesses, Resource Depot, banking, `/stat`, holidays and events), each with
+    its sources. No gambling page (no terminals in the world) and no solo-rules page (waits for the baseline).
+  - `guide/guide.lua`: screenplay `GalacticGuide`, the spawns and the windows.
+  - `guide/guide_conv.lua` and `guide_conv_handler.lua`: the conversation.
+  - `mobile/galactic_guide.lua`: a silver protocol droid named "Galactic Guide", invulnerable.
+  - Included from `screenplays/screenplays.lua`, `mobile/serverobjects.lua` and `scripts/mobile/conversations.lua`.
+- Spawns: Mos Eisley, Mos Espa, Bestine, Coronet, Tyrena, Theed, Moenia, Dearic and Narmle starport halls. Each
+  stands beside the stock shipwright or chassis dealer. In Coronet and Dearic the shipwright's cell is behind a
+  wall, so the guide uses the main hall's cell there.
+- Windows: the topic list and each page are list windows. A page's text is the prompt. Its rows are "<< Back to
+  the topics" and, where the page has places, "Add a waypoint: ...". The nearest place on your planet is used,
+  otherwise the first one. A place can be a world x, y or a cell, and a cell resolves to its building. The buffers
+  page builds its list from `DancerBufferSpawns`.
+- Changing a page needs a server restart, but no rebuild.
+- Test `DevKit/scenarios/guide/pages.json` **passed** 17/17 on sandbox `guide` (backup
+  `20261208-211706-before-guide`, live binary), 2026-12-08 21:24:
+  - conversation, topic list, Companions page, Back, Jawa market page and waypoint;
+  - cell-based waypoint (Mos Eisley cantina), nearest cantina buffers waypoint, Holidays page;
+  - each of the other eight guides found and talking (in range and in line of sight).
+  The first run found the Coronet and Dearic guides out of sight (the shipwright cell); fixed, and the rerun passed.
+- Live 2026-12-08 21:30 (backup `20261208-212830-before-guide-deploy`). Only the guide files and their three
+  include lines were copied to `/opt/swgemu-solo/source/MMOCoreORB/bin/scripts`, not a full sync. Then the server
+  was restarted. On live as claude: `guide/pages` 17/17 and `smoke` 2/2 passed.
+- Not yet: the owner's look in the real client (page text size, the droid's spot in each hall).

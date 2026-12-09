@@ -54,3 +54,8 @@ includeFile("../custom_scripts/world_events/world_event_runner.lua")
 -- Living World (docs/living-world/LAYER-1-SPEC.md). The phase A spike is replaced by the director (phase B).
 --includeFile("../custom_scripts/living_world/spike/lw_spike.lua")
 includeFile("../custom_scripts/living_world/director.lua")
+
+-- Galactic Guide (GOALS.md goal 20, docs/guide/GUIDE-SPEC.md): starport guide droids; pages in guide/pages.lua
+includeFile("../custom_scripts/guide/pages.lua")
+includeFile("../custom_scripts/guide/guide_conv_handler.lua")
+includeFile("../custom_scripts/guide/guide.lua")
