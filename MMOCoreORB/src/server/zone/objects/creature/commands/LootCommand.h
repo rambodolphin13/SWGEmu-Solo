@@ -185,6 +185,14 @@ public:
 
 		int lootedCorpses = 0;
 
+		// Group id whose corpses count as the player's own: set only when no other player is in the group
+		// (the other members are the player's companions), so real group loot rules are never bypassed.
+		uint64 soloGroupID = 0;
+		ManagedReference<GroupObject*> group = creature->getGroup();
+
+		if (group != nullptr && group->getNumberOfPlayerMembers() <= 1)
+			soloGroupID = group->getObjectID();
+
 		for (int i = 0; i < inRange.size(); ++i) {
 			SceneObject* sceneObject = static_cast<SceneObject*>(inRange.get(i).get());
 
@@ -210,7 +218,11 @@ public:
 				continue;
 
 			// Only area-loot corpses owned by this player. This avoids bypassing group loot rules.
-			if (permissions->getOwnerID() != creature->getObjectID())
+			// Solo: a called companion puts the player in a group, so kills belong to the group.
+			// Accept those too when the player is the group's only real player.
+			uint64 ownerID = permissions->getOwnerID();
+
+			if (ownerID != creature->getObjectID() && !(soloGroupID != 0 && ownerID == soloGroupID))
 				continue;
 
 			playerManager->lootAll(creature, agent);
