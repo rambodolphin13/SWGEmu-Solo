@@ -9,6 +9,10 @@ kashyyyk_main = {
 	weatherEnabled = 0,
 	gcwEnabled = 0,
 
+	-- Ship launch from Kachirho goes to space_kashyyyk (docs/planets/SPACE-ZONES.md). Harmless while that space zone is
+	-- off: the launch finds no zone and does nothing, as before.
+	jtlLaunchPoint = {"space_kashyyyk", -4400, 300, -4300},
+
 	planetTravelPoints = {
 		{name = "Kachirho Starport", x = -673, z = 18, y = -152, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1, landingRange = 3},
 	},
