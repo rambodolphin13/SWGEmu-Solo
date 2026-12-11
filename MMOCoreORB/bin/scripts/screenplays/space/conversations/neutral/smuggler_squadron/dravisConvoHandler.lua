@@ -538,9 +538,9 @@ function dravisConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	-- Check if players have all the tier1 skill boxes, send them to next trainer.
 	elseif (SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 1)) then
 		return convoTemplate:getScreen("completed_sinkko")
-	-- Player is not a member of the Imperial Faction
-	elseif (faction ~= FACTIONNEUTRAL) then
-		return convoTemplate:getScreen("recruitment_not_imperial")
+	-- Solo: Stardust sent members with a GCW ground faction back to recruitment here, before the reward checks, so a
+	-- Rebel or Imperial smuggler could never be paid for mission 1. Only Smuggler members reach this point, and the
+	-- Smugglers' Alliance takes pilots of any faction, so the check is dropped (2026-12-10).
 	-- Player is an Inquisition pilot and has at least one of the Tier1 skill boxes
 	elseif (SpaceHelpers:hasPilotTierSkill(pPlayer, "neutral", 1)) then
 		-- Check if the player can be trained in the remaining Tier1 Skills

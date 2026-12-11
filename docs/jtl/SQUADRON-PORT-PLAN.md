@@ -242,3 +242,27 @@ server runs).
 - On live as claude: `new-pilot-{storm,black-epsilon,inquisition,vortex,crimson-phoenix,smuggler}` 7/7 each,
   `rsf-tier4` 4/4, `new-pilot-corsec/rsf/havoc`, `launch-fly-land`, `smoke` pass.
 - Rollback (owner's call): copy the two devkit backup folders back over the live source, delete the 41 new files, rebuild and restart. The database backup above is only needed if game data must go back too.
+
+## 9. First patrols flown (2026-12-10, as kit)
+
+New scenarios `jtl/<squadron>-patrol-1` (from `DevKit/scenarios/jtl/gen_new_pilot.py`): sign up, launch the builder's
+quick-launch ship (no certification needed, so any faction can fly it), fly the nav points, fight the surprise attack
+(guns first, `/kill` for any left), land and report to the trainer for the reward.
+
+| Squadron | Live result |
+|---|---|
+| Storm, Black Epsilon, Vortex, Crimson Phoenix | pass (18/18, BE 19/19); kit's guns shot down attacker 1 every time |
+| Inquisition | 17/18: patrol, attack and reward pass; the guns check fails because the rogue droid fighter pulls away from the tester's chase (171 m to 284 m) and survives 160 shots. Seen in 3 runs. |
+| Smuggler | 17/18 on live: no reward. **Port bug, fixed in the checkout, not on live yet**: Dravis's handler (from Stardust) sent any member whose ground faction was not neutral back to the recruitment screen before the reward checks, so Rebel or Imperial smugglers could never be paid. The faction sync only covers Imperial and Rebel squadrons. Branch dropped; with the fix, 18/18 on sandbox `squadrons`, then synced to live (owner OK, 21:06, restart) and 18/18 on live. |
+
+Black Epsilon: the mission file (loaded after `BlackEpsilonSquadronScreenplay.lua`, so its definitions win) starts the
+surprise attack after the whole patrol (nav point 3), not after nav point 2 like the others. Working as written.
+
+Test-kit fixes found on the way (generator only): `restore()` now grants pilot boxes back with `target: self`; quest
+flag removals are spaced 1 s apart (sent back to back, the server answered only the first three `/script` calls);
+the reset also clears `<quest>_2:attempted`; the route stands off 800 m before nav point 1 (a relaunch can start
+inside its sphere, which never counts as arriving); attackers are found by name per squadron. The first runs used a
+looser filter and shot down 2 Heavy Freighters (Storm run) and 2 RSF patrol ships (a Vortex run) on live; ambient
+traffic respawns.
+
+Still not tested: missions after the first patrol, tiers 2-5.
