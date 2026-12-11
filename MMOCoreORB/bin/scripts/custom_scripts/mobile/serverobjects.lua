@@ -19,3 +19,6 @@ includeFile("../custom_scripts/living_world/lw_mobiles.lua")
 
 -- Galactic Guide (GOALS.md goal 20, custom_scripts/guide/guide.lua)
 includeFile("../custom_scripts/mobile/galactic_guide.lua")
+
+-- Kashyyyk and Mustafar wildlife (goal 7, docs/planets/KASHYYYK.md, MUSTAFAR.md)
+includeFile("../custom_scripts/mobile/nge_planets/spawn/serverobjects.lua")

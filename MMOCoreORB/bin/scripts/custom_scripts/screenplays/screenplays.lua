@@ -59,3 +59,6 @@ includeFile("../custom_scripts/living_world/director.lua")
 includeFile("../custom_scripts/guide/pages.lua")
 includeFile("../custom_scripts/guide/guide_conv_handler.lua")
 includeFile("../custom_scripts/guide/guide.lua")
+
+-- Kashyyyk and Mustafar (goal 7): travel services on planets without a starport building (docs/planets/MUSTAFAR.md)
+includeFile("../custom_scripts/screenplays/planets/nge_planets_travel.lua")

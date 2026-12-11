@@ -576,7 +576,20 @@ Reference<SceneObject*> PlanetManagerImplementation::loadSnapshotObject(WorldSna
 	String serverTemplate = templateName.replaceFirst("shared_", "");
 	Vector3 position = node->getPosition();
 
+	// Solo (goal 7, new planets): a snapshot object whose server template is not registered used to crash the
+	// server (createClientObject returns null). Skip it, with its children, and name it in the log instead.
+	if (TemplateManager::instance()->getTemplate(serverTemplate.hashCode()) == nullptr) {
+		error() << "snapshot object " << objectID << " skipped: no server template " << serverTemplate
+				<< " (" << node->getNodeCount() << " child nodes skipped)";
+		return nullptr;
+	}
+
 	object = zoneServer->createClientObject(serverTemplate.hashCode(), objectID);
+
+	if (object == nullptr) {
+		error() << "snapshot object " << objectID << " could not be created from " << serverTemplate;
+		return nullptr;
+	}
 
 	Locker locker(object);
 

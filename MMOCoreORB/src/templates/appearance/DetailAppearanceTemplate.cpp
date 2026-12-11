@@ -43,8 +43,13 @@ void DetailAppearanceTemplate::parse(IffStream* iffStream) {
 		iffStream->getString(meshFile);
 
 		if (i == subChunks - 1) {
-			AppearanceTemplate* templ = TemplateManager::instance()->getAppearanceTemplate("appearance/" + meshFile);
+			// Solo: CU/NGE LODs name their children with the full path (appearance/mesh/...), older ones without
+			const String meshPath = meshFile.beginsWith("appearance/") ? meshFile : "appearance/" + meshFile;
+			AppearanceTemplate* templ = TemplateManager::instance()->getAppearanceTemplate(meshPath);
 			firstMesh = templ;
+
+			if (templ == nullptr)
+				TemplateManager::instance()->error() << "detail appearance " << getFileName() << ": no usable mesh in " << meshPath << " (no collision)";
 		}
 
 		iffStream->closeChunk('CHLD');
