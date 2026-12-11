@@ -385,7 +385,7 @@ float CollisionManager::getWorldFloorCollision(float x, float y, float z, Zone* 
 		return 0.f;
 
 	SortedVector<TreeEntry*> closeObjects;
-	zone->getInRangeObjects(x, z, y, 128, &closeObjects, true, false);
+	zone->getInRangeObjects(x, z, y, planetManager->getFloorCollisionRange(), &closeObjects, true, false);
 
 	float height = 0;
 
@@ -434,13 +434,13 @@ float CollisionManager::getWorldFloorCollision(float x, float y, float z, Zone* 
 }
 
 float CollisionManager::getWorldFloorCollision(float x, float y, Zone* zone, bool testWater) {
-	SortedVector<TreeEntry*> closeObjects;
-	zone->getInRangeObjects(x, 0, y, 128, &closeObjects, true, false);
-
 	PlanetManager* planetManager = zone->getPlanetManager();
 
 	if (planetManager == nullptr)
 		return 0.f;
+
+	SortedVector<TreeEntry*> closeObjects;
+	zone->getInRangeObjects(x, 0, y, planetManager->getFloorCollisionRange(), &closeObjects, true, false);
 
 	float height = 0;
 

@@ -35,8 +35,8 @@ NgePlanetsTowns = ScreenPlay:new {
 			{"kachirho_citizen", -475.2, 158.4, -22.0, 50, "conversation"},
 		},
 		mustafar = {
-			{"mensix_guard", -2485.0, 230.0, 1628.0, 270, ""},
-			{"mensix_guard", -2485.0, 230.0, 1620.0, 270, ""},
+			{"mensix_guard", -2489.0, 230.0, 1660.0, 270, ""},
+			{"mensix_guard", -2489.0, 230.0, 1646.0, 270, ""},
 			{"mensix_guard", -2500.0, 225.1, 1666.0, 90, ""},
 			{"mensix_guard", -2544.0, 224.2, 1656.0, 270, ""},
 			{"mensix_miner", -2556.0, 222.8, 1650.0, 90, "conversation"},

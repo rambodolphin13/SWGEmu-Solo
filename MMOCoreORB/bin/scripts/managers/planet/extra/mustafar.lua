@@ -6,10 +6,13 @@
 
 mustafar = {
 	weatherEnabled = 0,
+	-- floor collision reaches 200 m: the south end of the Mensix deck is up to 150 m from the mining facility centre,
+	-- past the stock 128 m query range (PlanetManager.idl, docs/planets/MUSTAFAR.md)
+	floorCollisionRange = 200,
 	gcwEnabled = 0,
 
 	planetTravelPoints = {
-		{name = "Mensix Mining Facility", x = -2475, z = 230, y = 1625, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1, landingRange = 3},
+		{name = "Mensix Mining Facility", x = -2480, z = 241, y = 1656, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1, landingRange = 3},
 	},
 
 	badgeAreas = {

@@ -8,9 +8,10 @@ NgePlanetsTravel = ScreenPlay:new {
 	numberOfActs = 1,
 	screenplayName = "NgePlanetsTravel",
 
-	-- planet, x, z (height), y, heading of the shuttle (degrees)
+	-- planet, x, z (height), y, heading of the shuttle (degrees). Mustafar: on the Mensix landing deck (server floor
+	-- z 240.9 from x -2484 to -2468, y 1644 to 1668); the old point -2475 1625 was off the deck's south edge.
 	services = {
-		{"mustafar", -2475, 230, 1625, 0},
+		{"mustafar", -2480, 241, 1656, 0},
 	},
 }
 

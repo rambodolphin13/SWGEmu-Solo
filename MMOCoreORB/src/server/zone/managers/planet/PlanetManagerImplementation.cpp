@@ -172,6 +172,12 @@ void PlanetManagerImplementation::loadLuaConfig() {
 
 		bool gcwEnabled = luaObject.getIntField("gcwEnabled");
 
+		// Solo: see floorCollisionRange in PlanetManager.idl. Only ever raised, never below the stock 128 m.
+		float floorRange = luaObject.getFloatField("floorCollisionRange");
+
+		if (floorRange > 128.f && floorRange <= 512.f)
+			floorCollisionRange = floorRange;
+
 		if (gcwEnabled) {
 			gcwManager = new GCWManager(zone);
 			gcwManager->initialize();
