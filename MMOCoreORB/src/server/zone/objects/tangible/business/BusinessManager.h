@@ -301,6 +301,7 @@ public:
 	void linkFactory(CreatureObject* creature, SceneObject* terminal, uint64 factoryID);
 	void unlinkFactories(CreatureObject* creature, SceneObject* terminal);
 	void setFactoryOwner(uint64 factoryID, uint64 businessID);
+	void dropFactoriesOf(uint64 businessID);
 	uint64 getFactoryOwner(uint64 factoryID);
 	// Called by a factory (locked) each time it makes an item.
 	static void recordProduction(uint64 factoryID, uint32 itemCRC);
@@ -331,6 +332,8 @@ private:
 	void loadRegistry();
 	void saveRegistry();
 	Vector<uint64> getOwnedBusinesses(CreatureObject* creature);
+	// Does this character already own a business (placed or not) with this HQ?
+	bool hasBusinessFor(CreatureObject* creature, uint64 hqID);
 	void setOwnedBusinesses(CreatureObject* creature, const Vector<uint64>& ids);
 	void sendBox(CreatureObject* creature, SuiBox* box);
 	String validateName(const String& name);

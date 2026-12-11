@@ -418,7 +418,7 @@ void BusinessManager::useLicense(CreatureObject* creature, SceneObject* license)
 		return;
 	}
 
-	if (findHqTerminal(building) != nullptr) {
+	if (findHqTerminal(building) != nullptr || hasBusinessFor(creature, building->getObjectID())) {
 		creature->sendSystemMessage("This building is already a business HQ.");
 		return;
 	}
@@ -513,7 +513,7 @@ void BusinessManager::foundBusiness(CreatureObject* creature, SceneObject* licen
 
 	ManagedReference<BuildingObject*> building = cast<BuildingObject*>(root.get());
 
-	if (building->getOwnerObjectID() != creature->getObjectID() || findHqTerminal(building) != nullptr) {
+	if (building->getOwnerObjectID() != creature->getObjectID() || findHqTerminal(building) != nullptr || hasBusinessFor(creature, building->getObjectID())) {
 		creature->sendSystemMessage("This building can't become a business HQ.");
 		return;
 	}
@@ -731,8 +731,10 @@ void BusinessManager::sendOverview(CreatureObject* creature, SceneObject* termin
 
 		if (type->hasIncome) {
 			uint32 day = time(0) / 86400;
-			text << "\nCustomers: about " << String::valueOf((int)(current->patronsPerHour + 0.5f)) << " an hour. Earned today: "
-				<< ResourceDepot::formatUnits(data->getIncomeToday(day)) << " / " << ResourceDepot::formatUnits(current->dailyIncomeCap) << " credits.";
+			float capacity = getEffectMultiplier(type, data, "income");
+			text << "\nCustomers: about " << String::valueOf((int)(current->patronsPerHour * capacity + 0.5f)) << " an hour. Earned today: "
+				<< ResourceDepot::formatUnits(data->getIncomeToday(day)) << " (daily limit " << ResourceDepot::formatUnits((uint64)(current->dailyIncomeCap * capacity + 0.5f))
+				<< "; a catch-up after downtime may go over it).";
 
 			if (!incomeEnabled)
 				text << "\n(Business income is switched off on this server.)";
@@ -1072,6 +1074,12 @@ void BusinessManager::closeBusiness(CreatureObject* creature, SceneObject* termi
 	if (data == nullptr || !isOwner(creature, data))
 		return;
 
+	// Bank credits are an int: a bigger treasury must be withdrawn first.
+	if (data->getTreasury() > 2000000000ULL) {
+		creature->sendSystemMessage("Withdraw most of the treasury before closing (at most 2,000,000,000 credits can go to your bank at once).");
+		return;
+	}
+
 	uint64 refund = data->getTreasury();
 
 	if (refund > 0 && data->withdrawCredits(refund)) {
@@ -1252,6 +1260,26 @@ void BusinessManager::startOperations() {
 
 	int count = getRegistry().size();
 
+	// Fill the factory map now, so production right after a start is counted and no factory can be linked twice.
+	Core::getTaskManager()->executeTask([] () {
+		BusinessManager* manager = BusinessManager::instance();
+		ZoneServer* zoneServer = ServerCore::getZoneServer();
+		Vector<uint64> ids = manager->getRegistry();
+
+		for (int i = 0; zoneServer != nullptr && i < ids.size(); ++i) {
+			ManagedReference<SceneObject*> terminal = zoneServer->getObject(ids.get(i));
+
+			if (terminal == nullptr)
+				continue;
+
+			Locker locker(terminal);
+			BusinessDataComponent* data = getBusinessData(terminal);
+
+			for (int f = 0; data != nullptr && data->isFounded() && f < data->getLinkedFactories().size(); ++f)
+				manager->setFactoryOwner(data->getLinkedFactories().get(f), ids.get(i));
+		}
+	}, "BusinessFactoryMap");
+
 	info(true) << "operations: " << count << " registered businesses; first pass in 2 min, then every " << operationsIntervalMinutes << " min";
 
 	scheduleNextPass(2 * 60 * 1000);
@@ -1261,8 +1289,16 @@ void BusinessManager::scheduleNextPass(int delayMs) {
 	Core::getTaskManager()->scheduleTask([] () {
 		BusinessManager* manager = BusinessManager::instance();
 
-		manager->runAllPasses();
+		// Schedule the next pass first, so one failing pass can't stop operations until the next restart.
 		manager->scheduleNextPass(manager->operationsIntervalMinutes * 60 * 1000);
+
+		try {
+			manager->runAllPasses();
+		} catch (const Exception& e) {
+			manager->error() << "operations pass failed: " << e.getMessage();
+		} catch (...) {
+			manager->error() << "operations pass failed (unknown exception)";
+		}
 	}, "BusinessOperationsPass", delayMs);
 }
 
@@ -1281,6 +1317,7 @@ void BusinessManager::runAllPasses() {
 		ManagedReference<SceneObject*> terminal = zoneServer->getObject(id);
 
 		if (terminal == nullptr || getBusinessData(terminal) == nullptr) {
+			dropFactoriesOf(id);
 			info(true) << "operations: business " << id << " no longer exists; dropped from the registry";
 			unregisterBusiness(id);
 			continue;
@@ -1292,7 +1329,7 @@ void BusinessManager::runAllPasses() {
 			Locker locker(terminal);
 			BusinessDataComponent* data = getBusinessData(terminal);
 
-			for (int f = 0; data != nullptr && f < data->getLinkedFactories().size(); ++f)
+			for (int f = 0; data != nullptr && data->isFounded() && f < data->getLinkedFactories().size(); ++f)
 				setFactoryOwner(data->getLinkedFactories().get(f), id);
 		}
 
@@ -1944,4 +1981,29 @@ void BusinessManager::unlinkFactories(CreatureObject* creature, SceneObject* ter
 	data->clearFactories();
 	data->addLogEntry("Unlinked " + String::valueOf(n) + " factories");
 	creature->sendSystemMessage(String::valueOf(n) + " factories no longer work for the business.");
+}
+
+void BusinessManager::dropFactoriesOf(uint64 businessID) {
+	Locker guard(&factoryMutex);
+
+	for (int i = factoryOwners.size() - 1; i >= 0; --i) {
+		if (factoryOwners.elementAt(i).getValue() == businessID)
+			factoryOwners.remove(i);
+	}
+}
+
+bool BusinessManager::hasBusinessFor(CreatureObject* creature, uint64 hqID) {
+	ZoneServer* zoneServer = creature->getZoneServer();
+	Vector<uint64> owned = getOwnedBusinesses(creature);
+
+	for (int i = 0; zoneServer != nullptr && i < owned.size(); ++i) {
+		ManagedReference<SceneObject*> terminal = zoneServer->getObject(owned.get(i));
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		// Reading two ids; no lock needed for a check that is repeated when founding.
+		if (data != nullptr && data->isFounded() && data->getHqID() == hqID)
+			return true;
+	}
+
+	return false;
 }

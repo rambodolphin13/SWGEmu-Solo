@@ -416,6 +416,12 @@ public:
 	}
 
 	void setUpgradeLevel(const String& track, int level) {
+		if (level < 0)
+			level = 0;
+
+		if (level > MAXTIER)
+			level = MAXTIER;
+
 		int i = upgradeKeys.find(track);
 
 		if (i < 0) {

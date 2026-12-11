@@ -67,8 +67,11 @@ public:
 		}
 
 		if (command == "pass" && !tokenizer.hasMoreTokens()) {
-			manager->runAllPasses();
-			creature->sendSystemMessage("business pass: done for all registered businesses");
+			// In its own task: the pass locks every business terminal, and we hold the GM's lock here.
+			Core::getTaskManager()->executeTask([] () {
+				BusinessManager::instance()->runAllPasses();
+			}, "BusinessGmPassAll");
+			creature->sendSystemMessage("business pass: started for all registered businesses");
 			return 0;
 		}
 
@@ -80,8 +83,13 @@ public:
 		}
 
 		if (command == "pass") {
-			BusinessPassResult result = manager->runPass(terminal);
-			creature->sendSystemMessage("business pass " + String::valueOf(terminal->getObjectID()) + ": " + result.toString());
+			ManagedReference<CreatureObject*> gm = creature;
+
+			// Own task: runPass locks the terminal, and we hold the GM's lock here.
+			Core::getTaskManager()->executeTask([gm, terminal] () {
+				BusinessPassResult result = BusinessManager::instance()->runPass(terminal);
+				gm->sendSystemMessage("business pass " + String::valueOf(terminal->getObjectID()) + ": " + result.toString());
+			}, "BusinessGmPass");
 		} else if (command == "simulate") {
 			float up = tokenizer.hasMoreTokens() ? tokenizer.getFloatToken() : 0;
 			float down = tokenizer.hasMoreTokens() ? tokenizer.getFloatToken() : 0;
@@ -91,8 +99,12 @@ public:
 				return 1;
 			}
 
-			BusinessPassResult result = manager->runPass(terminal, up, down);
-			creature->sendSystemMessage("business simulate " + String::valueOf(terminal->getObjectID()) + ": " + result.toString());
+			ManagedReference<CreatureObject*> gm = creature;
+
+			Core::getTaskManager()->executeTask([gm, terminal, up, down] () {
+				BusinessPassResult result = BusinessManager::instance()->runPass(terminal, up, down);
+				gm->sendSystemMessage("business simulate " + String::valueOf(terminal->getObjectID()) + ": " + result.toString());
+			}, "BusinessGmSimulate");
 		} else if (command == "counter") {
 			String key;
 
@@ -104,10 +116,12 @@ public:
 			tokenizer.getStringToken(key);
 			uint64 amount = tokenizer.hasMoreTokens() ? tokenizer.getLongToken() : 0;
 
-			BusinessManager::addCounter(terminal, key, amount);
-
-			Locker locker(terminal);
+			Locker locker(terminal, creature);
 			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
+
+			if (data != nullptr)
+				data->addToCounter(key, amount);
+
 			creature->sendSystemMessage("business counter " + key + "=" + String::valueOf(data != nullptr ? data->getCounter(key) : 0));
 		} else if (command == "upgrade") {
 			String track;
@@ -125,7 +139,7 @@ public:
 				return 1;
 			}
 
-			Locker locker(terminal);
+			Locker locker(terminal, creature);
 			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
 
 			if (data != nullptr) {
@@ -136,7 +150,7 @@ public:
 			manager->registerBusiness(terminal->getObjectID());
 			creature->sendSystemMessage("business registered " + String::valueOf(terminal->getObjectID()));
 		} else if (command == "info") {
-			Locker locker(terminal);
+			Locker locker(terminal, creature);
 			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
 
 			if (data != nullptr) {
