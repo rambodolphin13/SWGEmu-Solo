@@ -107,6 +107,7 @@ Core3 = {
 	"tutorial",
 	"yavin4",
 	--"zeltros", -- Solo: custom planet; enable together with zeltros.tre in TreFiles (docs/planets/ZELTROS.md)
+	--"hoth", -- Solo: Hoth; enable with hoth.tre and planets_registry_hoth.tre in TreFiles and "hoth" in ExtraPlanets (docs/planets/HOTH.md)
 	-------- TEST ZONES -------
 	--"09",
 	--"10",
@@ -165,6 +166,7 @@ Core3 = {
 	},
 	TrePath = "/home/swgemu/tre",
 	TreFiles = {
+		--"planets_registry_hoth.tre", "hoth.tre", -- Solo: Hoth (DevKit/mods/hoth, planets_registry_hoth); above the phase-1 planet TREs (docs/planets/DEPLOY-PLANETS.md, phase 2)
 		--"zeltros.tre", -- Solo: Zeltros planet (DevKit/mods/zeltros); enable with "zeltros" in ZonesEnabled; first: its CRC table and shared strings include every mod below it
 		"nge_tcg.tre", -- Solo: decor from the SWG trading card game, 211 pieces (DevKit/mods/nge_tcg, goal 7); first: its CRC table and shared strings include every mod below it
 		"nge_ships.tre", -- Solo: Naboo N-1 starfighter, player ship pilot (DevKit/mods/nge_ships, goal 7); first: its CRC table and shared strings include every mod below it

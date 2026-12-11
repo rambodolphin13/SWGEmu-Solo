@@ -105,7 +105,8 @@ CitiesAllowed = {
 	{"talus", {50, 50, 30, 20, 20}},
 	{"tatooine", {20, 20, 15, 10, 10}},
 	{"yavin4", {0, 0, 0, 0, 0}},
-	{"zeltros", {0, 0, 0, 0, 0}} -- Solo: custom planet (docs/planets/ZELTROS.md); every planet in ZonesEnabled needs a row
+	{"zeltros", {0, 0, 0, 0, 0}}, -- Solo: custom planet (docs/planets/ZELTROS.md); every planet in ZonesEnabled needs a row
+	{"hoth", {0, 0, 0, 0, 0}} -- Solo: Hoth (docs/planets/HOTH.md); no player cities
 }
 
 

@@ -205,6 +205,18 @@ zeltros = {
 }
 
 -----------------
+--    Hoth (Solo: custom planet, docs/planets/HOTH.md)
+-----------------
+hoth = {
+
+	defaultWeather = 1, -- Overcast
+
+	averageWeatherDuration = 1800, -- In seconds
+
+	weatherStability = 60, -- Range 0 - 100, Higher = Less weather changes, Overall better weather
+}
+
+-----------------
 --     Rori
 -----------------
 rori = {

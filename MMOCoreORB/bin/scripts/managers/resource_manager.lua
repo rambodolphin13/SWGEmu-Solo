@@ -49,7 +49,7 @@ activeZones = "corellia,tatooine,lok,naboo,rori,endor,talus,yavin4,dathomir,dant
 -- random/minimum/fixed pools; native (planet-specific) resources need their rows in resource_tree.iff
 -- (DevKit/mods/resource_natives.py), else the native pool logs "Couldn't spawn resource type" for each type.
 dofile("scripts/managers/planet/zones_enabled.lua")
-for _, zone in ipairs({"zeltros", "kashyyyk_main", "mustafar"}) do
+for _, zone in ipairs({"zeltros", "kashyyyk_main", "mustafar", "hoth"}) do
 	if ZoneEnabledInConfig(zone) then
 		activeZones = activeZones .. "," .. zone
 	end
