@@ -44,6 +44,12 @@ Mustafar (Trials of Obi-Wan / "Secrets of Mustafar") is one 16 km terrain.
   - Stats are copied from stock creatures of the same level. Names are `customName`s.
   - **Flag**: lava flea, xandank and jundak use skeletons and animations that pre-CU never had (taken from MTG,
     `DevKit/mods/mustafar_creatures`). Check in the real client that they animate.
+- **Town life (Mensix)**: `custom_scripts/screenplays/planets/nge_planets_towns.lua`, only when the zone is enabled.
+  - On the plateau west of the pad: 8 miners, 2 security guards (2 more on the pad), and a cantina crowd (barkeep,
+    miners and stock patrons) around the cantina marker.
+  - Bank, bazaar and mission terminals (the snapshot has only switched-off props). Destroy missions use the five
+    Mustafar lairs (`nge_planets/missions.lua`).
+  - NPC templates in `custom_scripts/mobile/nge_planets/town/`, stock miner and mercenary models.
 - **Client region**: "Mensix Mining Facility" (`datatables/clientregion/mustafar.iff`,
   `string/en/mustafar_region_names.stf`).
 - **Weather**: off. **GCW**: off.
@@ -71,6 +77,8 @@ Sandbox `nge-planets` (slot 6), build tree `/opt/swgemu-build/nge_planets`, test
     server templates.
   - The travel terminal, ticket collector and shuttle stand on the pad.
 - `planets/nge-wildlife`: a blistmok spawned near the walking tester.
+- `planets/nge-towns` and `planets/nge-sweep`: see [KASHYYYK.md](KASHYYYK.md#tests).
+- Testers can die to Mustafar creatures; the planet scenarios start with `gmrevive`.
 - `planets/mustafar-travel` (12-10, all three planets and `planets_registry.tre` in the sandbox): **9 passed,
   0 failed.** Bought Naboo -> Mensix (2,000 credits), rode the shuttle, landed on the pad, was refused a Mustafar
   -> Lok ticket (no fare), bought Mensix -> Theed and rode home. The first run landed at garbage x/y: a travel

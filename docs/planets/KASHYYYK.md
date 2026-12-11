@@ -48,6 +48,13 @@ terrains and snapshots are in the mod, but only `kashyyyk_main` is set up on the
   - Stats are copied from stock creatures of the same level. Names are `customName`s, because the stock
     `mob/creature_names.stf` does not have them.
   - The client templates and art come from MTG (`DevKit/mods/kashyyyk_creatures`, merged into `kashyyyk.tre`).
+- **Town life (Kachirho)**: `custom_scripts/screenplays/planets/nge_planets_towns.lua`, only when the zone is enabled.
+  - 10 Wookiee villagers in the ground village east of the starport, 4 guards, 2 Wookiee traders (junk dealers).
+  - A bartender and six patrons at the tree-top bar (the snapshot's `frn_kash_bar`, platform at z 158). A GM
+    teleport lands on the ground, so they are only reached on foot.
+  - Bank, bazaar and mission terminals beside the starport (the snapshot has no working terminals). Destroy
+    missions use the eight Kashyyyk lairs (`nge_planets/missions.lua`).
+  - NPC templates in `custom_scripts/mobile/nge_planets/town/`, stock Wookiee models only.
 - **Client region**: `datatables/clientregion/kashyyyk_main.iff` and `string/en/kashyyyk_main_region_names.stf`
   give the "Kachirho" region name.
 - **Weather**: off, because `weather_manager.lua` has no Kashyyyk table. **GCW**: off.
@@ -64,9 +71,14 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
   - The starport's ticket collector and shuttle are outside; its travel terminal is in the starport's cell.
 - `planets/nge-wildlife`: **4 passed, 0 failed.** A kkorrwrot spawned near the walking tester on Kashyyyk (and a
   blistmok on Mustafar).
+- `planets/nge-towns` (12-10): **17 passed, 0 failed** (villagers, guards, trader, the three terminals, the tree-bar
+  bartender; and the same at Mensix).
+- `planets/kashyyyk-travel` (12-10, with the underscore ticket fix 391483feef): **11 passed, 0 failed.** Naboo ->
+  Kachirho (1,750) and back. The Kachirho travel terminal is in the starport's cell, more than 8 m from the pad, so
+  the scenario buys from inside the cell.
+- `planets/nge-sweep`: **21 passed, 0 failed.** Naboo -> Kashyyyk -> Naboo -> Mustafar -> Naboo -> Zeltros -> Naboo,
+  with each fare checked and no direct Mustafar -> Zeltros route.
 - `planets/nge-heights`: **2 passed** (zone-ins). It records where the server puts the tester.
-- `planets/kashyyyk-travel` (Naboo -> Kachirho and back) is written but not run: it needs the underscore
-  planet-name ticket fix, which was not committed when this was tested.
 - **Terrain heights.** The server's terrain height matches DevKit `terrain.py` exactly at six points:
   - (200,-400) 23.23
   - (-300,600) 6.26
@@ -100,6 +112,8 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
 - **Two terrain shaders are named by SOE build paths** (`s/swg/ep3/data/.../dirt_coolmud_a1.sht`,
   `ptch_mushroommud.sht`), so neither client nor server finds them. `swg tre planet check` lists them. The client
   should fall back to a default shader; check this in game.
+- **Fixed 12-10**: the `thm_kash_rodian_bannerpole_s01` warning. Its base template was registered after it; `swg tre
+  finish` now writes `.../base/...` includes first.
 - **Texture overlap.** The mod ships `mouf`/`uller`/`walluga`/`webweaver` trophy textures that differ from
   `nge_decor`'s. Kashyyyk sits above `nge_decor`, so its copies win.
 - **Nobody has looked at it in the real client yet**: buildings, doors (the pack's older `door_style.iff` was
