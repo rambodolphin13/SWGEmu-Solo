@@ -154,3 +154,46 @@ unavailable at this time." Check positions with `expect` on `moved` events
 ## Install (owner)
 
 See the planet's own page (for Zeltros: [ZELTROS.md](ZELTROS.md#install-owner)).
+
+## Current stack (Zeltros, Kashyyyk, Mustafar)
+
+Shared client tables (`travel.iff`, `planet_n.stf`, `waypoint_planets.iff`, the CRC table, the galaxy map and
+datapad map pages, the mount tables and the shared item/name strings) come from **one top mod,
+`DevKit/mods/planets_registry`**. It carries all three planets' registrations, so the three planet TREs below it
+can go in any order. To add a fourth planet, register it into the registry
+(`swg tre planet register planets_registry --planet <p> ...`), merge its CRC table and strings
+(`python mods/merge_top.py planets_registry <p> mustafar kashyyyk zeltros nge_tcg ...`) and rebuild.
+
+| TRE | md5 | built |
+|---|---|---|
+| `planets_registry.tre` | `66b82ac91bf9ca8cbde27242972d7412` | 12-10 |
+| `mustafar.tre` | `bc2ea4ebed34ea094e79c02df446ef81` | 12-10 |
+| `kashyyyk.tre` | `2e43c0df3fd86c806478551a0436c6af` | 12-10 |
+| `zeltros.tre` | `26c839fd5d06910132d1be4e02c5404d` | 12-10 21:35 (Zeltros agent) |
+
+Fares (`travel.iff`): Zeltros 1,500, Kashyyyk 1,750, Mustafar 2,000 to and from Corellia, Naboo and Tatooine;
+100 within the planet; no other routes (so no direct hops between the three). Galaxy map buttons: Zeltros 405,215,
+Kashyyyk 110,200, Mustafar 440,300.
+
+**Client** (`swgemu_live.cfg`, both client folders), above `nge_tcg.tre` (36):
+
+```
+maxSearchPriority=40
+searchTree_00_40=planets_registry.tre
+searchTree_00_39=mustafar.tre
+searchTree_00_38=kashyyyk.tre
+searchTree_00_37=zeltros.tre
+searchTree_00_36=nge_tcg.tre
+...
+```
+
+**Server** `TreFiles` (`conf/config.lua`), first in the list, same order:
+`"planets_registry.tre", "mustafar.tre", "kashyyyk.tre", "zeltros.tre", "nge_tcg.tre", ...`. The server needs the
+registry too: it reads `travel.iff` (fares) and the CRC table from it. Then `ZonesEnabled` gets `"zeltros"`,
+`"kashyyyk_main"`, `"mustafar"`; `ExtraPlanets` (`planet_manager.lua`) gets `"kashyyyk_main"` and `"mustafar"`;
+`swg tre install-mod kashyyyk --yes` and `swg tre install-mod mustafar --yes` add the object templates.
+Kashyyyk travel needs the underscore planet-name ticket fix (`PurchaseTicketCommand.h`).
+
+Tested together in sandbox `nge-planets` (12-10): `swg tre whatif` of the four over the client shows 5,935 new files,
+22 replaced shared tables, no problems; `swg tre planet check` 0 errors for Zeltros and Mustafar, Kashyyyk 2
+(the SOE-path terrain shaders, see KASHYYYK.md).

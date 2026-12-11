@@ -1,22 +1,22 @@
--- Solo (goal 7): placeholder wildlife from stock lairs until the NGE creatures are ported (docs/planets/).
+-- Solo (goal 7): wildlife of this region (creatures and lairs in ../creatures, ../lairs).
 mustafar_burning_plains = {
 	lairSpawns = {
 		{
-			lairTemplateName = "lok_gurk_herd_neutral_none",
+			lairTemplateName = "must_blistmok_lair",
 			spawnLimit = -1,
-			minDifficulty = 20,
-			maxDifficulty = 60,
+			minDifficulty = 70,
+			maxDifficulty = 85,
 			numberToSpawn = 15,
-			weighting = 10,
+			weighting = 15,
 			size = 25,
 		},
 		{
-			lairTemplateName = "lok_flit_pack_neutral_none",
+			lairTemplateName = "must_jundak_lair",
 			spawnLimit = -1,
-			minDifficulty = 20,
-			maxDifficulty = 60,
+			minDifficulty = 80,
+			maxDifficulty = 95,
 			numberToSpawn = 15,
-			weighting = 10,
+			weighting = 15,
 			size = 25,
 		},
 	}

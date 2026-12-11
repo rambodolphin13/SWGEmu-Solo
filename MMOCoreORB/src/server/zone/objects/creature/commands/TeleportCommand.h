@@ -107,7 +107,16 @@ public:
 				auto newZone = zoneServer->getZone(zoneName);
 
 				if (newZone != nullptr && parentID == 0) {
-					newPosition.setZ(CollisionManager::getWorldFloorCollision(newPosition.getX(), newPosition.getY(), newZone, false));
+					float floorZ = CollisionManager::getWorldFloorCollision(newPosition.getX(), newPosition.getY(), newZone, false);
+
+					// Solo (goal 7): the first floor down from the sky can be a tree canopy (Kashyyyk's wroshyr trees)
+					// or a roof far above the ground. Land on the ground (or the highest floor just above it) instead.
+					const float groundZ = newZone->getHeight(newPosition.getX(), newPosition.getY());
+
+					if (floorZ - groundZ > 60.f)
+						floorZ = CollisionManager::getWorldFloorCollision(newPosition.getX(), newPosition.getY(), groundZ + 2.f, newZone, false);
+
+					newPosition.setZ(floorZ);
 				}
 
 				creature->setDirection(0);

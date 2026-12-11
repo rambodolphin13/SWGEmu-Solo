@@ -21,4 +21,4 @@ includeFile("../custom_scripts/living_world/lw_mobiles.lua")
 includeFile("../custom_scripts/mobile/galactic_guide.lua")
 
 -- Kashyyyk and Mustafar wildlife (goal 7, docs/planets/KASHYYYK.md, MUSTAFAR.md)
-includeFile("../custom_scripts/mobile/nge_planets/spawn/serverobjects.lua")
+includeFile("../custom_scripts/mobile/nge_planets/serverobjects.lua")

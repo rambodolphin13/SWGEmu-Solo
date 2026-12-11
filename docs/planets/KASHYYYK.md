@@ -30,9 +30,24 @@ terrains and snapshots are in the mod, but only `kashyyyk_main` is set up on the
   - Kachirho is a named no-build, no-spawn circle. The camp circles follow Stardust 3.
   - No-build strips cover everything outside the playable square.
   - One wildlife area covers the forest.
-- **Wildlife**: placeholders, not Kashyyyk creatures yet.
-  - Stock Yavin 4 and Endor lairs (angler, gackle bat, kliknik, boar wolf, arachne), spawn group
-    `kashyyyk_main_forest` (`bin/scripts/custom_scripts/mobile/nge_planets/spawn/`).
+- **Wildlife**: eight Kashyyyk creatures in the spawn group `kashyyyk_main_forest`
+  (`bin/scripts/custom_scripts/mobile/nge_planets/`: `creatures/`, `lairs/`, `spawn/`).
+
+  | Creature | Level | Skeleton (all stock pre-CU) |
+  |---|---|---|
+  | uller | 25 | bear |
+  | Kashyyyk bantha | 30 | bantha |
+  | mouf | 30 | stock `object/mobile/mouf.iff` |
+  | walluga | 35 | acklay |
+  | minstyngar | 35 | simian_ape |
+  | kkorrwrot | 40 | acklay |
+  | webweaver | 45 | spider |
+  | katarn | 50 | cat_predatory |
+
+  - Each has a lair (thicket or dead log) and a herd (no building). Lairs spawn at level -5 to +10.
+  - Stats are copied from stock creatures of the same level. Names are `customName`s, because the stock
+    `mob/creature_names.stf` does not have them.
+  - The client templates and art come from MTG (`DevKit/mods/kashyyyk_creatures`, merged into `kashyyyk.tre`).
 - **Client region**: `datatables/clientregion/kashyyyk_main.iff` and `string/en/kashyyyk_main_region_names.stf`
   give the "Kachirho" region name.
 - **Weather**: off, because `weather_manager.lua` has no Kashyyyk table. **GCW**: off.
@@ -47,9 +62,11 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
   - `/getobjvars 12582929` shows the starport as a snapshot object: `TravelBuildingObject`, template
     `object/building/kashyyyk/mun_kachirho_starport.iff`, zone `kashyyyk_main`.
   - The starport's ticket collector and shuttle are outside; its travel terminal is in the starport's cell.
-- `planets/nge-wildlife`: **4 passed, 0 failed.** An angler spawned near the walking tester on Kashyyyk (and a
-  crystal snake on Mustafar).
+- `planets/nge-wildlife`: **4 passed, 0 failed.** A kkorrwrot spawned near the walking tester on Kashyyyk (and a
+  blistmok on Mustafar).
 - `planets/nge-heights`: **2 passed** (zone-ins). It records where the server puts the tester.
+- `planets/kashyyyk-travel` (Naboo -> Kachirho and back) is written but not run: it needs the underscore
+  planet-name ticket fix, which was not committed when this was tested.
 - **Terrain heights.** The server's terrain height matches DevKit `terrain.py` exactly at six points:
   - (200,-400) 23.23
   - (-300,600) 6.26
@@ -73,13 +90,13 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
   then crashed the server in `CollisionManager::getWorldFloorCollision`; Mustafar's Mensix area did this every
   time. Both paths are now accepted. A LOD without a usable mesh logs an error and has no collision instead of
   crashing.
+- `TeleportCommand` (12-10): a `/teleport` without a height used to land on the first floor down from the sky,
+  which on Kashyyyk is the wroshyr canopy (120-210 m up). When that floor is more than 60 m above the terrain, the
+  teleport now takes the highest floor just above the terrain instead. `planets/nge-heights` now lands at 23.2,
+  6.8 and 65.1 (terrain 23.2, 6.3, 64.9); before the fix it landed at 143.4, 216.1 and 231.0.
 
 ## Known problems
 
-- **`/teleport` lands on the tree canopy.** Teleports to Kashyyyk land the tester 120-210 m above the ground
-  (for example 138.7 at the starport, where the terrain is 18.8). The server's floor collision hits the giant
-  wroshyr trees. Travel arrivals use the travel point height, so they are not affected. Creature spawns use the
-  terrain height.
 - **Two terrain shaders are named by SOE build paths** (`s/swg/ep3/data/.../dirt_coolmud_a1.sht`,
   `ptch_mushroommud.sht`), so neither client nor server finds them. `swg tre planet check` lists them. The client
   should fall back to a default shader; check this in game.
@@ -90,17 +107,10 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
 
 ## Install (owner/coordinator)
 
-1. **Client**: put `kashyyyk.tre` in the client folder, above every other mod and below `mustafar.tre`.
-   - Its CRC table and shared string tables already include every mod below it: `merge_top.py` was run with
-     nge_tcg ... solo_economy.
-   - Then run `swg tre audit`.
-2. **Server**:
-   - Copy `kashyyyk.tre` to the server TRE folder and add it to `TreFiles`, second (below `mustafar.tre`).
-   - Install the mod's server templates: `DevKit/mods/kashyyyk/server/custom_scripts/object/kashyyyk/`, and its
-     `serverobjects.lua` include in `custom_scripts/object/serverobjects.lua`.
-   - Add `"kashyyyk_main"` to `ZonesEnabled` and `ExtraPlanets`.
-3. **Client registration** (planet name, travel column, galaxy map, datapad map): run `swg tre planet register`
-   once, in the top mod, for all new planets together. Fares are open; Stardust's starport is interplanetary.
+See "Current stack" in [ADDING-A-PLANET.md](ADDING-A-PLANET.md#current-stack-zeltros-kashyyyk-mustafar): the
+client and server TRE order, `ZonesEnabled`, `ExtraPlanets` and the template install. Kashyyyk's registration
+(travel column, fares 1,750 to Corellia, Naboo and Tatooine, galaxy map button at 110,200, datapad map page) is in
+`planets_registry.tre`. Kashyyyk tickets need the underscore planet-name fix in `PurchaseTicketCommand.h`.
 
 ## Sources and credit
 
@@ -109,18 +119,16 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
 - Client art (buildings, props): the "Kashyyyk for pre-CU" community pack (`DevKit/mods/kashyyyk`), and files
   harvested from MTG.
 - Object placement: SOE's buildout tables, from the SWG Source client files.
+- Creatures: client templates and art from MTG; names, roles and planet lists from SOE's `creatures.tab` as
+  carried by Stardust 3. Stats are our own, copied from stock creatures of the same level.
 - Region circles and the travel point position: Stardust 3 (AGPL-3.0 Core3 fork), file
   `managers/planet/kashyyyk_main_regions.lua` and `planet_manager.lua`. Only the data was taken; nothing from its
   14 BBY timeline.
 
 ## Remaining work (plan)
 
-1. **Creatures.**
-   - Client templates for uller, mouf, kkorrwrot, walluga, webweaver, minstyngar, katarn, bolotaur and Kashyyyk
-     bantha are in MTG (`object/mobile/shared_*.iff`).
-   - The server mobiles, lairs and spawn groups to port are Stardust's: `mobile/spawn/kashyyyk_*`,
-     `mobile/lair/creature_dynamic`, loot groups `loot/groups/kashyyyk`.
-   - Then replace the placeholder `kashyyyk_main_forest` group.
+1. **More creatures.** Bolotaur and the named variants; Stardust's per-area spawn groups (`mobile/spawn/kashyyyk_*`)
+   and loot groups (`loot/groups/kashyyyk`). Creature names in `mob/creature_names.stf` instead of `customName`.
 2. **Kachirho NPCs and quests.** Stardust has screenplays and conversations: `screenplays/kashyyyk/quest/forest`
    (42 files), `trando` (25), `hunt` (58), `myyydril` (30), `avatar` (13), `rryatt` (12), with
    `mobile/conversations/kashyyyk/*`. They lean on Stardust's quest/journal C++ (see the Stardust 3 survey in the
@@ -128,5 +136,5 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
 3. **Instance zones.** Snapshots are ready. Each needs a `planet_manager` table, regions, `ZonesEnabled` and a way
    in: Stardust uses zone-gate objects and `switchZone`; Ghosts uses one terrain with teleport doors.
 4. **Weather table, `activeZones` resources and `CitiesAllowed` row**, when wanted.
-5. **Fix the canopy teleport**: teleport with an explicit height, or leave tree collision out of
-   `getWorldFloorCollision` outdoors.
+5. **Check in the real client** that a GM teleport lands on the ground among the trees, and that the starport
+   arrival (travel point height 18) is on the pad.

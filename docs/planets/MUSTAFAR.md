@@ -29,7 +29,21 @@ Mustafar (Trials of Obi-Wan / "Secrets of Mustafar") is one 16 km terrain.
   - Mensix is a named no-build, no-spawn circle. The camps and ruins are circles as in Stardust 3.
   - The instance areas and the map edges are no-build and no-spawn.
   - Six wildlife areas: smoking forest, burning plains, nesting grounds, crystal flats, mining area, Berken's flow.
-- **Wildlife**: placeholders from stock Lok and Yavin 4 lairs (gurk, flit, crystal snake).
+- **Wildlife**: five Mustafar creatures (`bin/scripts/custom_scripts/mobile/nge_planets/`: `creatures/`, `lairs/`,
+  `spawn/`), one spawn group per wildlife area.
+
+  | Creature | Level | Areas | Skeleton |
+  |---|---|---|---|
+  | lava flea | 60 | mining area, crystal flats | `lava_flea` (new, in `mustafar.tre`) |
+  | xandank | 70 | mining area, smoking forest, nesting grounds | `nexu` (new, in `mustafar.tre`) |
+  | blistmok | 75 | crystal flats, burning plains, nesting grounds | `dinosaurid` (already in the client chain) |
+  | tulrus | 80 | smoking forest, nesting grounds, Berken's flow | `reek` (already in the client chain) |
+  | jundak | 85 | burning plains, Berken's flow | `jundak` (new, in `mustafar.tre`) |
+
+  - Each has a lair (fire rocks); lava flea, xandank and tulrus also roam as herds (no building). Lairs spawn at level -5 to +10.
+  - Stats are copied from stock creatures of the same level. Names are `customName`s.
+  - **Flag**: lava flea, xandank and jundak use skeletons and animations that pre-CU never had (taken from MTG,
+    `DevKit/mods/mustafar_creatures`). Check in the real client that they animate.
 - **Client region**: "Mensix Mining Facility" (`datatables/clientregion/mustafar.iff`,
   `string/en/mustafar_region_names.stf`).
 - **Weather**: off. **GCW**: off.
@@ -56,7 +70,11 @@ Sandbox `nge-planets` (slot 6), build tree `/opt/swgemu-build/nge_planets`, test
   - `/getobjvars` shows the cantina (13110707) and the mining facility (13110003) as snapshot objects with their
     server templates.
   - The travel terminal, ticket collector and shuttle stand on the pad.
-- `planets/nge-wildlife`: a crystal snake spawned near the walking tester.
+- `planets/nge-wildlife`: a blistmok spawned near the walking tester.
+- `planets/mustafar-travel` (12-10, all three planets and `planets_registry.tre` in the sandbox): **9 passed,
+  0 failed.** Bought Naboo -> Mensix (2,000 credits), rode the shuttle, landed on the pad, was refused a Mustafar
+  -> Lok ticket (no fare), bought Mensix -> Theed and rode home. The first run landed at garbage x/y: a travel
+  point with `landingRange = 0` breaks the arrival randomizer, so both new planets now use 3.
 - **Terrain heights.** The server matches DevKit `terrain.py` exactly at seven points (from `/teleport` where no
   object is in the way, and from a sandbox-only `getTerrainHeight` probe):
   - (-4000,3000) -5.0
@@ -78,40 +96,37 @@ Sandbox `nge-planets` (slot 6), build tree `/opt/swgemu-build/nge_planets`, test
   - Travel arrivals use the travel point height (230), and the shuttle was placed at 230.
   - Check in the real client whether the platform shows and holds the player. If it does not, move the travel
     point onto the terrain plateau west of the pad (the cantina at -2514, 1659 is on terrain at 225).
-- **The terrain names 12 files that pre-CU lacks**: 11 particle systems (`must_lava_*`, `must_steam_geyser_*`,
-  `must_lightning_1`, ...) and `rock_must_scorched_tiny.apt`. They exist only in SWG Source in NGE format, so they
-  were not added. The terrain shows without those effects, as on MTG. `swg tre planet check mustafar` lists them.
+- **The terrain's 12 NGE effects are now in** (12-10, `DevKit/mods/mustafar_fx`, from SWG Source): 11 particle
+  systems (`must_lava_*`, `must_steam_geyser_*`, `must_lightning_1`, ...) and `rock_must_scorched_tiny.apt`. The
+  pre-CU client reads their formats (PEFT 0002, emitter 0014, as the ninja-client source shows); `finish`
+  converted the rock's DTLA 0008 LOD. `swg tre planet check mustafar` has 0 errors. Not seen in the real client yet.
 - **Bone file overlap.** The mod's `thm_all_humanoid_bone_skull/spine` meshes differ from Kashyyyk's. Mustafar
   sits on top, so its copies win.
-- **No `datatables/environment/mustafar.iff`** (optional). **No `ui_map_mustafar.dds`**: `swg tre planet register`
-  draws one.
+- **No `datatables/environment/mustafar.iff`** (optional). `texture/ui_map_mustafar.dds` is drawn by
+  `swg tre planet map` (in `mustafar.tre`).
 
 ## Install (owner/coordinator)
 
-1. **Client**: put `mustafar.tre` in the client folder **above** `kashyyyk.tre` (top mod).
-   - Its CRC table and shared strings include Kashyyyk's and every mod below.
-   - Then run `swg tre audit`.
-2. **Server**:
-   - Add `mustafar.tre` first in `TreFiles`.
-   - Install the mod's server templates (`custom_scripts/object/mustafar/` and its include).
-   - Add `"mustafar"` to `ZonesEnabled` and `ExtraPlanets`.
-3. **Client registration**: `swg tre planet register`, together with Kashyyyk and Zeltros.
+See "Current stack" in [ADDING-A-PLANET.md](ADDING-A-PLANET.md#current-stack-zeltros-kashyyyk-mustafar): the
+client and server TRE order, `ZonesEnabled`, `ExtraPlanets` and the template install. Mustafar's registration
+(travel column, fares 2,000 to Corellia, Naboo and Tatooine, galaxy map button at 440,300, datapad map page) is in
+`planets_registry.tre`.
 
 ## Sources and credit
 
 - Terrain and dungeon buildings: MTG (library).
 - Client art: the "Mustafar for pre-CU (WIP)" community pack.
 - Object placement: SOE's buildout tables (SWG Source).
+- Creatures: client templates, art and skeletons from MTG; names and areas from SOE's `creatures.tab` and the
+  DSRC wildlife regions as carried by Stardust 3. Stats are our own, copied from stock creatures of the same level.
+- Effects: SOE's NGE particle systems and rock, from the SWG Source client files.
 - Region circles and the Mensix travel point: Stardust 3 (AGPL-3.0 Core3 fork) and SWG Ghosts
   (`custom_planet_travel_services.lua`). Only the data and the pattern were taken.
 
 ## Remaining work (plan)
 
-1. **Creatures.**
-   - Client templates in MTG: `object/mobile/som/shared_lava_flea`, `jundak`, `xandank`, `blistmok`, `tulrus`,
-     `kubaza_beetle`, `sher_kar`, `mustafarian`.
-   - Server mobiles: Stardust's `mobile/custom_content/som` (232 files) or Ghosts' `mobile/custom_content/som`.
-   - Lairs and spawn groups: Stardust's 34 DSRC wildlife regions (`mustafar_native_*`).
+1. **More creatures.** Kubaza beetle, Sher Kar and the Mustafarians (MTG client templates exist); Stardust's
+   `mobile/custom_content/som` for named variants and its 34 DSRC wildlife regions for finer placement.
 2. **Quests.**
    - Stardust has `screenplays/mustafar/quest` (29 files plus 32 conversation screenplays) and
      `mobile/conversations/mustafar` (35).

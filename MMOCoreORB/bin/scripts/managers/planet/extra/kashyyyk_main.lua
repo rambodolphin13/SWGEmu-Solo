@@ -10,7 +10,7 @@ kashyyyk_main = {
 	gcwEnabled = 0,
 
 	planetTravelPoints = {
-		{name = "Kachirho Starport", x = -673, z = 18, y = -152, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1, landingRange = 0},
+		{name = "Kachirho Starport", x = -673, z = 18, y = -152, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1, landingRange = 3},
 	},
 
 	badgeAreas = {
