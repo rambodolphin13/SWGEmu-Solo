@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from empty (no MTG or like template)
+
+object_static_worldbuilding_terminal_floor_terminal_bank_on_02 = object_static_worldbuilding_terminal_shared_floor_terminal_bank_on_02:new {
+
+}
+
+ObjectTemplates:addTemplate(object_static_worldbuilding_terminal_floor_terminal_bank_on_02, "object/static/worldbuilding/terminal/floor_terminal_bank_on_02.iff")

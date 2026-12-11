@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from MTG rare_carbine_proton.lua
+
+object_tangible_collection_rare_carbine_proton = object_tangible_collection_shared_rare_carbine_proton:new {
+gameObjectType = 8211,
+}
+
+ObjectTemplates:addTemplate(object_tangible_collection_rare_carbine_proton, "object/tangible/collection/rare_carbine_proton.iff")

@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from MTG rare_pistol_quicktrigger_countermand.lua
+
+object_tangible_collection_rare_pistol_quicktrigger_countermand = object_tangible_collection_shared_rare_pistol_quicktrigger_countermand:new {
+gameObjectType = 8211,
+}
+
+ObjectTemplates:addTemplate(object_tangible_collection_rare_pistol_quicktrigger_countermand, "object/tangible/collection/rare_pistol_quicktrigger_countermand.iff")

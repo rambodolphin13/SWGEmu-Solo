@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from MTG rare_melee_trando_hunters_lance.lua
+
+object_tangible_collection_rare_melee_trando_hunters_lance = object_tangible_collection_shared_rare_melee_trando_hunters_lance:new {
+gameObjectType = 8211,
+}
+
+ObjectTemplates:addTemplate(object_tangible_collection_rare_melee_trando_hunters_lance, "object/tangible/collection/rare_melee_trando_hunters_lance.iff")

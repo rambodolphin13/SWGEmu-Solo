@@ -1,0 +1,127 @@
+-- Client templates (swg tre finish)
+
+object_building_mustafar_particle_shared_must_jedi_rock_throw_01 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_jedi_rock_throw_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_jedi_rock_throw_01, "object/building/mustafar/particle/shared_must_jedi_rock_throw_01.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_01 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_01, "object/building/mustafar/particle/shared_must_lava_falls_01.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_15x45 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_15x45.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_15x45, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_15x45.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_15x80 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_15x80.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_15x80, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_15x80.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x175 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x175.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x175, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x175.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x37 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x37.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x37, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x37.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x45 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x45.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x45, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x45.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x56 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x56.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x56, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x56.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x75 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x75.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_20x75, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_20x75.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x111 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x111.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x111, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x111.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x220 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x220.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x220, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x220.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x50 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x50.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x50, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x50.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x65 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x65.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_25x65, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_25x65.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_30x140 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_30x140.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_30x140, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_30x140.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_30x40 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_30x40.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_30x40, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_30x40.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_40x114 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_40x114.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_40x114, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_40x114.iff")
+
+object_building_mustafar_particle_shared_must_lava_falls_ribbon_40x220 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_lava_falls_ribbon_40x220.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_lava_falls_ribbon_40x220, "object/building/mustafar/particle/shared_must_lava_falls_ribbon_40x220.iff")
+
+object_building_mustafar_particle_shared_must_smoke_plume_02 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_smoke_plume_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_smoke_plume_02, "object/building/mustafar/particle/shared_must_smoke_plume_02.iff")
+
+object_building_mustafar_particle_shared_must_steam_geyser = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_steam_geyser.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_steam_geyser, "object/building/mustafar/particle/shared_must_steam_geyser.iff")
+
+object_building_mustafar_particle_shared_must_steam_geyser_med = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_steam_geyser_med.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_steam_geyser_med, "object/building/mustafar/particle/shared_must_steam_geyser_med.iff")
+
+object_building_mustafar_particle_shared_must_steam_geyser_small_yellow = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/mustafar/particle/shared_must_steam_geyser_small_yellow.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_mustafar_particle_shared_must_steam_geyser_small_yellow, "object/building/mustafar/particle/shared_must_steam_geyser_small_yellow.iff")

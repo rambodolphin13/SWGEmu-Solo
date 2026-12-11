@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from empty (no MTG or like template)
+
+object_tangible_item_ep3_kachirho_locked_container = object_tangible_item_ep3_shared_kachirho_locked_container:new {
+
+}
+
+ObjectTemplates:addTemplate(object_tangible_item_ep3_kachirho_locked_container, "object/tangible/item/ep3/kachirho_locked_container.iff")

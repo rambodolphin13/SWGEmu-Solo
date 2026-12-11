@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from empty (no MTG or like template)
+
+object_building_kashyyyk_cave_mushroom_blue_grp = object_building_kashyyyk_shared_cave_mushroom_blue_grp:new {
+
+}
+
+ObjectTemplates:addTemplate(object_building_kashyyyk_cave_mushroom_blue_grp, "object/building/kashyyyk/cave_mushroom_blue_grp.iff")

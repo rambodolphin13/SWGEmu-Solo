@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from empty (no MTG or like template)
+
+object_static_worldbuilding_furniture_modern_chest = object_static_worldbuilding_furniture_shared_modern_chest:new {
+
+}
+
+ObjectTemplates:addTemplate(object_static_worldbuilding_furniture_modern_chest, "object/static/worldbuilding/furniture/modern_chest.iff")

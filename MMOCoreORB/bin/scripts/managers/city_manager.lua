@@ -106,6 +106,8 @@ CitiesAllowed = {
 	{"tatooine", {20, 20, 15, 10, 10}},
 	{"yavin4", {0, 0, 0, 0, 0}},
 	{"zeltros", {0, 0, 0, 0, 0}}, -- Solo: custom planet (docs/planets/ZELTROS.md); every planet in ZonesEnabled needs a row
+	{"kashyyyk_main", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk (docs/planets/KASHYYYK.md); no player cities until the owner says so
+	{"mustafar", {0, 0, 0, 0, 0}}, -- Solo: Mustafar (docs/planets/MUSTAFAR.md); no player cities until the owner says so
 	{"hoth", {0, 0, 0, 0, 0}}, -- Solo: Hoth (docs/planets/HOTH.md); no player cities
 	{"chandrila", {0, 0, 0, 0, 0}}, -- Solo: Chandrila (docs/planets/CHANDRILA.md); no player cities until the owner says so
 	{"hutta", {0, 0, 0, 0, 0}} -- Solo: Nal Hutta (docs/planets/NAL-HUTTA.md); no player cities until the owner says so

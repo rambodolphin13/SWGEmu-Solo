@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from empty (no MTG or like template)
+
+object_building_kashyyyk_mun_kash_tree_door_level3 = object_building_kashyyyk_shared_mun_kash_tree_door_level3:new {
+
+}
+
+ObjectTemplates:addTemplate(object_building_kashyyyk_mun_kash_tree_door_level3, "object/building/kashyyyk/mun_kash_tree_door_level3.iff")

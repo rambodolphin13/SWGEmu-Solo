@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from empty (no MTG or like template)
+
+object_tangible_item_ep3_kachirho_takook_recorder = object_tangible_item_ep3_shared_kachirho_takook_recorder:new {
+
+}
+
+ObjectTemplates:addTemplate(object_tangible_item_ep3_kachirho_takook_recorder, "object/tangible/item/ep3/kachirho_takook_recorder.iff")

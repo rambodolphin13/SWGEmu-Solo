@@ -1,0 +1,55 @@
+-- Client templates (swg tre finish)
+
+object_building_kashyyyk_shared_eqp_monitorscreen_text_s02 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_eqp_monitorscreen_text_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_eqp_monitorscreen_text_s02, "object/building/kashyyyk/shared_eqp_monitorscreen_text_s02.iff")
+
+object_building_kashyyyk_shared_thm_all_bones_wookiee_s01 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_bones_wookiee_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_bones_wookiee_s01, "object/building/kashyyyk/shared_thm_all_bones_wookiee_s01.iff")
+
+object_building_kashyyyk_shared_thm_all_bones_wookiee_s02 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_bones_wookiee_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_bones_wookiee_s02, "object/building/kashyyyk/shared_thm_all_bones_wookiee_s02.iff")
+
+object_building_kashyyyk_shared_thm_all_bones_wookiee_s03 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_bones_wookiee_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_bones_wookiee_s03, "object/building/kashyyyk/shared_thm_all_bones_wookiee_s03.iff")
+
+object_building_kashyyyk_shared_thm_all_humanoid_bone_pile_s01 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_humanoid_bone_pile_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_humanoid_bone_pile_s01, "object/building/kashyyyk/shared_thm_all_humanoid_bone_pile_s01.iff")
+
+object_building_kashyyyk_shared_thm_all_humanoid_bone_pile_s02 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_humanoid_bone_pile_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_humanoid_bone_pile_s02, "object/building/kashyyyk/shared_thm_all_humanoid_bone_pile_s02.iff")
+
+object_building_kashyyyk_shared_thm_all_humanoid_bone_pile_s03 = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_humanoid_bone_pile_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_humanoid_bone_pile_s03, "object/building/kashyyyk/shared_thm_all_humanoid_bone_pile_s03.iff")
+
+object_building_kashyyyk_shared_thm_all_humanoid_bone_skull = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_humanoid_bone_skull.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_humanoid_bone_skull, "object/building/kashyyyk/shared_thm_all_humanoid_bone_skull.iff")
+
+object_building_kashyyyk_shared_thm_all_humanoid_bone_spine = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/building/kashyyyk/shared_thm_all_humanoid_bone_spine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_kashyyyk_shared_thm_all_humanoid_bone_spine, "object/building/kashyyyk/shared_thm_all_humanoid_bone_spine.iff")

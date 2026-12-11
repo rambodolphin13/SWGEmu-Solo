@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from MTG rare_carbine_or_5_e5.lua
+
+object_tangible_collection_rare_carbine_or_5_e5 = object_tangible_collection_shared_rare_carbine_or_5_e5:new {
+gameObjectType = 8211,
+}
+
+ObjectTemplates:addTemplate(object_tangible_collection_rare_carbine_or_5_e5, "object/tangible/collection/rare_carbine_or_5_e5.iff")

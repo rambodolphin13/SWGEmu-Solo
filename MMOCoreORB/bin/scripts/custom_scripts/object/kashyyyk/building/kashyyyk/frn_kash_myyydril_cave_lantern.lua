@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from empty (no MTG or like template)
+
+object_building_kashyyyk_frn_kash_myyydril_cave_lantern = object_building_kashyyyk_shared_frn_kash_myyydril_cave_lantern:new {
+
+}
+
+ObjectTemplates:addTemplate(object_building_kashyyyk_frn_kash_myyydril_cave_lantern, "object/building/kashyyyk/frn_kash_myyydril_cave_lantern.iff")

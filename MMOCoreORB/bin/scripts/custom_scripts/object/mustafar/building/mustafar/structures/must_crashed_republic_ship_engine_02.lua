@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from empty (no MTG or like template)
+
+object_building_mustafar_structures_must_crashed_republic_ship_engine_02 = object_building_mustafar_structures_shared_must_crashed_republic_ship_engine_02:new {
+
+}
+
+ObjectTemplates:addTemplate(object_building_mustafar_structures_must_crashed_republic_ship_engine_02, "object/building/mustafar/structures/must_crashed_republic_ship_engine_02.iff")

@@ -1,0 +1,7 @@
+-- Written by swg tre finish (kashyyyk); body from empty (no MTG or like template)
+
+object_building_kashyyyk_thm_all_humanoid_bone_thigh = object_building_kashyyyk_shared_thm_all_humanoid_bone_thigh:new {
+
+}
+
+ObjectTemplates:addTemplate(object_building_kashyyyk_thm_all_humanoid_bone_thigh, "object/building/kashyyyk/thm_all_humanoid_bone_thigh.iff")

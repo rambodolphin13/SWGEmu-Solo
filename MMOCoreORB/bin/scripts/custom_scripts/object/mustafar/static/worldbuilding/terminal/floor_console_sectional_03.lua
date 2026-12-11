@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from empty (no MTG or like template)
+
+object_static_worldbuilding_terminal_floor_console_sectional_03 = object_static_worldbuilding_terminal_shared_floor_console_sectional_03:new {
+
+}
+
+ObjectTemplates:addTemplate(object_static_worldbuilding_terminal_floor_console_sectional_03, "object/static/worldbuilding/terminal/floor_console_sectional_03.iff")

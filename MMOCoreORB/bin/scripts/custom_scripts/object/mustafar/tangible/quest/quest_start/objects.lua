@@ -1,0 +1,19 @@
+-- Client templates (swg tre finish)
+
+object_tangible_quest_quest_start_shared_som_kenobi_hidden_treasure_plaque = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/quest/quest_start/shared_som_kenobi_hidden_treasure_plaque.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_quest_quest_start_shared_som_kenobi_hidden_treasure_plaque, "object/tangible/quest/quest_start/shared_som_kenobi_hidden_treasure_plaque.iff")
+
+object_tangible_quest_quest_start_shared_som_kenobi_reunite_shard = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/quest/quest_start/shared_som_kenobi_reunite_shard.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_quest_quest_start_shared_som_kenobi_reunite_shard, "object/tangible/quest/quest_start/shared_som_kenobi_reunite_shard.iff")
+
+object_tangible_quest_quest_start_shared_som_kenobi_symbiosis_fluid_container = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/quest/quest_start/shared_som_kenobi_symbiosis_fluid_container.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_quest_quest_start_shared_som_kenobi_symbiosis_fluid_container, "object/tangible/quest/quest_start/shared_som_kenobi_symbiosis_fluid_container.iff")

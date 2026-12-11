@@ -629,6 +629,8 @@ creature_test = {
 -- (docs/planets/ADDING-A-PLANET.md). A zone only runs when its name is also in ZonesEnabled (conf/config.lua).
 ExtraPlanets = {
 	"zeltros",
+	"kashyyyk_main",
+	"mustafar",
 }
 
 for _, name in ipairs(ExtraPlanets) do

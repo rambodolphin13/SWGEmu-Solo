@@ -1,0 +1,13 @@
+-- Written by swg tre finish (mustafar); body from MTG must_monster_lair.lua
+
+object_building_mustafar_dungeon_monster_lair_must_monster_lair = object_building_mustafar_dungeon_monster_lair_shared_must_monster_lair:new {
+	customObjectName = "Sher Kar Lair",
+	spawningPoints = {
+			{ x = -4, z = -0.4, y = 2.3, ow = 0, ox = 0, oz = 0, oy = 1, cellid = 1 },
+			},
+	templateType = CLONINGBUILDING,
+	planetMapCategory = "cloningfacility",
+	facilityType = CLONER_STANDARD,
+}
+
+ObjectTemplates:addTemplate(object_building_mustafar_dungeon_monster_lair_must_monster_lair, "object/building/mustafar/dungeon/monster_lair/must_monster_lair.iff")

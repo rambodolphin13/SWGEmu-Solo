@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from empty (no MTG or like template)
+
+object_static_worldbuilding_furniture_cheap_end_table = object_static_worldbuilding_furniture_shared_cheap_end_table:new {
+
+}
+
+ObjectTemplates:addTemplate(object_static_worldbuilding_furniture_cheap_end_table, "object/static/worldbuilding/furniture/cheap_end_table.iff")

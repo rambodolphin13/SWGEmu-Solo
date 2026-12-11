@@ -1,0 +1,7 @@
+-- Client templates (swg tre finish)
+
+object_tangible_dungeon_mustafar_obiwan_finale_shared_obiwan_finale_entrance_stone = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/dungeon/mustafar/obiwan_finale/shared_obiwan_finale_entrance_stone.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_dungeon_mustafar_obiwan_finale_shared_obiwan_finale_entrance_stone, "object/tangible/dungeon/mustafar/obiwan_finale/shared_obiwan_finale_entrance_stone.iff")

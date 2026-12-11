@@ -1,0 +1,7 @@
+-- Written by swg tre finish (mustafar); body from empty (no MTG or like template)
+
+object_static_worldbuilding_furniture_starship_pilot_chair = object_static_worldbuilding_furniture_shared_starship_pilot_chair:new {
+
+}
+
+ObjectTemplates:addTemplate(object_static_worldbuilding_furniture_starship_pilot_chair, "object/static/worldbuilding/furniture/starship_pilot_chair.iff")
