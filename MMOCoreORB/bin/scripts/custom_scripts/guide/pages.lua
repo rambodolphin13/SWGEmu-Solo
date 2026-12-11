@@ -116,17 +116,22 @@ GalacticGuidePages = {
 	},
 	{
 		id = "businesses",
-		title = "Businesses",
-		sources = { "docs/businesses/BUSINESS-V1.md", "custom_scripts/businesses/business_types.lua" },
-		text = "You can turn a building you own into the headquarters of a business. The building keeps its normal use.\n\n"
+		title = "Businesses and Resource Depots",
+		sources = { "docs/businesses/BUSINESS-V1.md", "docs/businesses/BUSINESS-V2.md", "custom_scripts/businesses/business_types.lua" },
+		text = "You can turn a building you own into the headquarters of a business. It keeps its normal use.\n\n"
 			.. "1. Buy a Business License from the Structure Dealer (Business Licenses, 25,000 credits).\n"
-			.. "2. Stand inside a house, guild hall or tent you own and use the license. Pick a type and a name.\n"
-			.. "3. A Business Terminal appears in your inventory. Place it in the headquarters.\n"
-			.. "4. The terminal holds the books: treasury, tier, milestones and a log.\n\n"
-			.. "Open today: the Mining Company. Link one of your Resource Depots to it, and everything your "
-			.. "linked harvesters bring in counts toward its milestones. When the milestones are met, Raise tier "
-			.. "(the cost comes out of the treasury). Tiers run from I to V and can't be bought outright.\n\n"
-			.. "Up to 3 businesses per character. More business types are planned.",
+			.. "2. Stand inside a building you own and use the license. Pick a type that suits it and a name.\n"
+			.. "3. Place the Business Terminal from your inventory in the HQ. It holds the books: treasury, tier, "
+			.. "milestones and log.\n\n"
+			.. "Mining Company (house, guild hall or tent): link one of your Resource Depots. What its linked "
+			.. "harvesters bring in counts toward the milestones. No upkeep at tier I.\n"
+			.. "Cantina and Casino (city cantina, large Tatooine house or guild hall): patrons drink and gamble and "
+			.. "the business earns, even while you're away. Earnings are capped per day.\n\n"
+			.. "Upkeep: each tier has a weekly upkeep, paid from the treasury as the server runs. If the treasury "
+			.. "runs dry the rest is owed: no income and no tier up until a deposit pays it. While the server is "
+			.. "down upkeep stops, and earnings catch up for at most 48 hours.\n\n"
+			.. "Tiers I to V: when every milestone of your tier is met, Raise tier (the cost comes out of the "
+			.. "treasury). Up to 3 businesses per character.",
 		waypoints = {
 			{ planet = "tatooine", x = 3496, y = -4945, label = "Structure Dealer (Galactic Guide)" },
 		},
