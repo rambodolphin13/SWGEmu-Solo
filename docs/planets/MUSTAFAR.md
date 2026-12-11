@@ -21,7 +21,7 @@ Mustafar (Trials of Obi-Wan / "Secrets of Mustafar") is one 16 km terrain.
   - Buildings sit on the terrain: the median gap is 0.94 m.
 - **Server templates**: 293, from `swg tre finish mustafar`
   (`DevKit/mods/mustafar/server/custom_scripts/object/mustafar/`).
-- **Travel**: Mensix Mining Facility, at (-2475, 230, 1625) on the landing pad.
+- **Travel**: Mensix Mining Facility, at (-2480, 241, 1656) on the landing deck (moved 12-11, see Known problems).
   - Mustafar has no starport building, so `custom_scripts/screenplays/planets/nge_planets_travel.lua` puts down
     the shuttle, ticket collector and travel terminal there. This is the pattern from SWG Ghosts.
   - Travel point data: `bin/scripts/managers/planet/extra/mustafar.lua`.
@@ -99,11 +99,19 @@ Sandbox `nge-planets` (slot 6), build tree `/opt/swgemu-build/nge_planets`, test
 
 ## Known problems
 
-- **Mensix stands on a platform above lava.** The pad is at about 230; the terrain under it is about 104. Server
-  floor collision does not hit the platform, so `/teleport` there lands at 104.
-  - Travel arrivals use the travel point height (230), and the shuttle was placed at 230.
-  - Check in the real client whether the platform shows and holds the player. If it does not, move the travel
-    point onto the terrain plateau west of the pad (the cantina at -2514, 1659 is on terrain at 225).
+- **Mensix landing deck (fixed 12-11, commit 834ee2910a).** The old point (-2475, 1625, z 230), taken from SWG
+  Ghosts / Stardust 3, was off the south edge of the deck, over terrain at z 104. The deck is part of the mining
+  facility's r0 exterior mesh (`thm_must_mining_outpost_r0`, a CMPA of three parts) and has server collision.
+  - A server floor grid (`/teleport` + `where`, 4 m steps) shows the deck top at z 240.9 from x -2484 to -2468,
+    y 1644 to 1668, a step at z 230 at x -2492 to -2488, and the plateau at z 225 west of it.
+  - The travel point, shuttle, ticket collector and terminal are now at (-2480, 1656, z 241); the two pad guards
+    are on the z 230 step.
+  - Server floor collision only tested objects whose centre is within 128 m. The deck's south end is up to 150 m
+    from the facility centre (-2420.5, 1767.1), so (-2484, 1644) landed on the plateau (225) instead of the deck.
+    New per-planet `floorCollisionRange` in the planet table (`PlanetManager`, default 128, only raised, max 512);
+    Mustafar sets 200. No other planet changes.
+  - Test: `DevKit/scenarios/planets/mustafar-pad.json` 4/4 in sandbox nge-planets.
+  - Still to check in the real client: that the deck shows where the server puts the player.
 - **The terrain's 12 NGE effects are now in** (12-10, `DevKit/mods/mustafar_fx`, from SWG Source): 11 particle
   systems (`must_lava_*`, `must_steam_geyser_*`, `must_lightning_1`, ...) and `rock_must_scorched_tiny.apt`. The
   pre-CU client reads their formats (PEFT 0002, emitter 0014, as the ninja-client source shows); `finish`
