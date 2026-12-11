@@ -143,6 +143,59 @@ function SpaceHelpers:setSquadronType(pPlayer, squadron)
 	end
 
 	PlayerObject(pGhost):setSquadronType(squadron)
+	self:synchronizeSquadronFaction(pPlayer, squadron)
+end
+
+function SpaceHelpers:playSpaceQuestAcceptanceMusic(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local musicFile = "sound/music_themequest_acc_general.snd"
+
+	if (self:isImperialPilot(pPlayer)) then
+		musicFile = "sound/music_themequest_acc_imperial.snd"
+	elseif (self:isRebelPilot(pPlayer)) then
+		musicFile = "sound/music_themequest_acc_rebel.snd"
+	elseif (self:isNeutralPilot(pPlayer)) then
+		musicFile = "sound/music_themequest_acc_neutral.snd"
+	end
+
+	CreatureObject(pPlayer):playMusicMessage(musicFile)
+end
+
+function SpaceHelpers:playSpaceQuestVictoryMusic(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local musicFile = "sound/music_themequest_victory_rebel.snd"
+
+	if (self:isImperialPilot(pPlayer)) then
+		musicFile = "sound/music_themequest_victory_imperial.snd"
+	elseif (self:isRebelPilot(pPlayer)) then
+		musicFile = "sound/music_themequest_victory_rebel.snd"
+	end
+
+	CreatureObject(pPlayer):playMusicMessage(musicFile)
+end
+
+-- Keep ground GCW alignment synchronized with the pilot squadron selected by the
+-- player. Factional pilot training grants membership on leave; only a faction
+-- recruiter should promote the player to combatant or special forces status.
+-- Neutral pilot training does not alter the player's existing faction or status.
+function SpaceHelpers:synchronizeSquadronFaction(pPlayer, squadron)
+	if (pPlayer == nil) then
+		return
+	end
+
+	if (squadron == BLACK_EPSILON_SQUADRON or squadron == STORM_SQUADRON or squadron == INQUISITION_SQUADRON) then
+		CreatureObject(pPlayer):setFaction(FACTIONIMPERIAL)
+		CreatureObject(pPlayer):setFactionStatus(ONLEAVE)
+	elseif (squadron == CRIMSON_PHOENIX_SQUADRON or squadron == HAVOC_SQUADRON or squadron == VORTEX_SQUADRON) then
+		CreatureObject(pPlayer):setFaction(FACTIONREBEL)
+		CreatureObject(pPlayer):setFactionStatus(ONLEAVE)
+	end
 end
 
 -- @param pPlayer pointer checks if the player has any type of pilot skills
@@ -478,7 +531,14 @@ function SpaceHelpers:surrenderPilot(pPlayer)
 	elseif (pilotSquadron == SMUGGLER_SQUADRON) then
 		pilotProfession = "neutralPilot"
 
-		-- TODO: Add SmugglerSquadronScreenplay reset functions
+		-- Tier 1
+		SmugglerSquadronScreenplay:resetDravisQuests(pPlayer)
+		-- Tier 2
+		SmugglerSquadronScreenplay:resetTier2Quests(pPlayer)
+		-- Tier 3
+		SmugglerSquadronScreenplay:resetTier3Quests(pPlayer)
+		-- Tier 4
+		SmugglerSquadronScreenplay:resetTier4Quests(pPlayer)
 	elseif (pilotSquadron == RSF_SQUADRON) then
 		pilotProfession = "neutralPilot"
 
@@ -504,25 +564,60 @@ function SpaceHelpers:surrenderPilot(pPlayer)
 	elseif (pilotSquadron == VORTEX_SQUADRON) then
 		pilotProfession = "rebelPilot"
 
-		-- TODO: Add VortexSquadronScreenplay reset functions
+		-- Tier 1
+		VortexSquadronScreenplay:resetV3fxQuests(pPlayer)
+		-- Tier 2
+		VortexSquadronScreenplay:resetTier2Quests(pPlayer)
+		-- Tier 3
+		VortexSquadronScreenplay:resetTier3Quests(pPlayer)
+		-- Tier 4
+		VortexSquadronScreenplay:resetTier4Quests(pPlayer)
 	elseif (pilotSquadron == CRIMSON_PHOENIX_SQUADRON) then
 		pilotProfession = "rebelPilot"
 
-		-- TODO: Add CrimsonPhoenixSquadronScreenplay reset functions
+		-- Tier 1
+		CrimsonPhoenixSquadronScreenplay:resetSocunaQuests(pPlayer)
+		-- Tier 2
+		CrimsonPhoenixSquadronScreenplay:resetTier2Quests(pPlayer)
+		-- Tier 3
+		CrimsonPhoenixSquadronScreenplay:resetTier3Quests(pPlayer)
+		-- Tier 4
+		CrimsonPhoenixSquadronScreenplay:resetTier4Quests(pPlayer)
 
 	-- Imperial Pilots
 	elseif (pilotSquadron == BLACK_EPSILON_SQUADRON) then
 		pilotProfession = "imperialPilot"
 
-		-- TODO: Add BlackEpsilonSquadronScreenplay reset functions
+		-- Tier 1
+		BlackEpsilonSquadronScreenplay:resetSireenQuests(pPlayer)
+		-- Tier 2
+		BlackEpsilonSquadronScreenplay:resetTier2Quests(pPlayer)
+		-- Tier 3
+		BlackEpsilonSquadronScreenplay:resetTier3Quests(pPlayer)
+		-- Tier 4
+		BlackEpsilonSquadronScreenplay:resetTier4Quests(pPlayer)
 	elseif (pilotSquadron == STORM_SQUADRON) then
 		pilotProfession = "imperialPilot"
 
-		-- TODO: Add StormSquadronScreenplay reset functions
+		-- Tier 1
+		StormSquadronScreenplay:resetColzetQuests(pPlayer)
+		-- Tier 2
+		StormSquadronScreenplay:resetTier2Quests(pPlayer)
+		-- Tier 3
+		StormSquadronScreenplay:resetTier3Quests(pPlayer)
+		-- Tier 4
+		StormSquadronScreenplay:resetTier4Quests(pPlayer)
 	elseif (pilotSquadron == INQUISITION_SQUADRON) then
 		pilotProfession = "imperialPilot"
 
-		-- TODO: Add InquisitionSquadronScreenplay reset functions
+		-- Tier 1
+		InquisitionSquadronScreenplay:resetSinkkoQuests(pPlayer)
+		-- Tier 2
+		InquisitionSquadronScreenplay:resetTier2Quests(pPlayer)
+		-- Tier 3
+		InquisitionSquadronScreenplay:resetTier3Quests(pPlayer)
+		-- Tier 4
+		InquisitionSquadronScreenplay:resetTier4Quests(pPlayer)
 	end
 
 	local pilotSkills = self.pilotSkills[pilotProfession]
@@ -542,6 +637,8 @@ function SpaceHelpers:surrenderPilot(pPlayer)
 	end
 
 	PlayerObject(pGhost):resetPilotTier()
+
+	-- Solo: Stardust 3 wipes pilot XP and prestige here on resign; the owner chose to keep XP (2026-12-10).
 end
 
 -- @param pPlayer pointer adds waypoint to the starting neutral Corsec Squadron trainer
@@ -725,6 +822,297 @@ function SpaceHelpers:addImperialInquisitionSquadWaypoint(pPlayer)
 	PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:barn_sinkko", "@npc_spawner_n:barn_sinkko", 5182, 0, 6750, WAYPOINT_BLUE, true, true, 0)
 end
 
+local function addFaZollWaypointImpl(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+	if (pGhost == nil) then
+		return
+	end
+
+	PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:fa_zoll", "@npc_spawner_n:fa_zoll", 2444.4, 292, -3894.8, WAYPOINT_BLUE, true, true, 0)
+end
+
+-- @param pPlayer pointer adds the Talon Karrde hand-off waypoint after Smuggler Squadron tier 1
+function SpaceHelpers:addSmugglerNextWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("tatooine", "@npc_spawner_n:talon_karrde", "@npc_spawner_n:talon_karrde", 3417, 0, -4795, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addShamdonKreeWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("tatooine", "@npc_spawner_n:shamdon_kree", "@npc_spawner_n:shamdon_kree", 3385, 0, -4604, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addBeissaWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("tatooine", "@npc_spawner_n:beissa", "@npc_spawner_n:beissa", -5892, 0, -6188, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addNirameSakuteWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("dathomir", "@npc_spawner_n:nirame_sakute", "@npc_spawner_n:nirame_sakute", 600, 0, 3028, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+-- @param pPlayer pointer adds hand-off waypoint after finishing Inquisition Squadron tier 1
+function SpaceHelpers:addInquisitionNextWaypoint(pPlayer)
+	addFaZollWaypointImpl(pPlayer)
+end
+
+-- @param pPlayer pointer adds hand-off waypoint after finishing Storm Squadron tier 1
+function SpaceHelpers:addStormNextWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+	if (pGhost == nil) then
+		return
+	end
+
+	PlayerObject(pGhost):addWaypoint("tatooine", "@npc_spawner_n:oberhaur", "@npc_spawner_n:oberhaur", -1125, 0, -3590, WAYPOINT_BLUE, true, true, 0)
+end
+
+function SpaceHelpers:addAqzowWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("yavin4", "@npc_spawner_n:aqzow", "@npc_spawner_n:aqzow", -6925, 0, -5707, -- Solo: stock Aqzow, Yavin 4 Labor Outpost
+			 WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addWarvogArkonWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("lok", "@npc_spawner_n:warvog_arkon", "@npc_spawner_n:warvog_arkon", 406, 0, 5091, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addWillhamBurkeWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("corellia", "@npc_spawner_n:willham_burke", "@npc_spawner_n:willham_burke", 3083, 0, 5203, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addCorsecRikkhWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("corellia", "@npc_spawner_n:rikkh", "@npc_spawner_n:rikkh", -273, 0, -4733, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addCorsecRamnaWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("lok", "@npc_spawner_n:ramna", "@npc_spawner_n:ramna", 475, 0, 4779, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addCorsecTuroldineWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("dantooine", "@npc_spawner_n:adwan_turoldine", "@npc_spawner_n:adwan_turoldine", -596, 0, 2488, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addStormTier3Waypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+	if (pGhost == nil) then
+		return
+	end
+
+	PlayerObject(pGhost):addWaypoint("yavin4", "@npc_spawner_n:alozen", "@npc_spawner_n:alozen", 3996, 0, -6195, WAYPOINT_BLUE, true, true, 0)
+end
+
+function SpaceHelpers:addStormDennerWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+	if (pGhost == nil) then
+		return
+	end
+
+	PlayerObject(pGhost):addWaypoint("yavin4", "@npc_spawner_n:denner", "@npc_spawner_n:denner", 3996, 0, -6195, WAYPOINT_BLUE, true, true, 0)
+end
+
+function SpaceHelpers:addStormTier4Waypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+	if (pGhost == nil) then
+		return
+	end
+
+	PlayerObject(pGhost):addWaypoint("endor", "@npc_spawner_n:kilnstrider", "@npc_spawner_n:kilnstrider", 3226, 0, -3435, WAYPOINT_BLUE, true, true, 0)
+end
+
+function SpaceHelpers:addImperialMasterTrainerWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+	if (pGhost == nil) then
+		return
+	end
+
+	PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:nial_declann", "@npc_spawner_n:nial_declann", -5500, 0, 4400, WAYPOINT_BLUE, true, true, 0)
+end
+
+function SpaceHelpers:addKaydineWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:kaydine", "@npc_spawner_n:kaydine", -5497, 0, 4629, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addDuliosWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:dulios", "@npc_spawner_n:dulios", -5536, 0, 4679, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addDinessImlerWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:diness_imler", "@npc_spawner_n:diness_imler", -5450, 0, 4679, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+-- @param pPlayer pointer adds hand-off waypoint after finishing Black Epsilon Squadron tier 1
+function SpaceHelpers:addBlackEpsilonNextWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("talus", "@npc_spawner_n:prisk_kith_vys", "@npc_spawner_n:prisk_kith_vys", -2184, 0, 2273, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addBlackEpsilonHaymirWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("yavin4", "@npc_spawner_n:haymir_rendundi", "@npc_spawner_n:haymir_rendundi", 4065, 0, -6193, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addBlackEpsilonInsurgentWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("dantooine", "@npc_spawner_n:insurgent", "@npc_spawner_n:insurgent", -4220, 0, -2380, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+-- @param pPlayer pointer adds hand-off waypoint after finishing Crimson Phoenix Squadron tier 1
+function SpaceHelpers:addCrimsonPhoenixNextWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("yavin4", "@npc_spawner_n:eker", "@npc_spawner_n:eker", -6925, 0, -5707, -- Solo: stock Eker, Yavin 4 Labor Outpost
+			 WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addArnecioWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("dathomir", "@npc_spawner_n:arnecio_ulvaw_op", "@npc_spawner_n:arnecio_ulvaw_op", -115, 0, -1580, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addUfwolWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("rori", "@npc_spawner_n:ufwol", "@npc_spawner_n:ufwol", 3677, 0, -6447, -- Solo: stock Ufwol, Rori Rebel Outpost
+			 WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+-- @param pPlayer pointer adds hand-off waypoint after finishing Vortex Squadron tier 1
+function SpaceHelpers:addVortexNextWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("dantooine", "@npc_spawner_n:vrovel", "@npc_spawner_n:vrovel", -6799, 0, 5479, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addEzkielWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("dantooine", "@npc_spawner_n:ezkiel", "@npc_spawner_n:ezkiel", -6803, 0, 5479, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addExtokEvinWaypoint(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	if (pGhost ~= nil) then
+		PlayerObject(pGhost):addWaypoint("talus", "@npc_spawner_n:extok_evin", "@npc_spawner_n:extok_evin", 516, 0, -3076, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
 -- @param pPlayer pointer to check for skills
 -- @param factionString - neutral, rebel_navy, imperial_navy
 -- @param tierNumber
@@ -853,7 +1241,11 @@ function SpaceHelpers:activateSpaceQuest(pPlayer, pNpc, questType, questName, no
 		return
 	end
 
-	local isDutyMission = string.find(questName, "_duty")
+	-- The "_duty" marker lives in questType for the standard duty missions
+	-- (destroy_duty / escort_duty / recovery_duty / rescue_duty) and in questName
+	-- for the Kashyyyk station set (ep3_kash_station_*_duty_*). Check both, or the
+	-- one-duty-at-a-time rule and setSpaceDutyMission() below never fire.
+	local isDutyMission = string.find(questType, "_duty") or string.find(questName, "_duty")
 
 	if (isDutyMission) then
 		local hasDuty = false
@@ -919,7 +1311,7 @@ function SpaceHelpers:activateSpaceQuest(pPlayer, pNpc, questType, questName, no
 
 	CreatureObject(pPlayer):sendSystemMessage(missionMsg:_getObject())
 
-	CreatureObject(pPlayer):playMusicMessage("sound/music_themequest_acc_criminal.snd")
+	self:playSpaceQuestAcceptanceMusic(pPlayer)
 end
 
 -- @param pPlayer pointer to complete quest on
@@ -957,7 +1349,7 @@ function SpaceHelpers:completeSpaceQuest(pPlayer, questType, questName, notifyCl
 		-- Send Player Message
 		SpaceHelpers:sendQuestSuccess(pPlayer, "@" .. questString .. ":title")
 
-		CreatureObject(pPlayer):playMusicMessage("sound/music_themequest_victory_rebel.snd")
+		self:playSpaceQuestVictoryMusic(pPlayer)
 	end
 end
 
@@ -987,7 +1379,7 @@ function SpaceHelpers:failSpaceQuest(pPlayer, questType, questName, notifyClient
 			SpaceHelpers:sendQuestUpdate(pPlayer, "@space/quest:patrol_abandoned") -- "You abandoned your patrol!"
 		elseif (questType == "destroy_surpriseattack") then
 			SpaceHelpers:sendQuestUpdate(pPlayer, "@space/quest:destroy_surprise_abandoned") -- "You ran away from the attack and abandoned your duty!"
-		elseif (questType == "escort_duty" or questType == "destroy_duty" or questType == "recovery_duty") then
+		elseif (questType == "escort_duty" or questType == "destroy_duty" or questType == "recovery_duty" or questType == "rescue_duty") then
 			SpaceHelpers:sendQuestUpdate(pPlayer, "@space/quest:destroy_abandoned") -- "You have ended your duty mission."
 		elseif (questType == "inspect") then
 			SpaceHelpers:sendQuestUpdate(pPlayer, "@space/quest:inspect_abandoned") -- "You abandoned your inspection mission!"
@@ -1398,7 +1790,7 @@ function SpaceHelpers:sendQuestReward(pPlayer, messageString)
 
 	CreatureObject(pPlayer):sendSystemMessage(alertMsg:_getObject())
 
-	CreatureObject(pPlayer):playMusicMessage("sound/music_themequest_victory_rebel.snd")
+	self:playSpaceQuestVictoryMusic(pPlayer)
 end
 
 -- @param pPlayer - pointer to player

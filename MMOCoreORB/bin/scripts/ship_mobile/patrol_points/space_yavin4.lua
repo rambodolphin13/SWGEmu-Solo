@@ -670,6 +670,164 @@ space_yavin4 = SpacePatrolPointTable:new {
 	{patrolPointName = "nice_miners_1_06", x = -849, z = -5821, y = -5760},
 	{patrolPointName = "nice_miners_1_07", x = -1580, z = -5748, y = -5673},
 	{patrolPointName = "nice_miners_1_08", x = -2466, z = -5660, y = -5569},
+
+
+	-- Solo: named points from Stardust 3 used by the ported squadron quests (2026-12-10).
+	{patrolPointName = "naboo_privateer_tier4_leg_4_escort_1_mission", x = -4970, z = 4802, y = 873},
+	{patrolPointName = "naboo_privateer_tier4_leg_4_escort_2_mission", x = -6367, z = 5156, y = 1553},
+	{patrolPointName = "naboo_privateer_tier4_leg_4_escort_3_mission", x = -7440, z = 5038, y = 1840},
+	{patrolPointName = "naboo_privateer_tier4_leg_4_escort_4_mission", x = -5975, z = 3099, y = -130},
+	{patrolPointName = "naboo_privateer_tier4_leg_4_escort_5_mission", x = -4967, z = 651, y = -1573},
+	{patrolPointName = "vortex_mission_2_1", x = -3100, z = -1800, y = 600},
+	{patrolPointName = "vortex_mission_2_2", x = -2596, z = 126, y = 3005},
+	{patrolPointName = "vortex_mission_2_3", x = -990, z = 331, y = 3100},
+	{patrolPointName = "vortex_mission_2_4", x = 323, z = 348, y = 3303},
+	{patrolPointName = "privateer_escort_1", x = -2163, z = 956, y = 4991},	-- src: screenplays/space/squadrons/CorsecSquadronScreenplay.lua:escort_corellia_privateer_14:escortPoints
+	{patrolPointName = "privateer_escort_2", x = -637, z = -295, y = 4770},	-- src: screenplays/space/squadrons/CorsecSquadronScreenplay.lua:escort_corellia_privateer_14:escortPoints
+	{patrolPointName = "privateer_escort_3", x = 2043, z = -1230, y = 5414},	-- src: screenplays/space/squadrons/CorsecSquadronScreenplay.lua:escort_corellia_privateer_14:escortPoints
+	{patrolPointName = "privateer_escort_4", x = -2064, z = -929, y = -3183},	-- src: screenplays/space/squadrons/CorsecSquadronScreenplay.lua:escort_corellia_privateer_14:escortPoints
+	{patrolPointName = "black_epsilon_imperial_scout_flight_path_1", x = 3593, z = -1050, y = -3060},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:702
+	{patrolPointName = "black_epsilon_imperial_scout_flight_path_2", x = 3255, z = -758, y = -2450},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:703
+	{patrolPointName = "black_epsilon_imperial_scout_flight_path_3", x = 2804, z = -215, y = -1382},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:704
+	{patrolPointName = "black_epsilon_imperial_scout_flight_path_4", x = 2290, z = 302, y = -266},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:705
+	{patrolPointName = "black_epsilon_rebel_tier_three_patrol_1", x = 2793, z = -276, y = -1231},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:633
+	{patrolPointName = "black_epsilon_rebel_tier_three_patrol_2", x = 3215, z = -695, y = -1854},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:634
+	{patrolPointName = "black_epsilon_rebel_tier_three_patrol_3", x = 3680, z = -853, y = -2726},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:635
+	{patrolPointName = "black_epsilon_rebel_tier_three_patrol_4", x = 3975, z = -1404, y = -3805},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:636
+	{patrolPointName = "black_epsilon_spy_flight_path_1", x = 5199, z = -6199, y = 4893},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:588
+	{patrolPointName = "black_epsilon_spy_flight_path_2", x = 4793, z = -5425, y = 4509},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:582
+	{patrolPointName = "black_epsilon_spy_flight_path_3", x = 4358, z = -4600, y = 4097},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:583
+	{patrolPointName = "black_epsilon_spy_flight_path_4", x = 4040, z = -3996, y = 3796},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:584
+	{patrolPointName = "black_epsilon_spy_flight_path_5", x = 3589, z = -3140, y = 3370},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:585
+	{patrolPointName = "black_epsilon_spy_flight_path_6", x = 3280, z = -2554, y = 3078},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:586
+	{patrolPointName = "black_epsilon_spy_flight_path_7", x = 2073, z = -2087, y = 2117},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:587
+	{patrolPointName = "black_epsilon_spy_recovery_path_1", x = 3463, z = -2741, y = 2867},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:592
+	{patrolPointName = "black_epsilon_spy_recovery_path_2", x = 3367, z = -2354, y = 2296},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:593
+	{patrolPointName = "black_epsilon_spy_recovery_path_3", x = 3282, z = -2008, y = 1786},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:594
+	{patrolPointName = "black_epsilon_spy_recovery_path_4", x = 3143, z = -1446, y = 956},	-- squadron-isolated: BlackEpsilonSquadronScreenplay.lua:595
+	{patrolPointName = "crimson_phoenix_imperial_scout_flight_path_1", x = 3593, z = -1050, y = -3060},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:698
+	{patrolPointName = "crimson_phoenix_imperial_scout_flight_path_2", x = 3255, z = -758, y = -2450},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:699
+	{patrolPointName = "crimson_phoenix_imperial_scout_flight_path_3", x = 2804, z = -215, y = -1382},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:700
+	{patrolPointName = "crimson_phoenix_imperial_scout_flight_path_4", x = 2290, z = 302, y = -266},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:701
+	{patrolPointName = "crimson_phoenix_rebel_tier_three_patrol_1", x = 2793, z = -276, y = -1231},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:629
+	{patrolPointName = "crimson_phoenix_rebel_tier_three_patrol_2", x = 3215, z = -695, y = -1854},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:630
+	{patrolPointName = "crimson_phoenix_rebel_tier_three_patrol_3", x = 3680, z = -853, y = -2726},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:631
+	{patrolPointName = "crimson_phoenix_rebel_tier_three_patrol_4", x = 3975, z = -1404, y = -3805},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:632
+	{patrolPointName = "crimson_phoenix_spy_flight_path_1", x = 5199, z = -6199, y = 4893},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:584
+	{patrolPointName = "crimson_phoenix_spy_flight_path_2", x = 4793, z = -5425, y = 4509},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:578
+	{patrolPointName = "crimson_phoenix_spy_flight_path_3", x = 4358, z = -4600, y = 4097},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:579
+	{patrolPointName = "crimson_phoenix_spy_flight_path_4", x = 4040, z = -3996, y = 3796},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:580
+	{patrolPointName = "crimson_phoenix_spy_flight_path_5", x = 3589, z = -3140, y = 3370},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:581
+	{patrolPointName = "crimson_phoenix_spy_flight_path_6", x = 3280, z = -2554, y = 3078},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:582
+	{patrolPointName = "crimson_phoenix_spy_flight_path_7", x = 2073, z = -2087, y = 2117},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:583
+	{patrolPointName = "crimson_phoenix_spy_recovery_path_1", x = 3463, z = -2741, y = 2867},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:588
+	{patrolPointName = "crimson_phoenix_spy_recovery_path_2", x = 3367, z = -2354, y = 2296},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:589
+	{patrolPointName = "crimson_phoenix_spy_recovery_path_3", x = 3282, z = -2008, y = 1786},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:590
+	{patrolPointName = "crimson_phoenix_spy_recovery_path_4", x = 3143, z = -1446, y = 956},	-- squadron-isolated: CrimsonPhoenixSquadronScreenplay.lua:591
+	{patrolPointName = "havoc_imperial_scout_flight_path_1", x = 3593, z = -1050, y = -3060},	-- squadron-isolated: HavocSquadronScreenplay.lua:698
+	{patrolPointName = "havoc_imperial_scout_flight_path_2", x = 3255, z = -758, y = -2450},	-- squadron-isolated: HavocSquadronScreenplay.lua:699
+	{patrolPointName = "havoc_imperial_scout_flight_path_3", x = 2804, z = -215, y = -1382},	-- squadron-isolated: HavocSquadronScreenplay.lua:700
+	{patrolPointName = "havoc_imperial_scout_flight_path_4", x = 2290, z = 302, y = -266},	-- squadron-isolated: HavocSquadronScreenplay.lua:701
+	{patrolPointName = "havoc_rebel_tier_three_patrol_1", x = 2793, z = -276, y = -1231},	-- squadron-isolated: HavocSquadronScreenplay.lua:629
+	{patrolPointName = "havoc_rebel_tier_three_patrol_2", x = 3215, z = -695, y = -1854},	-- squadron-isolated: HavocSquadronScreenplay.lua:630
+	{patrolPointName = "havoc_rebel_tier_three_patrol_3", x = 3680, z = -853, y = -2726},	-- squadron-isolated: HavocSquadronScreenplay.lua:631
+	{patrolPointName = "havoc_rebel_tier_three_patrol_4", x = 3975, z = -1404, y = -3805},	-- squadron-isolated: HavocSquadronScreenplay.lua:632
+	{patrolPointName = "havoc_spy_flight_path_1", x = 5199, z = -6199, y = 4893},	-- squadron-isolated: HavocSquadronScreenplay.lua:584
+	{patrolPointName = "havoc_spy_flight_path_2", x = 4793, z = -5425, y = 4509},	-- squadron-isolated: HavocSquadronScreenplay.lua:578
+	{patrolPointName = "havoc_spy_flight_path_3", x = 4358, z = -4600, y = 4097},	-- squadron-isolated: HavocSquadronScreenplay.lua:579
+	{patrolPointName = "havoc_spy_flight_path_4", x = 4040, z = -3996, y = 3796},	-- squadron-isolated: HavocSquadronScreenplay.lua:580
+	{patrolPointName = "havoc_spy_flight_path_5", x = 3589, z = -3140, y = 3370},	-- squadron-isolated: HavocSquadronScreenplay.lua:581
+	{patrolPointName = "havoc_spy_flight_path_6", x = 3280, z = -2554, y = 3078},	-- squadron-isolated: HavocSquadronScreenplay.lua:582
+	{patrolPointName = "havoc_spy_flight_path_7", x = 2073, z = -2087, y = 2117},	-- squadron-isolated: HavocSquadronScreenplay.lua:583
+	{patrolPointName = "havoc_spy_recovery_path_1", x = 3463, z = -2741, y = 2867},	-- squadron-isolated: HavocSquadronScreenplay.lua:588
+	{patrolPointName = "havoc_spy_recovery_path_2", x = 3367, z = -2354, y = 2296},	-- squadron-isolated: HavocSquadronScreenplay.lua:589
+	{patrolPointName = "havoc_spy_recovery_path_3", x = 3282, z = -2008, y = 1786},	-- squadron-isolated: HavocSquadronScreenplay.lua:590
+	{patrolPointName = "havoc_spy_recovery_path_4", x = 3143, z = -1446, y = 956},	-- squadron-isolated: HavocSquadronScreenplay.lua:591
+	{patrolPointName = "smuggler_imperial_scout_flight_path_1", x = 3593, z = -1050, y = -3060},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:358, SmugglerSquadronScreenplay.lua:664
+	{patrolPointName = "smuggler_imperial_scout_flight_path_2", x = 3255, z = -758, y = -2450},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:359, SmugglerSquadronScreenplay.lua:665
+	{patrolPointName = "smuggler_imperial_scout_flight_path_3", x = 2804, z = -215, y = -1382},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:666
+	{patrolPointName = "smuggler_imperial_scout_flight_path_4", x = 2290, z = 302, y = -266},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:667
+	{patrolPointName = "smuggler_rebel_tier_three_patrol_1", x = 2793, z = -276, y = -1231},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:595
+	{patrolPointName = "smuggler_rebel_tier_three_patrol_2", x = 3215, z = -695, y = -1854},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:596
+	{patrolPointName = "smuggler_rebel_tier_three_patrol_3", x = 3680, z = -853, y = -2726},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:360, SmugglerSquadronScreenplay.lua:597
+	{patrolPointName = "smuggler_rebel_tier_three_patrol_4", x = 3975, z = -1404, y = -3805},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:598
+	{patrolPointName = "smuggler_spy_flight_path_1", x = 5199, z = -6199, y = 4893},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:550
+	{patrolPointName = "smuggler_spy_flight_path_2", x = 4793, z = -5425, y = 4509},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:544
+	{patrolPointName = "smuggler_spy_flight_path_3", x = 4358, z = -4600, y = 4097},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:545
+	{patrolPointName = "smuggler_spy_flight_path_4", x = 4040, z = -3996, y = 3796},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:546
+	{patrolPointName = "smuggler_spy_flight_path_5", x = 3589, z = -3140, y = 3370},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:547
+	{patrolPointName = "smuggler_spy_flight_path_6", x = 3280, z = -2554, y = 3078},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:548
+	{patrolPointName = "smuggler_spy_flight_path_7", x = 2073, z = -2087, y = 2117},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:549
+	{patrolPointName = "smuggler_spy_recovery_path_1", x = 3463, z = -2741, y = 2867},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:554
+	{patrolPointName = "smuggler_spy_recovery_path_2", x = 3367, z = -2354, y = 2296},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:555
+	{patrolPointName = "smuggler_spy_recovery_path_3", x = 3282, z = -2008, y = 1786},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:556
+	{patrolPointName = "smuggler_spy_recovery_path_4", x = 3143, z = -1446, y = 956},	-- squadron-isolated: SmugglerSquadronScreenplay.lua:557
+	{patrolPointName = "storm_imperial_scout_flight_path_1", x = 3593, z = -1050, y = -3060},	-- squadron-isolated: StormSquadronScreenplay.lua:629
+	{patrolPointName = "storm_imperial_scout_flight_path_2", x = 3255, z = -758, y = -2450},	-- squadron-isolated: StormSquadronScreenplay.lua:630
+	{patrolPointName = "storm_imperial_scout_flight_path_3", x = 2804, z = -215, y = -1382},	-- squadron-isolated: StormSquadronScreenplay.lua:631
+	{patrolPointName = "storm_imperial_scout_flight_path_4", x = 2290, z = 302, y = -266},	-- squadron-isolated: StormSquadronScreenplay.lua:632
+	{patrolPointName = "storm_rebel_tier_three_patrol_1", x = 2793, z = -276, y = -1231},	-- squadron-isolated: StormSquadronScreenplay.lua:560
+	{patrolPointName = "storm_rebel_tier_three_patrol_2", x = 3215, z = -695, y = -1854},	-- squadron-isolated: StormSquadronScreenplay.lua:561
+	{patrolPointName = "storm_rebel_tier_three_patrol_3", x = 3680, z = -853, y = -2726},	-- squadron-isolated: StormSquadronScreenplay.lua:562
+	{patrolPointName = "storm_rebel_tier_three_patrol_4", x = 3975, z = -1404, y = -3805},	-- squadron-isolated: StormSquadronScreenplay.lua:563
+	{patrolPointName = "storm_spy_flight_path_1", x = 5199, z = -6199, y = 4893},	-- squadron-isolated: StormSquadronScreenplay.lua:515
+	{patrolPointName = "storm_spy_flight_path_2", x = 4793, z = -5425, y = 4509},	-- squadron-isolated: StormSquadronScreenplay.lua:509
+	{patrolPointName = "storm_spy_flight_path_3", x = 4358, z = -4600, y = 4097},	-- squadron-isolated: StormSquadronScreenplay.lua:510
+	{patrolPointName = "storm_spy_flight_path_4", x = 4040, z = -3996, y = 3796},	-- squadron-isolated: StormSquadronScreenplay.lua:511
+	{patrolPointName = "storm_spy_flight_path_5", x = 3589, z = -3140, y = 3370},	-- squadron-isolated: StormSquadronScreenplay.lua:512
+	{patrolPointName = "storm_spy_flight_path_6", x = 3280, z = -2554, y = 3078},	-- squadron-isolated: StormSquadronScreenplay.lua:513
+	{patrolPointName = "storm_spy_flight_path_7", x = 2073, z = -2087, y = 2117},	-- squadron-isolated: StormSquadronScreenplay.lua:514
+	{patrolPointName = "storm_spy_recovery_path_1", x = 3463, z = -2741, y = 2867},	-- squadron-isolated: StormSquadronScreenplay.lua:519
+	{patrolPointName = "storm_spy_recovery_path_2", x = 3367, z = -2354, y = 2296},	-- squadron-isolated: StormSquadronScreenplay.lua:520
+	{patrolPointName = "storm_spy_recovery_path_3", x = 3282, z = -2008, y = 1786},	-- squadron-isolated: StormSquadronScreenplay.lua:521
+	{patrolPointName = "storm_spy_recovery_path_4", x = 3143, z = -1446, y = 956},	-- squadron-isolated: StormSquadronScreenplay.lua:522
+	{patrolPointName = "vortex_imperial_scout_flight_path_1", x = 3593, z = -1050, y = -3060},	-- squadron-isolated: VortexSquadronScreenplay.lua:698
+	{patrolPointName = "vortex_imperial_scout_flight_path_2", x = 3255, z = -758, y = -2450},	-- squadron-isolated: VortexSquadronScreenplay.lua:699
+	{patrolPointName = "vortex_imperial_scout_flight_path_3", x = 2804, z = -215, y = -1382},	-- squadron-isolated: VortexSquadronScreenplay.lua:700
+	{patrolPointName = "vortex_imperial_scout_flight_path_4", x = 2290, z = 302, y = -266},	-- squadron-isolated: VortexSquadronScreenplay.lua:701
+	{patrolPointName = "vortex_rebel_tier_three_patrol_1", x = 2793, z = -276, y = -1231},	-- squadron-isolated: VortexSquadronScreenplay.lua:629
+	{patrolPointName = "vortex_rebel_tier_three_patrol_2", x = 3215, z = -695, y = -1854},	-- squadron-isolated: VortexSquadronScreenplay.lua:630
+	{patrolPointName = "vortex_rebel_tier_three_patrol_3", x = 3680, z = -853, y = -2726},	-- squadron-isolated: VortexSquadronScreenplay.lua:631
+	{patrolPointName = "vortex_rebel_tier_three_patrol_4", x = 3975, z = -1404, y = -3805},	-- squadron-isolated: VortexSquadronScreenplay.lua:632
+	{patrolPointName = "vortex_spy_flight_path_1", x = 5199, z = -6199, y = 4893},	-- squadron-isolated: VortexSquadronScreenplay.lua:584
+	{patrolPointName = "vortex_spy_flight_path_2", x = 4793, z = -5425, y = 4509},	-- squadron-isolated: VortexSquadronScreenplay.lua:578
+	{patrolPointName = "vortex_spy_flight_path_3", x = 4358, z = -4600, y = 4097},	-- squadron-isolated: VortexSquadronScreenplay.lua:579
+	{patrolPointName = "vortex_spy_flight_path_4", x = 4040, z = -3996, y = 3796},	-- squadron-isolated: VortexSquadronScreenplay.lua:580
+	{patrolPointName = "vortex_spy_flight_path_5", x = 3589, z = -3140, y = 3370},	-- squadron-isolated: VortexSquadronScreenplay.lua:581
+	{patrolPointName = "vortex_spy_flight_path_6", x = 3280, z = -2554, y = 3078},	-- squadron-isolated: VortexSquadronScreenplay.lua:582
+	{patrolPointName = "vortex_spy_flight_path_7", x = 2073, z = -2087, y = 2117},	-- squadron-isolated: VortexSquadronScreenplay.lua:583
+	{patrolPointName = "vortex_spy_recovery_path_1", x = 3463, z = -2741, y = 2867},	-- squadron-isolated: VortexSquadronScreenplay.lua:588
+	{patrolPointName = "vortex_spy_recovery_path_2", x = 3367, z = -2354, y = 2296},	-- squadron-isolated: VortexSquadronScreenplay.lua:589
+	{patrolPointName = "vortex_spy_recovery_path_3", x = 3282, z = -2008, y = 1786},	-- squadron-isolated: VortexSquadronScreenplay.lua:590
+	{patrolPointName = "vortex_spy_recovery_path_4", x = 3143, z = -1446, y = 956},	-- squadron-isolated: VortexSquadronScreenplay.lua:591
+	{patrolPointName = "black_epsilon_t3_1_patrol_1", x = -5200, z = 1200, y = 4200},
+	{patrolPointName = "black_epsilon_t3_1_patrol_2", x = -2100, z = 600, y = 1700},
+	{patrolPointName = "black_epsilon_t3_1_patrol_3", x = 900, z = -100, y = -700},
+	{patrolPointName = "black_epsilon_t3_1_c_capture", x = 5100, z = 1200, y = 2100},
+	{patrolPointName = "black_epsilon_t3_1_c_escape", x = 2800, z = 500, y = 200},
+	{patrolPointName = "black_epsilon_t3_2_capture", x = -4400, z = -700, y = 3300},
+	{patrolPointName = "black_epsilon_t3_2_escape", x = -1800, z = -200, y = 900},
+	{patrolPointName = "black_epsilon_t3_2_b_1", x = -3200, z = -1000, y = 2500},
+	{patrolPointName = "black_epsilon_t3_2_b_2", x = -900, z = 100, y = 300},
+	{patrolPointName = "black_epsilon_t3_2_b_3", x = 2800, z = -600, y = -2200},
+	{patrolPointName = "black_epsilon_t3_3_escape", x = -1800, z = 200, y = -900},
+	{patrolPointName = "black_epsilon_t3_3_emissary", x = 3800, z = 1400, y = 4600},
+	{patrolPointName = "eker_vip_1", x = -3100, z = -1800, y = 600},
+	{patrolPointName = "eker_vip_2", x = -2596, z = 126, y = 3005},
+	{patrolPointName = "eker_vip_3", x = -990, z = 331, y = 3100},
+	{patrolPointName = "eker_vip_4", x = 323, z = 348, y = 3303},
+	{patrolPointName = "eker_recovery_duty_1", x = -5007, z = -5499, y = -3499},
+	{patrolPointName = "eker_recovery_duty_2", x = -6466, z = -6879, y = -4229},
+	{patrolPointName = "eker_recovery_duty_3", x = -6974, z = -7081, y = -1544},
+	{patrolPointName = "eker_recovery_duty_4", x = -7169, z = -6943, y = 1241},
+	{patrolPointName = "eker_recovery_duty_5", x = -5700, z = -5955, y = -2034},
+	{patrolPointName = "eker_recovery_duty_6", x = -5033, z = -4822, y = -3028},
+	{patrolPointName = "eker_recovery_duty_7", x = -4768, z = -3941, y = -3678},
+	{patrolPointName = "eker_recovery_duty_8", x = -4757, z = -3078, y = -3964},
+	{patrolPointName = "eker_refugee_duty_1", x = -1009, z = -1075, y = -2900},
+	{patrolPointName = "eker_refugee_duty_2", x = 1492, z = 662, y = -2814},
+	{patrolPointName = "eker_refugee_duty_3", x = 2241, z = -1210, y = -2943},
+	{patrolPointName = "eker_refugee_duty_4", x = -2464, z = -1051, y = -2900},
 }
 
 SpacePatrolPoints:addSpacePatrolPoints(space_yavin4, "space_yavin4")

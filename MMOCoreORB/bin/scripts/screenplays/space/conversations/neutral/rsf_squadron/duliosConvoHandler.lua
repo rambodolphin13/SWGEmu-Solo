@@ -50,12 +50,16 @@ function duliosConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE2.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE2.name) or
 							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE3.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE3.name)
 	local questFourStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4.name) or
-							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE1.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE1.name)
+							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE1.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE1.name) or
+							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE2.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE2.name) or
+							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE3.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE3.name) or
+							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE4.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE4.name) or
+							SpaceHelpers:isSpaceQuestActive(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE5.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE5.name)
 
 	local questOneComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_1_SIDE3.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_1_SIDE3.name)
-	local questTwoComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_2_SIDE3.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_2_SIDE3.name)
-	local questThreeComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE3.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE3.name)
-	local questFourComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE1.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE1.name)
+	local questTwoComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_2_SIDE1.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_2_SIDE1.name)
+	local questThreeComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE2.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_3_SIDE2.name)
+	local questFourComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE5.type, RsfSquadronScreenplay.TIER3_QUEST_STRING_4_SIDE5.name)
 
 	local completedTier3 = SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 3)
 
@@ -66,6 +70,7 @@ function duliosConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			-- Increment pilot to Tier 4
 			ghost:incrementPilotTier()
 		end
+		SpaceHelpers:addDinessImlerWaypoint(pPlayer)
 
 		return convoTemplate:getScreen("completed_dulios")
 	end
@@ -87,7 +92,7 @@ function duliosConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_4.name .. ":reward", 1)
 
 			-- Grant Reward
-			assassinate_naboo_privateer_tier3_4a:rewardPlayer(pPlayer)
+			assassinate_naboo_privateer_tier3_4f:rewardPlayer(pPlayer)
 		end
 
 		return convoTemplate:getScreen("complete_mission4")
@@ -96,7 +101,7 @@ function duliosConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_3.name .. ":reward", 1)
 
 			-- Grant Reward
-			inspect_naboo_privateer_tier3_3a:rewardPlayer(pPlayer)
+			survival_naboo_privateer_tier3_3c:rewardPlayer(pPlayer)
 		end
 
 		return convoTemplate:getScreen("complete_mission3")
@@ -105,7 +110,7 @@ function duliosConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_2.name .. ":reward", 1)
 
 			-- Grant Reward
-			escort_naboo_privateer_tier3_2a:rewardPlayer(pPlayer)
+			rescue_naboo_privateer_tier3_2e:rewardPlayer(pPlayer)
 		end
 
 		return convoTemplate:getScreen("complete_mission2")
@@ -114,7 +119,7 @@ function duliosConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_1.name .. ":reward", 1)
 
 			-- Grant Reward
-			recovery_naboo_privateer_tier3_1a:rewardPlayer(pPlayer)
+			assassinate_naboo_privateer_tier3_1d:rewardPlayer(pPlayer)
 		end
 
 		return convoTemplate:getScreen("complete_mission1")
@@ -219,31 +224,41 @@ function duliosConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, sele
 			SpaceHelpers:grantSpaceSkill(pPlayer, "pilot_neutral_droid_03", false)
 		end
 
-		if (ghost:getPilotTier() <= 3 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 3)) then
-			-- If player has all of the Tier 3 skills, increment their pilot tier
+		-- The final training screens contain Dulios's handoff dialogue, so complete
+		-- the tier and provide Diness Imler's waypoint during that same response.
+		if (string.find(screenID, "_final") and ghost:getPilotTier() <= 3 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 3)) then
 			ghost:incrementPilotTier()
+			SpaceHelpers:addDinessImlerWaypoint(pPlayer)
 		end
 
 	-- Give Missions
 	elseif (screenID == "accept_fourth_mission" or screenID == "nothing_cant_handle") then
 		setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_4.name .. ":attempted", 1)
 
+		-- Remove journal states created by the former placeholder and incorrectly typed 4c stage.
+		SpaceHelpers:clearSpaceQuest(pPlayer, "destroy_surpriseattack", "naboo_privateer_tier3_4_initial", false)
+		SpaceHelpers:clearSpaceQuest(pPlayer, "survival", "naboo_privateer_tier3_4c", false)
+
 		--	Give fourth mission to player
+		assassinate_naboo_privateer_tier3_4a:resetQuest(pPlayer)
 		assassinate_naboo_privateer_tier3_4a:startQuest(pPlayer, pNpc)
 	elseif (screenID == "accept_third_mission" or screenID == "i_was_better") then
 		setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_3.name .. ":attempted", 1)
 
 		--	Give third mission to player
+		inspect_naboo_privateer_tier3_3a:resetQuest(pPlayer)
 		inspect_naboo_privateer_tier3_3a:startQuest(pPlayer, pNpc)
 	elseif (screenID == "accept_second_mission" or screenID == "stories_about_me") then
 		setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_2.name .. ":attempted", 1)
 
 		--	Give second mission to player
+		escort_naboo_privateer_tier3_2a:resetQuest(pPlayer)
 		escort_naboo_privateer_tier3_2a:startQuest(pPlayer, pNpc)
 	elseif (screenID == "accept_first_mission" or screenID == "try_first_again") then
 		setQuestStatus(playerID .. RsfSquadronScreenplay.TIER3_QUEST_STRING_1.name .. ":attempted", 1)
 
 		--	Give First mission to player
+		recovery_naboo_privateer_tier3_1a:resetQuest(pPlayer)
 		recovery_naboo_privateer_tier3_1a:startQuest(pPlayer, pNpc)
 	end
 

@@ -21,6 +21,10 @@ includeFile("space/SpaceDutyPatrolScreenplay.lua")
 includeFile("space/SpaceDutyRecoveryScreenplay.lua")
 includeFile("space/SpaceDutyRescueScreenplay.lua")
 
+-- Master-tier Kessel corvette encounter (defines destroy_master_{imperial,rebel}_{1,2}); must load before the
+-- squadron screenplays, which reference these objects. (Solo: from Stardust 3)
+includeFile("space/squadrons/KesselMasterEncounterScreenplay.lua")
+
 includeFile("space/chassis_dealer.lua")
 
 --[[
@@ -98,6 +102,9 @@ includeFile("space/conversations/neutral/corsec_squadron/turoldineConvoHandler.l
 -- Smuggler Squadron
 includeFile("space/squadrons/SmugglerSquadronScreenplay.lua")
 
+includeFile("space/conversations/neutral/smuggler_squadron/dravisConvoHandler.lua")
+includeFile("space/conversations/neutral/smuggler_squadron/talonKarrdePilotConvoHandler.lua")
+
 -- RSF Squadron
 includeFile("space/squadrons/RsfSquadronScreenplay.lua")
 
@@ -112,6 +119,8 @@ includeFile("space/conversations/rebel/jPaiBrekConvoHandler.lua")
 -- Crimson Phoenix Squadron
 includeFile("space/squadrons/CrimsonPhoenixSquadronScreenplay.lua")
 
+includeFile("space/conversations/rebel/crimson_phoenix_squadron/daLaSocunaConvoHandler.lua")
+
 --includeFile("space/conversations/rebel/crimson_phoenix_squadron/ekerConvoHandler.lua")
 --includeFile("space/conversations/rebel/crimson_phoenix_squadron/socunaConvoHandler.lua")
 --includeFile("space/conversations/rebel/crimson_phoenix_squadron/ulvawopConvoHandler.lua")
@@ -124,10 +133,13 @@ includeFile("space/conversations/rebel/havoc_squadron/kreezoConvoHandler.lua")
 includeFile("space/conversations/rebel/havoc_squadron/viopaConvoHandler.lua")
 includeFile("space/conversations/rebel/havoc_squadron/vrakConvoHandler.lua")
 includeFile("space/conversations/rebel/havoc_squadron/aqzowConvoHandler.lua")
+includeFile("space/conversations/rebel/willhamBurkeConvoHandler.lua")
 --includeFile("space/conversations/rebel/havoc_squadron/arkonConvoHandler.lua")
 
 -- Vortex Squadron
 includeFile("space/squadrons/VortexSquadronScreenplay.lua")
+
+includeFile("space/conversations/rebel/vortex_squadron/v3fxConvoHandler.lua")
 
 --includeFile("space/conversations/rebel/vortex_squadron/evinConvoHandler.lua")
 --includeFile("space/conversations/rebel/vortex_squadron/ezkielConvoHandler.lua")
@@ -137,15 +149,28 @@ includeFile("space/squadrons/VortexSquadronScreenplay.lua")
 
 -- Imperial
 includeFile("space/conversations/imperial/imperialBrokerConvoHandler.lua")
+includeFile("space/conversations/imperial/nialDeclannConvoHandler.lua")
 
 -- Black Epsilon Squadron
 includeFile("space/squadrons/BlackEpsilonSquadronScreenplay.lua")
+includeFile("space/squadrons/BlackEpsilonSquadronMissionScreenplay.lua")
+
+includeFile("space/conversations/imperial/black_epsilon_squadron/hakasshaSireenConvoHandler.lua")
 
 -- Imperial Inquisition Squadron
 includeFile("space/squadrons/InquisitionSquadronScreenplay.lua")
 
+includeFile("space/conversations/imperial/inquisition_squadron/barnSinkkoConvoHandler.lua")
+includeFile("space/conversations/imperial/inquisition_squadron/barlowInquisitionConvoHandler.lua")
+
 -- Storm Squadron
 includeFile("space/squadrons/StormSquadronScreenplay.lua")
+includeFile("space/squadrons/StormSquadronTier3Screenplay.lua")
+includeFile("space/squadrons/StormSquadronTier4Screenplay.lua")
+
+includeFile("space/conversations/imperial/storm_squadron/akalColzetConvoHandler.lua")
+includeFile("space/conversations/imperial/storm_squadron/alozenConvoHandler.lua")
+includeFile("space/conversations/imperial/storm_squadron/kilnstriderConvoHandler.lua")
 
 
 -- Spawning Sub Folder

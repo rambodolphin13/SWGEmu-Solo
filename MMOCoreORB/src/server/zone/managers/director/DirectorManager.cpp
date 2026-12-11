@@ -2809,6 +2809,18 @@ int DirectorManager::spawnShipAgent(lua_State* L) {
 		return 1;
 	}
 
+	// Solo (from Stardust 3, f08071e16): a nil ship or zone name from a quest script used to crash here.
+	int shipNameIndex = numberOfArguments == 6 ? -6 : -5;
+	int zoneNameIndex = numberOfArguments == 6 ? -5 : -4;
+
+	if (!lua_isstring(L, shipNameIndex) || !lua_isstring(L, zoneNameIndex)) {
+		String err = "invalid ship or zone name passed to DirectorManager::spawnShipAgent";
+		printTraceError(L, err);
+		ERROR_CODE = INCORRECT_ARGUMENTS;
+		lua_pushnil(L);
+		return 1;
+	}
+
 	float x, z, y;
 	Vector3 spawnPosition = Vector3::ZERO;
 	String shipName, zoneName;

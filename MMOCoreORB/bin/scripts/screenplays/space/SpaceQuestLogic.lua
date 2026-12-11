@@ -50,6 +50,8 @@ SpaceQuestLogic = ScreenPlay:new {
 	sideFailQuestType = "",
 	-- Fail Side Quest Name String
 	sideFailQuestName = "",
+	-- Opt in when only an objective loss, not abandonment, should start a fallback.
+	failureSplitOnObjectiveOnly = false,
 
 	-- Patrol point to start side quest for PATROL_POINT split type
 	sideQuestPatrolStart = 0,
@@ -84,7 +86,10 @@ function SpaceQuestLogic:rewardPlayer(pPlayer)
 		for j = 1, #itemTable.species, 1 do
 			local speciesIdentifier = itemTable.species[j]
 
-			if (rewardString == "" and speciesIdentifier == playerSpecies or speciesIdentifier == -1) then
+			-- Parenthesised: `and` binds tighter than `or`, so without these the test read
+			-- (rewardString == "" and species match) or (wildcard), which let a later
+			-- species = {-1} entry overwrite an already-chosen species-specific reward.
+			if (rewardString == "" and (speciesIdentifier == playerSpecies or speciesIdentifier == -1)) then
 				rewardString = itemTable.item
 
 				break
@@ -118,6 +123,27 @@ function SpaceQuestLogic:failQuest(pPlayer, notifyClient)
 
 end
 
+-- Duty assignments only remain valid while the player stays in the system where
+-- the duty began. Return nil when the normal zone-entry handler should continue.
+function SpaceQuestLogic:endDutyOnZoneExit(pPlayer, zoneNameHash)
+	if (pPlayer == nil) then
+		return 0
+	end
+
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return 1
+	end
+
+	local dutyStarted = SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 0)
+
+	if (dutyStarted and zoneNameHash ~= getHashCode(self.questZone)) then
+		self:failQuest(pPlayer, "true")
+		return 1
+	end
+
+	return nil
+end
+
 function SpaceQuestLogic:triggerCompletionSplitQuest(pPlayer)
 	local alertMessage = "@spacequest/" .. self.questType .. "/" .. self.questName .. ":split_quest_alert"
 
@@ -130,6 +156,9 @@ end
 
 function SpaceQuestLogic:triggerFailureSplitQuest(pPlayer)
 	local alertMessage = "@spacequest/" .. self.questType .. "/" .. self.questName .. ":split_quest_alert"
+	if (self.failureSplitOnObjectiveOnly) then
+		alertMessage = "@spacequest/" .. self.questType .. "/" .. self.questName .. ":split_quest_alert_fail"
+	end
 
 	-- Split Quest Alert
 	createEvent(self.sideQuestDelay * 1000, "SpaceHelpers", "sendQuestAlert", pPlayer, alertMessage)

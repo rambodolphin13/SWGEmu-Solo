@@ -23,7 +23,8 @@ insurgent = Creature:new {
 	ferocity = 0,
 	pvpBitmask = NONE,
 	creatureBitmask = PACK, 
-	optionsBitmask = AIENABLED + JTLINTERESTING,
+	optionsBitmask = AIENABLED + JTLINTERESTING + CONVERSABLE,
+	conversationTemplate = "hakassha_sireen_convo",
 	diet = HERBIVORE,
 
 	templates = {"object/mobile/space_imperial_tier4_corellia_nin_gursawe.iff"},

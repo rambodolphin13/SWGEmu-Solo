@@ -105,7 +105,7 @@ NabooMoeniaScreenPlay = CityScreenPlay:new {
 		{"bartender",60,20.2,1.6,12.3,-180,1717470, "conversation"},
 
 		--Gazebo
-		{"v3_fx", 60, 4764.2, 6.1, -4795.2, 133, 0, "neutral"},
+		{"v3_fx", 60, 4764.2, 15.0, -4795.2, 133, 0, "neutral"}, -- Solo: was z 6.1, ~9 m under the ground, so no line of sight to talk (2026-12-10)
 		{"kiizete", 60, 4766.36, 6.1, -4795.8, 172, 0, "neutral"},
 
 		--Guild Hall 4923 -4783

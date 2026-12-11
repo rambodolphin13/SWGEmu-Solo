@@ -23,7 +23,7 @@ SpaceDutyDestroyScreenplay = SpaceQuestLogic:new {
 	parentQuestName = "",
 
 	-- Screenplay Specific Variables
-	totalLevels = 0, -- Amount of levels a player has to complete to finish mission
+	totalLevels = 0, -- Amount of levels before the duty cycle repeats
 	totalRounds = 0, -- Total Rounds for each of the levels
 	totalWaves = 0, -- Total waves at each location
 
@@ -103,7 +103,7 @@ function SpaceDutyDestroyScreenplay:failQuest(pPlayer, notifyClient)
 		return
 	end
 
-	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName) and (notifyClient ~= "false" or not SpaceHelpers:isSpaceQuestComplete(pPlayer, self.questType, self.questName))) then
 		return
 	end
 
@@ -129,7 +129,7 @@ function SpaceDutyDestroyScreenplay:failQuest(pPlayer, notifyClient)
 	local playerID = SceneObject(pPlayer):getObjectID()
 
 	-- Destroy the active area
-	local areaID = writeData(playerID .. ":" .. self.className .. ":targetArea:", questAreaID)
+	local areaID = readData(playerID .. ":" .. self.className .. ":targetArea:")
 	deleteData(playerID .. ":" .. self.className .. ":targetArea:")
 
 	local pQuestArea = getSceneObject(areaID)
@@ -137,7 +137,7 @@ function SpaceDutyDestroyScreenplay:failQuest(pPlayer, notifyClient)
 	if (pQuestArea ~= nil and SceneObject(pQuestArea):isActiveArea()) then
 		dropObserver(ENTEREDAREA, self.className, "notifyEnteredQuestArea", pQuestArea)
 
-		destroyObjectFromWorld(pQuestArea)
+		SceneObject(pQuestArea):destroyObjectFromWorld()
 	end
 
 	-- Remove any remaining ships
@@ -157,6 +157,7 @@ function SpaceDutyDestroyScreenplay:failQuest(pPlayer, notifyClient)
 	deleteData(playerID .. ":" .. self.className .. ":CurrentWave:")
 	deleteData(playerID .. ":" .. self.className .. ":CurrentRound:")
 	deleteData(playerID .. ":" .. self.className .. ":CurrentLevel:")
+	deleteData(playerID .. ":" .. self.className .. ":bossLevel:")
 	deleteData(playerID .. ":" .. self.className .. ":DestroyKillCount:")
 end
 
@@ -182,7 +183,7 @@ function SpaceDutyDestroyScreenplay:resetQuest(pPlayer)
 	local playerID = SceneObject(pPlayer):getObjectID()
 
 	-- Destroy the active area
-	local areaID = writeData(playerID .. ":" .. self.className .. ":targetArea:", questAreaID)
+	local areaID = readData(playerID .. ":" .. self.className .. ":targetArea:")
 	deleteData(playerID .. ":" .. self.className .. ":targetArea:")
 
 	local pQuestArea = getSceneObject(areaID)
@@ -190,7 +191,7 @@ function SpaceDutyDestroyScreenplay:resetQuest(pPlayer)
 	if (pQuestArea ~= nil and SceneObject(pQuestArea):isActiveArea()) then
 		dropObserver(ENTEREDAREA, self.className, "notifyEnteredQuestArea", pQuestArea)
 
-		destroyObjectFromWorld(pQuestArea)
+		SceneObject(pQuestArea):destroyObjectFromWorld()
 	end
 
 	-- Remove any remaining ships
@@ -200,6 +201,7 @@ function SpaceDutyDestroyScreenplay:resetQuest(pPlayer)
 	deleteData(playerID .. ":" .. self.className .. ":CurrentWave:")
 	deleteData(playerID .. ":" .. self.className .. ":CurrentRound:")
 	deleteData(playerID .. ":" .. self.className .. ":CurrentLevel:")
+	deleteData(playerID .. ":" .. self.className .. ":bossLevel:")
 	deleteData(playerID .. ":" .. self.className .. ":DestroyKillCount:")
 end
 
@@ -231,7 +233,7 @@ function SpaceDutyDestroyScreenplay:completeQuest(pPlayer, notifyClient)
 	local playerID = SceneObject(pPlayer):getObjectID()
 
 	-- Destroy the active area
-	local areaID = writeData(playerID .. ":" .. self.className .. ":targetArea:", questAreaID)
+	local areaID = readData(playerID .. ":" .. self.className .. ":targetArea:")
 	deleteData(playerID .. ":" .. self.className .. ":targetArea:")
 
 	local pQuestArea = getSceneObject(areaID)
@@ -239,7 +241,7 @@ function SpaceDutyDestroyScreenplay:completeQuest(pPlayer, notifyClient)
 	if (pQuestArea ~= nil and SceneObject(pQuestArea):isActiveArea()) then
 		dropObserver(ENTEREDAREA, self.className, "notifyEnteredQuestArea", pQuestArea)
 
-		destroyObjectFromWorld(pQuestArea)
+		SceneObject(pQuestArea):destroyObjectFromWorld()
 	end
 
 	-- Remove any remaining ships
@@ -249,6 +251,7 @@ function SpaceDutyDestroyScreenplay:completeQuest(pPlayer, notifyClient)
 	deleteData(playerID .. ":" .. self.className .. ":CurrentWave:")
 	deleteData(playerID .. ":" .. self.className .. ":CurrentRound:")
 	deleteData(playerID .. ":" .. self.className .. ":CurrentLevel:")
+	deleteData(playerID .. ":" .. self.className .. ":bossLevel:")
 	deleteData(playerID .. ":" .. self.className .. ":DestroyKillCount:")
 
 	-- Complete System Message
@@ -257,6 +260,10 @@ end
 
 function SpaceDutyDestroyScreenplay:getTargetLocation(pPlayer, initial)
 	if (pPlayer == nil) then
+		return
+	end
+
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
 		return
 	end
 
@@ -343,6 +350,10 @@ end
 function SpaceDutyDestroyScreenplay:spawnAttackWave(pPlayer)
 	if (pPlayer == nil) then
 		Logger:log(self.className .. ":spawnAttackWave - pPlayer is nil.", LT_ERROR)
+		return
+	end
+
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
 		return
 	end
 
@@ -540,8 +551,9 @@ function SpaceDutyDestroyScreenplay:removeAttackShips(pPlayer)
 			goto continue
 		end
 
-		-- Remove the kill observer
+		-- Remove the kill observers
 		dropObserver(SHIPDESTROYED, self.className, "notifyAttackShipDestroyed", pAttackShip)
+		dropObserver(SHIPDESTROYED, self.className, "notifyBossShipDestroyed", pAttackShip)
 
 		-- Make ship fly away first
 		ShipObject(pAttackShip):setHyperspacing(true);
@@ -585,8 +597,10 @@ end
 --]]
 
 function SpaceDutyDestroyScreenplay:enteredZone(pPlayer, nill, zoneNameHash)
-	if (pPlayer == nil) then
-		return 0
+	local dutyExitResult = self:endDutyOnZoneExit(pPlayer, zoneNameHash)
+
+	if (dutyExitResult ~= nil) then
+		return dutyExitResult
 	end
 
 	local pGhost = CreatureObject(pPlayer):getPlayerObject()
@@ -621,8 +635,6 @@ function SpaceDutyDestroyScreenplay:enteredZone(pPlayer, nill, zoneNameHash)
 
 		-- Find a target location
 		createEvent(2000, self.className, "getTargetLocation", pPlayer, "true")
-	elseif (zoneNameHash ~= spaceQuestHash and SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 0)) then
-		createEvent(2000, self.className, "failQuest", pPlayer, "true")
 	end
 
 	return 0
@@ -641,6 +653,10 @@ function SpaceDutyDestroyScreenplay:notifyEnteredQuestArea(pActiveArea, pShip)
 
 	if (pPilot == nil or not SceneObject(pPilot):isPlayerCreature()) then
 		return 0
+	end
+
+	if (not SpaceHelpers:isSpaceQuestActive(pPilot, self.questType, self.questName)) then
+		return 1
 	end
 
 	local playerID = SceneObject(pPilot):getObjectID()
@@ -675,6 +691,10 @@ function SpaceDutyDestroyScreenplay:notifyBossShipDestroyed(pBossShip, pKillerSh
 		return 1
 	end
 
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return 1
+	end
+
 	local agentID = SceneObject(pBossShip):getObjectID()
 
 	-- Remove as Mission Object
@@ -686,12 +706,12 @@ function SpaceDutyDestroyScreenplay:notifyBossShipDestroyed(pBossShip, pKillerSh
 
 	-- Destroy the area
 	local playerAreaID = readData(missionOwnerID .. ":" .. self.className .. ":targetArea:")
-	deleteData(missionOwnerID .. ":" .. self.className .. ":targetArea:", questAreaID)
+	deleteData(missionOwnerID .. ":" .. self.className .. ":targetArea:")
 
-	local pQuestArea = getSceneObject(questAreaID)
+	local pQuestArea = getSceneObject(playerAreaID)
 
 	if (pQuestArea ~= nil) then
-		destroyObjectFromWorld(pQuestArea)
+		SceneObject(pQuestArea):destroyObjectFromWorld()
 	end
 
 	-- Remove from Attack Ships Vector
@@ -734,14 +754,13 @@ function SpaceDutyDestroyScreenplay:notifyBossShipDestroyed(pBossShip, pKillerSh
 		-- Calculate Reward
 		local rewardCredits = self.creditReward * 3
 
-		-- Duty Mission is complete
-		if (currentLevel == self.totalLevels) then
+		-- Repeat the duty cycle after the final level
+		if (currentLevel >= self.totalLevels) then
 			if (self.DEBUG_SPACE_DUTY_DESTROY) then
-				print(self.className .. ":notifyBossShipDestroyed - Duty Mission Complete")
+				print(self.className .. ":notifyBossShipDestroyed - Duty Cycle Complete, Starting Next Cycle")
 			end
 
-			-- Set Quest Complete
-			self:completeQuest(pPlayer, true)
+			-- CurrentLevel was cleared above, so the next cycle starts at level one.
 
 			-- Calculate reward
 			rewardCredits = rewardCredits * 25
@@ -754,6 +773,8 @@ function SpaceDutyDestroyScreenplay:notifyBossShipDestroyed(pBossShip, pKillerSh
 
 			-- Give completion reward credits
 			SpaceHelpers:spaceCreditReward(pPlayer, rewardCredits)
+
+			createEvent(6000, self.className, "getTargetLocation", pPlayer, "false")
 
 		-- Start next level of rounds
 		else
@@ -799,6 +820,10 @@ function SpaceDutyDestroyScreenplay:notifyAttackShipDestroyed(pShipAgent, pKille
 	local pPlayer = getSceneObject(missionOwnerID)
 
 	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+		return 1
+	end
+
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
 		return 1
 	end
 
@@ -890,12 +915,12 @@ function SpaceDutyDestroyScreenplay:notifyAttackShipDestroyed(pShipAgent, pKille
 
 			-- Destroy the area
 			local playerAreaID = readData(missionOwnerID .. ":" .. self.className .. ":targetArea:")
-			deleteData(missionOwnerID .. ":" .. self.className .. ":targetArea:", questAreaID)
+			deleteData(missionOwnerID .. ":" .. self.className .. ":targetArea:")
 
-			local pQuestArea = getSceneObject(questAreaID)
+			local pQuestArea = getSceneObject(playerAreaID)
 
 			if (pQuestArea ~= nil) then
-				destroyObjectFromWorld(pQuestArea)
+				SceneObject(pQuestArea):destroyObjectFromWorld()
 			end
 
 			-- Remove waypoint

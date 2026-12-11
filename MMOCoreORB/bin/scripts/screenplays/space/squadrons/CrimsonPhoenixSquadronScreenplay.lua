@@ -1,9 +1,1089 @@
+local Logger = require("utils.logger")
+local SpaceHelpers = require("utils.space_helpers")
+
 --[[
 
-	Crimson Phoenix Squadron Quests
+	Crimson Phoenix Squadron Missions (Rebel - Tatooine)
 
 ]]
 
+--[[
+	Tier 1 -- Commander Da'la Socuna Main Missions (Tatooine)
+]]
+
+-- Mission 1: Patrol with surprise attack
+patrol_tatooine_rebel_1 = SpacePatrolScreenplay:new {
+	className = "patrol_tatooine_rebel_1",
+
+	questName = "tatooine_rebel_1",
+	questType = "patrol",
+
+	questZone = "space_tatooine",
+
+	creditReward = 100,
+
+	sideQuest = true,
+	sideQuestType = "destroy_surpriseattack",
+	sideQuestName = "tatooine_rebel_1",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.PATROL_POINT,
+
+	sideQuestPatrolStart = 2,
+	sideQuestDelay = 20,
+
+	patrolPoints = {
+		{patrolPointName = "crimson_phoenix_rebel_patrol_1", x = 6439, z = -5021, y = -2217, patrolNumber = 1, radius = 150},
+		{patrolPointName = "crimson_phoenix_rebel_patrol_2", x = 6031, z = -4540, y = -1962, patrolNumber = 2, radius = 150},
+		{patrolPointName = "crimson_phoenix_rebel_patrol_3", x = 4891, z = -3215, y = -1345, patrolNumber = 3, radius = 150},
+	},
+}
+
+registerScreenPlay("patrol_tatooine_rebel_1", true)
+
+destroy_surpriseattack_tatooine_rebel_1 = SpaceSurpriseAttackScreenplay:new {
+	className = "destroy_surpriseattack_tatooine_rebel_1",
+
+	questName = "tatooine_rebel_1",
+	questType = "destroy_surpriseattack",
+
+	questZone = "space_tatooine",
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	parentQuest = "patrol_tatooine_rebel_1",
+	parentQuestType = "patrol",
+	parentQuestName = "tatooine_rebel_1",
+
+	surpriseAttackShips = {
+		zone = "space_tatooine",
+		spawns = {{count = 3, shipName = "imp_tie_fighter_tier1"}},
+	},
+}
+
+registerScreenPlay("destroy_surpriseattack_tatooine_rebel_1", true)
+
+-- Mission 2: Hunt down TIE fighters
+destroy_tatooine_rebel_3 = SpaceDestroyScreenplay:new {
+	className = "destroy_tatooine_rebel_3",
+
+	questName = "tatooine_rebel_3",
+	questType = "destroy",
+
+	questZone = "space_tatooine",
+
+	creditReward = 200,
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	killsRequired = 4,
+
+	shipLocations = {
+		{patrolPointName = "crimson_phoenix_imperial_patrol_1", x = 590, z = -3500, y = -6000},
+		{patrolPointName = "crimson_phoenix_imperial_patrol_2", x = -2500, z = 4000, y = 3500},
+		{patrolPointName = "crimson_phoenix_imperial_patrol_3", x = -3800, z = 2500, y = 5000},
+	},
+
+	shipTypes = {
+		"imp_tie_fighter_tier1",
+	},
+}
+
+registerScreenPlay("destroy_tatooine_rebel_3", true)
+
+-- Mission 3: Supply-route patrol with escort side quest
+patrol_tatooine_rebel_2 = SpacePatrolScreenplay:new {
+	className = "patrol_tatooine_rebel_2",
+
+	questName = "tatooine_rebel_2",
+	questType = "patrol",
+
+	questZone = "space_tatooine",
+
+	creditReward = 500,
+	itemReward = {
+		{species = {SPECIES_WOOKIEE}, item = "object/tangible/wearables/bandolier/multipocket_bandolier.iff"},
+		{species = {SPECIES_ITHORIAN}, item = "object/tangible/wearables/bandolier/ith_multipocket_bandolier.iff"},
+		{species = {-1}, item = "object/tangible/wearables/bodysuit/bodysuit_s14.iff"},
+	},
+
+	sideQuest = true,
+	sideQuestType = "escort",
+	sideQuestName = "tatooine_rebel_2",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.PATROL_POINT,
+
+	sideQuestPatrolStart = 2,
+	sideQuestDelay = 20,
+
+	patrolPoints = {
+		{patrolPointName = "crimson_phoenix_rebel_security_patrol_1", x = 5024, z = -3710, y = -1723, patrolNumber = 1, radius = 150},
+		{patrolPointName = "crimson_phoenix_rebel_security_patrol_2", x = 3933, z = -3285, y = -3098, patrolNumber = 2, radius = 150},
+		{patrolPointName = "crimson_phoenix_rebel_security_patrol_3", x = 3574, z = -2819, y = -4741, patrolNumber = 3, radius = 150},
+	},
+}
+
+registerScreenPlay("patrol_tatooine_rebel_2", true)
+
+escort_tatooine_rebel_2 = SpaceEscortScreenplay:new {
+	className = "escort_tatooine_rebel_2",
+
+	questName = "tatooine_rebel_2",
+	questType = "escort",
+
+	questZone = "space_tatooine",
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	parentQuest = "patrol_tatooine_rebel_2",
+	parentQuestType = "patrol",
+	parentQuestName = "tatooine_rebel_2",
+
+	escortShips = {"reb_freightermedium_tier1"},
+	orderedEscortRoute = true,
+
+	escortPoints = {
+		{patrolPointName = "crimson_phoenix_rebel_escort_1", zoneName = "space_tatooine", x = 7188, z = 1899, y = -2831, escortNumber = 1, radius = 250},
+		{patrolPointName = "crimson_phoenix_rebel_escort_2", zoneName = "space_tatooine", x = 6446, z = 2694, y = -5694, escortNumber = 2, radius = 250},
+		{patrolPointName = "crimson_phoenix_rebel_escort_3", zoneName = "space_tatooine", x = 4453, z = 3127, y = -7150, escortNumber = 3, radius = 250},
+		{patrolPointName = "crimson_phoenix_rebel_escort_4", zoneName = "space_tatooine", x = 1085, z = 4064, y = -7316, escortNumber = 4, radius = 250},
+	},
+
+	attackDelay = 80,
+
+	attackShips = {
+		{"imp_tie_fighter_tier1", "imp_tie_fighter_tier1", "imp_tie_fighter_tier1"},
+		{"imp_tie_fighter_tier1", "imp_tie_fighter_tier1", "imp_tie_fighter_tier1"},
+		{"imp_tie_fighter_tier1", "imp_tie_fighter_tier1", "imp_tie_fighter_tier1"},
+	}
+}
+
+registerScreenPlay("escort_tatooine_rebel_2", true)
+
+-- Mission 4: Assassinate
+assassinate_tatooine_rebel_4 = SpaceAssassinateScreenplay:new {
+	className = "assassinate_tatooine_rebel_4",
+
+	questType = "assassinate",
+	questName = "tatooine_rebel_4",
+
+	questZone = "space_tatooine",
+
+	creditReward = 1000,
+	itemReward = {
+		{species = {-1}, item = "object/tangible/ship/components/armor/arm_mission_reward_rebel_incom_ultralight.iff"},
+	},
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	arrivalDelay = 6,
+	failTimer = 20,
+
+	assassinateSpawns = {
+		target = "imp_tie_fighter_veteran_tier2",
+		escorts = {"imp_tie_fighter_tier1", "imp_tie_fighter_tier1", "imp_tie_fighter_tier1"},
+	},
+
+	targetPatrols = {
+		{patrolPointName = "crimson_phoenix_rebel_security_patrol_2", x = 3933, z = -3285, y = -3098},
+		{patrolPointName = "crimson_phoenix_naboo_privateer_tier3_leg_2_rescue_egress_4", x = 1156, z = -7106, y = -2482},
+		{patrolPointName = "crimson_phoenix_trade_escort_4", x = 895, z = 210, y = 695},
+		{patrolPointName = "crimson_phoenix_military_escort_2", x = 2915, z = 3828, y = 2887},
+		{patrolPointName = "crimson_phoenix_corellia_imperial_tier3_leg_1_recovery_recover_1", x = 752, z = -2678, y = -1479},
+	},
+}
+
+registerScreenPlay("assassinate_tatooine_rebel_4", true)
+
+-- Sinkko Duty Missions
+destroy_duty_tatooine_rebel_6 = SpaceDutyDestroyScreenplay:new {
+	className = "destroy_duty_tatooine_rebel_6",
+
+	questName = "tatooine_rebel_6",
+	questType = "destroy_duty",
+
+	questZone = "space_tatooine",
+
+	creditReward = 100,
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	totalLevels = 5,
+	totalRounds = 2,
+	totalWaves = 3,
+
+	minDistance = 12500,
+	maxDistance = 17500,
+
+	bossShip = "imp_tie_fighter_tier2",
+	shipTypes = {
+		{"imp_tie_fighter_tier1"},
+	},
+}
+
+registerScreenPlay("destroy_duty_tatooine_rebel_6", true)
+
+escort_duty_tatooine_rebel_7 = SpaceDutyEscortScreenplay:new {
+	className = "escort_duty_tatooine_rebel_7",
+
+	questName = "tatooine_rebel_7",
+	questType = "escort_duty",
+
+	questZone = "space_tatooine",
+
+	creditReward = 1000,
+
+	itemReward = {},
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	escortShips = {"reb_transport_tier1", "reb_freightermedium_tier1", "reb_freighterlight_tier1", "reb_freighterheavy_tier1"},
+
+	escortPoints = {
+		{patrolPointName = "crimson_phoenix_rebel_escort_1", zoneName = "space_tatooine", x = 7188, z = 1899, y = -2831, escortNumber = 1, radius = 250},
+		{patrolPointName = "crimson_phoenix_rebel_escort_4", zoneName = "space_tatooine", x = 1085, z = 4064, y = -7316, escortNumber = 2, radius = 250},
+		{patrolPointName = "crimson_phoenix_rebel_patrol_1", zoneName = "space_tatooine", x = 6439, z = -5021, y = -2217, escortNumber = 3, radius = 250},
+		{patrolPointName = "crimson_phoenix_rebel_patrol_3", zoneName = "space_tatooine", x = 4891, z = -3215, y = -1345, escortNumber = 4, radius = 250},
+	},
+
+	attackDelay = 100,
+
+	attackShips = {
+		{"imp_tie_fighter_tier1"},
+		{"imp_tie_fighter_tier1"},
+		{"imp_tie_fighter_tier1"},
+	},
+
+	creditKillBonus = 100,
+}
+
+registerScreenPlay("escort_duty_tatooine_rebel_7", true)
+
+--[[
+	Tier 2 -- Major Eker
+]]
+
+-- These retired records remain registered so observers saved on characters before
+-- the Eker mission correction can resolve once, remove the obsolete journal entry,
+-- and detach cleanly. They can be removed after all legacy characters have cycled.
+local function retiredEkerQuest(prototype, className, questType, questName)
+	local quest = prototype:new {
+		className = className,
+		questType = questType,
+		questName = questName,
+	}
+
+	function quest:enteredZone(pPlayer, nill, zoneNameHash)
+		if (pPlayer ~= nil) then
+			SpaceHelpers:clearQuestWaypoint(pPlayer, self.className)
+			SpaceHelpers:clearSpaceQuest(pPlayer, self.questType, self.questName, false)
+		end
+
+		return 1
+	end
+
+	return quest
+end
+
+inspect_tatooine_rebel_tier2_1 = retiredEkerQuest(SpaceInspectScreenplay, "inspect_tatooine_rebel_tier2_1", "inspect", "tatooine_rebel_tier2_1")
+registerScreenPlay("inspect_tatooine_rebel_tier2_1", true)
+
+destroy_surpriseattack_tatooine_rebel_tier2_1 = retiredEkerQuest(SpaceSurpriseAttackScreenplay, "destroy_surpriseattack_tatooine_rebel_tier2_1", "destroy_surpriseattack", "tatooine_rebel_tier2_1")
+registerScreenPlay("destroy_surpriseattack_tatooine_rebel_tier2_1", true)
+
+escort_tatooine_rebel_tier2_2 = retiredEkerQuest(SpaceEscortScreenplay, "escort_tatooine_rebel_tier2_2", "escort", "tatooine_rebel_tier2_2")
+registerScreenPlay("escort_tatooine_rebel_tier2_2", true)
+
+recovery_tatooine_rebel_tier2_3 = retiredEkerQuest(SpaceRecoveryScreenplay, "recovery_tatooine_rebel_tier2_3", "recovery", "tatooine_rebel_tier2_3")
+registerScreenPlay("recovery_tatooine_rebel_tier2_3", true)
+
+assassinate_tatooine_rebel_tier2_4 = retiredEkerQuest(SpaceAssassinateScreenplay, "assassinate_tatooine_rebel_tier2_4", "assassinate", "tatooine_rebel_tier2_4")
+registerScreenPlay("assassinate_tatooine_rebel_tier2_4", true)
+
+destroy_duty_tatooine_rebel_tier2_destroyduty = retiredEkerQuest(SpaceDutyDestroyScreenplay, "destroy_duty_tatooine_rebel_tier2_destroyduty", "destroy_duty", "tatooine_rebel_tier2_destroyduty")
+registerScreenPlay("destroy_duty_tatooine_rebel_tier2_destroyduty", true)
+
+recovery_duty_tatooine_rebel_tier2_recoveryduty = retiredEkerQuest(SpaceDutyRecoveryScreenplay, "recovery_duty_tatooine_rebel_tier2_recoveryduty", "recovery_duty", "tatooine_rebel_tier2_recoveryduty")
+registerScreenPlay("recovery_duty_tatooine_rebel_tier2_recoveryduty", true)
+
+escort_duty_tatooine_rebel_tier2_escortduty = retiredEkerQuest(SpaceDutyEscortScreenplay, "escort_duty_tatooine_rebel_tier2_escortduty", "escort_duty", "tatooine_rebel_tier2_escortduty")
+registerScreenPlay("escort_duty_tatooine_rebel_tier2_escortduty", true)
+
+escort_yavin_rebel_13 = SpaceEscortScreenplay:new {
+ className="escort_yavin_rebel_13", questName="yavin_rebel_13", questType="escort", questZone="space_yavin4", creditReward=5000, itemReward={{species={-1},item="object/tangible/ship/components/shield_generator/shd_mission_reward_rebel_incom_k77.iff"}}, sideQuest=false, sideQuestType="", escortSpeed=35, orderedEscortRoute=true, escortShips={"yavin_mission_1_freighter"},
+ escortPoints={{patrolPointName="eker_vip_1",zoneName="space_yavin4",x=-3100,z=-1800,y=600,escortNumber=1,radius=250},{patrolPointName="eker_vip_2",zoneName="space_yavin4",x=-2596,z=126,y=3005,escortNumber=2,radius=250},{patrolPointName="eker_vip_3",zoneName="space_yavin4",x=-990,z=331,y=3100,escortNumber=3,radius=250},{patrolPointName="eker_vip_4",zoneName="space_yavin4",x=323,z=348,y=3303,escortNumber=4,radius=250}}, attackDelay=70,
+ attackShips={{"imp_tie_fighter_tier2","imp_tie_fighter_tier2","imp_tie_fighter_tier2"},{"imp_tie_fighter_tier2","imp_tie_fighter_tier2","imp_tie_fighter_tier2"},{"imp_tie_fighter_tier2","imp_tie_fighter_tier2","imp_tie_fighter_tier2"}}
+}
+registerScreenPlay("escort_yavin_rebel_13",true)
+
+inspect_yavin_rebel_14 = SpaceInspectScreenplay:new {className="inspect_yavin_rebel_14",questName="yavin_rebel_14",questType="inspect",questZone="space_yavin4",creditReward=5000,itemReward={{species={-1},item="object/tangible/ship/components/droid_interface/ddi_mission_reward_rebel_moncal_d22.iff"}},sideQuest=false,sideQuestType="",inspectTargets={"yavin_mission_2_shuttle"},inspectCargo="yavin_mission_2",spawnInspectTarget=true,targetLocation={x=2437,z=-873,y=2907}}
+registerScreenPlay("inspect_yavin_rebel_14",true)
+
+inspect_yavin_rebel_15 = SpaceInspectScreenplay:new {className="inspect_yavin_rebel_15",questName="yavin_rebel_15",questType="inspect",questZone="space_lok",creditReward=5000,itemReward={{species={-1},item="object/tangible/ship/components/booster/bst_mission_reward_rebel_novaldex_hypernova.iff"}},sideQuest=true,sideQuestType="destroy_surpriseattack",sideQuestName="yavin_rebel_15",sideQuestSplitType=SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,sideQuestDelay=2,inspectTargets={"yavin_mission_3_shuttle"},inspectCargo="yavin_mission_3",spawnInspectTarget=true,targetLocation={x=-5500,z=3900,y=3600}}
+registerScreenPlay("inspect_yavin_rebel_15",true)
+destroy_surpriseattack_yavin_rebel_15 = SpaceSurpriseAttackScreenplay:new {className="destroy_surpriseattack_yavin_rebel_15",questName="yavin_rebel_15",questType="destroy_surpriseattack",questZone="space_lok",sideQuest=false,sideQuestType="",parentQuest="inspect_yavin_rebel_15",parentQuestType="inspect",parentQuestName="yavin_rebel_15",surpriseAttackShips={zone="space_lok",spawns={{count=3,shipName="imp_tie_interceptor_tier2"}}}}
+registerScreenPlay("destroy_surpriseattack_yavin_rebel_15",true)
+
+escort_yavin_rebel_16 = SpaceEscortScreenplay:new {
+	className = "escort_yavin_rebel_16",
+	questName = "yavin_rebel_16",
+	questType = "escort",
+	questZone = "space_lok",
+
+	creditReward = 5000,
+	itemReward = {
+		{species = {-1}, item = "object/tangible/ship/components/weapon/wpn_mission_reward_rebel_taim_ion_driver.iff"},
+	},
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	escortShips = {"nym_smuggle_vessel"},
+	escortSpeed = 35,
+	orderedEscortRoute = true,
+
+	escortPoints = {
+		{patrolPointName = "eker_nym_1", zoneName = "space_lok", x = -1009, z = -1075, y = -2900, escortNumber = 1, radius = 250},
+		{patrolPointName = "eker_nym_2", zoneName = "space_lok", x = 1492, z = 662, y = -2814, escortNumber = 2, radius = 250},
+		{patrolPointName = "eker_nym_3", zoneName = "space_lok", x = 2241, z = -1210, y = -2943, escortNumber = 3, radius = 250},
+		{patrolPointName = "eker_nym_4", zoneName = "space_lok", x = -2464, z = -1051, y = -2900, escortNumber = 4, radius = 250},
+	},
+
+	attackDelay = 70,
+	attackShips = {
+		{"imp_tie_interceptor_tier2", "imp_tie_interceptor_tier2", "imp_tie_interceptor_tier2"},
+		{"imp_tie_interceptor_tier2", "imp_tie_interceptor_tier2", "imp_tie_interceptor_tier2"},
+		{"imp_tie_interceptor_tier2", "imp_tie_interceptor_tier2", "imp_tie_interceptor_tier2"},
+	},
+}
+
+registerScreenPlay("escort_yavin_rebel_16", true)
+
+-- Eker duty missions
+destroy_duty_yavin_rebel_9 = SpaceDutyDestroyScreenplay:new {
+	className = "destroy_duty_yavin_rebel_9",
+
+	questName = "yavin_rebel_9",
+	questType = "destroy_duty",
+
+	questZone = "space_yavin4",
+
+	creditReward = 200,
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	totalLevels = 5,
+	totalRounds = 2,
+	totalWaves = 3,
+
+	minDistance = 12500,
+	maxDistance = 17500,
+
+	bossShip = "hutt_fighter_s02_tier3",
+	shipTypes = {
+		{"hutt_fighter_s01_tier2", "hutt_fighter_s01_tier2", "hutt_fighter_s02_tier2"},
+		{"hutt_fighter_s02_tier2", "hutt_fighter_s01_tier2", "hutt_bomber_s01_tier2"},
+		{"hutt_fighter_s01_tier2", "hutt_fighter_s02_tier2", "hutt_fighter_s02_tier2"},
+	},
+}
+
+registerScreenPlay("destroy_duty_yavin_rebel_9", true)
+
+recovery_duty_yavin_rebel_12 = SpaceDutyRecoveryScreenplay:new {
+	className = "recovery_duty_yavin_rebel_12",
+
+	questName = "yavin_rebel_12",
+	questType = "recovery_duty",
+
+	questZone = "space_yavin4",
+
+	creditReward = 2500,
+	creditKillBonus = 200,
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	arrivalDelay = 15,
+	recoveryDelay = 30,
+
+	recoverShips = {"imp_tie_fighter_tier2", "imp_tie_interceptor_tier2"},
+	recoveryConversationMobile = "object/mobile/shared_dressed_rebel_commando_human_male_01.iff",
+
+	escortShips = {"imp_tie_fighter_tier2"},
+
+	preRecoveryPoints = {
+		{patrolPointName = "eker_recovery_duty_1", zoneName = "space_yavin4", x = -5007, z = -5499, y = -3499, escortNumber = 1, radius = 250},
+		{patrolPointName = "eker_recovery_duty_2", zoneName = "space_yavin4", x = -6466, z = -6879, y = -4229, escortNumber = 2, radius = 250},
+		{patrolPointName = "eker_recovery_duty_3", zoneName = "space_yavin4", x = -6974, z = -7081, y = -1544, escortNumber = 3, radius = 250},
+		{patrolPointName = "eker_recovery_duty_4", zoneName = "space_yavin4", x = -7169, z = -6943, y = 1241, escortNumber = 4, radius = 250},
+	},
+
+	recoveryPoints = {
+		{patrolPointName = "eker_recovery_duty_5", zoneName = "space_yavin4", x = -5700, z = -5955, y = -2034, escortNumber = 1, radius = 250},
+		{patrolPointName = "eker_recovery_duty_6", zoneName = "space_yavin4", x = -5033, z = -4822, y = -3028, escortNumber = 2, radius = 250},
+		{patrolPointName = "eker_recovery_duty_7", zoneName = "space_yavin4", x = -4768, z = -3941, y = -3678, escortNumber = 3, radius = 250},
+		{patrolPointName = "eker_recovery_duty_8", zoneName = "space_yavin4", x = -4757, z = -3078, y = -3964, escortNumber = 4, radius = 250},
+	},
+
+	attackDelay = 100,
+
+	attackShips = {
+		{"imp_tie_fighter_tier2", "imp_tie_interceptor_tier2"},
+		{"imp_tie_fighter_tier2", "imp_tie_fighter_tier2"},
+	},
+}
+
+registerScreenPlay("recovery_duty_yavin_rebel_12", true)
+
+escort_duty_yavin_rebel_10 = SpaceDutyEscortScreenplay:new {
+	className = "escort_duty_yavin_rebel_10",
+
+	questName = "yavin_rebel_10",
+	questType = "escort_duty",
+
+	questZone = "space_yavin4",
+
+	creditReward = 2500,
+
+	itemReward = {},
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	escortShips = {"reb_freighterlight_tier2", "reb_freightermedium_tier2", "reb_freighterheavy_tier2"},
+
+	escortPoints = {
+		{patrolPointName = "eker_refugee_duty_1", zoneName = "space_yavin4", x = -1009, z = -1075, y = -2900, escortNumber = 1, radius = 250},
+		{patrolPointName = "eker_refugee_duty_2", zoneName = "space_yavin4", x = 1492, z = 662, y = -2814, escortNumber = 2, radius = 250},
+		{patrolPointName = "eker_refugee_duty_3", zoneName = "space_yavin4", x = 2241, z = -1210, y = -2943, escortNumber = 3, radius = 250},
+		{patrolPointName = "eker_refugee_duty_4", zoneName = "space_yavin4", x = -2464, z = -1051, y = -2900, escortNumber = 4, radius = 250},
+	},
+
+	attackDelay = 80,
+
+	attackShips = {
+		{"imp_tie_fighter_tier2", "imp_tie_bomber_tier2", "imp_tie_interceptor_tier2"},
+		{"imp_tie_fighter_tier2", "imp_tie_fighter_tier2", "imp_tie_fighter_tier2"},
+		{"imp_tie_fighter_tier2", "imp_tie_fighter_tier2", "imp_tie_fighter_tier2"},
+	},
+
+	creditKillBonus = 200,
+}
+
+registerScreenPlay("escort_duty_yavin_rebel_10", true)
+
+--[[
+	Tier 3 -- tatooine_rebel_tier3 Main Missions (missions-only tier)
+]]
+
+-- Mission 1: Capture the Imperial security officer in Dathomir.
+recovery_tatooine_rebel_tier3_1 = SpaceRecoveryScreenplay:new {
+	className = "recovery_tatooine_rebel_tier3_1",
+
+	questName = "tatooine_rebel_tier3_1",
+	questType = "recovery",
+
+	questZone = "space_dathomir",
+
+	creditReward = 25000,
+	itemReward = {{species = {-1}, item = "object/tangible/ship/components/armor/arm_mission_reward_rebel_corellian_triplate.iff"}},
+
+	sideQuest = true,
+	sideQuestType = "delivery",
+	sideQuestName = "tatooine_rebel_tier3_1_a",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+
+	arrivalDelay = 20,
+	recoveryDelay = 30,
+
+	recoverShip = "lambdashuttle_rebel_tier3_1_officer",
+	recoveryConversationMobile = "object/mobile/ig_assassin_droid.iff",
+
+	escortShips = {"imp_tie_fighter_tier3"},
+
+	preRecoveryPoints = {
+		{patrolPointName = "phoenix_t3_1_capture_1", zoneName = "space_dathomir", x = -5200, z = 3400, y = 4400, escortNumber = 1, radius = 250},
+		{patrolPointName = "phoenix_t3_1_capture_2", zoneName = "space_dathomir", x = -4600, z = 3000, y = 3700, escortNumber = 2, radius = 250},
+		{patrolPointName = "phoenix_t3_1_capture_3", zoneName = "space_dathomir", x = -3900, z = 2700, y = 3000, escortNumber = 3, radius = 250},
+	},
+
+	recoveryPoints = {
+		{patrolPointName = "phoenix_t3_1_escape_1", zoneName = "space_dathomir", x = -3200, z = 2400, y = 2300, escortNumber = 1, radius = 250},
+		{patrolPointName = "phoenix_t3_1_escape_2", zoneName = "space_dathomir", x = -2400, z = 2000, y = 1500, escortNumber = 2, radius = 250},
+		{patrolPointName = "phoenix_t3_1_escape_3", zoneName = "space_dathomir", x = -1500, z = 1600, y = 600, escortNumber = 3, radius = 250},
+	},
+
+	attackDelay = 70,
+
+	attackShips = {
+		{"imp_tie_fighter_tier3"},
+	},
+}
+
+registerScreenPlay("recovery_tatooine_rebel_tier3_1", true)
+
+-- Mission 2: Find the Imperial bomb aboard a suspicious Rebel ship.
+inspect_tatooine_rebel_tier3_2 = SpaceInspectScreenplay:new {
+	className = "inspect_tatooine_rebel_tier3_2",
+
+	questName = "tatooine_rebel_tier3_2",
+	questType = "inspect",
+
+	questZone = "space_dathomir",
+
+	creditReward = 25000,
+	itemReward = {{species = {-1}, item = "object/tangible/ship/components/weapon_capacitor/cap_mission_reward_rebel_qualdex_battery_array.iff"}},
+
+	sideQuest = true,
+	sideQuestType = "destroy_surpriseattack",
+	sideQuestName = "tatooine_rebel_tier3_2_a",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+
+	inspectTargets = {"tatooine_tier3_2_inspect_ywing", "tatooine_tier3_2_inspect_bwing", "tatooine_tier3_2_inspect_xwing", "tatooine_tier3_2_inspect_awing"},
+	inspectCargo = "tatooine_rebel_tier3_2",
+
+	targetLocation = {x = -4100, z = 900, y = 2300},
+	spawnInspectTarget = true,
+}
+
+registerScreenPlay("inspect_tatooine_rebel_tier3_2", true)
+
+-- Mission 3: Collect Nym's prison data in Lok and deliver it in Dathomir.
+delivery_tatooine_rebel_tier3_3 = SpaceDeliveryScreenplay:new {
+	className = "delivery_tatooine_rebel_tier3_3",
+
+	questName = "tatooine_rebel_tier3_3",
+	questType = "delivery",
+
+	questZone = "space_lok",
+	pickupZone = "space_lok",
+	deliveryZone = "space_dathomir",
+
+	creditReward = 25000,
+	itemReward = {{species = {-1}, item = "object/tangible/ship/components/engine/eng_mission_reward_rebel_incom_military.iff"}},
+
+	sideQuest = true,
+	sideQuestType = "space_battle",
+	sideQuestName = "tatooine_rebel_tier3_3_a",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+
+	pickupShip = "nym_smuggler",
+	deliveryShip = "tatooine_rebel_3_3_b_smuggler_yt1300_tier3",
+
+	pickupPoint = {x = -4200, z = 800, y = -2300},
+	deliveryPoint = {x = -3600, z = -600, y = 1700},
+
+	attackDelay = 80,
+
+	attackShips = {
+		{"imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3"},
+	},
+}
+
+registerScreenPlay("delivery_tatooine_rebel_tier3_3", true)
+
+-- Mission 4: Stop the decorated Imperial pilot in Endor.
+assassinate_tatooine_rebel_tier3_4 = SpaceAssassinateScreenplay:new {
+	className = "assassinate_tatooine_rebel_tier3_4",
+
+	questType = "assassinate",
+	questName = "tatooine_rebel_tier3_4",
+
+	questZone = "space_endor",
+
+	creditReward = 25000,
+	itemReward = {{species = {-1}, item = "object/tangible/ship/components/reactor/rct_mission_reward_rebel_slayn_hypervortex.iff"}},
+
+	sideQuest = true,
+	sideQuestType = "patrol",
+	sideQuestName = "tatooine_rebel_tier3_4_a",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+
+	arrivalDelay = 15,
+	failTimer = 20,
+
+	assassinateSpawns = {
+		target = "tieadvanced_quest_officer_rebel_t3",
+		escorts = {"imp_tie_interceptor_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
+	},
+
+	targetPatrols = {
+		{patrolPointName = "phoenix_t3_4_hero_1", zoneName = "space_endor", x = 2900, z = -4600, y = 1200},
+		{patrolPointName = "phoenix_t3_4_hero_2", zoneName = "space_endor", x = 2900, z = -3000, y = 1900},
+		{patrolPointName = "phoenix_t3_4_hero_3", zoneName = "space_endor", x = 2900, z = -1400, y = 2700},
+	},
+}
+
+registerScreenPlay("assassinate_tatooine_rebel_tier3_4", true)
+
+-- Mission 4 Side Quest A: Patrol (Space Endor - Search for missing Magenta squadron)
+patrol_tatooine_rebel_tier3_4_a = SpacePatrolScreenplay:new {
+	className = "patrol_tatooine_rebel_tier3_4_a",
+
+	questName = "tatooine_rebel_tier3_4_a",
+	questType = "patrol",
+
+	questZone = "space_endor",
+
+	creditReward = 0,
+
+	sideQuest = true,
+	sideQuestType = "destroy_surpriseattack",
+	sideQuestName = "tatooine_rebel_tier3_4_b",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.PATROL_POINT,
+
+	sideQuestPatrolStart = 3,
+	sideQuestDelay = 5,
+
+	parentQuest = "assassinate_tatooine_rebel_tier3_4",
+	parentQuestType = "assassinate",
+	parentQuestName = "tatooine_rebel_tier3_4",
+
+	patrolPoints = {
+		{patrolPointName = "tatooine_rebel_tier3_4_a_patrol_1", x = -3960, z = -400, y = -4950, patrolNumber = 1, radius = 150},
+		{patrolPointName = "tatooine_rebel_tier3_4_a_patrol_2", x = -3758, z = 345, y = -4588, patrolNumber = 2, radius = 150},
+		{patrolPointName = "tatooine_rebel_tier3_4_a_patrol_3", x = -3460, z = 37, y = -3563, patrolNumber = 3, radius = 150},
+		{patrolPointName = "tatooine_rebel_tier3_4_a_patrol_4", x = -2777, z = 778, y = -3350, patrolNumber = 4, radius = 150},
+	},
+}
+
+registerScreenPlay("patrol_tatooine_rebel_tier3_4_a", true)
+
+-- Mission 4 Side Quest B: Destroy Surprise Attack (Space Endor - Imperial Elite Ambush squad)
+destroy_surpriseattack_tatooine_rebel_tier3_4_b = SpaceSurpriseAttackScreenplay:new {
+	className = "destroy_surpriseattack_tatooine_rebel_tier3_4_b",
+
+	questName = "tatooine_rebel_tier3_4_b",
+	questType = "destroy_surpriseattack",
+
+	questZone = "space_endor",
+
+	sideQuest = true,
+	sideQuestType = "delivery_no_pickup",
+	sideQuestName = "tatooine_rebel_tier3_4_c",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+
+	sideQuestDelay = 0,
+
+	parentQuest = "patrol_tatooine_rebel_tier3_4_a",
+	parentQuestType = "patrol",
+	parentQuestName = "tatooine_rebel_tier3_4_a",
+
+	surpriseAttackShips = {
+		zone = "space_endor",
+		spawns = {{count = 6, shipName = "imp_tie_interceptor_tier3"}},
+	},
+}
+
+registerScreenPlay("destroy_surpriseattack_tatooine_rebel_tier3_4_b", true)
+
+-- Canonical Arnecio Ulvaw'op Tier 3 mission legs. These quest identities match
+-- the client STF files. resetTier3Quests also clears the former placeholder
+-- type/name pairs so characters can recover from stale datapad entries.
+delivery_tatooine_rebel_tier3_1_a = SpaceDeliveryScreenplay:new {
+	className = "delivery_tatooine_rebel_tier3_1_a", questName = "tatooine_rebel_tier3_1_a", questType = "delivery", questZone = "space_dathomir",
+	creditReward = 0, sideQuest = true, sideQuestType = "survival", sideQuestName = "tatooine_rebel_tier3_1_b", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "recovery_tatooine_rebel_tier3_1", parentQuestType = "recovery", parentQuestName = "tatooine_rebel_tier3_1",
+	pickupShip = "lambdashuttle_rebel_tier3_1_a_spies", deliveryShip = "reb_gunboat_tier3",
+	pickupPoint = {x = -4700, z = 3000, y = 3800}, deliveryPoint = {x = -2200, z = 2400, y = 900},
+	attackDelay = 25, attackShips = {{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"}},
+}
+registerScreenPlay("delivery_tatooine_rebel_tier3_1_a", true)
+
+survival_tatooine_rebel_tier3_1_b = SpaceSurvivalScreenplay:new {
+	className = "survival_tatooine_rebel_tier3_1_b", questName = "tatooine_rebel_tier3_1_b", questType = "survival", questZone = "space_dathomir",
+	creditReward = 0, sideQuest = true, sideQuestType = "escort", sideQuestName = "tatooine_rebel_tier3_1_c", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "delivery_tatooine_rebel_tier3_1_a", parentQuestType = "delivery", parentQuestName = "tatooine_rebel_tier3_1_a",
+	survivalTime = 180, survivalUpdateInterval = 30, survivalPoint = "space_dathomir:tatooine_rebel_tier3_1_b_defend", delayToFirstAttack = 5, attackDelay = 35,
+	attackShips = {
+		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
+		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
+		{"imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3"},
+		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3", "imp_tie_advanced_tier3"},
+	},
+}
+registerScreenPlay("survival_tatooine_rebel_tier3_1_b", true)
+
+escort_tatooine_rebel_tier3_1_c = SpaceEscortScreenplay:new {
+	className = "escort_tatooine_rebel_tier3_1_c", questName = "tatooine_rebel_tier3_1_c", questType = "escort", questZone = "space_dathomir",
+	creditReward = 0, sideQuest = false, sideQuestType = "", parentQuest = "survival_tatooine_rebel_tier3_1_b", parentQuestType = "survival", parentQuestName = "tatooine_rebel_tier3_1_b",
+	escortShips = {"lambdashuttle_rebel_tier3_1_a_spies"}, orderedEscortRoute = true,
+	escortPoints = {
+		{patrolPointName = "tatooine_rebel_tier3_1_c_escort_1", zoneName = "space_dathomir", x = -2300, z = 3250, y = 2950, escortNumber = 1, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier3_1_c_escort_2", zoneName = "space_dathomir", x = -1740, z = 2006, y = 1861, escortNumber = 2, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier3_1_c_escort_3", zoneName = "space_dathomir", x = -697, z = 1383, y = 2052, escortNumber = 3, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier3_1_c_escort_4", zoneName = "space_dathomir", x = -281, z = 843, y = 893, escortNumber = 4, radius = 250},
+	},
+	attackDelay = 35, attackShips = {{"imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3", "imp_tie_advanced_tier3"}},
+}
+registerScreenPlay("escort_tatooine_rebel_tier3_1_c", true)
+
+destroy_surpriseattack_tatooine_rebel_tier3_2_a = SpaceSurpriseAttackScreenplay:new {
+	className = "destroy_surpriseattack_tatooine_rebel_tier3_2_a", questName = "tatooine_rebel_tier3_2_a", questType = "destroy_surpriseattack", questZone = "space_dathomir",
+	sideQuest = true, sideQuestType = "assassinate", sideQuestName = "tatooine_rebel_tier3_2_b", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "inspect_tatooine_rebel_tier3_2", parentQuestType = "inspect", parentQuestName = "tatooine_rebel_tier3_2",
+	surpriseAttackShips = {zone = "space_dathomir", spawns = {{count = 3, shipName = "imp_tie_interceptor_tier3"}}},
+}
+registerScreenPlay("destroy_surpriseattack_tatooine_rebel_tier3_2_a", true)
+
+assassinate_tatooine_rebel_tier3_2_b = SpaceAssassinateScreenplay:new {
+	className = "assassinate_tatooine_rebel_tier3_2_b", questName = "tatooine_rebel_tier3_2_b", questType = "assassinate", questZone = "space_dantooine",
+	creditReward = 0, sideQuest = true, sideQuestType = "space_battle", sideQuestName = "tatooine_rebel_tier3_2_c", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "destroy_surpriseattack_tatooine_rebel_tier3_2_a", parentQuestType = "destroy_surpriseattack", parentQuestName = "tatooine_rebel_tier3_2_a",
+	arrivalDelay = 5, failTimer = 20, assassinateSpawns = {target = "tatooine_tier3_2_b_inquisitor", escorts = {"imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3"}},
+	targetPatrols = {
+		{patrolPointName = "phoenix_t3_2_b_1", zoneName = "space_dantooine", x = -3600, z = 1600, y = 2700},
+		{patrolPointName = "phoenix_t3_2_b_2", zoneName = "space_dantooine", x = -2600, z = 1300, y = 1700},
+		{patrolPointName = "phoenix_t3_2_b_3", zoneName = "space_dantooine", x = -1500, z = 900, y = 600},
+	},
+}
+registerScreenPlay("assassinate_tatooine_rebel_tier3_2_b", true)
+
+space_battle_tatooine_rebel_tier3_2_c = SpaceBattleScreenplay:new {
+	className = "space_battle_tatooine_rebel_tier3_2_c", questName = "tatooine_rebel_tier3_2_c", questType = "space_battle", questZone = "space_dantooine",
+	creditReward = 0, sideQuest = false, sideQuestType = "", parentQuest = "assassinate_tatooine_rebel_tier3_2_b", parentQuestType = "assassinate", parentQuestName = "tatooine_rebel_tier3_2_b",
+	battlePoint = "space_dantooine:tatooine_rebel_tier3_2_c_battle", allyArrivalDelay = 10, enemyArrivalDelay = 20, allyOriginDist = -500, enemyOriginDist = 700, allyArrivalDist = -100, enemyArrivalDist = 0,
+	alliedShips = {{"reb_bwing_tier3"}, {"reb_bwing_tier3"}, {"reb_bwing_tier3"}},
+	enemyShips = {{"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_interceptor_tier3"}, {"imp_tie_interceptor_tier3"}},
+}
+registerScreenPlay("space_battle_tatooine_rebel_tier3_2_c", true)
+
+space_battle_tatooine_rebel_tier3_3_a = SpaceBattleScreenplay:new {
+	className = "space_battle_tatooine_rebel_tier3_3_a", questName = "tatooine_rebel_tier3_3_a", questType = "space_battle", questZone = "space_dathomir",
+	creditReward = 0, sideQuest = true, sideQuestType = "escort", sideQuestName = "tatooine_rebel_tier3_3_b", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "delivery_tatooine_rebel_tier3_3", parentQuestType = "delivery", parentQuestName = "tatooine_rebel_tier3_3",
+	battlePoint = "space_dathomir:tatooine_rebel_tier3_3_a_battle", allyArrivalDelay = 10, enemyArrivalDelay = 20, allyOriginDist = -500, enemyOriginDist = 700, allyArrivalDist = -100, enemyArrivalDist = 0,
+	alliedShips = {{"reb_xwing_tier3"}, {"reb_xwing_tier3"}, {"reb_xwing_tier3"}},
+	enemyShips = {{"imp_lambda_shuttle_tier3"}, {"imp_lambda_shuttle_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}},
+}
+registerScreenPlay("space_battle_tatooine_rebel_tier3_3_a", true)
+
+escort_tatooine_rebel_tier3_3_b = SpaceEscortScreenplay:new {
+	className = "escort_tatooine_rebel_tier3_3_b", questName = "tatooine_rebel_tier3_3_b", questType = "escort", questZone = "space_dathomir",
+	creditReward = 0, sideQuest = true, sideQuestType = "survival", sideQuestName = "tatooine_rebel_tier3_3_c", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "space_battle_tatooine_rebel_tier3_3_a", parentQuestType = "space_battle", parentQuestName = "tatooine_rebel_tier3_3_a",
+	escortShips = {"tatooine_rebel_3_3_b_smuggler_yt1300_tier3"}, orderedEscortRoute = true,
+	escortPoints = {
+		{patrolPointName = "phoenix_t3_3_b_1", zoneName = "space_dathomir", x = -4300, z = -900, y = 2200, escortNumber = 1, radius = 250},
+		{patrolPointName = "phoenix_t3_3_b_2", zoneName = "space_dathomir", x = -3200, z = -500, y = 1300, escortNumber = 2, radius = 250},
+		{patrolPointName = "phoenix_t3_3_b_3", zoneName = "space_dathomir", x = -2000, z = -100, y = 300, escortNumber = 3, radius = 250},
+	},
+	attackDelay = 35, attackShips = {{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"}, {"imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3", "imp_tie_interceptor_tier3"}},
+}
+registerScreenPlay("escort_tatooine_rebel_tier3_3_b", true)
+
+survival_tatooine_rebel_tier3_3_c = SpaceSurvivalScreenplay:new {
+	className = "survival_tatooine_rebel_tier3_3_c", questName = "tatooine_rebel_tier3_3_c", questType = "survival", questZone = "space_dathomir",
+	creditReward = 0, sideQuest = false, sideQuestType = "", parentQuest = "escort_tatooine_rebel_tier3_3_b", parentQuestType = "escort", parentQuestName = "tatooine_rebel_tier3_3_b",
+	survivalTime = 180, survivalUpdateInterval = 30, survivalPoint = "space_dathomir:tatooine_rebel_tier3_3_c_hold", delayToFirstAttack = 5, attackDelay = 35,
+	attackShips = {
+		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
+		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_interceptor_tier3"},
+		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_bomber_tier3"},
+		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
+	},
+}
+registerScreenPlay("survival_tatooine_rebel_tier3_3_c", true)
+
+delivery_no_pickup_tatooine_rebel_tier3_4_c = SpaceDeliveryNoPickupScreenplay:new {
+	className = "delivery_no_pickup_tatooine_rebel_tier3_4_c", questName = "tatooine_rebel_tier3_4_c", questType = "delivery_no_pickup", questZone = "space_endor",
+	creditReward = 0, sideQuest = true, sideQuestType = "space_battle", sideQuestName = "tatooine_rebel_tier3_4_d", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "destroy_surpriseattack_tatooine_rebel_tier3_4_b", parentQuestType = "destroy_surpriseattack", parentQuestName = "tatooine_rebel_tier3_4_b",
+	deliveryShip = "rebel_smuggler_tier3", deliveryPoint = {x = -1200, z = -500, y = 2500}, attackDelay = 30,
+	attackShips = {{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_interceptor_tier3"}},
+}
+registerScreenPlay("delivery_no_pickup_tatooine_rebel_tier3_4_c", true)
+
+space_battle_tatooine_rebel_tier3_4_d = SpaceBattleScreenplay:new {
+	className = "space_battle_tatooine_rebel_tier3_4_d", questName = "tatooine_rebel_tier3_4_d", questType = "space_battle", questZone = "space_endor",
+	creditReward = 0, sideQuest = false, sideQuestType = "", parentQuest = "delivery_no_pickup_tatooine_rebel_tier3_4_c", parentQuestType = "delivery_no_pickup", parentQuestName = "tatooine_rebel_tier3_4_c",
+	battlePoint = "space_endor:tatooine_rebel_tier3_4_d_battle", allyArrivalDelay = 10, enemyArrivalDelay = 20, allyOriginDist = -500, enemyOriginDist = 700, allyArrivalDist = -100, enemyArrivalDist = 0,
+	alliedShips = {{"reb_xwing_tier3"}, {"reb_xwing_tier3"}, {"reb_xwing_tier3"}, {"reb_xwing_tier3"}, {"reb_xwing_tier3"}},
+	enemyShips = {{"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_fighter_tier3"}, {"imp_tie_aggressor_tier3"}},
+}
+registerScreenPlay("space_battle_tatooine_rebel_tier3_4_d", true)
+
+--[[ Tier 4 -- canonical tatooine_rebel_tier4 client quest chains ]]
+
+space_battle_tatooine_rebel_tier4_1 = SpaceBattleScreenplay:new {
+	className = "space_battle_tatooine_rebel_tier4_1", questName = "tatooine_rebel_tier4_1", questType = "space_battle", questZone = "space_dathomir", creditReward = 10000,
+	itemReward = {{species={-1}, item="object/tangible/ship/components/shield_generator/shd_mission_reward_rebel_taim_military_grade.iff"}},
+	sideQuest = true, sideQuestType = "assassinate", sideQuestName = "tatooine_rebel_tier4_1_a", sideFailQuestType = "patrol", sideFailQuestName = "tatooine_rebel_tier4_1_b",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL, failureSplitOnObjectiveOnly = true,
+	battleLocation = {x = -3982, z = 3996, y = -3969}, allyArrivalDelay = 10, enemyArrivalDelay = 20, allyOriginDist = -500, enemyOriginDist = 700, allyArrivalDist = -100, enemyArrivalDist = 0,
+	protectAlliedShips = true,
+	alliedShips = {{"reb_xwing_tier4"}, {"reb_xwing_tier4"}, {"reb_xwing_tier4"}},
+	enemyShips = {{"imp_tie_interceptor_tier4"}, {"imp_tie_interceptor_tier4"}, {"imp_tie_interceptor_tier4"}, {"imp_tie_interceptor_tier4"}, {"imp_tie_interceptor_tier4"}, {"imp_tie_interceptor_tier4"}, {"imp_tie_interceptor_tier4"}, {"imp_tie_advanced_tier4"}, {"imp_tie_aggressor_tier4"}},
+}
+registerScreenPlay("space_battle_tatooine_rebel_tier4_1", true)
+
+assassinate_tatooine_rebel_tier4_1_a = SpaceAssassinateScreenplay:new {
+	className = "assassinate_tatooine_rebel_tier4_1_a", questName = "tatooine_rebel_tier4_1_a", questType = "assassinate", questZone = "space_dathomir", creditReward = 0,
+	parentQuest = "space_battle_tatooine_rebel_tier4_1", parentQuestType = "space_battle", parentQuestName = "tatooine_rebel_tier4_1", arrivalDelay = 5, failTimer = 20,
+	sideQuest = true, sideQuestType = "patrol", sideQuestName = "tatooine_rebel_tier4_1_b", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	assassinateSpawns = {target = "imp_tie_aggressor_tier4", escorts = {"imp_tie_interceptor_tier4", "imp_tie_interceptor_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_fighter_tier4", "imp_tie_fighter_tier4"}},
+	targetPatrols = {{patrolPointName="tatooine_rebel_tier4_1_a_assassin_1"}, {patrolPointName="tatooine_rebel_tier4_1_a_assassin_2"}, {patrolPointName="tatooine_rebel_tier4_1_a_assassin_3"}, {patrolPointName="tatooine_rebel_tier4_1_a_assassin_4"}, {patrolPointName="tatooine_rebel_tier4_1_a_assassin_5"}},
+}
+registerScreenPlay("assassinate_tatooine_rebel_tier4_1_a", true)
+
+patrol_tatooine_rebel_tier4_1_b = SpacePatrolScreenplay:new {
+	className = "patrol_tatooine_rebel_tier4_1_b", questName = "tatooine_rebel_tier4_1_b", questType = "patrol", questZone = "space_dathomir", creditReward = 0,
+	sideQuest = true, sideQuestType = "destroy_surpriseattack", sideQuestName = "tatooine_rebel_tier4_1_c", sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.COMPLETION,
+	parentQuest = "space_battle_tatooine_rebel_tier4_1", parentQuestType = "space_battle", parentQuestName = "tatooine_rebel_tier4_1",
+	patrolPoints = {
+		{patrolPointName="tatooine_rebel_tier4_1_b_patrol_1", x=-3763,z=4229,y=-4272,patrolNumber=1,radius=250}, {patrolPointName="tatooine_rebel_tier4_1_b_patrol_2", x=-3365,z=4704,y=-4849,patrolNumber=2,radius=250},
+		{patrolPointName="tatooine_rebel_tier4_1_b_patrol_3", x=-3014,z=5121,y=-5355,patrolNumber=3,radius=250}, {patrolPointName="tatooine_rebel_tier4_1_b_patrol_4", x=-2681,z=5518,y=-5837,patrolNumber=4,radius=250},
+		{patrolPointName="tatooine_rebel_tier4_1_b_patrol_5", x=-2291,z=5983,y=-6401,patrolNumber=5,radius=250}, {patrolPointName="tatooine_rebel_tier4_1_b_patrol_6", x=-1928,z=6415,y=-6925,patrolNumber=6,radius=250},
+	},
+}
+registerScreenPlay("patrol_tatooine_rebel_tier4_1_b", true)
+
+destroy_surpriseattack_tatooine_rebel_tier4_1_c = SpaceSurpriseAttackScreenplay:new {
+	className="destroy_surpriseattack_tatooine_rebel_tier4_1_c", questName="tatooine_rebel_tier4_1_c", questType="destroy_surpriseattack", questZone="space_dathomir", creditReward=0,
+	parentQuest="patrol_tatooine_rebel_tier4_1_b", parentQuestType="patrol", parentQuestName="tatooine_rebel_tier4_1_b", surpriseAttackShips={zone="space_dathomir", spawns={{count=6,shipName="imp_tie_interceptor_tier4"}}},
+}
+registerScreenPlay("destroy_surpriseattack_tatooine_rebel_tier4_1_c", true)
+
+recovery_tatooine_rebel_tier4_2 = SpaceRecoveryScreenplay:new {
+	className="recovery_tatooine_rebel_tier4_2", questName="tatooine_rebel_tier4_2", questType="recovery", questZone="space_dathomir", creditReward=10000,
+	itemReward={{species={-1}, item="object/tangible/ship/components/droid_interface/ddi_mission_reward_rebel_novaldex_low_latency.iff"}},
+	sideQuest=true, sideQuestType="delivery", sideQuestName="tatooine_rebel_tier4_2_a", sideFailQuestType="survival", sideFailQuestName="tatooine_rebel_tier4_2_b", sideQuestSplitType=SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL, failureSplitOnObjectiveOnly=true,
+	arrivalDelay=10, recoveryDelay=30, recoverShip="imp_tie_oppressor_tier4", recoveryConversationMobile="object/mobile/dressed_rebel_commando_moncal_male_01.iff",
+	escortShips={"imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4"},
+	preRecoveryPoints={{patrolPointName="tatooine_rebel_tier4_2_recovery_1",zoneName="space_dathomir",x=-5061,z=4300,y=-799,escortNumber=1,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_2",zoneName="space_dathomir",x=-5301,z=4879,y=222,escortNumber=2,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_3",zoneName="space_dathomir",x=-5429,z=5190,y=770,escortNumber=3,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_4",zoneName="space_dathomir",x=-5539,z=5457,y=1240,escortNumber=4,radius=250}},
+	recoveryPoints={{patrolPointName="tatooine_rebel_tier4_2_recovery_5",zoneName="space_dathomir",x=-5725,z=5906,y=2032,escortNumber=1,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_6",zoneName="space_dathomir",x=-5875,z=6269,y=2671,escortNumber=2,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_7",zoneName="space_dathomir",x=-5790,z=5133,y=2104,escortNumber=3,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_8",zoneName="space_dathomir",x=-6092,z=4667,y=3908,escortNumber=4,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_9",zoneName="space_dathomir",x=-6115,z=3799,y=5154,escortNumber=5,radius=250},{patrolPointName="tatooine_rebel_tier4_2_recovery_10",zoneName="space_dathomir",x=-5907,z=2695,y=6881,escortNumber=6,radius=250}},
+	attackDelay=50, attackShips={{"imp_tie_interceptor_tier4"}},
+}
+registerScreenPlay("recovery_tatooine_rebel_tier4_2", true)
+
+delivery_tatooine_rebel_tier4_2_a = SpaceDeliveryScreenplay:new {
+	className="delivery_tatooine_rebel_tier4_2_a", questName="tatooine_rebel_tier4_2_a", questType="delivery", questZone="space_dathomir", creditReward=0,
+	parentQuest="recovery_tatooine_rebel_tier4_2", parentQuestType="recovery", parentQuestName="tatooine_rebel_tier4_2", pickupZone="space_dathomir", deliveryZone="space_yavin4",
+	pickupShip="rebel_smuggler_tier3", deliveryShip="reb_awing_tier4", pickupPoint={x=-7413,z=2757,y=3359}, deliveryPoint={x=3300,z=4570,y=5000}, attackDelay=45,
+	attackShips={{"imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4"}},
+}
+registerScreenPlay("delivery_tatooine_rebel_tier4_2_a", true)
+
+survival_tatooine_rebel_tier4_2_b = SpaceSurvivalScreenplay:new {
+	className="survival_tatooine_rebel_tier4_2_b", questName="tatooine_rebel_tier4_2_b", questType="survival", questZone="space_dathomir", creditReward=0,
+	parentQuest="recovery_tatooine_rebel_tier4_2", parentQuestType="recovery", parentQuestName="tatooine_rebel_tier4_2", survivalTime=360, survivalUpdateInterval=60, survivalPoint={x=-6698,z=793,y=3082}, survivalMaxDistance=1000, retainWaypointDuringSurvival=true, delayToFirstAttack=5, attackDelay=45,
+	attackShips={{"imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4"},{"imp_tie_interceptor_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4"}},
+}
+registerScreenPlay("survival_tatooine_rebel_tier4_2_b", true)
+
+space_battle_tatooine_rebel_tier4_3 = SpaceBattleScreenplay:new {
+	className="space_battle_tatooine_rebel_tier4_3", questName="tatooine_rebel_tier4_3", questType="space_battle", questZone="space_endor", creditReward=10000,
+	itemReward={{species={-1}, item="object/tangible/ship/components/booster/bst_mission_reward_rebel_qualdex_halcyon.iff"}},
+	sideQuest=true, sideQuestType="assassinate", sideQuestName="tatooine_rebel_tier4_3_a", sideFailQuestType="assassinate", sideFailQuestName="tatooine_rebel_tier4_3_b", sideQuestSplitType=SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL, failureSplitOnObjectiveOnly=true,
+	battleLocation={x=4724,z=-4083,y=4337}, allyArrivalDelay=10, enemyArrivalDelay=20, allyOriginDist=-500, enemyOriginDist=700, allyArrivalDist=-100, enemyArrivalDist=0,
+	protectAlliedShips=true,
+	alliedShips={{"reb_xwing_tier4"},{"reb_xwing_tier4"},{"reb_xwing_tier4"},{"reb_xwing_tier4"}}, enemyShips={{"imp_tie_fighter_tier4"},{"imp_tie_fighter_tier4"},{"imp_tie_advanced_tier4"},{"imp_tie_interceptor_tier4"},{"imp_tie_interceptor_tier4"},{"imp_tie_interceptor_tier4"},{"imp_tie_interceptor_tier4"},{"imp_tie_interceptor_tier4"},{"imp_tie_interceptor_tier4"}},
+}
+registerScreenPlay("space_battle_tatooine_rebel_tier4_3", true)
+
+assassinate_tatooine_rebel_tier4_3_a = SpaceAssassinateScreenplay:new {
+	className="assassinate_tatooine_rebel_tier4_3_a",questName="tatooine_rebel_tier4_3_a",questType="assassinate",questZone="space_endor",creditReward=0,parentQuest="space_battle_tatooine_rebel_tier4_3",parentQuestType="space_battle",parentQuestName="tatooine_rebel_tier4_3",arrivalDelay=5,failTimer=20,
+	assassinateSpawns={target="imp_lambda_shuttle_tier4",escorts={"imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_advanced_tier4","imp_tie_advanced_tier4"}}, targetPatrols={{patrolPointName="tatooine_rebel_tier4_3_a_assassin_1"},{patrolPointName="tatooine_rebel_tier4_3_a_assassin_2"},{patrolPointName="tatooine_rebel_tier4_3_a_assassin_3"},{patrolPointName="tatooine_rebel_tier4_3_a_assassin_4"},{patrolPointName="tatooine_rebel_tier4_3_a_assassin_5"}},
+}
+registerScreenPlay("assassinate_tatooine_rebel_tier4_3_a", true)
+
+assassinate_tatooine_rebel_tier4_3_b = SpaceAssassinateScreenplay:new {
+	className="assassinate_tatooine_rebel_tier4_3_b",questName="tatooine_rebel_tier4_3_b",questType="assassinate",questZone="space_endor",creditReward=0,parentQuest="space_battle_tatooine_rebel_tier4_3",parentQuestType="space_battle",parentQuestName="tatooine_rebel_tier4_3",arrivalDelay=5,failTimer=20,
+	assassinateSpawns={target="imp_tie_oppressor_tier4",escorts={"imp_tie_bomber_tier4","imp_tie_bomber_tier4","imp_tie_bomber_tier4","imp_tie_bomber_tier4","imp_tie_bomber_tier4"}}, targetPatrols={{patrolPointName="tatooine_rebel_tier4_3_b_assassin_1"},{patrolPointName="tatooine_rebel_tier4_3_b_assassin_2"},{patrolPointName="tatooine_rebel_tier4_3_b_assassin_3"},{patrolPointName="tatooine_rebel_tier4_3_b_assassin_4"},{patrolPointName="tatooine_rebel_tier4_3_b_assassin_5"},{patrolPointName="tatooine_rebel_tier4_3_b_assassin_6"}},
+}
+registerScreenPlay("assassinate_tatooine_rebel_tier4_3_b", true)
+
+assassinate_tatooine_rebel_tier4_4 = SpaceAssassinateScreenplay:new {
+	className="assassinate_tatooine_rebel_tier4_4",questName="tatooine_rebel_tier4_4",questType="assassinate",questZone="space_endor",creditReward=10000,
+	itemReward={{species={-1}, item="object/tangible/ship/components/weapon/wpn_mission_reward_rebel_incom_tricannon.iff"}},
+	sideQuest=true,sideQuestType="survival",sideQuestName="tatooine_rebel_tier4_4_a",sideFailQuestType="space_battle",sideFailQuestName="tatooine_rebel_tier4_4_b",sideQuestSplitType=SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL,failureSplitOnObjectiveOnly=true,arrivalDelay=5,failTimer=20,
+	assassinateSpawns={target="imp_decimator_tier4",escorts={"imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4"}}, targetPatrols={{patrolPointName="tatooine_rebel_tier4_4_assassin_1"},{patrolPointName="tatooine_rebel_tier4_4_assassin_2"},{patrolPointName="tatooine_rebel_tier4_4_assassin_3"},{patrolPointName="tatooine_rebel_tier4_4_assassin_4"},{patrolPointName="tatooine_rebel_tier4_4_assassin_5"},{patrolPointName="tatooine_rebel_tier4_4_assassin_6"}},
+}
+registerScreenPlay("assassinate_tatooine_rebel_tier4_4", true)
+
+survival_tatooine_rebel_tier4_4_a = SpaceSurvivalScreenplay:new {
+	className="survival_tatooine_rebel_tier4_4_a",questName="tatooine_rebel_tier4_4_a",questType="survival",questZone="space_endor",creditReward=0,parentQuest="assassinate_tatooine_rebel_tier4_4",parentQuestType="assassinate",parentQuestName="tatooine_rebel_tier4_4",
+	survivalTime=360,survivalUpdateInterval=60,survivalPoint={x=3601,z=-1355,y=1623},survivalMaxDistance=1200,retainWaypointDuringSurvival=true,delayToFirstAttack=5,attackDelay=45,
+	attackShips={{"imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4","imp_tie_advanced_tier4"},{"imp_tie_bomber_tier4","imp_tie_bomber_tier4","imp_tie_bomber_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4"},{"imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_fighter_tier4","imp_tie_interceptor_tier4","imp_tie_interceptor_tier4","imp_tie_oppressor_tier4"}},
+}
+registerScreenPlay("survival_tatooine_rebel_tier4_4_a", true)
+
+space_battle_tatooine_rebel_tier4_4_b = SpaceBattleScreenplay:new {
+	className="space_battle_tatooine_rebel_tier4_4_b",questName="tatooine_rebel_tier4_4_b",questType="space_battle",questZone="space_dathomir",creditReward=0,parentQuest="assassinate_tatooine_rebel_tier4_4",parentQuestType="assassinate",parentQuestName="tatooine_rebel_tier4_4",
+	battleLocation={x=-6225,z=536,y=5366},allyArrivalDelay=10,enemyArrivalDelay=20,allyOriginDist=-500,enemyOriginDist=700,allyArrivalDist=-100,enemyArrivalDist=0,
+	alliedShips={{"reb_xwing_tier4"},{"reb_xwing_tier4"},{"reb_xwing_tier4"},{"reb_xwing_tier4"}},enemyShips={{"imp_decimator_tier4"},{"imp_tie_interceptor_tier4"},{"imp_tie_interceptor_tier4"},{"imp_tie_fighter_tier4"},{"imp_tie_fighter_tier4"},{"imp_tie_fighter_tier4"},{"imp_tie_fighter_tier4"},{"imp_tie_fighter_tier4"},{"imp_tie_fighter_tier4"},{"imp_tie_aggressor_tier4"}},
+}
+registerScreenPlay("space_battle_tatooine_rebel_tier4_4_b", true)
+
+
+-- Master Mission (two-stage Kessel encounter): destroy_master_rebel_1 (Kessel: destroy
+-- 30 Imperial fighters) and destroy_master_rebel_2 (Kessel: destroy the Imperial
+-- Corellian Corvette / Star Ravager command vessel) are defined in
+-- screenplays/space/squadrons/KesselMasterEncounterScreenplay.lua (loaded first).
+
+-- Tier 4 Duty Missions
+
+-- Escort Duty (Space Endor - Escort Rebel intelligence ships)
+escort_duty_tatooine_rebel_tier4_1 = SpaceDutyEscortScreenplay:new {
+	className = "escort_duty_tatooine_rebel_tier4_1",
+
+	questName = "tatooine_rebel_tier4_1",
+	questType = "escort_duty",
+
+	questZone = "space_endor",
+
+	creditReward = 5000,
+	creditKillBonus = 300,
+
+	itemReward = {},
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	escortShips = {"reb_freighterheavy_tier4", "reb_freighterlight_tier4", "reb_freightermedium_tier4"},
+
+	escortPoints = {
+		{patrolPointName = "tatooine_rebel_tier4_1_escort_duty_1", zoneName = "space_endor", escortNumber = 1, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_escort_duty_2", zoneName = "space_endor", escortNumber = 2, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_escort_duty_3", zoneName = "space_endor", escortNumber = 3, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_escort_duty_4", zoneName = "space_endor", escortNumber = 4, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_escort_duty_5", zoneName = "space_endor", escortNumber = 5, radius = 250},
+	},
+
+	attackDelay = 50,
+
+	attackShips = {
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_bomber_tier4", "imp_tie_advanced_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_interceptor_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_interceptor_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_interceptor_tier4"},
+	},
+}
+
+registerScreenPlay("escort_duty_tatooine_rebel_tier4_1", true)
+
+-- Rescue Duty (Space Dantooine - Rescue disabled Rebel ships left after Imperial attack)
+rescue_duty_tatooine_rebel_tier4_1 = SpaceDutyRescueScreenplay:new {
+	className = "rescue_duty_tatooine_rebel_tier4_1",
+
+	questName = "tatooine_rebel_tier4_1",
+	questType = "rescue_duty",
+
+	questZone = "space_dantooine",
+
+	creditReward = 5000,
+	creditKillBonus = 300,
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	targetShips = {"reb_xwing_tier4", "reb_transport_tier4", "reb_ywing_tier4", "reb_ykl37r_tier4", "reb_freightermedium_tier4", "reb_freighterheavy_tier4", "reb_freighterlight_tier4"},
+
+	targetArrivalDelay = 3,
+
+	recoveryPoints = {
+		{patrolPointName = "tatooine_rebel_tier4_1_rescue_duty_1", zoneName = "space_dantooine", radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_rescue_duty_2", zoneName = "space_dantooine", radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_rescue_duty_3", zoneName = "space_dantooine", radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_rescue_duty_4", zoneName = "space_dantooine", radius = 250},
+	},
+
+	attackDelay = 60,
+
+	attackShips = {
+		{"imp_lambda_shuttle_tier4", "imp_lambda_shuttle_tier4", "imp_lambda_shuttle_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_advanced_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_advanced_tier4"},
+	},
+}
+
+registerScreenPlay("rescue_duty_tatooine_rebel_tier4_1", true)
+
+-- Recovery Duty (Space Dathomir - Recover prisoners from an Imperial troop transport)
+recovery_duty_tatooine_rebel_tier4_1 = SpaceDutyRecoveryScreenplay:new {
+	className = "recovery_duty_tatooine_rebel_tier4_1",
+
+	questName = "tatooine_rebel_tier4_1",
+	questType = "recovery_duty",
+
+	questZone = "space_dathomir",
+
+	creditReward = 5000,
+	creditKillBonus = 300,
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	recoverShip = "lambdashuttle_troop_transport_ace",
+	targetArrivalDelay = 10,
+	recoveryDelay = 30,
+
+	recoveryFaction = "rebel",
+	recoveryConversationMobile = "object/mobile/dressed_rebel_trooper_human_male_01.iff",
+
+	escortShips = {"imp_tie_interceptor_tier4"},
+
+	preRecoveryPoints = {
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_1", zoneName = "space_dathomir", escortNumber = 1, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_2", zoneName = "space_dathomir", escortNumber = 2, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_3", zoneName = "space_dathomir", escortNumber = 3, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_4", zoneName = "space_dathomir", escortNumber = 4, radius = 250},
+	},
+
+	recoveryPoints = {
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_5", zoneName = "space_dathomir", escortNumber = 1, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_6", zoneName = "space_dathomir", escortNumber = 2, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_7", zoneName = "space_dathomir", escortNumber = 3, radius = 250},
+		{patrolPointName = "tatooine_rebel_tier4_1_recovery_duty_8", zoneName = "space_dathomir", escortNumber = 4, radius = 250},
+	},
+
+	attackDelay = 45,
+
+	attackShips = {
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_bomber_tier4", "imp_tie_fighter_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_fighter_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_advanced_tier4"},
+	},
+}
+
+registerScreenPlay("recovery_duty_tatooine_rebel_tier4_1", true)
+
+-- Destroy Duty (Space Yavin - Disrupt Imperial patrols)
+destroy_duty_tatooine_rebel_tier4_1 = SpaceDutyDestroyScreenplay:new {
+	className = "destroy_duty_tatooine_rebel_tier4_1",
+
+	questName = "tatooine_rebel_tier4_1",
+	questType = "destroy_duty",
+
+	questZone = "space_yavin4",
+
+	creditReward = 300,
+
+	sideQuest = false,
+	sideQuestType = "",
+
+	totalLevels = 5,
+	totalRounds = 2,
+	totalWaves = 5,
+
+	minDistance = 12500,
+	maxDistance = 17500,
+
+	bossShip = "imp_tie_advanced_tier4",
+	shipTypes = {
+		{"imp_tie_fighter_tier4", "imp_tie_fighter_tier4"},
+		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4"},
+		{"imp_tie_interceptor_tier4", "imp_tie_bomber_tier4"},
+		{"imp_tie_advanced_tier4"},
+		{"imp_tie_aggressor_tier4"},
+	},
+}
+
+registerScreenPlay("destroy_duty_tatooine_rebel_tier4_1", true)
 
 --[[
 
@@ -14,9 +1094,298 @@
 CrimsonPhoenixSquadronScreenplay = ScreenPlay:new {
 	screenplayName = "CrimsonPhoenixSquadronScreenplay",
 
+	-- Tier 1 (Commander Da'la Socuna)
+	QUEST_STRING_1 = {type = "patrol", name = "tatooine_rebel_1"},
+	QUEST_STRING_1_SIDE = {type = "destroy_surpriseattack", name = "tatooine_rebel_1"},
+	QUEST_STRING_2 = {type = "destroy", name = "tatooine_rebel_3"},
+	QUEST_STRING_3 = {type = "patrol", name = "tatooine_rebel_2"},
+	QUEST_STRING_3_SIDE = {type = "escort", name = "tatooine_rebel_2"},
+	QUEST_STRING_4 = {type = "assassinate", name = "tatooine_rebel_4"},
+	QUEST_STRING_DUTY_1 = {type = "destroy_duty", name = "tatooine_rebel_6"},
+	QUEST_STRING_DUTY_2 = {type = "escort_duty", name = "tatooine_rebel_7"},
+
+	-- Tier 2
+	TIER2_QUEST_STRING_1 = {type = "escort", name = "yavin_rebel_13"},
+	TIER2_QUEST_STRING_2 = {type = "inspect", name = "yavin_rebel_14"},
+	TIER2_QUEST_STRING_3 = {type = "inspect", name = "yavin_rebel_15"},
+	TIER2_QUEST_STRING_3_SIDE = {type = "destroy_surpriseattack", name = "yavin_rebel_15"},
+	TIER2_QUEST_STRING_4 = {type = "escort", name = "yavin_rebel_16"},
+	TIER2_QUEST_STRING_DUTY_1 = {type = "destroy_duty", name = "yavin_rebel_9"},
+	TIER2_QUEST_STRING_DUTY_2 = {type = "recovery_duty", name = "yavin_rebel_12"},
+	TIER2_QUEST_STRING_DUTY_3 = {type = "escort_duty", name = "yavin_rebel_10"},
+
+	-- Tier 3
+	TIER3_QUEST_STRING_1 = {type = "recovery", name = "tatooine_rebel_tier3_1"},
+	TIER3_QUEST_STRING_1_SIDE1 = {type = "delivery", name = "tatooine_rebel_tier3_1_a"},
+	TIER3_QUEST_STRING_1_SIDE2 = {type = "survival", name = "tatooine_rebel_tier3_1_b"},
+	TIER3_QUEST_STRING_1_SIDE3 = {type = "escort", name = "tatooine_rebel_tier3_1_c"},
+	TIER3_QUEST_STRING_2 = {type = "inspect", name = "tatooine_rebel_tier3_2"},
+	TIER3_QUEST_STRING_2_SIDE1 = {type = "destroy_surpriseattack", name = "tatooine_rebel_tier3_2_a"},
+	TIER3_QUEST_STRING_2_SIDE2 = {type = "assassinate", name = "tatooine_rebel_tier3_2_b"},
+	TIER3_QUEST_STRING_2_SIDE3 = {type = "space_battle", name = "tatooine_rebel_tier3_2_c"},
+	TIER3_QUEST_STRING_3 = {type = "delivery", name = "tatooine_rebel_tier3_3"},
+	TIER3_QUEST_STRING_3_SIDE1 = {type = "space_battle", name = "tatooine_rebel_tier3_3_a"},
+	TIER3_QUEST_STRING_3_SIDE2 = {type = "escort", name = "tatooine_rebel_tier3_3_b"},
+	TIER3_QUEST_STRING_3_SIDE3 = {type = "survival", name = "tatooine_rebel_tier3_3_c"},
+	TIER3_QUEST_STRING_4 = {type = "assassinate", name = "tatooine_rebel_tier3_4"},
+	TIER3_QUEST_STRING_4_SIDE1 = {type = "patrol", name = "tatooine_rebel_tier3_4_a"},
+	TIER3_QUEST_STRING_4_SIDE2 = {type = "destroy_surpriseattack", name = "tatooine_rebel_tier3_4_b"},
+	TIER3_QUEST_STRING_4_SIDE3 = {type = "delivery_no_pickup", name = "tatooine_rebel_tier3_4_c"},
+	TIER3_QUEST_STRING_4_SIDE4 = {type = "space_battle", name = "tatooine_rebel_tier3_4_d"},
+
+	-- Tier 4
+	TIER4_QUEST_STRING_1 = {type = "space_battle", name = "tatooine_rebel_tier4_1"},
+	TIER4_QUEST_STRING_1_SIDE1 = {type = "assassinate", name = "tatooine_rebel_tier4_1_a"},
+	TIER4_QUEST_STRING_1_SIDE2 = {type = "patrol", name = "tatooine_rebel_tier4_1_b"},
+	TIER4_QUEST_STRING_1_SIDE3 = {type = "destroy_surpriseattack", name = "tatooine_rebel_tier4_1_c"},
+	TIER4_QUEST_STRING_2 = {type = "recovery", name = "tatooine_rebel_tier4_2"},
+	TIER4_QUEST_STRING_2_SIDE1 = {type = "delivery", name = "tatooine_rebel_tier4_2_a"},
+	TIER4_QUEST_STRING_2_SIDE2 = {type = "survival", name = "tatooine_rebel_tier4_2_b"},
+	TIER4_QUEST_STRING_3 = {type = "space_battle", name = "tatooine_rebel_tier4_3"},
+	TIER4_QUEST_STRING_3_SIDE1 = {type = "assassinate", name = "tatooine_rebel_tier4_3_a"},
+	TIER4_QUEST_STRING_3_SIDE2 = {type = "assassinate", name = "tatooine_rebel_tier4_3_b"},
+	TIER4_QUEST_STRING_4 = {type = "assassinate", name = "tatooine_rebel_tier4_4"},
+	TIER4_QUEST_STRING_4_SIDE1 = {type = "survival", name = "tatooine_rebel_tier4_4_a"},
+	TIER4_QUEST_STRING_4_SIDE2 = {type = "space_battle", name = "tatooine_rebel_tier4_4_b"},
+	TIER4_QUEST_STRING_MASTER = {type = "destroy", name = "master_rebel_1"},
+	TIER4_QUEST_STRING_MASTER_2 = {type = "destroy", name = "master_rebel_2"},
+	TIER4_QUEST_STRING_DUTY_1 = {type = "escort_duty", name = "tatooine_rebel_tier4_1"},
+	TIER4_QUEST_STRING_DUTY_2 = {type = "rescue_duty", name = "tatooine_rebel_tier4_1"},
+	TIER4_QUEST_STRING_DUTY_3 = {type = "recovery_duty", name = "tatooine_rebel_tier4_1"},
+	TIER4_QUEST_STRING_DUTY_4 = {type = "destroy_duty", name = "tatooine_rebel_tier4_1"},
 }
 
 registerScreenPlay("CrimsonPhoenixSquadronScreenplay", false)
 
 function CrimsonPhoenixSquadronScreenplay:start()
+end
+
+function CrimsonPhoenixSquadronScreenplay:prepareMissionChainAttempt(pPlayer, missionScreenplays, missionQuests)
+	if (pPlayer == nil) then return end
+
+	for i = #missionScreenplays, 1, -1 do
+		missionScreenplays[i]:resetQuest(pPlayer)
+	end
+
+	for i = 1, #missionQuests do
+		SpaceHelpers:clearSpaceQuest(pPlayer, missionQuests[i].type, missionQuests[i].name, false)
+	end
+end
+
+-- Reset functions for quest clearing
+
+function CrimsonPhoenixSquadronScreenplay:resetSocunaQuests(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	-- Mission 1
+	patrol_tatooine_rebel_1:resetQuest(pPlayer)
+	destroy_surpriseattack_tatooine_rebel_1:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_1.type, self.QUEST_STRING_1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_1_SIDE.type, self.QUEST_STRING_1_SIDE.name, false)
+
+	-- Mission 2
+	destroy_tatooine_rebel_3:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_2.type, self.QUEST_STRING_2.name, false)
+
+	-- Mission 3
+	patrol_tatooine_rebel_2:resetQuest(pPlayer)
+	escort_tatooine_rebel_2:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_3.type, self.QUEST_STRING_3.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_3_SIDE.type, self.QUEST_STRING_3_SIDE.name, false)
+
+	-- Mission 4
+	assassinate_tatooine_rebel_4:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_4.type, self.QUEST_STRING_4.name, false)
+
+	local playerID = SceneObject(pPlayer):getObjectID()
+
+	removeQuestStatus(playerID .. "CrimsonPhoenixSquadronScreenplay:socuna_finished")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_1.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_2.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_3.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_4.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_1.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_2.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_3.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.QUEST_STRING_4.name .. ":reward")
+end
+
+function CrimsonPhoenixSquadronScreenplay:resetTier2Quests(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	-- Mission 1
+	escort_yavin_rebel_13:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_1.type, self.TIER2_QUEST_STRING_1.name, false)
+
+	-- Mission 2
+	inspect_yavin_rebel_14:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_2.type, self.TIER2_QUEST_STRING_2.name, false)
+
+	-- Mission 3
+	inspect_yavin_rebel_15:resetQuest(pPlayer)
+	destroy_surpriseattack_yavin_rebel_15:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_3.type, self.TIER2_QUEST_STRING_3.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_3_SIDE.type, self.TIER2_QUEST_STRING_3_SIDE.name, false)
+
+	-- Mission 4
+	escort_yavin_rebel_16:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_4.type, self.TIER2_QUEST_STRING_4.name, false)
+
+	local playerID = SceneObject(pPlayer):getObjectID()
+
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":introduced")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_2.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_3.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_2.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_3.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward")
+	removeQuestStatus(playerID .. "CrimsonPhoenixSquadron:tier2Smuggler")
+end
+
+function CrimsonPhoenixSquadronScreenplay:resetTier3Quests(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	-- Mission 1
+	recovery_tatooine_rebel_tier3_1:resetQuest(pPlayer)
+	delivery_tatooine_rebel_tier3_1_a:resetQuest(pPlayer)
+	survival_tatooine_rebel_tier3_1_b:resetQuest(pPlayer)
+	escort_tatooine_rebel_tier3_1_c:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1.type, self.TIER3_QUEST_STRING_1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1_SIDE1.type, self.TIER3_QUEST_STRING_1_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1_SIDE2.type, self.TIER3_QUEST_STRING_1_SIDE2.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1_SIDE3.type, self.TIER3_QUEST_STRING_1_SIDE3.name, false)
+
+	-- Mission 2
+	inspect_tatooine_rebel_tier3_2:resetQuest(pPlayer)
+	destroy_surpriseattack_tatooine_rebel_tier3_2_a:resetQuest(pPlayer)
+	assassinate_tatooine_rebel_tier3_2_b:resetQuest(pPlayer)
+	space_battle_tatooine_rebel_tier3_2_c:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2.type, self.TIER3_QUEST_STRING_2.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2_SIDE1.type, self.TIER3_QUEST_STRING_2_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2_SIDE2.type, self.TIER3_QUEST_STRING_2_SIDE2.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2_SIDE3.type, self.TIER3_QUEST_STRING_2_SIDE3.name, false)
+
+	-- Mission 3
+	delivery_tatooine_rebel_tier3_3:resetQuest(pPlayer)
+	space_battle_tatooine_rebel_tier3_3_a:resetQuest(pPlayer)
+	escort_tatooine_rebel_tier3_3_b:resetQuest(pPlayer)
+	survival_tatooine_rebel_tier3_3_c:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3.type, self.TIER3_QUEST_STRING_3.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3_SIDE1.type, self.TIER3_QUEST_STRING_3_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3_SIDE2.type, self.TIER3_QUEST_STRING_3_SIDE2.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3_SIDE3.type, self.TIER3_QUEST_STRING_3_SIDE3.name, false)
+
+	-- Mission 4
+	assassinate_tatooine_rebel_tier3_4:resetQuest(pPlayer)
+	patrol_tatooine_rebel_tier3_4_a:resetQuest(pPlayer)
+	destroy_surpriseattack_tatooine_rebel_tier3_4_b:resetQuest(pPlayer)
+	delivery_no_pickup_tatooine_rebel_tier3_4_c:resetQuest(pPlayer)
+	space_battle_tatooine_rebel_tier3_4_d:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4.type, self.TIER3_QUEST_STRING_4.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE1.type, self.TIER3_QUEST_STRING_4_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE2.type, self.TIER3_QUEST_STRING_4_SIDE2.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE3.type, self.TIER3_QUEST_STRING_4_SIDE3.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE4.type, self.TIER3_QUEST_STRING_4_SIDE4.name, false)
+
+	-- Clear journal entries created by the former placeholder chains. Their type/name
+	-- pairs do not exist in the client data and cannot be resumed by the corrected flow.
+	local obsoleteTier3Quests = {
+		{type = "patrol", name = "tatooine_rebel_tier3_1_A"},
+		{type = "destroy_surpriseattack", name = "tatooine_rebel_tier3_1_b"},
+		{type = "assassinate", name = "tatooine_rebel_tier3_1_c"},
+		{type = "space_battle", name = "tatooine_rebel_tier3_1_d"},
+		{type = "delivery", name = "tatooine_rebel_tier3_2_a"},
+		{type = "survival", name = "tatooine_rebel_tier3_2_b"},
+		{type = "escort", name = "tatooine_rebel_tier3_2_c"},
+		{type = "assassinate", name = "tatooine_rebel_tier3_3_a"},
+		{type = "space_battle", name = "tatooine_rebel_tier3_3_b"},
+		{type = "escort", name = "tatooine_rebel_tier3_3_c"},
+		{type = "space_battle", name = "tatooine_rebel_tier3_4_c"},
+		{type = "survival", name = "tatooine_rebel_tier3_4_d"},
+	}
+
+	for i = 1, #obsoleteTier3Quests do
+		SpaceHelpers:clearSpaceQuest(pPlayer, obsoleteTier3Quests[i].type, obsoleteTier3Quests[i].name, false)
+	end
+
+	local playerID = SceneObject(pPlayer):getObjectID()
+
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_1.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_2.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_3.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_4.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_1.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_2.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_3.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER3_QUEST_STRING_4.name .. ":reward")
+	removeQuestStatus(playerID .. "CrimsonPhoenixSquadronScreenplay:tier3_introduced")
+end
+
+function CrimsonPhoenixSquadronScreenplay:resetTier4Quests(pPlayer)
+	if (pPlayer == nil) then
+		return
+	end
+
+	-- Mission 1
+	space_battle_tatooine_rebel_tier4_1:resetQuest(pPlayer)
+	assassinate_tatooine_rebel_tier4_1_a:resetQuest(pPlayer)
+	patrol_tatooine_rebel_tier4_1_b:resetQuest(pPlayer)
+	destroy_surpriseattack_tatooine_rebel_tier4_1_c:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1.type, self.TIER4_QUEST_STRING_1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1_SIDE1.type, self.TIER4_QUEST_STRING_1_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1_SIDE2.type, self.TIER4_QUEST_STRING_1_SIDE2.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1_SIDE3.type, self.TIER4_QUEST_STRING_1_SIDE3.name, false)
+
+	-- Mission 2
+	recovery_tatooine_rebel_tier4_2:resetQuest(pPlayer)
+	delivery_tatooine_rebel_tier4_2_a:resetQuest(pPlayer)
+	survival_tatooine_rebel_tier4_2_b:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2.type, self.TIER4_QUEST_STRING_2.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2_SIDE1.type, self.TIER4_QUEST_STRING_2_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2_SIDE2.type, self.TIER4_QUEST_STRING_2_SIDE2.name, false)
+
+	-- Mission 3
+	space_battle_tatooine_rebel_tier4_3:resetQuest(pPlayer)
+	assassinate_tatooine_rebel_tier4_3_a:resetQuest(pPlayer)
+	assassinate_tatooine_rebel_tier4_3_b:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3.type, self.TIER4_QUEST_STRING_3.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3_SIDE1.type, self.TIER4_QUEST_STRING_3_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3_SIDE2.type, self.TIER4_QUEST_STRING_3_SIDE2.name, false)
+
+	-- Mission 4
+	assassinate_tatooine_rebel_tier4_4:resetQuest(pPlayer)
+	survival_tatooine_rebel_tier4_4_a:resetQuest(pPlayer)
+	space_battle_tatooine_rebel_tier4_4_b:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4.type, self.TIER4_QUEST_STRING_4.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE1.type, self.TIER4_QUEST_STRING_4_SIDE1.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE2.type, self.TIER4_QUEST_STRING_4_SIDE2.name, false)
+
+	-- Master (two-stage Kessel corvette encounter)
+	destroy_master_rebel_1:resetQuest(pPlayer)
+	destroy_master_rebel_2:resetQuest(pPlayer)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER.type, self.TIER4_QUEST_STRING_MASTER.name, false)
+	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER_2.type, self.TIER4_QUEST_STRING_MASTER_2.name, false)
+
+	local playerID = SceneObject(pPlayer):getObjectID()
+
+	removeQuestStatus(playerID .. "CrimsonPhoenixSquadronScreenplay:StartedTier4")
+	removeQuestStatus(playerID .. "CrimsonPhoenixSquadronScreenplay:StartedSocunaTier4")
+
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":attempted")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":reward")
+	removeQuestStatus(playerID .. CrimsonPhoenixSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward")
 end

@@ -44,10 +44,10 @@ space_dantooine = SpacePatrolPointTable:new {
 	{patrolPointName = "corellia_rebel_tier4_4_recovery_3", x = -4742, z = 5529, y = 4148},
 	{patrolPointName = "dath_priv_01_b_escort_2", x = -3271, z = 1861, y = 5407},
 	{patrolPointName = "tatooine_imperial_tier4_recovery3_5", x = -3399, z = 2785, y = 7662},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_4", x = -1677, z = 7401, y = 7455},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_4", x = 3500, z = -500, y = -4000},
 	{patrolPointName = "tatooine_privateer_tier4_leg_2_recovery_egress_4", x = -1102, z = 7528, y = 5620},
 	{patrolPointName = "tatooine_privateer_tier4_recovery_two_egress_1", x = -1136, z = 5676, y = 7396},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_3", x = -92, z = 5799, y = 5096},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_3", x = 4000, z = 500, y = -4000},
 	{patrolPointName = "corellia_privateer_tier4_rescue_duty_5", x = -9, z = 6461, y = 3254},
 	{patrolPointName = "tatooine_privateer_tier4_leg_2_recovery_egress_3", x = 721, z = 5772, y = 4566},
 	{patrolPointName = "corellia_privateer_tier4_rescue_duty_3", x = 2526, z = 6508, y = 3024},
@@ -100,10 +100,10 @@ space_dantooine = SpacePatrolPointTable:new {
 	{patrolPointName = "rori_reb_01_f_3", x = 2857, z = -5531, y = 639},
 	{patrolPointName = "tatooine_tier3_2_b_escape_1", x = 2850, z = -4260, y = 3800},
 	{patrolPointName = "corellia_privateer_tier4_leg_3_assassin_3", x = 3748, z = -6743, y = 1992},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_4", x = 4310, z = -5914, y = 3532},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_4", x = 0, z = -4500, y = 4500},
 	{patrolPointName = "corellia_privateer_tier4_leg_3_assassin_4", x = 3568, z = -7363, y = 2904},
 	{patrolPointName = "tatooine_privateer_tier4_leg_2_recovery_egress_1", x = 5187, z = 1721, y = 1991},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_2", x = 5402, z = 1274, y = 2831},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_2", x = 0, z = -4000, y = 6000},
 	{patrolPointName = "tatooine_privateer_tier4_leg_2_recovery_one_escort_2", x = 4044, z = -2173, y = -1036},
 	{patrolPointName = "rori_reb_01_f_4", x = 3753, z = -2011, y = -3217},
 	{patrolPointName = "tier3_privateer_battle_01", x = 2311, z = -1341, y = -2779},
@@ -118,7 +118,7 @@ space_dantooine = SpacePatrolPointTable:new {
 	{patrolPointName = "corellia_imperial_tier4_recovery1_5", x = 6068, z = -1909, y = -6308},
 	{patrolPointName = "corellia_imperial_tier4_recovery1_6", x = 6312, z = -1058, y = -6910},
 	{patrolPointName = "tatooine_tier3_2_b_escape_4", x = 4768, z = -2089, y = 1703},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_3", x = 4791, z = -2205, y = 3186},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_3", x = -1000, z = -4500, y = 5500},
 	{patrolPointName = "tatooine_tier3_2_b_escape_5", x = 5546, z = -1155, y = 820},
 	{patrolPointName = "tatooine_tier3_2_b_escape_6", x = 6572, z = -120, y = -68},
 	{patrolPointName = "bh_path_bravo_05", x = 4681, z = -250, y = 1515},
@@ -171,7 +171,7 @@ space_dantooine = SpacePatrolPointTable:new {
 	{patrolPointName = "navpoint_station_rebel_1", x = -4000, z = -2800, y = -5800},
 	{patrolPointName = "navpoint_station_deep_space_rebel", x = -4600, z = -3400, y = -6400},
 	{patrolPointName = "tatooine_imperial_tier4_assassinate3_4", x = 6500, z = 4160, y = 1429},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_1", x = 5741, z = 3896, y = 2564},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_one_egress_1", x = 1000, z = -3500, y = 6500},
 	{patrolPointName = "tatooine_privateer_tier4_recovery_one_escort_4", x = 5973, z = 5760, y = 2392},
 	{patrolPointName = "navpoint_poi_sserician_eclipse", x = 6468, z = 5916, y = 4652},
 	{patrolPointName = "tier3_privateer_survival_01", x = -2496, z = 471, y = -723},
@@ -188,7 +188,7 @@ space_dantooine = SpacePatrolPointTable:new {
 	{patrolPointName = "corellia_imperial_tier3_leg_4_assassinate_three_1", x = -136, z = 1280, y = 2628},
 	{patrolPointName = "tatooine_privateer_tier4_leg_2_recovery_egress_5", x = -163, z = 5152, y = 2274},
 	{patrolPointName = "corellia_privateer_tier4_recovery_duty_escort_1", x = -397, z = 4235, y = 2013},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_2", x = 503, z = 4568, y = 2673},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_2", x = 4500, z = 1500, y = -4000},
 	{patrolPointName = "corellia_privateer_tier4_rescue_duty_2", x = 2514, z = 4958, y = 2580},
 	{patrolPointName = "tatooine_imperial_tier4_assassinate2_4", x = 2523, z = 5429, y = 764},
 	{patrolPointName = "tatooine_privateer_tier4_leg_2_recovery_egress_2", x = 3141, z = 3440, y = 3167},
@@ -224,7 +224,7 @@ space_dantooine = SpacePatrolPointTable:new {
 	{patrolPointName = "naboo_privateer_tier3_leg_4_assassinate_3", x = 1420, z = 3841, y = -954},
 	{patrolPointName = "corellia_privateer_tier2_leg_4_assassinate_1", x = 3800, z = 2344, y = -1},
 	{patrolPointName = "stn_dantooine_rebel_recovery_route_02", x = 1896, z = 3500, y = -400},
-	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_1", x = 1277, z = 2941, y = -460},
+	{patrolPointName = "tatooine_privateer_tier4_recovery_two_escort_1", x = 5000, z = 2500, y = -4000},
 	{patrolPointName = "bh_path_bravo_03", x = 338, z = 682, y = 954},
 	{patrolPointName = "naboo_privateer_tier3_pirate_interdiction_1", x = -54, z = 635, y = 574},
 	{patrolPointName = "naboo_rebel_tier3_point_3", x = -15, z = 4452, y = -618},
@@ -1285,6 +1285,111 @@ space_dantooine = SpacePatrolPointTable:new {
 	{patrolPointName = "dantooine_privateer_tier3_beldini_2", x = -4323, z = -3711, y = -844},
 	{patrolPointName = "dantooine_privateer_tier3_beldini_3", x = -5818, z = -4961, y = -1155},
 	{patrolPointName = "dantooine_privateer_tier3_beldini_4", x = -7473, z = -6718, y = -1559},
+
+
+	-- Solo: named points from Stardust 3 used by the ported squadron quests (2026-12-10).
+	{patrolPointName = "naboo_imperial_tier4_1_rescue_duty_1", x = -471, z = -1739, y = 1798},
+	{patrolPointName = "naboo_imperial_tier4_1_rescue_duty_2", x = 294, z = 509, y = 3594},
+	{patrolPointName = "naboo_imperial_tier4_1_rescue_duty_3", x = 1562, z = 97, y = 5577},
+	{patrolPointName = "naboo_imperial_tier4_1_rescue_duty_4", x = 2910, z = -386, y = 7314},
+	{patrolPointName = "naboo_imperial_tier4_1_rescue_duty_5", x = -6362, z = -477, y = 3393},
+	{patrolPointName = "corellia_imperial_tier2_2_1", x = 1000, z = -900, y = -2100},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:escort_corellia_imperial_tier2_2:escortPoints
+	{patrolPointName = "corellia_imperial_tier2_2_2", x = -28, z = -908, y = -2207},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:escort_corellia_imperial_tier2_2:escortPoints
+	{patrolPointName = "corellia_imperial_tier2_2_3", x = -1158, z = -952, y = -2363},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:escort_corellia_imperial_tier2_2:escortPoints
+	{patrolPointName = "corellia_imperial_tier2_2_4", x = -2566, z = -1057, y = -2599},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:escort_corellia_imperial_tier2_2:escortPoints
+	{patrolPointName = "corellia_imperial_tier2_2_5", x = -2436, z = -1574, y = -3167},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:escort_corellia_imperial_tier2_2:escortPoints
+	{patrolPointName = "corellia_imperial_tier2_2_6", x = -2129, z = -1970, y = -3738},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:escort_corellia_imperial_tier2_2:escortPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_1", x = -4000, z = 3100, y = 2700},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_2", x = -4400, z = 4410, y = 3481},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_3", x = -4742, z = 5529, y = 4148},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_4", x = -5049, z = 6532, y = 4746},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_5", x = -5330, z = 5655, y = 5488},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_6", x = -5758, z = 5051, y = 6420},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_7", x = -6046, z = 4645, y = 7048},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "corellia_imperial_tier4_4_recovery_8", x = -7031, z = 4120, y = 6583},	-- src: screenplays/space/squadrons/BlackEpsilonSquadronScreenplay.lua:recovery_corellia_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_imperial_tier2_2_1", x = 1000, z = -900, y = -2100},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:escort_naboo_imperial_tier2_2:escortPoints
+	{patrolPointName = "naboo_imperial_tier2_2_2", x = -28, z = -908, y = -2207},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:escort_naboo_imperial_tier2_2:escortPoints
+	{patrolPointName = "naboo_imperial_tier2_2_3", x = -1158, z = -952, y = -2363},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:escort_naboo_imperial_tier2_2:escortPoints
+	{patrolPointName = "naboo_imperial_tier2_2_4", x = -2566, z = -1057, y = -2599},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:escort_naboo_imperial_tier2_2:escortPoints
+	{patrolPointName = "naboo_imperial_tier2_2_5", x = -2436, z = -1574, y = -3167},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:escort_naboo_imperial_tier2_2:escortPoints
+	{patrolPointName = "naboo_imperial_tier2_2_6", x = -2129, z = -1970, y = -3738},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:escort_naboo_imperial_tier2_2:escortPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_1", x = -4000, z = 3100, y = 2700},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_2", x = -4400, z = 4410, y = 3481},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_3", x = -4742, z = 5529, y = 4148},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_4", x = -5049, z = 6532, y = 4746},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_5", x = -5330, z = 5655, y = 5488},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_6", x = -5758, z = 5051, y = 6420},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_7", x = -6046, z = 4645, y = 7048},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_imperial_tier4_4_recovery_8", x = -7031, z = 4120, y = 6583},	-- src: screenplays/space/squadrons/InquisitionSquadronScreenplay.lua:recovery_naboo_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_rebel_tier2_2_1", x = 1000, z = -900, y = -2100},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:escort_naboo_rebel_tier2_2:escortPoints
+	{patrolPointName = "naboo_rebel_tier2_2_2", x = -28, z = -908, y = -2207},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:escort_naboo_rebel_tier2_2:escortPoints
+	{patrolPointName = "naboo_rebel_tier2_2_3", x = -1158, z = -952, y = -2363},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:escort_naboo_rebel_tier2_2:escortPoints
+	{patrolPointName = "naboo_rebel_tier2_2_4", x = -2566, z = -1057, y = -2599},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:escort_naboo_rebel_tier2_2:escortPoints
+	{patrolPointName = "naboo_rebel_tier2_2_5", x = -2436, z = -1574, y = -3167},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:escort_naboo_rebel_tier2_2:escortPoints
+	{patrolPointName = "naboo_rebel_tier2_2_6", x = -2129, z = -1970, y = -3738},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:escort_naboo_rebel_tier2_2:escortPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_1", x = -4000, z = 3100, y = 2700},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_2", x = -4400, z = 4410, y = 3481},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_3", x = -4742, z = 5529, y = 4148},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_4", x = -5049, z = 6532, y = 4746},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_5", x = -5330, z = 5655, y = 5488},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_6", x = -5758, z = 5051, y = 6420},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_7", x = -6046, z = 4645, y = 7048},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "naboo_rebel_tier4_4_recovery_8", x = -7031, z = 4120, y = 6583},	-- src: screenplays/space/squadrons/VortexSquadronScreenplay.lua:recovery_naboo_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_imperial_tier2_2_1", x = 1000, z = -900, y = -2100},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:escort_tatooine_imperial_tier2_2:escortPoints
+	{patrolPointName = "tatooine_imperial_tier2_2_2", x = -28, z = -908, y = -2207},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:escort_tatooine_imperial_tier2_2:escortPoints
+	{patrolPointName = "tatooine_imperial_tier2_2_3", x = -1158, z = -952, y = -2363},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:escort_tatooine_imperial_tier2_2:escortPoints
+	{patrolPointName = "tatooine_imperial_tier2_2_4", x = -2566, z = -1057, y = -2599},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:escort_tatooine_imperial_tier2_2:escortPoints
+	{patrolPointName = "tatooine_imperial_tier2_2_5", x = -2436, z = -1574, y = -3167},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:escort_tatooine_imperial_tier2_2:escortPoints
+	{patrolPointName = "tatooine_imperial_tier2_2_6", x = -2129, z = -1970, y = -3738},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:escort_tatooine_imperial_tier2_2:escortPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_1", x = -4000, z = 3100, y = 2700},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_2", x = -4400, z = 4410, y = 3481},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_3", x = -4742, z = 5529, y = 4148},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_4", x = -5049, z = 6532, y = 4746},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_5", x = -5330, z = 5655, y = 5488},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_6", x = -5758, z = 5051, y = 6420},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_7", x = -6046, z = 4645, y = 7048},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_imperial_tier4_4_recovery_8", x = -7031, z = 4120, y = 6583},	-- src: screenplays/space/squadrons/StormSquadronScreenplay.lua:recovery_tatooine_imperial_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_privateer_tier2_2_1", x = 1000, z = -900, y = -2100},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:escort_tatooine_privateer_tier2_2:escortPoints
+	{patrolPointName = "tatooine_privateer_tier2_2_2", x = -28, z = -908, y = -2207},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:escort_tatooine_privateer_tier2_2:escortPoints
+	{patrolPointName = "tatooine_privateer_tier2_2_3", x = -1158, z = -952, y = -2363},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:escort_tatooine_privateer_tier2_2:escortPoints
+	{patrolPointName = "tatooine_privateer_tier2_2_4", x = -2566, z = -1057, y = -2599},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:escort_tatooine_privateer_tier2_2:escortPoints
+	{patrolPointName = "tatooine_privateer_tier2_2_5", x = -2436, z = -1574, y = -3167},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:escort_tatooine_privateer_tier2_2:escortPoints
+	{patrolPointName = "tatooine_privateer_tier2_2_6", x = -2129, z = -1970, y = -3738},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:escort_tatooine_privateer_tier2_2:escortPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_1", x = -4000, z = 3100, y = 2700},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_2", x = -4400, z = 4410, y = 3481},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_3", x = -4742, z = 5529, y = 4148},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_4", x = -5049, z = 6532, y = 4746},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_5", x = -5330, z = 5655, y = 5488},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_6", x = -5758, z = 5051, y = 6420},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_7", x = -6046, z = 4645, y = 7048},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_privateer_tier4_4_recovery_8", x = -7031, z = 4120, y = 6583},	-- src: screenplays/space/squadrons/SmugglerSquadronScreenplay.lua:recovery_tatooine_privateer_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_rebel_tier2_2_1", x = 1000, z = -900, y = -2100},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:escort_tatooine_rebel_tier2_2:escortPoints
+	{patrolPointName = "tatooine_rebel_tier2_2_2", x = -28, z = -908, y = -2207},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:escort_tatooine_rebel_tier2_2:escortPoints
+	{patrolPointName = "tatooine_rebel_tier2_2_3", x = -1158, z = -952, y = -2363},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:escort_tatooine_rebel_tier2_2:escortPoints
+	{patrolPointName = "tatooine_rebel_tier2_2_4", x = -2566, z = -1057, y = -2599},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:escort_tatooine_rebel_tier2_2:escortPoints
+	{patrolPointName = "tatooine_rebel_tier2_2_5", x = -2436, z = -1574, y = -3167},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:escort_tatooine_rebel_tier2_2:escortPoints
+	{patrolPointName = "tatooine_rebel_tier2_2_6", x = -2129, z = -1970, y = -3738},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:escort_tatooine_rebel_tier2_2:escortPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_1", x = -4000, z = 3100, y = 2700},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_2", x = -4400, z = 4410, y = 3481},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_3", x = -4742, z = 5529, y = 4148},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_4", x = -5049, z = 6532, y = 4746},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:preRecoveryPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_5", x = -5330, z = 5655, y = 5488},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_6", x = -5758, z = 5051, y = 6420},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_7", x = -6046, z = 4645, y = 7048},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "tatooine_rebel_tier4_4_recovery_8", x = -7031, z = 4120, y = 6583},	-- src: screenplays/space/squadrons/CrimsonPhoenixSquadronScreenplay.lua:recovery_tatooine_rebel_tier4_4:recoveryPoints
+	{patrolPointName = "storm_t4_4_b_capture", x = 1600, z = 1800, y = -4700},
+	{patrolPointName = "storm_t4_4_b_escape", x = 4200, z = 1100, y = -2200},
+	{patrolPointName = "black_epsilon_t4_1_patrol_1", x = -5000, z = 1400, y = 3900},
+	{patrolPointName = "black_epsilon_t4_1_patrol_2", x = -2200, z = 700, y = 1200},
+	{patrolPointName = "black_epsilon_t4_1_patrol_3", x = 800, z = 0, y = -1500},
+	{patrolPointName = "black_epsilon_t4_2_capture", x = -4800, z = -500, y = 4200},
+	{patrolPointName = "black_epsilon_t4_2_escape", x = -1700, z = 0, y = 1200},
+	{patrolPointName = "black_epsilon_t4_duty_escort_1", x = -5000, z = 900, y = -3700},
+	{patrolPointName = "black_epsilon_t4_duty_escort_2", x = -900, z = 100, y = -300},
+	{patrolPointName = "black_epsilon_t4_duty_escort_3", x = 3900, z = -700, y = 3300},
+	{patrolPointName = "black_epsilon_t4_duty_recovery_capture", x = -4200, z = 600, y = 3300},
+	{patrolPointName = "black_epsilon_t4_duty_recovery_escape", x = -900, z = 100, y = 300},
+	{patrolPointName = "black_epsilon_t4_duty_rescue_escape", x = 1200, z = 0, y = -700},
 }
 
 SpacePatrolPoints:addSpacePatrolPoints(space_dantooine, "space_dantooine")

@@ -1,10 +1,15 @@
 SpaceAssassinateScreenplay = SpaceQuestLogic:new {
 	className = "SpaceAssassinateScreenplay",
 
+	-- Optional launch-system ambush that can precede the destination assassination.
+	launchAmbushZone = "",
+	launchAmbushShips = {},
+
 	DEBUG_SPACE_ASSASSINATE = false,
 
 	arrivalDelay = 5, -- Seconds
 	failTimer = 20, -- Minutes
+	showTargetWaypointOnStart = false,
 
 	assassinateTarget = "",
 	assassinateEscorts = {},
@@ -27,9 +32,36 @@ function SpaceAssassinateScreenplay:startQuest(pPlayer, pNpc)
 	local zoneName = SceneObject(pPlayer):getZoneName()
 	local playerZoneHash = getHashCode(zoneName)
 
+	-- Some chained missions begin in another system. Give those missions an
+	-- authored destination immediately; updateTargetLocation replaces it with
+	-- the live target position after the ships deploy.
+	if (self.showTargetWaypointOnStart and self.targetPatrols ~= nil and #self.targetPatrols > 0) then
+		local targetPoint = self.targetPatrols[1]
+		local pGhost = CreatureObject(pPlayer):getPlayerObject()
+
+		if (pGhost ~= nil and targetPoint.x ~= nil and targetPoint.z ~= nil and targetPoint.y ~= nil) then
+			SpaceHelpers:clearQuestWaypoint(pPlayer, self.className)
+
+			local waypointID = PlayerObject(pGhost):addWaypoint(self.questZone, "@spacequest/assassinate/" .. self.questName .. ":quest_target_t", "", targetPoint.x, targetPoint.z, targetPoint.y, WAYPOINT_SPACE, true, true, WAYPOINTQUESTTASK)
+			local pWaypoint = getSceneObject(waypointID)
+
+			if (pWaypoint ~= nil) then
+				WaypointObject(pWaypoint):setQuestDetails("@spacequest/" .. self.questType .. "/" .. self.questName .. ":title_d")
+			end
+
+			setQuestStatus(SceneObject(pPlayer):getObjectID() .. ":" .. self.className .. ":waypointID", waypointID)
+		end
+	end
+
 	-- Check if the player is in the proper zone already
 	if (playerZoneHash == spaceQuestHash and not SpaceHelpers:isInYacht(pPlayer)) then
-		createEvent(2000, self.className, "deployTargets", pPlayer, "")
+		-- Side quests can begin while the player is already in the required system.
+		-- Advance the same journal tasks and arrival messaging used by enteredZone
+		-- before deploying the targets.
+		SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 0, false)
+		SpaceHelpers:activateSpaceQuestTask(pPlayer, self.questType, self.questName, 1, false)
+		CreatureObject(pPlayer):sendSystemMessage("@spacequest/assassinate/" .. self.questName .. ":arrival_phase_1")
+		createEvent(self.arrivalDelay * 1000, self.className, "deployTargets", pPlayer, "")
 	end
 
 	-- Create inital observer for player entering Zone and to handle failing quest
@@ -41,6 +73,10 @@ end
 function SpaceAssassinateScreenplay:completeQuest(pPlayer, notifyClient)
 	if (pPlayer == nil) then
 		Logger:log("Quest: " .. self.questName .. " Type: " .. self.questType .. " -- Failed to completeQuest due to pPlayer being nil.", LT_ERROR)
+		return
+	end
+
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
 		return
 	end
 
@@ -67,6 +103,8 @@ function SpaceAssassinateScreenplay:completeQuest(pPlayer, notifyClient)
 	cancelEvent(self.className, "failAssassination", pPlayer)
 
 	local playerID = SceneObject(pPlayer):getObjectID()
+	deleteData(playerID .. ":" .. self.className .. ":launchAmbushSpawned:")
+	cancelEvent(self.className, "spawnLaunchAmbush", pPlayer)
 
 	-- Remove the vector, it is no longer needed
 	deleteStringVectorSharedMemory(playerID .. self.className .. ":targetShips:")
@@ -82,7 +120,7 @@ function SpaceAssassinateScreenplay:failQuest(pPlayer, notifyClient)
 		return
 	end
 
-	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName) and (notifyClient ~= "false" or not SpaceHelpers:isSpaceQuestComplete(pPlayer, self.questType, self.questName))) then
 		return
 	end
 
@@ -113,6 +151,8 @@ function SpaceAssassinateScreenplay:failQuest(pPlayer, notifyClient)
 	-- Data to Delete
 	deleteData(playerID .. ":" .. self.className .. ":TotalKills:")
 	deleteData(playerID .. ":" .. self.className .. ":EscortKills:")
+	deleteData(playerID .. ":" .. self.className .. ":launchAmbushSpawned:")
+	cancelEvent(self.className, "spawnLaunchAmbush", pPlayer)
 
 	-- Cancel the Fail event
 	cancelEvent(self.className, "failAssassination", pPlayer)
@@ -127,7 +167,7 @@ function SpaceAssassinateScreenplay:failQuest(pPlayer, notifyClient)
 		createEvent(200, self.sideQuestType .. "_" .. self.sideQuestName, "failQuest", pPlayer, "false")
 	end
 
-	if (self.sideQuest and (self.sideQuestSplitType == self.SIDE_QUEST_SPLIT_TYPES.FAILURE or self.sideQuestSplitType == self.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL)) then
+	if (self.sideQuest and (not self.failureSplitOnObjectiveOnly or notifyClient == "objective") and (self.sideQuestSplitType == self.SIDE_QUEST_SPLIT_TYPES.FAILURE or self.sideQuestSplitType == self.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL)) then
 		self:triggerFailureSplitQuest(pPlayer)
 	end
 end
@@ -141,6 +181,14 @@ function SpaceAssassinateScreenplay:resetQuest(pPlayer)
 	if (self.DEBUG_SPACE_ASSASSINATE) then
 		print(self.className .. ":resetQuest called -- QuestType: " .. self.questType .. " Quest Name: " .. self.questName)
 	end
+
+	cancelEvent(self.className, "deployTargets", pPlayer)
+	cancelEvent(self.className, "updateTargetLocation", pPlayer)
+	local playerID = SceneObject(pPlayer):getObjectID()
+	deleteData(playerID .. ":" .. self.className .. ":TotalKills:")
+	deleteData(playerID .. ":" .. self.className .. ":EscortKills:")
+	deleteData(playerID .. ":" .. self.className .. ":launchAmbushSpawned:")
+	cancelEvent(self.className, "spawnLaunchAmbush", pPlayer)
 
 	-- Set Quest failed
 	SpaceHelpers:failSpaceQuest(pPlayer, self.questType, self.questName, false)
@@ -177,11 +225,15 @@ function SpaceAssassinateScreenplay:failAssassination(pPlayer)
 	CreatureObject(pPlayer):sendSystemMessage("@spacequest/" .. self.questType .. "/" ..  self.questName .. ":failed_escape")
 
 	-- Fail the quest for the player
-	createEvent(1000, self.className, "failQuest", pPlayer, "true")
+	createEvent(1000, self.className, "failQuest", pPlayer, self.failureSplitOnObjectiveOnly and "objective" or "true")
 end
 
 function SpaceAssassinateScreenplay:deployTargets(pPlayer)
 	if (pPlayer == nil) then
+		return
+	end
+
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
 		return
 	end
 
@@ -440,6 +492,11 @@ function SpaceAssassinateScreenplay:enteredZone(pPlayer, nill, zoneNameHash)
 	local playerID = SceneObject(pPlayer):getObjectID()
 	local spaceQuestHash = getHashCode(self.questZone)
 
+	if (self.launchAmbushZone ~= "" and zoneNameHash == getHashCode(self.launchAmbushZone) and readData(playerID .. ":" .. self.className .. ":launchAmbushSpawned:") == 0) then
+		writeData(playerID .. ":" .. self.className .. ":launchAmbushSpawned:", 1)
+		createEvent(3000, self.className, "spawnLaunchAmbush", pPlayer, "")
+	end
+
 	if (self.DEBUG_SPACE_ASSASSINATE) then
 		print(self.className .. ":enteredZone called -- QuestType: " .. self.questType .. " Quest Name: " .. self.questName .. " Player Zone Hash: " .. zoneNameHash .. " questZone hash: " .. spaceQuestHash)
 	end
@@ -464,6 +521,46 @@ function SpaceAssassinateScreenplay:enteredZone(pPlayer, nill, zoneNameHash)
 	end
 
 	return 0
+end
+
+function SpaceAssassinateScreenplay:spawnLaunchAmbush(pPlayer)
+	if (pPlayer == nil or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return
+	end
+
+	local pPlayerShip = SceneObject(pPlayer):getRootParent()
+
+	if (pPlayerShip == nil or not SceneObject(pPlayerShip):isShipObject() or SceneObject(pPlayer):getZoneName() ~= self.launchAmbushZone) then
+		writeData(SceneObject(pPlayer):getObjectID() .. ":" .. self.className .. ":launchAmbushSpawned:", 0)
+		return
+	end
+
+	local spawnLocation = ShipObject(pPlayerShip):getSpawnPointInFrontOfShip(600, 1200)
+	local playerFactionHash = SpaceHelpers:getPlayerSpaceFactionHash(pPlayer)
+	local pSquadronLeader = nil
+
+	for i = 1, #self.launchAmbushShips, 1 do
+		local pShipAgent = spawnShipAgent(self.launchAmbushShips[i], self.launchAmbushZone, spawnLocation[1] + getRandomNumber(50, 150), spawnLocation[2], spawnLocation[3] + getRandomNumber(50, 150), pPlayerShip)
+
+		if (pShipAgent ~= nil) then
+			ShipAiAgent(pShipAgent):setMissionOwner(pPlayer)
+			ShipAiAgent(pShipAgent):setWaveAttack()
+			ShipAiAgent(pShipAgent):setDespawnOnNoPlayerInRange(true)
+			ShipAiAgent(pShipAgent):addSpaceFactionEnemy(playerFactionHash)
+			ShipAiAgent(pShipAgent):removeSpaceFactionAlly(playerFactionHash)
+
+			if (pSquadronLeader == nil) then
+				pSquadronLeader = pShipAgent
+				ShipAiAgent(pShipAgent):createSquadron()
+			else
+				ShipAiAgent(pShipAgent):assignToSquadron(pSquadronLeader)
+			end
+
+			ShipAiAgent(pShipAgent):engageShipTarget(pPlayerShip)
+		end
+	end
+
+	CreatureObject(pPlayer):playEffect("clienteffect/ui_quest_spawn_wave.cef", "")
 end
 
 function SpaceAssassinateScreenplay:notifyShipDestroyed(pShipAgent, pKillerShip)

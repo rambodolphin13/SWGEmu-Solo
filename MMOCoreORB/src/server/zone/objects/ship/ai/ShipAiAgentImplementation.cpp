@@ -65,6 +65,7 @@ static constexpr int SOLO_IDLE_BEHAVIOR_INTERVAL = 30000;
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/managers/companion/AccountCompanionManager.h"
 #include "server/zone/objects/ship/ai/SquadronObserver.h"
+#include "server/zone/managers/director/DirectorManager.h"
 
 
 // #define DEBUG_SHIP_AI
@@ -2072,8 +2073,16 @@ void ShipAiAgentImplementation::scheduleDestroyDisabled() {
 		return;
 	}
 
-	// info(true) << "scheduleDestroyDisabled -- task scheduled (300s) for: " << getDisplayedName();
-	addPendingTask("destroy_disabled", destroyTask, 300000);
+	// Solo (from Stardust 3): disabled AI ships self-destruct after 300s; a screenplay can shorten that per agent
+	// with shared memory "<oid>:destroyDisabledOverrideMs" (Kessel master escorts use it).
+	int destroyDelay = 300000;
+	uint64 overrideMs = DirectorManager::instance()->readSharedMemory(String::valueOf(getObjectID()) + ":destroyDisabledOverrideMs");
+
+	if (overrideMs > 0 && overrideMs < 300000) {
+		destroyDelay = (int) overrideMs;
+	}
+
+	addPendingTask("destroy_disabled", destroyTask, destroyDelay);
 }
 
 void ShipAiAgentImplementation::setWait(int wait) {

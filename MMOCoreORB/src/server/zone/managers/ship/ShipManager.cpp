@@ -37,6 +37,7 @@
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/objects/tangible/threat/ThreatMap.h"
 #include "server/zone/managers/ship/ShipAgentTemplateManager.h"
+#include "server/zone/managers/director/DirectorManager.h"
 
 int ShipManager::ERROR_CODE = NO_ERROR;
 
@@ -1043,9 +1044,26 @@ int ShipManager::notifyDestruction(ShipObject* destructorShip, ShipAiAgent* dest
 		destructedShip->notifyObservers(ObserverEventType::SHIPDESTROYED, destructorShip, destructedShip->getSquadronSize());
 
 		// Notify DESTROYEDSHIP Observers, used for players killing non-mission spawned shipAgents
-		ManagedReference<ShipObject*> playerShip = copyThreatMap.getHighestDamageGroupShip();
+		// Solo (from Stardust 3, e90ea0867): KesselMasterEncounterScreenplay flags its master-mission corvette and
+		// records the quest owner; that owner gets the kill however the corvette dies. Convoy/station corvettes
+		// share the templates but are not flagged.
+		String agentTemplateName = destructedShip->getShipAgentTemplateName();
+		String destructedKey = String::valueOf(destructedShip->getObjectID());
+		bool isKesselMasterCorvette = (agentTemplateName == "reb_corellian_corvette_tier4" || agentTemplateName == "imp_corellian_corvette_tier4")
+			&& DirectorManager::instance()->readSharedMemory(destructedKey + ":kesselMasterCorvette") == 1;
 
-		if (playerShip != nullptr) {
+		ManagedReference<ShipObject*> playerShip = isKesselMasterCorvette ? nullptr : copyThreatMap.getHighestDamageGroupShip();
+
+		if (isKesselMasterCorvette) {
+			uint64 questOwnerID = DirectorManager::instance()->readSharedMemory(destructedKey + ":QuestOwner");
+			auto questOwner = cast<CreatureObject*>(zoneServer->getObject(questOwnerID).get());
+
+			if (questOwner != nullptr && questOwner->isPlayerCreature()) {
+				Locker locker(questOwner, destructedShip);
+
+				questOwner->notifyObservers(ObserverEventType::DESTROYEDSHIP, destructedShip);
+			}
+		} else if (playerShip != nullptr) {
 			ManagedReference<CreatureObject*> pilot = playerShip->getPilot();
 
 			if (pilot != nullptr) {

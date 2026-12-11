@@ -7,7 +7,7 @@ valarian_gunship_inspect_tier4 = ShipAgent:new {
 
 	lootChance = 0.195,
 	lootRolls = 1,
-	lootTable = "space_valarian_tier1",
+	lootTable = "space_valarian_tier3", -- Solo: was tier1 on a tier-4 ship (fix from Stardust 3)
 
 	minCredits = 170,
 	maxCredits = 382,

@@ -1,0 +1,244 @@
+# Port plan: the six missing JTL squadrons (+ RSF tier 4) from Stardust 3
+
+Status: **plan; owner answered the five decisions (§4) on 2026-12-10.** Nothing has been copied into the checkout
+yet.
+
+Source: github.com/levarrishawk/Stardust-3, branch `unstable` at `97fceed36` (forked from upstream at `694c0c5d4`,
+2026-06-01). Read-only sparse clone used for this survey: session scratchpad `sd3/`. Our side:
+`SWGEmu-Solo/MMOCoreORB` at `6f37f52db0`. Paths below are relative to `MMOCoreORB/bin/scripts/` unless they say `src/`.
+
+Goal 1 in `GOALS.md`. Fills the gaps in `JTL-GAPS.md` §2: Vortex, Crimson Phoenix (Rebel), Smuggler Alliance
+(neutral), Inquisition, Black Epsilon, Storm (Imperial, so Imperials get a pilot path), and RSF tier 4.
+
+## 1. What the survey found
+
+1. **The squadrons cannot be ported alone.** Stardust wrote them over Aug-Sep 2026 together with 47 commits to the
+   shared quest base classes (`screenplays/space/Space*.lua`) and `utils/space_helpers.lua`. The squadron files use
+   fields and behaviour that only exist in Stardust's base classes (space battle, survival, inspect, rescue, delivery
+   each changed by 100-850 lines). So the shared layer comes first (phase 0 below). This is the same layer the
+   planned "shared quest-code fixes" session would touch; no such session is running, so this plan includes it.
+2. **Our base layer is pristine.** None of the files phase 0 replaces has a Solo edit (our last commits to them are
+   upstream, Jan-Mar 2026, and they match Stardust's fork point). Replacing them wholesale loses nothing of ours.
+   One unrelated uncommitted edit sits in `src/.../ship/events/InsertPilotIntoShipTask.h` (another session); this
+   port does not touch it.
+3. **Every trainer NPC already spawns in our world** (stock city/POI screenplays): Akal Colzet (Bestine), Alozen and
+   Barlow (Yavin 4 Imperial base), Kilnstrider (Endor research outpost), Barn Sinkko (Kaadara), Hakassha Sireen
+   (Talus Imperial outpost), Nial Declann (Theed), V3-FX (Moenia), Da'la Socuna (Mos Espa), Eker (Yavin 4 labor
+   outpost), Arnecio Ulvaw'op (Dathomir science outpost), Dravis and Talon Karrde (Mos Eisley cantina), Beissa
+   (Jabba's palace), Nirame Sakute (Dathomir trade outpost), Willham Burke (Doaba Guerfel), Fa'Zoll and Ja'ce Yiaso
+   (Emperor's Retreat). Their mobile templates only need `CONVERSABLE` and a `conversationTemplate`
+   (Stardust's diff of each is exactly those two lines). Exceptions with no spawn in our world: Captain Denner
+   (Storm tier 3 giver, has a mobile template only) and the new liaisons (`eker_liaison`, `aqzow_liaison`); find
+   where Stardust places them during the build.
+4. **Client data is in place.** All 1,847 conversation string keys the new convos use exist in our client's STFs.
+   All 74 item reward templates exist server-side. The Imperial starter ship (`grantStarterShip(p, "imperial")`,
+   prototype TIE) is already in our C++. Squadron constants are already bound to Lua. The only Lua method the new
+   scripts call that I could not find in `src/` is `WaypointObject:setQuestDetails`, which the IDL generator binds
+   (`WaypointObject.idl:128`).
+5. **33 reachable quest legs use quest IDs our client does not have** (plus 1 RSF duty). Storm, Black Epsilon and
+   Smuggler are clean: Stardust rebuilt them from client quest data. Vortex (16), Crimson Phoenix (10) and
+   Inquisition (7) still have legs whose `type/name` pair has no `string/en/spacequest/<type>/<name>.stf`; usually
+   the client has the same name under another type (e.g. ours: `inspect/naboo_imperial_tier2_1`; Stardust:
+   `destroy_surpriseattack/naboo_imperial_tier2_1`), and Vortex tier 2 duties (`naboo_rebel_tier2_*duty`) don't exist
+   at all. Effect in game: the journal entry shows no title/description; the server side still runs. List:
+   scratchpad `reach.txt`; see §4 for options.
+6. **Tier 5 (master) runs through Kessel.** `KesselMasterEncounterScreenplay.lua` (in our `space_light1`) defines
+   `destroy_master_{imperial,rebel}_{1,2}`; the master trainers are Nial Declann (Imperial) and Willham Burke (Rebel).
+   Client strings and quest tables for these are in our client. It leans on two small Stardust C++ changes: kill
+   credit for a corvette goes to everyone who damaged a subsystem, and disabled escorts self-destruct
+   (`destroyDisabledOverrideMs`, `ShipAiAgent::scheduleDestroyDisabled`). Without them it still runs, but the escorts
+   linger and only the last hitter gets the kill.
+
+## 2. Timeline edits (14 BBY) to keep out
+
+Stardust changed 83 of the 322 stock ship templates the squadrons spawn. We **keep ours** for all of them; the plan
+ports only 12 of the 13 templates we lack. What that excludes, and the one fix needed in the new files:
+
+| Stardust change | Count | Our choice |
+|---|---|---|
+| B-wing chassis -> ARC-170 (`reb_bwing_tier1..4`, `tatooine_tier3_2_inspect_bwing`) | 5 | keep B-wing (ours) |
+| X-wing chassis -> Z-95 (rebel, RSF aces, pirates, Nym, Valarian) | 17 | keep X-wing (ours) |
+| Faction swaps (`viopa_mission_1/3_shuttle` Imperial -> pirate/Black Sun, `tier_3_1_a_spy` Imperial -> Black Sun) | 3 | keep ours; Viopa is Havoc (not this port). Re-check `tier_3_1_a_spy` if a Black Epsilon/Storm leg can't be completed. |
+| New `nym_arc170_enforcer_tier3` (used 13x in Black Epsilon tier 3 mission 2) | 1 | don't port; point those slots at `nym_xwing_enforcer_tier3` (also new, X-wing chassis, same tier/loot). Our server has no `arc170_tier3` NPC chassis anyway. |
+| Rebel space stations removed, scripted GCW off | - | not in the files this plan ports |
+
+Real fixes in that set that are not timeline: `valarian_gunship_inspect_tier4` loot table tier 1 -> tier 3 (take it).
+The squadron screenplays and convos themselves contain no 14 BBY edits (searched for ARC-170, Republic, clone,
+Separatist, Venator, Jedi); their dialogue is the client's own STF text.
+
+**Stardust design choices (not timeline, owner decides, §4):** joining an Imperial/Rebel squadron sets your ground
+faction to that side, on leave (`SpaceHelpers:synchronizeSquadronFaction`); resigning as a pilot wipes pilot XP and
+prestige; C++ blocks teaching `pilot_` skills (`d64c024c3`, not ported); quest acceptance/victory music.
+
+## 3. Files to port
+
+Counts: roughly 110 files (18 base classes, space_helpers, 2 include lists, 10 squadron files, ~30 convo templates and handlers, ~18 mobiles, 12 ship templates + serverobjects, 10 patrol point files, tier 5 files); ~3 MB of Lua. Phases 0-2 are Lua only **as planned, but not yet proven**: Stardust made
+several C++ changes in the same commits as base-class Lua edits, and I have not checked whether the ported Lua
+depends on them. To read before building: `f08071e16` (DirectorManager crash fix committed with a SpaceRescue
+change), `fdee96b20` (subsystem damage, with a SpaceDelivery change), `c400f1e32` (space damage application),
+`449f547c5` (stale XP award), `e90ea0867` (corvette victory). If any is needed, phase 0 needs a C++ build.
+
+Unverified assumption: on the 33 legs with no client strings (§1.5), I expect the server-side mission still runs
+and only the journal text is blank. Not tested.
+
+### Phase 0: shared quest layer (affects CorSec/RSF/Havoc too)
+- `screenplays/space/Space*.lua`: the 18 base classes we have, replaced with Stardust HEAD. This also brings the
+  stock-bug fixes already confirmed in our checkout (`adc07a169` nil global and unread fields, `a91f4fec4` duty
+  credits, `8b173633f` reset after failure, `310b91ac4` duty ends on zone exit). Not ported:
+  `SpaceConvoyScreenplay.lua`, `SpaceMiningDestroyScreenplay.lua` (Kashyyyk/Kessel mining only).
+- `utils/space_helpers.lua` (421 changed lines): take it, minus Kashyyyk station-duty branches. It calls
+  (Correction 2026-12-10: `reportToDeclann` is a quest-status key, not a function, so nothing needs guarding.)
+- `screenplays/space/screenplays.lua` and `mobile/conversations/space/space_conversations.lua`: hand-merge, adding
+  only the includes for files this plan ports, in Stardust's order (Black Epsilon mission file after the main one;
+  Storm tier 3/4 after Storm).
+
+### Phase 1: squadrons and trainers (tiers 1-4)
+- Squadrons (`screenplays/space/squadrons/`): `StormSquadronScreenplay`, `StormSquadronTier3Screenplay` (new),
+  `StormSquadronTier4Screenplay` (new), `BlackEpsilonSquadronScreenplay`, `BlackEpsilonSquadronMissionScreenplay`
+  (new; deliberately redefines 19 Black Epsilon quests, so load order matters), `InquisitionSquadronScreenplay`,
+  `VortexSquadronScreenplay`, `CrimsonPhoenixSquadronScreenplay`, `SmugglerSquadronScreenplay`,
+  `RsfSquadronScreenplay` (47 -> 83 KB, tier 4).
+- Convo templates (`mobile/conversations/space/`), all new: `imperial/storm_squadron/{akal_colzet,alozen,kilnstrider}`,
+  `imperial/black_epsilon_squadron/hakassha_sireen`, `imperial/inquisition_squadron/{barn_sinkko,barlow_inquisition}`,
+  `rebel/vortex_squadron/v3_fx`, `rebel/crimson_phoenix_squadron/{da_la_socuna,eker_liaison}`,
+  `neutral/smuggler_squadron/{dravis,beissa,talon_karrde_pilot}`; changed: `neutral/rsf_squadron/{dinge,kaydine,dulios}`.
+- Convo handlers (`screenplays/space/conversations/`): the matching `*ConvoHandler.lua` for each of the above, plus
+  RSF `dinge/kaydine/duliosConvoHandler`.
+- Trainer mobiles (`mobile/space/`): add `CONVERSABLE` + `conversationTemplate` to akal_colzet, alozen, denner
+  (+ a spawn), kilnstrider, barn_sinkko, barlow, fa_zoll, jace_yiaso, hakassha_sireen, v3_fx, da_la_socuna, eker, arnecio_ulvaw_op,
+  dravis, beissa, talon_karrde, nirame_sakute; new `eker_liaison.lua` (+ `serverobjects.lua` line, + a spawn).
+  Check Ja'ce Yiaso and Fa'Zoll still behave in Emperor's Retreat once they talk.
+- Ship templates (`ship_mobile/ships/`), new: `blacksun_emissary_tier4`, `blacksun_ywing_bomber_tier3`,
+  `dathomir_prison_shuttle_tier5`, `imp_huttsmuggler_tier4`, `inquisition_traitor_lambda_tier3`,
+  `inquisition_traitor_tie_interceptor_tier3`, `nym_smuggler_transport_tier3`, `nym_xwing_enforcer_tier3`,
+  `smuggler_imperial_patrol_fighter_tier2`, `smuggler_imperial_patrol_interceptor_tier3`,
+  `valarian_weapons_freighter_tier3`, `vortex_mission_3_transport` (12; all chassis, pilot templates and loot tables
+  already exist in ours) + `serverobjects.lua` lines. Plus the `valarian_gunship_inspect_tier4` loot fix.
+- Patrol points (`ship_mobile/patrol_points/`): the named points (970 once counted, see §6) Stardust registered for these quests (its own
+  source tags: Storm 75, Vortex 68, Black Epsilon 64, Crimson Phoenix 64, Smuggler 60, Inquisition 58, CorSec 8,
+  RSF 5; skip the 9 Kashyyyk/Kessel ones) in our 9 zone files (corellia, dantooine, dathomir, endor, heavy1, lok, naboo, tatooine, yavin4), and a `space_light1.lua`
+  with only the 4 Storm points (Stardust's version is mostly Kessel content).
+
+### Phase 2: fix the 33 missing quest IDs (Vortex, Crimson Phoenix, Inquisition)
+Remap each leg to the client's own `type/name` for that slot (the client's `datatables/questlist|questtask/spacequest`
+say what each leg is). Where the type changes, the leg's mission data changes with it. Estimate: a day of careful work.
+
+### Phase 3 (optional): tier 5 master missions
+`KesselMasterEncounterScreenplay.lua`, Nial Declann and Willham Burke convos/handlers, and the two C++ pieces from
+`d64c024c3` (corvette subsystem kill credit, disabled-escort self-destruct; not its `pilot_` teaching block) and
+`e90ea0867` (corvette victory condition). Needs a C++ build.
+
+### Not ported
+Kashyyyk, Coruscant, Ord Mantell, Kessel duty, space stations/jump stations, clone relics, CPG patrols; CorSec and
+Havoc squadron/convo changes (separate task: the remaining fixes listed in `Reference Library/digests/stardust-3.md`).
+
+## 4. Decisions for the owner
+
+1. **Scope of phase 0.** Replace all 18 base classes with Stardust's (recommended: the squadrons were written against
+   them, and CorSec/RSF/Havoc get the stock-bug fixes too), or cherry-pick only what the new squadrons need (smaller,
+   but untested combination).
+2. **Ground faction on joining.** Keep Stardust's sync (joining an Imperial squadron makes you Imperial on leave;
+   Rebel likewise; neutral squadrons change nothing), or keep ground faction untouched. Recommended: keep the sync.
+3. **Resign wipes pilot XP and prestige.** Recommended: leave it out (stock Core3 keeps XP).
+4. **The 33 unknown quest IDs.** Remap now as phase 2 (recommended), or ship phases 0-1 first with blank journal
+   text on those legs and remap after.
+5. **Tier 5 master missions** now (C++ build) or later.
+
+**Owner's answers (2026-12-10):** 1 all 18 base classes; 2 keep the faction sync; 3 leave the XP wipe out;
+4 remap the 33 quest IDs now; 5 include tier 5 now (C++ changes + a sandbox build).
+
+## 5. How it gets tested (sandbox first, no live deploy without OK)
+
+- Port into the Windows checkout, then a sandbox server (`swg backup sandbox`, Core3 on 454xx), sync scripts there.
+  Starting/stopping the sandbox needs no OK; the live server is untouched until the owner says so.
+- Load check: `swg server log --problems` on the sandbox shows no Lua errors from the new files.
+- New scenarios `DevKit/scenarios/jtl/new-pilot-{storm,black-epsilon,inquisition,vortex,crimson-phoenix,smuggler}.json`
+  (made with `gen_new_pilot.py`, same shape as the existing three): sign up with the tier 1 trainer, novice box,
+  first quest received; Imperial ones also check the prototype TIE starter ship and the ground faction choice.
+- Regressions on the same sandbox: `new-pilot-corsec`, `new-pilot-rsf`, `new-pilot-havoc`, `corsec-patrol-1`,
+  `launch-fly-land`, `hyperspace-interrupted`, `smoke`.
+- RSF tier 4: a sign-up-for-tier-4 scenario with Dulios once a tester can be given tier 3 completion.
+- Then report pass counts in `GOALS.md` and ask before `swg server sync` to live.
+
+## 6. Build progress (2026-12-10)
+
+Everything below is in the Windows checkout, uncommitted. Nothing is on the live server.
+
+**Phase 0.** All 18 base classes and `utils/space_helpers.lua` are Stardust HEAD. The resign XP/prestige wipe is cut
+out (owner's choice 3); the faction sync stays (choice 2).
+
+**Phase 1.** Done as listed in §3, with these changes:
+- Patrol points: 970 new named points in 9 zone files, in a block marked `-- Solo:` at the end of each file (corellia 62,
+  dantooine 102, dathomir 72, endor 187, heavy1 100, lok 188, naboo 48, tatooine 56, yavin4 155). Kashyyyk/Kessel
+  ones skipped. Stardust had moved 30 points we already had (Smuggler, Inquisition, Vortex legs): these now use
+  Stardust's coordinates. One (`corellia_privateer_tier4_leg_3_space_battle_two`, CorSec) keeps ours. No light1 file
+  change was needed: Storm uses no light1 point, and the Kessel encounter uses raw coordinates.
+- Black Epsilon's `nym_arc170_enforcer_tier3` (ARC-170, a timeline edit) is replaced by `nym_xwing_enforcer_tier3`.
+- Denner (Storm tier 3) gets Stardust's spawn in the Yavin 4 Imperial base (cell 8735520).
+- The liaisons are not ported. Eker and Ufwol already spawn in our world: Eker at the Yavin 4 Labor Outpost, Ufwol at
+  the Rori Rebel Outpost (Stardust moved both to its own Hidden Rebel Base). The Crimson Phoenix "next trainer" and
+  Ufwol waypoints now point at those stock places.
+
+**Phase 2.** The real gap was smaller than §1.5 said. After following the side-quest chains from what each trainer
+actually starts, and Black Epsilon's alias table (its mission file already maps its legs onto client IDs), 12
+reachable legs looked like they lacked client text. 4 of them are Black Epsilon legs whose globals the mission
+file re-points (by alias) at quests the client has, so they needed nothing. The other 8 are fixed as follows.
+Not verified: my reachability script also flagged two Black Epsilon chain links as broken
+(`assassinate_corellia_imperial_17` and `patrol_corellia_imperial_15`); I think that is the script misreading the
+`chain()` calls, but I have not checked it, and the sandbox run should show it. Also, 18 Stardust survival legs give
+`survivalPoint` as a `zone:name` string, which the survival class cannot read, so those fights start where the
+player is instead of at a waypoint (Stardust behaves the same way; left as is).
+- Vortex tier 2 duties use the client's own Vortex duty quests: destroy `vortex_mission_6`, escort `vortex_mission_5`,
+  recovery `vortex_mission_7`. The quests still run in Lok; the client journal says Dantooine system.
+- Inquisition tier 2 mission 1: the side quest is removed (the client has no `destroy_surpriseattack` for it).
+- Inquisition tier 2 mission 2: escort → survival (client: "Intercept the Enemy Signal", Dantooine).
+- Inquisition tier 3 mission 2: the chain is now inspect → survival `_a` (transmit logs, Yavin) → delivery `_b`
+  (transport documents, Yavin) → recovery `_c` (capture Doctor Shinss, Dathomir, `shinss_escape_shuttle_tier3`),
+  as in the client. Stardust had delivery → survival → escort. 6 new Dathomir points (`inquisition_t3_2c_*`).
+  The positions, ships and timings for these retyped legs are my choices, not client data, and are untested in flight.
+
+**Phase 3.** `KesselMasterEncounterScreenplay.lua` plus three C++ changes: `ShipManager::notifyDestruction` credits
+the quest owner for the Kessel master corvette (e90ea0867); `ShipAiAgent::scheduleDestroyDisabled` takes an override
+delay from shared memory (d64c024c3); `DirectorManager::spawnShipAgent` checks its argument types (f08071e16).
+
+**Test build.** A sandbox build `/opt/swgemu-build/squadrons` (live source plus only these three C++ files; live
+equals git HEAD for all three) and a sandbox `squadrons` restored from backup
+`20261210-184648-before-squadron-sandbox`. Only the 119 script files of this port (118 plus the V3-FX spawn fix in §7) were copied over its scripts.
+Scenarios: `DevKit/scenarios/jtl/new-pilot-{storm,black-epsilon,inquisition,vortex,crimson-phoenix,smuggler}.json`
+(added to `gen_new_pilot.py`; the four existing scenarios it writes came out byte-identical).
+
+
+## 7. Sandbox test results (2026-12-10, sandbox `squadrons`, as claude/Testclaude)
+
+| Scenario | Result |
+|---|---|
+| `jtl/new-pilot-storm`, `-black-epsilon`, `-inquisition`, `-crimson-phoenix`, `-smuggler` | pass 7/7 each: recruit, novice box, first patrol quest received |
+| `jtl/new-pilot-vortex` | pass 7/7 after a spawn fix (below); failed 1/7 before it |
+| `jtl/rsf-tier4` (new; tier 4 RSF pilot set by `/script`, Diness Imler in Theed) | pass 4/4: tier 4 briefing, escort `naboo_privateer_tier4_1a` received |
+| regressions `new-pilot-corsec`, `new-pilot-rsf`, `new-pilot-havoc`, `launch-fly-land`, `hyperspace-interrupted`, `smoke` | pass |
+| `corsec-patrol-1` | 21/22 three times. The failing step is "attacker 1 shot down by our guns"; it fails the same way with the live versions of every ported script, and failed on 12-07 before the port (GOALS.md: Testclaude's Z-95 has no working gun). The quest, surprise attack and reward all pass. |
+
+Load: no Lua errors at boot or during the runs; 902 global screenplays start (live: 548), the extra ones are the
+ported quests. The only startup errors (unknown CRC, player corpse) come from the simulated bazaar and are not ours.
+
+Fix found by the tests: V3-FX (Vortex) spawned at z 6.1 in `screenplays/cities/naboo_moenia.lua`, about 9 m under
+the ground (15), so the line-of-sight check refused the conversation. Raised to 15.0. Kiizete next to him has the
+same z 6.1 (not changed: not part of this port).
+
+Not tested: flying any new squadron mission (the gun problem above means combat tests should run as kit), tier 2-4
+chains, the retyped Inquisition legs, tier 5 Kessel and the three C++ changes in action (only that they build and the
+server runs).
+
+## 8. Live deploy (2026-12-10, owner's OK)
+
+- Backup first: `20261210-193303-before-squadron-deploy` (verify OK). The kit also kept the replaced live files in
+  `/opt/swgemu-solo/backups/devkit/20261210-193315` (scripts) and `.../20261210-193316` (src).
+- Before syncing: live matched git HEAD for all 81 tracked files of the port, the other 41 were new; the diffs of the
+  shared files (`screenplays.lua`, `space_conversations.lua`, both `serverobjects.lua`, patrol points, `naboo_moenia`,
+  `yavin4_imperial_base`, the 3 C++ files) hold only this port's changes. Line endings in the 9 patrol files and the
+  Dulios handler were normalised to CRLF (a stray CR/LF at each insertion point).
+- Synced only those files (`swg server sync scripts` 119, `swg server sync src` 3), `swg server build` (22 s), restart.
+  902 screenplays start, 864 started, as on the sandbox; no Lua problems in the log.
+- On live as claude: `new-pilot-{storm,black-epsilon,inquisition,vortex,crimson-phoenix,smuggler}` 7/7 each,
+  `rsf-tier4` 4/4, `new-pilot-corsec/rsf/havoc`, `launch-fly-land`, `smoke` pass.
+- Rollback (owner's call): copy the two devkit backup folders back over the live source, delete the 41 new files, rebuild and restart. The database backup above is only needed if game data must go back too.
