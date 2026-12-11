@@ -295,6 +295,12 @@ bool BusinessManager::isInHq(SceneObject* terminal, BusinessDataComponent* data)
 	if (terminal == nullptr || data == nullptr)
 		return false;
 
+	// Placed in one of the HQ's cells: a terminal carried in an inventory doesn't count.
+	ManagedReference<SceneObject*> parent = terminal->getParent().get();
+
+	if (parent == nullptr || !parent->isCellObject())
+		return false;
+
 	ManagedReference<SceneObject*> root = terminal->getRootParent();
 
 	return root != nullptr && root->getObjectID() == data->getHqID();
@@ -985,6 +991,14 @@ void BusinessManager::linkDepot(CreatureObject* creature, SceneObject* terminal,
 		return;
 	}
 
+	// One depot serves one business (a read of one id; the depot side is changed in its own task below).
+	ResourceDepotDataComponent* depotCheck = ResourceDepot::getDepotData(depot);
+
+	if (depotCheck != nullptr && depotCheck->getBusinessID() != 0 && depotCheck->getBusinessID() != terminal->getObjectID()) {
+		creature->sendSystemMessage("That depot already works for another business. Unlink it there first.");
+		return;
+	}
+
 	data->setDepotID(depotID);
 	data->addLogEntry("Linked Resource Depot " + depot->getDisplayedName());
 
@@ -1424,7 +1438,7 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 	// Open for business: terminal standing in its HQ, and the HQ still owned by the business's owner.
 	ManagedReference<SceneObject*> root = terminal->getRootParent();
 	BuildingObject* building = root != nullptr && root->isBuildingObject() ? cast<BuildingObject*>(root.get()) : nullptr;
-	result.open = building != nullptr && building->getObjectID() == data->getHqID() && building->getOwnerObjectID() == data->getOwnerID();
+	result.open = building != nullptr && isInHq(terminal, data) && building->getOwnerObjectID() == data->getOwnerID();
 
 	if (!result.open) {
 		result.note = "closed (terminal not in its HQ, or the HQ changed hands): no upkeep, no income";
