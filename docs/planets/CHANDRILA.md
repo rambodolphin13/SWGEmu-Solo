@@ -79,7 +79,7 @@ rows stay exactly as they are. md5 `e434c5c6df2a41d6a90494c341e1c564`. Without i
 | TRE | md5 | what |
 |---|---|---|
 | `DevKit/mods/chandrila/chandrila.tre` | `2f999851e34f86d8e89faa38dd2b4822` | terrain, snapshot, environment, regions, map picture (17 files) |
-| `DevKit/mods/planets_registry_chandrila/planets_registry_chandrila.tre` | `5a4a2ad741c56d7b726a4e75e2a26e42` | the phase-2 registry plus Chandrila (41 files) |
+| `DevKit/mods/planets_registry_chandrila/planets_registry_chandrila.tre` | `980a007a1b59a0478660cfe510a52401` | the phase-2 registry plus Chandrila (41 files) |
 
 `planets_registry_chandrila` is a copy of `planets_registry_hoth` (phase 2, md5 `83bec8cc922b0209e366079d63713771`,
 left untouched) with Chandrila registered: `travel.iff` (fares 1,500 to and from Corellia, Naboo and Tatooine, 100
@@ -87,6 +87,10 @@ between Hanna City and Nayli Outpost), `planet_n.stf`, `waypoint_planets.iff`, t
 (the Taanab sphere, `datatables/loading/chandrila.iff`). It mounts **above** `planets_registry_hoth.tre`; each shared
 table is a superset of phase 2's. `swg tre whatif` over all eight planet TREs: 0 CRC rows lost,
 `planets_registry_chandrila.tre` wins the CRC table.
+
+The variant also moves **Mustafar's** galaxy-map button, label and model from 440,300 to 421,300 (phase 1's
+label stuck 19 px out past the map frame). The top registry's `ui_ticketpurchase.inc` is the one the client
+uses, so phase 1's TRE stays as it is. The free spot 355,280 moved to 340,295 to make room.
 
 Rebuild:
 
@@ -97,6 +101,8 @@ swg tre planet register planets_registry_chandrila --planet chandrila --name Cha
     --fare corellia=1500 --fare naboo=1500 --fare tatooine=1500 --at 265,270 --map-size 0
 # then point Chandrila at the Taanab sphere (copied from the library into the registry mod's files):
 # waypoint_planets.iff row chandrila -> ui_planet_sel_taanab.apt, and its DataSource in ui_ticketpurchase.inc
+# and in ui_ticketpurchase.inc move Mustafar inside the frame: Location 440,300 / 444,303 / 430,297
+#   (button, model, label) -> 421,300 / 425,303 / 411,297
 python mods/merge_top.py planets_registry_chandrila chandrila planets_registry_hoth
 swg tre build mods/chandrila/files -o mods/chandrila/chandrila.tre
 swg tre build mods/planets_registry_chandrila/files -o mods/planets_registry_chandrila/planets_registry_chandrila.tre

@@ -348,9 +348,12 @@ There is no C4: Chandrila needs no object templates.
 Install **both**, and keep phases 1 and 2. `planets_registry_chandrila.tre` goes above `planets_registry_hoth.tre`
 and hides its shared tables; do not replace or rebuild the older registries.
 
+It also moves Mustafar's galaxy-map button from 440,300 to 421,300: phase 1 put its label 19 px past the map
+frame, and the top registry's `ui_ticketpurchase.inc` is the one the client uses (2026-12-11).
+
 | TRE | md5 |
 |---|---|
-| `DevKit/mods/planets_registry_chandrila/planets_registry_chandrila.tre` | `5a4a2ad741c56d7b726a4e75e2a26e42` |
+| `DevKit/mods/planets_registry_chandrila/planets_registry_chandrila.tre` | `980a007a1b59a0478660cfe510a52401` |
 | `DevKit/mods/chandrila/chandrila.tre` | `2f999851e34f86d8e89faa38dd2b4822` |
 
 - [ ] **Server**: copy both into `/home/swgemu/tre` and into SWGSPProject's `tre` folder.
@@ -395,3 +398,255 @@ warnings, harmless.
 `--` back on the two `config.lua` lines, `"chandrila"` out of `ExtraPlanets`, sync, restart; take
 `planets_registry_chandrila.tre` and `chandrila.tre` out of the client cfg (`maxSearchPriority=42`). Phases 1 and 2
 are untouched by this. Players on Chandrila need a GM teleport.
+
+---
+
+# Phase 1b (Kashyyyk and Mustafar towns)
+
+Written 2026-12-11. Additions to phase 1 that were committed after its checklist was written. Phase 1's text is
+left as it was; where 1b changes one of its values, it says so here. **One phase-1 TRE changes: `kashyyyk.tre`**
+(see 1b-7). The other three keep their md5s.
+
+| Where | Commit | What |
+|---|---|---|
+| SWGEmu-Solo | `733de171c0` | Kachirho and Mensix town life (`custom_scripts/screenplays/planets/nge_planets_towns.lua`: guards, traders, villagers, a cantina crowd, and the bank, bazaar and mission terminals the snapshots lack), 7 town mobiles, destroy missions for both planets (`custom_scripts/mobile/nge_planets/missions.lua`), two include lines. Lua only. |
+| DevKit | `78b2267` | `swg tre finish` writes `.../base/...` templates first, so `install-mod kashyyyk` now registers the custom flagpole base before `thm_kash_rodian_bannerpole_s01` (the one Kashyyyk warning in the phase-1 rehearsal is gone); the Kashyyyk and Mustafar scenarios (`kashyyyk-travel` now buys inside the starport cell, `nge-towns`, `nge-sweep`). |
+| SWGEmu-Solo | `834ee2910a` | Mustafar landing deck. **C++:** a per-planet `floorCollisionRange` (`PlanetManager.idl`, `PlanetManagerImplementation.cpp`, `CollisionManager.cpp`). It defaults to 128 m, as stock, and can only be raised (max 512). Mustafar sets 200, so the Mensix deck (up to 150 m from the facility centre) has floor collision. **Lua:** `managers/planet/extra/mustafar.lua` (travel point moved onto the deck, `-2480 1656`, z 241, and `floorCollisionRange = 200`), `custom_scripts/screenplays/planets/nge_planets_travel.lua` (shuttle, collector and terminal moved with it), `nge_planets_towns.lua` (pad guards moved). |
+| SWGEmu-Solo | `c0cc21808f` | Docs only (`MUSTAFAR.md`). |
+| DevKit | `cd2e0ec` | `scenarios/planets/mustafar-pad.json` (new), and `mustafar-travel` landing window moved to the new point. |
+| DevKit (mod build, not in git) | - | `mods/kashyyyk/kashyyyk.tre` rebuilt by the Kashyyyk agent: terrain shader fixes in `terrain/kashyyyk_main.trn` and `terrain/kashyyyk_north_dungeons.trn`, plus 13 new files for the dead-bush flora (3 `.apt`, 3 `.msh`, 3 `.sht`, 4 `.dds`). New md5 in 1b-7. |
+
+Not part of 1b: `10ae99d29d` (SWGEmu-Solo) and `444468b` (DevKit) add the optional `space_kashyyyk` zone. Its TRE
+(`DevKit/mods/space_kashyyyk/space_kashyyyk.tre`) is a separate install; see `SPACE-ZONES.md`. The commit also adds a
+`jtlLaunchPoint` line to `managers/planet/extra/kashyyyk_main.lua`, a phase-1 file that phase 1's step 3 syncs. That
+line is harmless while `space_kashyyyk` is off: a launch from Kachirho finds no zone and does nothing, as before. The
+new `managers/space/regions/space_kashyyyk_regions.lua` is only read when the zone is on, so 1b does not sync it.
+
+**1b goes with phase 1, not after it.** Phase 1's step 3 syncs the working copy, and two of its files,
+`custom_scripts/mobile/nge_planets/serverobjects.lua` and `custom_scripts/screenplays/screenplays.lua`, now carry
+1b's include lines. Synced without 1b's new files, those includes fail, and a failed include stops the rest of the
+template load. The towns themselves only start when `kashyyyk_main`/`mustafar` are in `ZonesEnabled`.
+
+## Read before phase 1: later phases share files with it
+
+The same applies to phases 2 and 3. Phase 1's step 3 also syncs `custom_scripts/mobile/serverobjects.lua` (now
+including `custom_scripts/mobile/hoth/` and `.../chandrila/`) and `screenplays/screenplays.lua` (now including
+`cities/chandrila.lua`), plus manager files with Hoth and Chandrila rows (those rows are data, gated by
+`ZonesEnabled`, harmless). So in phase 1's step 3, **also sync every file that phases 1b, 2 and 3 add**. They are
+inert until their zone is switched on: the planet tables load only for zones in `ExtraPlanets`/`ZonesEnabled`, the
+screenplays check `isZoneEnabled`, and the mobiles are templates only.
+
+Tested 2026-12-11 in `planets-rehearsal`: phases 1, 1b, 2 and 3 applied, with `"hoth"` and `"chandrila"` switched
+off in `ZonesEnabled` and `ExtraPlanets`. 15 zones deployed, no line about Hoth or Chandrila in the log, no new
+errors, no flagpole warning. Phases 2 and 3 later re-sync these files (same content); that is harmless.
+
+Phase 4 (Nal Hutta, `eb48817fc9`) works the same way: it adds include lines for `custom_scripts/mobile/hutta/` and
+`cities/hutta.lua` to the same two files, so its 27 new files are in the 1b-3 list too. Its city screenplay checks
+`isZoneEnabled("hutta")` like Chandrila's.
+
+### 1b-0. Before (instead of phase 1's step 0 `git log` expectation)
+
+`git log --oneline 972c4020b6..HEAD -- $FILES` now lists `733de171c0` and `834ee2910a` (1b), `6b078822b6` (Hoth),
+`d7733a3e20` (Chandrila), `eb48817fc9` (Nal Hutta), `10ae99d29d` (the `space_kashyyyk` launch-point line, see
+above) and `1839f8c5ad` (the Kashyyyk instance zones' include line, see "Optional: Kashyyyk instance zones" below).
+Those seven are expected (checked 2026-12-11); read any other commit that shows up.
+
+### 1b-2. C++ (together with phase 1's step 2)
+
+- [ ] Before phase 1's `./swg server build`, also sync the three files of `834ee2910a`:
+      `./swg server sync src server/zone/managers/planet/PlanetManager.idl server/zone/managers/collision/CollisionManager.cpp --yes`
+      (`PlanetManagerImplementation.cpp` is already in phase 1's list).
+- [ ] **Check `CollisionManager.cpp` first.** On 2026-12-11 the checkout had another session's uncommitted
+      lair-check hunk in that file, and `swg server sync` copies the working copy. Run
+      `git -C ../SWGEmu-Solo diff -- MMOCoreORB/src/server/zone/managers/collision/CollisionManager.cpp`. If it shows
+      anything, that hunk is not part of the bundle: its author commits and tests it first, or parks it, before this
+      sync. The same goes for `PlanetManagerImplementation.cpp` and `PlanetManager.idl`.
+- The `.idl` change regenerates the PlanetManager headers, so the build takes longer than phase 1's step 2 alone. In
+  the rehearsal build tree it rebuilt cleanly.
+
+### 1b-3. Lua (together with phase 1's step 3)
+
+```bash
+A=$(cd ../SWGEmu-Solo && git show --name-status --format= 733de171c0 6b078822b6 d7733a3e20 eb48817fc9 1839f8c5ad -- MMOCoreORB/bin/scripts \
+    | awk '$1=="A"{print $2}' | sort -u | sed 's#^MMOCoreORB/bin/scripts/##')
+./swg server sync scripts $A --yes      # 65 new files: 1b (10), Hoth (6), Chandrila (9), Nal Hutta (27), Kashyyyk instances (13)
+```
+
+Run this right after phase 1's step 3 and before its step 8 restart. Phase 1's step 3 already syncs 1b's two
+include lines (they are in its file list).
+
+### 1b-4. Kashyyyk object templates
+
+- [ ] Phase 1's step 4 (`./swg tre install-mod kashyyyk --yes`) must run from DevKit at `78b2267` or later
+      (`git -C ../DevKit log --oneline -1 -- swgkit`); then it already writes the fixed include order. If step 4
+      was done before, run it again and sync `custom_scripts/object/kashyyyk/serverobjects.lua`.
+
+### 1b-7. TREs: the new `kashyyyk.tre` (instead of phase 1's step 7 row)
+
+Phase 1's step 7 table lists `kashyyyk.tre` as `2e43c0df3fd86c806478551a0436c6af`. That build is replaced. Install
+this one on the client and the server instead:
+
+| TRE | md5 |
+|---|---|
+| `DevKit/mods/kashyyyk/kashyyyk.tre` | `9340605aa539dd4af842c5d2cdc116b0` |
+
+3,594 files, built 2026-12-11 01:20. An earlier rebuild that night, `e44f119033b4c4613565e61b49557ce1` (two terrain
+shaders in `kashyyyk_main.trn`), is replaced by this one, which also adds the plant models two dungeon terrains were
+missing. The rehearsal ran on `9340605a...`.
+
+- Same file name, same search-tree slot (`searchTree_00_38`), so nothing else in step 7 changes.
+- **No registry rebuild is needed.** `planets_registry.tre` (`66b82ac9...`) and the later registry variants hold no
+  Kashyyyk terrain. The changed files (`terrain/kashyyyk_main.trn`, `terrain/kashyyyk_north_dungeons.trn` and the
+  dead-bush flora) live only in `kashyyyk.tre`.
+- Before copying, run `md5sum DevKit/mods/kashyyyk/kashyyyk.tre`. If it differs from the table, the Kashyyyk mod was
+  rebuilt again: use the md5 in the Kashyyyk agent's latest note, not this one.
+- The server only reads the terrain for heights. The client needs the same file, or players walk on a different
+  ground than the server sees.
+
+### 1b-8. Check (with phase 1's step 8)
+
+- [ ] `core3.log`: no `could not open lua derv: object/static/base/static_flagpole_base.iff`.
+- [ ] `./swg test run planets/nge-towns` (also in `planets/all`). Expected: all pass.
+- [ ] `./swg test run planets/mustafar-pad`. Expected: 4/4 (arrive on the Mensix deck at z 241, not on the ground
+      at z 104).
+
+### 1b-Undo
+
+Phase 1's undo covers it: with `kashyyyk_main` and `mustafar` out of `ZonesEnabled` the towns do not start. To take
+1b out alone, sync the two include files back to their `733de171c0^` versions.
+
+The `floorCollisionRange` C++ is inert for every planet that does not set it (128 m, as stock), so it can stay when
+phase 1 is undone. The `834ee2910a` Lua and C++ belong together: an older core3 ignores the new field, but then
+arrivals at the far end of the Mensix deck can fall through to the ground. Whichever `kashyyyk.tre` is installed,
+keep client and server on the same one.
+
+Rehearsal results for 1b (2026-12-11, `planets-rehearsal`): phases 1, 1b (`733de171c0`, `834ee2910a` Lua and C++,
+DevKit `78b2267` templates, `kashyyyk.tre` `9340605a...`), 2, 3 and 4 applied, all zones on; core3 rebuilt with
+`floorCollisionRange`. Boot: 17 ground zones deployed, no new errors. `planets/all` 189/189 (run of 01:50; earlier
+runs 188/189, one scenario bug and one Zeltros object miss, see below), `planets/mustafar-pad` 4/4 (deck at z 240.9; the
+south end, 138 m from the building centre, has a floor). Zones-off test (phases 1 to 3, before 1b's C++): 15 zones,
+no new errors.
+
+About the scenario timing misses: the planet scenarios now wait up to 20 s for fixed objects. After each GM
+teleport, they also check that each shuttle, collector and terminal was sent at all; if one was not, they teleport
+1,500 m away and back. Each such re-send shows in the run log. In the 189/189 run none was needed (30 of 30 found
+first time). One earlier run had a Zeltros terminal that never reached the test client within 20 s, in the same
+place where a ticket collector was missed before. The cause is not known (server send or test client). A real
+player in that spot would see the object after walking away and back.
+
+## Optional, not part of 1b: Kashyyyk instance zones
+
+`1839f8c5ad` (SWGEmu-Solo) and `abb8f0b` (DevKit scenarios) add six Kashyyyk instance zones as their own zones (dead
+forest, hunting grounds, Rryatt Trail, north, south and POB dungeons), all switched off. They are a separate install,
+like `space_kashyyyk`; see `KASHYYYK.md` for enabling them (per zone: `ZonesEnabled` + `ExtraPlanets`).
+
+What phase 1 must know about them: the commit adds `includeFile("../custom_scripts/screenplays/planets/kashyyyk_instances.lua")` to
+`custom_scripts/screenplays/screenplays.lua`, which phase 1's step 3 syncs. So `kashyyyk_instances.lua` must be synced
+too, or the include fails. The 1b-3 command above covers it (its 13 new files are in the list). While the zones are
+off the screenplay does nothing: every gate link checks `isZoneEnabled` for both ends, and the planet tables are only
+read for zones in `ExtraPlanets`. Not rehearsed in `planets-rehearsal`; the Kashyyyk agent tested it in the
+`nge-planets` sandbox (6 scenarios, 4/4 each).
+
+---
+
+# Phase 4 (Nal Hutta)
+
+Separate from phases 1 to 3 above: nothing in them changes, and their TREs keep their md5s. Do phases 1 (with 1b),
+2 and 3 first; `planets_registry_hutta.tre` is a superset of `planets_registry_chandrila.tre`. Zone name `hutta`.
+Planet doc: [NAL-HUTTA.md](NAL-HUTTA.md).
+
+Rehearsed 2026-12-11 in `planets-rehearsal` (phases 1, 1b, 2 and 3 applied, same core3), steps N3 to N7b below:
+`Ground Zone: Hutta deployed`, 281 snapshot objects, fares to 16 planets, `NativePool updating: Spawned 42`, no new
+Lua or template errors. Results: `planets/hutta-arrive` and `planets/hutta-travel` pass inside `planets/all`
+(189/189, 2026-12-11 01:50).
+
+One commit in SWGEmu-Solo: eb48817fc9 (Lua and `config.lua` only, no C++, no new object templates).
+
+### N0. Before
+
+```bash
+cd ../SWGEmu-Solo
+FILES=$(git show --name-only --format= eb48817fc9 -- MMOCoreORB | sort -u)
+git status --short -- $FILES                  # expect nothing
+git log --oneline eb48817fc9..HEAD -- $FILES  # expect nothing; read any commit that shows up
+cd ../DevKit
+```
+
+### N1. Backup
+
+- [ ] `./swg backup create --label before-nal-hutta` and `./swg backup verify <id>`.
+
+### N3. Lua
+
+```bash
+S=$(cd ../SWGEmu-Solo && git show --name-only --format= eb48817fc9 -- MMOCoreORB/bin/scripts \
+    | sed 's#^MMOCoreORB/bin/scripts/##')
+./swg server sync scripts $S --yes
+```
+
+(The new files: `extra/hutta.lua`, `hutta_regions.lua`, `screenplays/cities/hutta.lua`,
+`custom_scripts/mobile/hutta/` (24); and the Hutta lines in `weather_manager.lua`, `city_manager.lua`,
+`resource_manager.lua`, `fishing_manager.lua`, `mission/mission_manager.lua`,
+`custom_scripts/mobile/serverobjects.lua`, `screenplays/screenplays.lua`.) If phase 1 is deployed after this commit,
+its step 1b-3 rule applies to these new files too.
+
+### N5. `ExtraPlanets`
+
+- [ ] Add `"hutta",` after `"chandrila",` in `planet_manager.lua`'s `ExtraPlanets`; sync
+      `managers/planet/planet_manager.lua`.
+
+### N6. `config.lua`
+
+- [ ] `ZonesEnabled`: `--"hutta",` becomes `"hutta",`.
+- [ ] `TreFiles`: `--"planets_registry_hutta.tre", "hutta.tre",` becomes `"planets_registry_hutta.tre", "hutta.tre",`
+      and must stay **above** `"planets_registry_chandrila.tre"` (first in the list).
+- [ ] `./swg server sync conf config.lua --yes`.
+
+### N7. TREs (same files on client and server)
+
+| TRE | md5 |
+|---|---|
+| `DevKit/mods/planets_registry_hutta/planets_registry_hutta.tre` | `b7b1822a7f95f33ad4d368f4dba7a085` |
+| `DevKit/mods/hutta/hutta.tre` | `e84a08ec8bf4687d1efbe67edf78d95e` |
+
+- [ ] **Server**: copy both into `/home/swgemu/tre` and into SWGSPProject's `tre` folder.
+- [ ] **Client** (both client folders, `swgemu_live.cfg`):
+
+```
+maxSearchPriority=46
+searchTree_00_46=planets_registry_hutta.tre
+searchTree_00_45=hutta.tre
+searchTree_00_44=planets_registry_chandrila.tre
+searchTree_00_43=chandrila.tre
+searchTree_00_42=planets_registry_hoth.tre
+searchTree_00_41=hoth.tre
+searchTree_00_40=planets_registry.tre
+searchTree_00_39=mustafar.tre
+searchTree_00_38=kashyyyk.tre
+searchTree_00_37=zeltros.tre
+searchTree_00_36=nge_tcg.tre
+```
+
+- [ ] `./swg tre audit`.
+
+### N7b. Native resources (optional, owner's call)
+
+Same decision as 7b (see also [NATIVE-RESOURCES-REVIEW.md](NATIVE-RESOURCES-REVIEW.md)).
+`DevKit/state/resource-natives-hutta/resource_tree.iff` (md5 `7b1449cc8b3caecd616d45ff5f72dad3`) is the phase-3
+natives file plus 45 Hutta rows (its 950 rows unchanged). To use it: copy it to
+`mods/planets_registry_hutta/files/datatables/resource/resource_tree.iff`, rebuild `planets_registry_hutta.tre` and
+install that one in N7 (new md5).
+
+### N8. Restart and check
+
+- [ ] `./swg server restart --yes`.
+- [ ] `core3.log`: `Ground Zone: Hutta deployed.`, `[PlanetManager hutta] INFO - Loaded 281 client objects from world
+      snapshot.`, `Loaded travel fares to 16 planets` (every planet), no `ERROR in Lua config`.
+- [ ] `./swg test run planets/shuttles-ready planets/hutta-arrive planets/hutta-travel` (or the whole `planets/all`).
+- [ ] In game: the galaxy map shows Nal Hutta (olive sphere) between Talus and Yavin IV; ride there once.
+
+### N-Undo
+
+`--` back on the two `config.lua` lines, `"hutta"` out of `ExtraPlanets`, sync, restart; take
+`planets_registry_hutta.tre` and `hutta.tre` out of the client cfg (`maxSearchPriority=44`). Phases 1 to 3 are
+untouched. Players on Nal Hutta need a GM teleport.
