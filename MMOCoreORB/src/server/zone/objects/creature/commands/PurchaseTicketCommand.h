@@ -90,9 +90,9 @@ public:
 			return INVALIDPARAMETERS;
 		}
 
-		departurePlanet = departurePlanet.replaceAll("_", " ");
+		// The client sends point names with spaces as "_" but planet (zone) names as they are: zone names such as
+		// kashyyyk_main contain "_" themselves, so only the point names are converted (Solo: docs/planets/ADDING-A-PLANET.md).
 		departurePoint = departurePoint.replaceAll("_", " ");
-		arrivalPlanet = arrivalPlanet.replaceAll("_", " ");
 		arrivalPoint = arrivalPoint.replaceAll("_", " ");
 
 		auto zoneServer = server->getZoneServer();
