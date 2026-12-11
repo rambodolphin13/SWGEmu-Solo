@@ -96,8 +96,9 @@ is 6, as on the stock starports.
 
 ## Not done / known gaps
 
-- **No native resources** (see Life). Adding them means new rows in the resource tree, which renumbers its index
-  and must match in client and server. That is the owner's call.
+- **No native resources** (see Life). The rows are ready and tested in a sandbox (no renumbering needed; see
+  ADDING-A-PLANET.md, "Native resources"). Shipping them means a new `resource_tree.iff` in the client and server
+  TREs together, which is the owner's call.
 - **No deliver or escort missions**: they need NPC spawn points in `mission_npc_spawn_points.lua`, which the
   server writes ("DO NOT EDIT"). Destroy and bounty missions should work. No test takes a mission from a terminal.
 - Not set: Frontier bazaar list (hard-coded C++: Dathomir, Endor, Yavin 4, Lok; Zeltros is a resort world, so it

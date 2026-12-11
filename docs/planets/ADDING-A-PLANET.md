@@ -87,6 +87,45 @@ Nothing to script. The stock port buildings carry them as child objects in their
 collector, transport). A snapshot that places one of these buildings gets a working port, as long as a travel point
 sits within 128 m of its shuttle. Custom port buildings would need the same `childObjects`.
 
+## Native resources (planet-specific)
+
+Each stock planet has its own spawn of 42 native types (`nativepoolincludes` in `resource_manager.lua`:
+`bone_avian_naboo`, `wood_deciduous_naboo`, ...). A new planet in `activeZones` without them logs
+`Couldn't spawn resource type in NativePool: <type>_<zone>` for each type, and creature harvesting there says
+"cannot locate a current spawn". The rows live in `datatables/resource/resource_tree.iff`, which client and
+server both read.
+
+**Adding rows is safe; it is not a renumbering.** Checked 2026-12-10:
+
+- The server (`ResourceTree::buildTreeFromClient`) never reads column 0 (INDEX). It builds the class tree from
+  **row order**: each row fills only the class column of its own level and takes its parent classes from the rows
+  above it. Nodes are matched by class name.
+- INDEX is a label, not a position: the stock table has values up to 950 out of order (`bone_horn_ground` is 913
+  mid-table) and even duplicates. SOE added Kaas and Hoth natives in NGE the same way: rows at the end of each
+  type's planet group, with new indexes 1018-1120.
+- Saved resource spawns store their class names as strings (`spawnClasses`, `stfSpawnClasses`), and the server
+  sends the client the type name (`ResourceContainerObjectMessage6`). Nothing stores an index.
+- Appending rows at the **end** of the table would be wrong: they would inherit the last row's parents (energy).
+  They have to go at the end of their own group.
+
+`DevKit/mods/resource_natives.py` builds the table: a `<type>_<zone>` row for each Naboo native type, right after
+its planet group, with INDEX from 1200, display names such as "Zeltros Avian Bones". It checks that no existing row
+changes parent and that each new row has its Naboo sibling's parents. For the three planets:
+`python mods/resource_natives.py <out>/datatables/resource/resource_tree.iff zeltros:Zeltros kashyyyk_main:Kashyyykian mustafar:Mustafarian`
+(135 rows; md5 `4e471f0300a3f790886e252031c88bfa`).
+
+Sandbox test (zeltros sandbox, loose file in its `bin/datatables/resource/`): `NativePool updating: Spawned 42`
+and no warnings; the 15,120 existing resources loaded unchanged; after a restart 15,162 resources load and
+nothing respawns. Planets rehearsal (all three planets enabled, `resource_manager.lua` adding them to `activeZones`):
+`NativePool updating: Spawned 126` (42 each), no warnings.
+
+**Not shipped yet (owner's call):** the client must load the same table or it cannot name the new resources. It
+belongs in the top TRE (`planets_registry`, which already carries the other shared tables): add the file under
+`mods/planets_registry/files/datatables/resource/`, rebuild that TRE, and install client and server together.
+Removing the rows later would orphan the spawned natives (their class names stop resolving), so treat it as
+permanent once players hold those resources. Mustafar gets the full Naboo list (seafood and milk included), as
+every stock planet does.
+
 ## Client checklist
 
 Files a new planet needs, all in one TRE (Ghosts' Nar Shaddaa patch carries the same set):

@@ -45,11 +45,14 @@ buildInitialResourcesFromScript = 1 -- Use a script to build resource database w
 
 --  These indicate zone names where resources spawn
 activeZones = "corellia,tatooine,lok,naboo,rori,endor,talus,yavin4,dathomir,dantooine"
--- Solo: custom planets join once their zone is enabled (docs/planets/ADDING-A-PLANET.md). Zeltros gets the
--- random/minimum/fixed pools; it has no native (planet-specific) resources in the resource tree yet.
+-- Solo: custom planets join once their zone is enabled (docs/planets/ADDING-A-PLANET.md). They get the
+-- random/minimum/fixed pools; native (planet-specific) resources need their rows in resource_tree.iff
+-- (DevKit/mods/resource_natives.py), else the native pool logs "Couldn't spawn resource type" for each type.
 dofile("scripts/managers/planet/zones_enabled.lua")
-if ZoneEnabledInConfig("zeltros") then
-	activeZones = activeZones .. ",zeltros"
+for _, zone in ipairs({"zeltros", "kashyyyk_main", "mustafar"}) do
+	if ZoneEnabledInConfig(zone) then
+		activeZones = activeZones .. "," .. zone
+	end
 end
 
 averageShiftTime = 7200000 -- In milliseconds
