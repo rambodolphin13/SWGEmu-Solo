@@ -28,6 +28,30 @@ original Lua).
   map drawn from the terrain. The datapad planet map shows the same picture and seven Zeltros map points.
 - Weather like Naboo. GCW is on. Player cities: none allowed (`CitiesAllowed` row is all zeros).
 
+### Life (added 2026-12-10, all off until the zone is enabled)
+
+- **Creatures**: `zeltros_world` (`mobile/spawn/zeltros/zeltros_world.lua`) is Naboo's world spawn list without
+  Gungans, Borvos, Trade Federation, RSF, Maulers and other Naboo-story theaters (44 lairs). Around the towns, newbie
+  rings reuse Naboo's groups (Keren for Zeltros City, Naboo's beach-town groups for Imir Zel and Paradise, Deeja for Cinco
+  Lake). `zeltros_regions.lua` holds the spawn areas and names the Shadow Swamp and Otreyu Island regions. The pack's
+  beach, pirate and rebel islands are left out: its region-name table has no text for them.
+- **Town NPCs**: `ZeltrosScreenPlay` (`screenplays/cities/zeltros.lua`): Naboo police, all 33 trainers in Zeltros
+  City, starter trainers in Imir Zel and Paradise Beach, junk dealers, commoners, patrols, and a GCW garrison
+  (stormtroopers or rebels by planet control) by the Zeltros City starport. The spots were generated from the
+  snapshot and terrain (open, flat ground level with the town). Cinco Lake's town floats on platforms over a basin,
+  so it only has two guards on the shuttleport platform.
+- **Missions**: destroy missions use `zeltros_destroy_missions` (25 Naboo lairs). Bounty hunter targets include
+  Zeltros (`bh_target_zones`).
+- **Resources**: Zeltros is in `activeZones`, so it gets the random, minimum and fixed pools. It has **no native
+  resources**: the resource tree (`datatables/resource/resource_tree.iff`, shared by client and server) has no
+  `*_zeltros` rows. The server logs 42 "Couldn't spawn resource type in NativePool: ..._zeltros" warnings, and
+  harvesting creatures there reports "cannot locate a current spawn" for their meat, hide and bone.
+- **Fishing** (Naboo's colour) and **GCW crackdowns** with wild scans: on.
+
+These lists (`resource_manager.lua`, `mission/mission_manager.lua`, `fishing_manager.lua`, `gcw_manager.lua`) add
+Zeltros only when `ZonesEnabled` has it (`planet/zones_enabled.lua` reads `conf/config.lua` and
+`config-local.lua`). Live stays unchanged until step 3 of the install.
+
 ## Tests
 
 Sandbox `zeltros` (restored from backup `20261210-210002-auto`, slot 3), tester `claude`:
@@ -37,6 +61,16 @@ Sandbox `zeltros` (restored from backup `20261210-210002-auto`, slot 3), tester 
 - `planets/zeltros-travel`: **13 passed, 0 failed.** Bought a ticket at Keren Starport and rode the shuttle to
   Zeltros City Starport. Rode Zeltros City Shuttleport to Paradise Beach. Bought tickets home from both Zeltros
   starports. A Zeltros to Lok ticket is refused (no fare).
+- `planets/zeltros-alive` (12-10, after the Life work): **13 passed, 0 failed.** Police at all four towns, trainers
+  at three, the junk dealer and the GCW garrison at Zeltros City. A flesh-eating chuba in the Zeltros City newbie
+  ring and a capper spineflap from the world spawner in the northwest. The tester walks a square at each spot,
+  because spawns only follow a moving player. Re-runs of `zeltros-arrive` pass 18 of 19: the one miss is a shuttle
+  that is away on its flight cycle (a different port each run).
+- `planets/underscore-planet-ticket`: buys a ticket from Zeltros City Starport to `character_farm`, a throwaway
+  planet that exists only in this sandbox. Unfixed core3: 4 passed, 2 failed (no ticket). Fixed core3: **6 passed,
+  0 failed**, and the shuttle ride arrives. Sandbox-only files: `extra/character_farm.lua`, empty regions, an
+  `ExtraPlanets` line, a `ZonesEnabled` line in `config-local.lua`, and a loose `datatables/travel/travel.iff`
+  with a zeltros-to-character_farm fare.
 - `core3.log`: the zone loads (terrain, 15 regions, 3,588 snapshot objects, fares, weather, GCW). It logs no
   warning or error that the live log does not already have.
 
@@ -62,12 +96,12 @@ is 6, as on the stock starports.
 
 ## Not done / known gaps
 
-- **No creatures or NPCs.** The pack's spawn areas are commented out and it has no spawn groups or city
-  screenplays. Zeltros is empty apart from terminals.
-- **No resources**: `activeZones` (`resource_manager.lua`) does not list it. The resource tree has no Zeltros
-  natives yet.
-- Missions, bounty targets, fishing colour, GCW crackdown, Frontier bazaar list, JTL launch point: not set.
-  Mission terminals exist, but nobody has checked what they offer.
+- **No native resources** (see Life). Adding them means new rows in the resource tree, which renumbers its index
+  and must match in client and server. That is the owner's call.
+- **No deliver or escort missions**: they need NPC spawn points in `mission_npc_spawn_points.lua`, which the
+  server writes ("DO NOT EDIT"). Destroy and bounty missions should work. No test takes a mission from a terminal.
+- Not set: Frontier bazaar list (hard-coded C++: Dathomir, Endor, Yavin 4, Lok; Zeltros is a resort world, so it
+  stays out) and a JTL launch point.
 - Loading screen: the generic tips (`datatables/loading/zeltros.iff` is a copy of `general.iff`).
 - Never seen in the real client: the galaxy-map button, the map picture, the city buildings and the terrain.
   The kit only checked that the files are valid and complete.

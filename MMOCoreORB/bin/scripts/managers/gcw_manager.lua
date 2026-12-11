@@ -85,6 +85,11 @@ crackdownScannerCooldown = 3 * 60 * 60 -- In seconds, 3 hour cooldown
 crackdownContrabandFineCredits = 2000
 crackdownContrabandFineFactionPoints = 100
 crackdownPlanetsWithWildScans = { "corellia", "dantooine", "dathomir", "endor", "lok", "naboo", "rori", "talus", "tatooine", "yavin4"}
+-- Solo: custom planets join once their zone is enabled (docs/planets/ADDING-A-PLANET.md)
+dofile("scripts/managers/planet/zones_enabled.lua")
+if ZoneEnabledInConfig("zeltros") then
+	table.insert(crackdownPlanetsWithWildScans, "zeltros")
+end
 
 -- discount percentage for side losing&winning the gcw.  negative value of increase in price (penality).  positive for a decrease (Bonus)
 

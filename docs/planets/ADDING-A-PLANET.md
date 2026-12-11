@@ -41,9 +41,14 @@ Do not add a planet to `activeZones` before the resource tree has native resourc
 - Travel fares: Core3 reads only the upper triangle of `travel.iff` (row i, columns j ≥ i). A missing fare is 0,
   which `/purchaseTicket` reports as "Invalid travel route specified." Interplanetary travel also needs
   `interplanetaryTravelAllowed = 1` at **both** ends.
-- **Planet names with an underscore** (`kashyyyk_main`): `PurchaseTicketCommand` replaces `_` with a space in the
-  planet names as well as the point names, so tickets to or from such a planet fail. Fix it in C++ (only point
-  names need the replacement) before Kashyyyk travel can work. Not done yet.
+- **Planet names with an underscore** (`kashyyyk_main`): the client sends `/purchaseTicket` with spaces in point
+  names turned into `_` but planet names as they are. Stock `PurchaseTicketCommand` replaced `_` in the planet
+  names too, so tickets to or from such a planet failed silently. Fixed 2026-12-10 (only the point names are
+  converted; scenario `planets/underscore-planet-ticket`). The live server needs a core3 rebuild for it.
+- **Planet lists in other managers** (resources, bounty targets, fishing, GCW crackdowns): add the planet behind
+  `dofile("scripts/managers/planet/zones_enabled.lua")` and `if ZoneEnabledInConfig("<zone>") then ... end`. The
+  helper reads `ZonesEnabled` from `conf/config.lua` and `conf/config-local.lua`, so a switched-off planet stays out
+  of these lists. A planet in `activeZones` without being enabled would get resources nobody can reach.
 - The server's template list loads in one pass: an error in one mod's include (for example templates whose
   `shared_` files are missing because the TRE is not installed) stops the load there. Keep a planet's include line
   switched off until its TRE is in `TreFiles`.
@@ -64,7 +69,13 @@ Do not add a planet to `activeZones` before the resource tree has native resourc
    edges, `CITY` regions named `@<stf>:<key>` so the client shows the city name, POI no-spawn areas, spawn areas).
 5. **Weather**: a `<zone>` table in `weather_manager.lua`.
 6. **Cities**: a row in `CitiesAllowed` (`city_manager.lua`); `{0, 0, 0, 0, 0}` means no player cities.
-7. **Object templates** for any new objects (buildings, flora): `bin/scripts/custom_scripts/object/<mod>/` plus
+7. **Life** (optional): spawn areas in the regions file need a `<zone>_world` group
+   (`bin/scripts/mobile/spawn/<zone>/`, included from `mobile/spawn/serverobjects.lua`) and, for destroy missions,
+   `<zone>_destroy_missions` (`spawn/destroy_mission/`). Town NPCs come from a `CityScreenPlay`
+   (`screenplays/cities/`) whose `start()` checks `isZoneEnabled`. Resources, bounty targets, fishing and GCW
+   crackdowns: see "Planet lists" above. Deliver and escort missions need NPC spawn points in
+   `mission_npc_spawn_points.lua`, which the server writes; do not edit it.
+8. **Object templates** for any new objects (buildings, flora): `bin/scripts/custom_scripts/object/<mod>/` plus
    its include line in `custom_scripts/object/serverobjects.lua` (`swg tre install-mod <mod> --yes`; it also
    switches on an include that ships commented out).
 

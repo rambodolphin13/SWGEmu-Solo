@@ -35,11 +35,14 @@ zeltros_regions = {
 	{"zel_wke_village", 5500, -6060, {CIRCLE, 175}, NOSPAWNAREA + NOBUILDZONEAREA},
 	{"zel_pirate_outpost", -1360, -5680, {CIRCLE, 75}, NOSPAWNAREA + NOBUILDZONEAREA},
 	{"zel_chiss_camp", -5580, -1920, {CIRCLE, 100}, NOSPAWNAREA + NOBUILDZONEAREA},
-	-- Spawn Areas
-	--{"shadow_swamp", 864, 4632, {CIRCLE, 1700}, NAMEDREGION},
-	--{"otreyu_island", -5472, -6272, {CIRCLE, 700}, NAMEDREGION},
-	--{"beach_island", -2096, -4488, {CIRCLE, 400}, NAMEDREGION},
-	--{"pirate_island", -1512, -5608, {CIRCLE, 350}, NAMEDREGION},
-	--{"rebel_island", -5512, 1920, {CIRCLE, 300}, NAMEDREGION},
-	--{"world_spawner", 0, 0, {RECTANGLE, 0, 0}, SPAWNAREA + WORLDSPAWNAREA, {"zeltros_world"}, 2048},
+	-- Spawn Areas (Solo: Naboo's newbie groups around the towns, zeltros_world everywhere else)
+	{"@zeltros_region_names:agrilat_swamp", 864, 4632, {CIRCLE, 1700}, NAMEDREGION},
+	{"@zeltros_region_names:otreyu_island", -5472, -6272, {CIRCLE, 700}, NAMEDREGION},
+	{"zeltros_city_easy_newbie", -450, -3550, {RING, 900, 1600}, SPAWNAREA + NOWORLDSPAWNAREA, {"naboo_keren_easy_newbie"}, 48},
+	{"zeltros_city_medium_newbie", -450, -3550, {RING, 1600, 2300}, SPAWNAREA + NOWORLDSPAWNAREA, {"naboo_keren_medium_newbie"}, 32},
+	{"imir_zel_easy_newbie", 4775, 3550, {RING, 450, 1100}, SPAWNAREA + NOWORLDSPAWNAREA, {"naboo_beachtown_easy_newbie"}, 32},
+	{"imir_zel_medium_newbie", 4775, 3550, {RING, 1100, 1800}, SPAWNAREA + NOWORLDSPAWNAREA, {"naboo_beachtown_medium_newbie"}, 24},
+	{"paradise_easy_newbie", -3502, -2150, {RING, 300, 900}, SPAWNAREA + NOWORLDSPAWNAREA, {"naboo_beachtown_easy_newbie"}, 24},
+	{"cinco_lake_easy_newbie", 4146, -1832, {RING, 300, 900}, SPAWNAREA + NOWORLDSPAWNAREA, {"naboo_deeja_easy_newbie"}, 24},
+	{"@zeltros_region_names:world_spawner", 0, 0, {RECTANGLE, 0, 0}, SPAWNAREA + WORLDSPAWNAREA, {"zeltros_world"}, 2048},
 }

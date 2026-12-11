@@ -21,6 +21,12 @@ bh_target_zones = {
 	"yavin4"
 }
 
+-- Solo: custom planets join once their zone is enabled (docs/planets/ADDING-A-PLANET.md)
+dofile("scripts/managers/planet/zones_enabled.lua")
+if ZoneEnabledInConfig("zeltros") then
+	table.insert(bh_target_zones, "zeltros")
+end
+
 bh_targets_at_mission_level = {
 	level1 = { --level 1 - 20
 		"bh_bodyguard", --level 7

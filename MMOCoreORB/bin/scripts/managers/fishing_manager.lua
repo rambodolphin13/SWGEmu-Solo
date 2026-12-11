@@ -16,6 +16,12 @@ fishColors = {
 	{"yavin4", 41},
 }
 
+-- Solo: custom planets join once their zone is enabled (docs/planets/ADDING-A-PLANET.md)
+dofile("scripts/managers/planet/zones_enabled.lua")
+if ZoneEnabledInConfig("zeltros") then
+	table.insert(fishColors, {"zeltros", 14}) -- Naboo's colour
+end
+
 fishLengths = {
 	{"blackfish", 25.0},
 	{"blowfish", 15.0},

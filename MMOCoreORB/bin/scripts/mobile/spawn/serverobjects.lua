@@ -272,6 +272,9 @@ includeFile("spawn/naboo/naboo_theed_easy_newbie.lua")
 includeFile("spawn/naboo/naboo_theed_medium_newbie.lua")
 includeFile("spawn/naboo/naboo_world.lua")
 
+-- Zeltros Spawns (Solo: custom planet; only used when the zeltros zone is enabled)
+includeFile("spawn/zeltros/zeltros_world.lua")
+
 -- Rori Spawns
 includeFile("spawn/rori/rori_central_medium.lua")
 includeFile("spawn/rori/rori_central_water_swamp.lua")
@@ -496,6 +499,7 @@ includeFile("spawn/destroy_mission/dathomir_destroy_missions.lua")
 includeFile("spawn/destroy_mission/endor_destroy_missions.lua")
 includeFile("spawn/destroy_mission/lok_destroy_missions.lua")
 includeFile("spawn/destroy_mission/naboo_destroy_missions.lua")
+includeFile("spawn/destroy_mission/zeltros_destroy_missions.lua") -- Solo: Zeltros
 includeFile("spawn/destroy_mission/rori_destroy_missions.lua")
 includeFile("spawn/destroy_mission/talus_destroy_missions.lua")
 includeFile("spawn/destroy_mission/tatooine_destroy_missions.lua")

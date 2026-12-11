@@ -45,6 +45,12 @@ buildInitialResourcesFromScript = 1 -- Use a script to build resource database w
 
 --  These indicate zone names where resources spawn
 activeZones = "corellia,tatooine,lok,naboo,rori,endor,talus,yavin4,dathomir,dantooine"
+-- Solo: custom planets join once their zone is enabled (docs/planets/ADDING-A-PLANET.md). Zeltros gets the
+-- random/minimum/fixed pools; it has no native (planet-specific) resources in the resource tree yet.
+dofile("scripts/managers/planet/zones_enabled.lua")
+if ZoneEnabledInConfig("zeltros") then
+	activeZones = activeZones .. ",zeltros"
+end
 
 averageShiftTime = 7200000 -- In milliseconds
   --  This is the time between each time the Resource Manager schedules
