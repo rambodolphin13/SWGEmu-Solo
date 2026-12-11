@@ -176,3 +176,110 @@ Put the `--` back in `config.lua` (`ZonesEnabled` and `TreFiles` lines), take th
 `ExtraPlanets`, sync, restart. The Lua and C++ can stay: everything planet-specific is gated on `ZonesEnabled` and
 the C++ fixes are safe for the stock planets. Take the four TREs out of the client cfg. Players standing on one of
 the planets need a GM teleport. Full undo: restore the step 1 backup.
+
+---
+
+# Phase 2 (Hoth)
+
+Separate from phase 1 above: nothing in phase 1 changes, and phase 1's four TREs keep their md5s. Do phase 1 first
+(Hoth needs its C++: `391483feef` for the `_` in `Scavenger_Starport` tickets, `a32c6406be` for the snapshot
+loader). Planet doc: [HOTH.md](HOTH.md).
+
+Rehearsed 2026-12-10 23:35 in the same sandbox (`planets-rehearsal`, phase 1 already applied, same core3), steps
+H3 to H7b below: `Ground Zone: Hoth deployed`, 94 snapshot objects, fares to 14 planets, `NativePool updating:
+Spawned 42`, no new Lua or template errors. `planets/hoth-arrive` 7/7, `planets/hoth-travel` 11/11.
+
+One commit in SWGEmu-Solo: `6b078822b6` (Lua and `config.lua` only, no C++).
+
+### H0. Before
+
+```bash
+cd ../SWGEmu-Solo
+FILES=$(git show --name-only --format= 6b078822b6 -- MMOCoreORB | sort -u)
+git status --short -- $FILES                  # expect nothing
+git log --oneline 6b078822b6..HEAD -- $FILES  # expect nothing; read any commit that shows up
+cd ../DevKit
+```
+
+### H1. Backup
+
+- [ ] `./swg backup create --label before-hoth` and `./swg backup verify <id>`.
+
+### H3. Lua
+
+```bash
+S=$(cd ../SWGEmu-Solo && git show --name-only --format= 6b078822b6 -- MMOCoreORB/bin/scripts \
+    | sed 's#^MMOCoreORB/bin/scripts/##')
+./swg server sync scripts $S --yes
+```
+
+(10 files: `extra/hoth.lua`, `hoth_regions.lua`, `custom_scripts/mobile/hoth/` (4), and the Hoth lines in
+`weather_manager.lua`, `city_manager.lua`, `resource_manager.lua`, `custom_scripts/mobile/serverobjects.lua`.)
+
+### H4. Object template (install-mod)
+
+- [ ] `./swg tre install-mod hoth --yes` (the frozen tauntaun prop in the ice caves), then
+      `./swg server sync scripts custom_scripts/object/serverobjects.lua $(cd ../SWGEmu-Solo/MMOCoreORB/bin/scripts && find custom_scripts/object/hoth -name '*.lua') --yes`.
+
+### H5. `ExtraPlanets`
+
+- [ ] Add `"hoth",` after `"mustafar",` in `planet_manager.lua`'s `ExtraPlanets`; sync
+      `managers/planet/planet_manager.lua`.
+
+### H6. `config.lua`
+
+- [ ] `ZonesEnabled`: `--"hoth",` becomes `"hoth",`.
+- [ ] `TreFiles`: `--"planets_registry_hoth.tre", "hoth.tre",` becomes `"planets_registry_hoth.tre", "hoth.tre",`
+      and must stay **above** `"planets_registry.tre"` (first in the list).
+- [ ] `./swg server sync conf config.lua --yes`.
+
+### H7. TREs (same files on client and server)
+
+Install **both**, and keep phase 1's four. `planets_registry_hoth.tre` goes above `planets_registry.tre` and
+hides its shared tables (each one is a superset); do not replace or rebuild `planets_registry.tre`.
+
+| TRE | md5 |
+|---|---|
+| `DevKit/mods/planets_registry_hoth/planets_registry_hoth.tre` | `83bec8cc922b0209e366079d63713771` |
+| `DevKit/mods/hoth/hoth.tre` | `80e616ec8408f209cf9908d4d4eb23ae` |
+
+- [ ] **Server**: copy both into `/home/swgemu/tre` and into SWGSPProject's `tre` folder.
+- [ ] **Client** (both client folders, `swgemu_live.cfg`):
+
+```
+maxSearchPriority=42
+searchTree_00_42=planets_registry_hoth.tre
+searchTree_00_41=hoth.tre
+searchTree_00_40=planets_registry.tre
+searchTree_00_39=mustafar.tre
+searchTree_00_38=kashyyyk.tre
+searchTree_00_37=zeltros.tre
+searchTree_00_36=nge_tcg.tre
+```
+
+- [ ] `./swg tre audit`.
+
+### H7b. Native resources (optional, owner's call)
+
+Same decision as phase 1's 7b. `DevKit/state/resource-natives-hoth/resource_tree.iff` (md5
+`041cf85cd3c3514e77e544d5d5573a33`) is phase 1's natives file plus 45 Hoth rows (the phase-1 rows unchanged), so it
+works whether or not 7b was done (if it was not, it also brings the three phase-1 planets' natives). To use it: copy
+it to `mods/planets_registry_hoth/files/datatables/resource/resource_tree.iff`, rebuild
+`planets_registry_hoth.tre` (`swg tre build mods/planets_registry_hoth/files -o mods/planets_registry_hoth/planets_registry_hoth.tre`)
+and install that one in H7 (new md5). Without it: 42 `Couldn't spawn resource type in NativePool: <type>_hoth`
+warnings, harmless.
+
+### H8. Restart and check
+
+- [ ] `./swg server restart --yes`.
+- [ ] `core3.log`: `Ground Zone: Hoth deployed.`, `[PlanetManager hoth] INFO - Loaded 94 client objects from world
+      snapshot.`, `Loaded travel fares to 14 planets` (every planet), no `ERROR in Lua config`.
+- [ ] `./swg test run planets/shuttles-ready planets/hoth-arrive planets/hoth-travel` (or the whole `planets/all`,
+      which now includes both). Expected: all pass.
+- [ ] In game: the ticket terminal's galaxy map shows Hoth (white sphere) at the bottom left; ride there once.
+
+### H-Undo
+
+`--` back on the two `config.lua` lines, `"hoth"` out of `ExtraPlanets`, sync, restart; take
+`planets_registry_hoth.tre` and `hoth.tre` out of the client cfg (`maxSearchPriority=40`). Phase 1 is untouched by
+this. Players on Hoth need a GM teleport.
