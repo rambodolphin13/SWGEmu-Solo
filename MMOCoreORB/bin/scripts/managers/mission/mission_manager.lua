@@ -29,6 +29,9 @@ end
 if ZoneEnabledInConfig("chandrila") then
 	table.insert(bh_target_zones, "chandrila")
 end
+if ZoneEnabledInConfig("hutta") then
+	table.insert(bh_target_zones, "hutta")
+end
 
 bh_targets_at_mission_level = {
 	level1 = { --level 1 - 20

@@ -24,6 +24,9 @@ end
 if ZoneEnabledInConfig("chandrila") then
 	table.insert(fishColors, {"chandrila", 61}) -- Corellia's colour
 end
+if ZoneEnabledInConfig("hutta") then
+	table.insert(fishColors, {"hutta", 41}) -- Yavin IV's colour (swamp)
+end
 
 fishLengths = {
 	{"blackfish", 25.0},

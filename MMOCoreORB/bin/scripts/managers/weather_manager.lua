@@ -229,6 +229,18 @@ chandrila = {
 }
 
 -----------------
+--    Nal Hutta (Solo: custom planet "hutta", docs/planets/NAL-HUTTA.md)
+-----------------
+hutta = {
+
+	defaultWeather = 1, -- Cloudy
+
+	averageWeatherDuration = 2400, -- In seconds
+
+	weatherStability = 50, -- Range 0 - 100, Higher = Less weather changes, Overall better weather
+}
+
+-----------------
 --     Rori
 -----------------
 rori = {

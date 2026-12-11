@@ -1,0 +1,27 @@
+-- Solo: Nal Hutta wildlife, townsfolk, lairs, spawner and destroy missions (docs/planets/NAL-HUTTA.md).
+-- Adapted from Stardust 3 (AGPL-3.0); see each file.
+
+includeFile("../custom_scripts/mobile/hutta/hutta_anooba.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_akk_dog.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_whirlbat.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_navora_frog.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_slime_pod.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_marsh_spider.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_bog_rodent.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_pirate.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_pirate_captain.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_spice_smuggler.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_cartel_enforcer.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_weequay_ruffian.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_evocii_refugee.lua")
+includeFile("../custom_scripts/mobile/hutta/hutt_commoner.lua")
+includeFile("../custom_scripts/mobile/hutta/hutt_slave_auctioneer.lua")
+includeFile("../custom_scripts/mobile/hutta/zirta_the_hutt.lua")
+includeFile("../custom_scripts/mobile/hutta/gardulla_the_hutt.lua")
+includeFile("../custom_scripts/mobile/hutta/hutt_battle_droid.lua")
+includeFile("../custom_scripts/mobile/hutta/hutt_enforcer.lua")
+includeFile("../custom_scripts/mobile/hutta/hutt_compound_guard.lua")
+
+includeFile("../custom_scripts/mobile/hutta/lairs.lua")
+includeFile("../custom_scripts/mobile/hutta/hutta_world.lua")
+includeFile("../custom_scripts/mobile/hutta/destroy_missions.lua")

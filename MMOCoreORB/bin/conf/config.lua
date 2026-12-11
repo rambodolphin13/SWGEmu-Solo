@@ -107,6 +107,7 @@ Core3 = {
 	"tutorial",
 	"yavin4",
 	--"zeltros", -- Solo: custom planet; enable together with zeltros.tre in TreFiles (docs/planets/ZELTROS.md)
+	--"hutta", -- Solo: Nal Hutta; enable with hutta.tre and planets_registry_hutta.tre in TreFiles and "hutta" in ExtraPlanets (docs/planets/NAL-HUTTA.md)
 	--"chandrila", -- Solo: Chandrila; enable with chandrila.tre and planets_registry_chandrila.tre in TreFiles and "chandrila" in ExtraPlanets (docs/planets/CHANDRILA.md)
 	--"hoth", -- Solo: Hoth; enable with hoth.tre and planets_registry_hoth.tre in TreFiles and "hoth" in ExtraPlanets (docs/planets/HOTH.md)
 	-------- TEST ZONES -------
@@ -167,6 +168,7 @@ Core3 = {
 	},
 	TrePath = "/home/swgemu/tre",
 	TreFiles = {
+		--"planets_registry_hutta.tre", "hutta.tre", -- Solo: Nal Hutta (DevKit/mods/hutta, planets_registry_hutta); above the phase-3 TREs (docs/planets/DEPLOY-PLANETS.md, phase 4)
 		--"planets_registry_chandrila.tre", "chandrila.tre", -- Solo: Chandrila (DevKit/mods/chandrila, planets_registry_chandrila); above the phase-2 TREs (docs/planets/DEPLOY-PLANETS.md, phase 3)
 		--"planets_registry_hoth.tre", "hoth.tre", -- Solo: Hoth (DevKit/mods/hoth, planets_registry_hoth); above the phase-1 planet TREs (docs/planets/DEPLOY-PLANETS.md, phase 2)
 		--"zeltros.tre", -- Solo: Zeltros planet (DevKit/mods/zeltros); enable with "zeltros" in ZonesEnabled; first: its CRC table and shared strings include every mod below it

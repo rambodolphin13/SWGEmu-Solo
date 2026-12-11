@@ -28,3 +28,5 @@ includeFile("../custom_scripts/mobile/hoth/serverobjects.lua")
 
 -- Chandrila wildlife, security, missions (docs/planets/CHANDRILA.md)
 includeFile("../custom_scripts/mobile/chandrila/serverobjects.lua")
+-- Nal Hutta wildlife, townsfolk, missions (docs/planets/NAL-HUTTA.md)
+includeFile("../custom_scripts/mobile/hutta/serverobjects.lua")
