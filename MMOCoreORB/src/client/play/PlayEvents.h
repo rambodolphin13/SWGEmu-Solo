@@ -45,6 +45,9 @@ class PlayEvents {
 	std::condition_variable changed;
 	std::vector<JSONSerializationType> events;
 	std::map<uint64, PlayObject> objects;
+	// Messages are handled on several task threads (ZoneClient::processMessage), so an object's baseline can be
+	// handled before its SceneObjectCreateMessage. A name that arrives first waits here for the create.
+	std::map<uint64, std::string> earlyNames;
 	std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 	bool echo = false;
 	bool echoObjects = false;
@@ -115,23 +118,39 @@ public:
 	// ===== Objects the server has shown us =====
 
 	void objectCreated(uint64 oid, uint32 crc, float x, float z, float y) {
+		std::string early;
 		{
 			std::lock_guard<std::mutex> lock(mutex);
 			PlayObject& o = objects[oid];
 			o.oid = oid; o.crc = crc; o.x = x; o.z = z; o.y = y;
 			o.seq = ++objectSeq;
+			auto it = earlyNames.find(oid);
+			if (it != earlyNames.end()) {
+				o.name = early = it->second;
+				earlyNames.erase(it);
+			}
 		}
 		JSONSerializationType ev;
 		ev["oid"] = oid; ev["crc"] = crc; ev["x"] = x; ev["z"] = z; ev["y"] = y;
 		add("object", ev);
+		if (!early.empty()) {
+			JSONSerializationType nev;
+			nev["oid"] = oid; nev["name"] = early;
+			add("name", nev);
+			JSONSerializationType note;   // visible in events.jsonl: how often the name came before the create
+			note["oid"] = oid; note["text"] = "name arrived before the create: " + early;
+			add("earlyname", note);
+		}
 	}
 
 	void objectNamed(uint64 oid, const std::string& name) {
 		{
 			std::lock_guard<std::mutex> lock(mutex);
 			auto it = objects.find(oid);
-			if (it == objects.end())
+			if (it == objects.end()) {
+				earlyNames[oid] = name;   // the create is still being handled on another thread
 				return;
+			}
 			it->second.name = name;
 		}
 		JSONSerializationType ev;
