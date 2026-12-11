@@ -105,7 +105,7 @@ Core3 = {
 	"talus",
 	"tatooine",
 	"tutorial",
-	"yavin4"
+	"yavin4",
 	--"zeltros", -- Solo: custom planet; enable together with zeltros.tre in TreFiles (docs/planets/ZELTROS.md)
 	-------- TEST ZONES -------
 	--"09",
