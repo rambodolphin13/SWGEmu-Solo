@@ -451,6 +451,18 @@ Phase 4 (Nal Hutta, `eb48817fc9`) works the same way: it adds include lines for 
 above) and `1839f8c5ad` (the Kashyyyk instance zones' include line, see "Optional: Kashyyyk instance zones" below).
 Those seven are expected (checked 2026-12-11); read any other commit that shows up.
 
+**Addition to step 0: uncommitted C++ in the bundle's files (checked 2026-12-11, after the phase 1 + 1b deploy).**
+`swg server sync` copies the working file, so check
+`git -C ../SWGEmu-Solo diff --stat -- MMOCoreORB/src/server/zone/managers/collision MMOCoreORB/src/server/zone/managers/planet`
+before any later sync of these files. Leave other sessions' hunks alone; their owners commit them or park them.
+
+| File | Uncommitted change | Owner |
+|---|---|---|
+| `managers/collision/CollisionManager.cpp` | Lair meshes no longer block line of sight (`isLairObject()` skip in `checkLineOfSight`, 5 lines) | The SWG Ghosts bug-fix port session of 2026-12-10, fix 3 in `Reference Library/ghosts-deep-dive/06-bugfix-port.md`. That note says the fix has been **live since 2026-12-10 17:27** (owner OK) but is not committed, so live already runs it; it only needs a commit. |
+
+Earlier that night the same three files also held the Kashyyyk agent's `floorMaxAboveGround` work in progress. It is
+committed now (`b6541c3b11`; `349927cdba` notes the instance zones need it before they go live).
+
 ### 1b-2. C++ (together with phase 1's step 2)
 
 - [ ] Before phase 1's `./swg server build`, also sync the three files of `834ee2910a`:
@@ -531,8 +543,24 @@ About the scenario timing misses: the planet scenarios now wait up to 20 s for f
 teleport, they also check that each shuttle, collector and terminal was sent at all; if one was not, they teleport
 1,500 m away and back. Each such re-send shows in the run log. In the 189/189 run none was needed (30 of 30 found
 first time). One earlier run had a Zeltros terminal that never reached the test client within 20 s, in the same
-place where a ticket collector was missed before. The cause is not known (server send or test client). A real
-player in that spot would see the object after walking away and back.
+place where a ticket collector was missed before.
+
+**Root cause (2026-12-11): a race in the test client, not in Core3.** `core3client` handles each incoming message
+as its own task on several worker threads. An object's baseline (which carries its name) was sometimes handled
+before its `SceneObjectCreateMessage`, and the name was dropped. The scenarios find shuttles, collectors and
+terminals by name, so the object looked missing. This only happened on the first visit to a spot: on later visits
+the object was already known. Walking didn't help because the server, rightly, had nothing to re-send.
+Evidence, in sandbox `planets-rehearsal` with diagnostic builds:
+- Core3 logged the send of every missed object, in the same millisecond as its neighbour, which arrived.
+- A fixed client counted 442 names arriving before their create in one run.
+- A probe over the 62 stock travel points (`scenarios/planets/teleport-probe.json`) on fresh servers: 1–5 misses
+  per run with the old client, 0 with the fixed one.
+
+Real players are not affected: Core3 sends create then baselines in order on one thread, and the SWG client handles
+them in order. Fix: SWGEmu-Solo `b162123b0e`, which changes only `MMOCoreORB/src/client/play/PlayEvents.h`. It is
+not part of the planet bundle. The kit uses live's `core3client` by default, so the fix takes effect when the owner
+next builds core3client on live; until then, `--client-root /opt/swgemu-build/planets/MMOCoreORB` uses the fixed
+one. The scenarios keep their re-send checks: they cost nothing when nothing is missing.
 
 ## Optional, not part of 1b: Kashyyyk instance zones
 
