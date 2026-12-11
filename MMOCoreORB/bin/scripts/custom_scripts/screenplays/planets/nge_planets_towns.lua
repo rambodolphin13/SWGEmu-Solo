@@ -79,8 +79,13 @@ function NgePlanetsTowns:start()
 				local m = list[i]
 				local pMobile = spawnMobile(planet, m[1], 300, m[2], m[3], m[4], m[5], 0)
 
-				if pMobile ~= nil and m[6] ~= "" then
-					CreatureObject(pMobile):setMoodString(m[6])
+				if pMobile ~= nil then
+					-- Posted town NPCs stay at their spots, as in the stock city screenplays (cities/city.lua).
+					AiAgent(pMobile):addObjectFlag(AI_STATIC)
+
+					if m[6] ~= "" then
+						CreatureObject(pMobile):setMoodString(m[6])
+					end
 				end
 			end
 
