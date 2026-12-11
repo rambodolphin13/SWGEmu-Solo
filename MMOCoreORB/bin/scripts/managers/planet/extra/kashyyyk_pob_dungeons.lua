@@ -7,6 +7,9 @@ kashyyyk_pob_dungeons = {
 	-- weather_manager.lua has no table for this zone; weather on would only log a Lua config error.
 	weatherEnabled = 0,
 	gcwEnabled = 0,
+	-- the floor test from the sky stops at the wroshyr tree canopy (80-130 m up); floors higher than this over the
+	-- terrain are skipped (PlanetManager.idl, floorMaxAboveGround). Arrivals and spawns use getWorldFloor.
+	floorMaxAboveGround = 60,
 
 	planetTravelPoints = {
 	},

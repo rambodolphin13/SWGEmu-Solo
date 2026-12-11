@@ -449,6 +449,8 @@ float CollisionManager::getWorldFloorCollision(float x, float y, Zone* zone, boo
 	//need to include exclude affectors in the terrain calcs
 	height = terrainManager->getHeight(x, y);
 
+	const float groundHeight = height;
+
 	Vector3 rayStart(x, 16384.f, y);
 	Vector3 rayEnd(x, -16384.f, y);
 
@@ -482,6 +484,14 @@ float CollisionManager::getWorldFloorCollision(float x, float y, Zone* zone, boo
 			continue;
 		}
 	}
+
+	// Solo: on planets that set floorMaxAboveGround (Kashyyyk zones), a floor that high over the terrain is a tree
+	// canopy, which has branches at every height below it: land on the ground (or a floor just above it) instead,
+	// as /teleport does (TeleportCommand).
+	const float maxAboveGround = planetManager->getFloorMaxAboveGround();
+
+	if (maxAboveGround > 0.f && height - groundHeight > maxAboveGround)
+		return getWorldFloorCollision(x, y, groundHeight + 2.f, zone, testWater);
 
 	return height;
 }

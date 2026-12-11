@@ -106,6 +106,12 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
   which on Kashyyyk is the wroshyr canopy (120-210 m up). When that floor is more than 60 m above the terrain, the
   teleport now takes the highest floor just above the terrain instead. `planets/nge-heights` now lands at 23.2,
   6.8 and 65.1 (terrain 23.2, 6.3, 64.9); before the fix it landed at 143.4, 216.1 and 231.0.
+- `floorMaxAboveGround` (12-11, `PlanetManager.idl`, `PlanetManagerImplementation.cpp`, `CollisionManager.cpp`):
+  a per-planet setting in the style of `floorCollisionRange`. When the first floor down from the sky is more than
+  that far over the terrain, `CollisionManager::getWorldFloorCollision(x, y, zone)` lands on the ground (or a
+  floor just above it), like the `/teleport` rule. It covers every caller of the floor test from the sky:
+  `getWorldFloor` in Lua, AI path points, NPC spawn points, shuttle arrivals. Default 0 is off, so planets
+  without the setting are unchanged. The six instance zones set 60; `kashyyyk_main` does not (see "Heights").
 
 ## Known problems
 
@@ -119,6 +125,18 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
   - `swg tre planet check` shows 0 errors on all seven terrains. `kashyyyk.tre` md5 is
     `9340605aa539dd4af842c5d2cdc116b0`; the old files are in `DevKit/state/kashyyyk-shaders` and
     `kashyyyk-plants`.
+- **Fixed 12-11: the Rryatt Trail had no ground.** The trail is terrain, raised by height bitmaps, not objects.
+  - SOE's bitmaps are not square (640x512, 425x313, 250x100, 500x250). Core3's `TargaBitmap` only reads square
+    images, so MTG padded them to square with empty rows. Core3 then stretched the padded image over the area, and
+    the trail by the gate came out at z 0 under walkways at 171.
+  - The mod now carries SOE's six Rryatt bitmaps (`kashyyyk_rryatt_trail_height`, `_flora`, `_level_4_ht`,
+    `_level_4_path`, `_level_5_ht`, `_level_5_path`) stretched to square, which Core3 maps the same way as the
+    client maps the originals. Snapshot objects now sit on the terrain (median 0.15 m off on levels 1-2, 0.48 m on
+    level 4; before, 1 of 150 within 1.5 m).
+  - `kashyyyk.tre` md5 is `f67b9cc7233a6be0b422ffd32149dbbf`; the MTG files and the previous TRE are in
+    `DevKit/state/kashyyyk-rryatt-bitmaps`. `swg tre planet check` shows 0 errors.
+  - The hunting grounds and `kashyyyk_main` also use MTG's padded bitmaps, but their objects sit on the terrain
+    (median 0.05 and 0.6 m off), so they are left alone.
 - **Fixed 12-10**: the `thm_kash_rodian_bannerpole_s01` warning. Its base template was registered after it; `swg tre
   finish` now writes `.../base/...` includes first.
 - **Texture overlap.** The mod ships `mouf`/`uller`/`walluga`/`webweaver` trophy textures that differ from
@@ -175,12 +193,20 @@ between this and the Ghosts-style approach; both are laid out below, and this on
 
 ### Heights
 
-- In these zones the server floor test hits the tree canopy: `getWorldFloor` and `/teleport` gave z 104-154 at the
-  gates, against terrain at 15-24. So every arrival and spawn height in the screenplay is written out (DevKit
-  `terrain.py`).
-- The Rryatt Trail walkways have **no server floor collision**: `/teleport` anywhere on the trail lands at z 0, the
-  terrain far below. Arrivals use the walkway height (171.7, as in Stardust). Creatures that wander off their spawn
-  point may drop. Fixing that needs the trail POIs' floor files checked, like the Mensix deck.
+- **Canopy.** Same cause as on `kashyyyk_main`: the floor test from the sky takes the first floor down, which under
+  the wroshyr trees is the canopy (z 104-154 at the gates, terrain 15-24). The canopy has branches at every height,
+  so "the highest floor under a limit" still lands on a branch (75.8 and 84.9 in a first try); the rule lands on
+  the ground instead. The `/teleport` rule (12-10) only covers `/teleport`.
+  - The six instance zone tables set `floorMaxAboveGround = 60` (see "C++ changes").
+  - Arrivals into the instance zones and all outdoor spawns now take their height from `getWorldFloor`. Gate
+    arrivals: north dungeons 20.0, south dungeons 15.5, hunting grounds (second gate) 23.9, all on the terrain
+    (before: 110.8, 104.0, 153.6).
+  - Arrivals into `kashyyyk_main` keep written-out heights: `kashyyyk_main` has no `floorMaxAboveGround`. Setting
+    it there **(suggested)** would also fix AI paths and spawns under the trees, but Kachirho's raised platforms have
+    not been checked against the 60 m limit.
+- **Rryatt Trail.** Fixed with the bitmaps (see "Known problems"): `/teleport` and the gate land on the trail
+  (170.6, 168.2, 171.8), and creatures stand on terrain there. The area east of the trail (`lvl_3`) is terrain at
+  -10 with large `rryatt_lvl2_*` meshes standing in it; they look like backdrop and were not checked for floors.
 
 ### Enable (owner/coordinator)
 
@@ -199,7 +225,9 @@ To drop all of them, also remove the `kashyyyk_instances.lua` include line in
 
 Six scenarios in `DevKit/scenarios/planets/`, each 4/4:
 `kashyyyk-dead-forest`, `kashyyyk-hunting`, `kashyyyk-rryatt`, `kashyyyk-north-dungeons`,
-`kashyyyk-south-dungeons`, `kashyyyk-myyydril`.
+`kashyyyk-south-dungeons`, `kashyyyk-myyydril`. Two more (12-11): `kashyyyk-rryatt-floor` (5/5: `/teleport` onto
+the trail lands at 168-172) and `kashyyyk-canopy` (9/9: three gate arrivals on the ground, checked with
+`/dumpZoneInformation`).
 
 - Each one goes in through the gate, checks the zone's creature is there, and comes back out through the exit.
 - All six zones load cleanly:

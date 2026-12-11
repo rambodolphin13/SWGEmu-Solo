@@ -61,6 +61,11 @@ class PlanetManager extends ManagedService implements Logger {
 	// (Mustafar: the Mensix landing pad is 152 m from the mining facility's centre).
 	protected transient float floorCollisionRange;
 
+	// Solo: the floor test from the sky takes the first floor it meets. Under Kashyyyk's wroshyr trees that is the
+	// canopy, 80-130 m over the ground. A planet table sets floorMaxAboveGround: when the first floor is higher than
+	// that over the terrain, the floor test takes the ground instead (CollisionManager). 0 (default) is off: stock.
+	protected transient float floorMaxAboveGround;
+
 	@dirty
 	@local
 	@dereferenced
@@ -128,6 +133,7 @@ class PlanetManager extends ManagedService implements Logger {
 		numberOfCities = 0;
 
 		floorCollisionRange = 128;
+		floorMaxAboveGround = 0;
 
 		shuttleportAwayTime = 300;
 		shuttleportLandedTime = 120;
@@ -288,6 +294,11 @@ class PlanetManager extends ManagedService implements Logger {
 	@read
 	public float getFloorCollisionRange() {
 		return floorCollisionRange;
+	}
+
+	@read
+	public float getFloorMaxAboveGround() {
+		return floorMaxAboveGround;
 	}
 
 	public WeatherManager getWeatherManager() {

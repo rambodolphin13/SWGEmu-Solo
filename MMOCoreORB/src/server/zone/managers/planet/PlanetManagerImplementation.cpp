@@ -178,6 +178,12 @@ void PlanetManagerImplementation::loadLuaConfig() {
 		if (floorRange > 128.f && floorRange <= 512.f)
 			floorCollisionRange = floorRange;
 
+		// Solo: see floorMaxAboveGround in PlanetManager.idl. Off unless the planet table sets it.
+		float maxAboveGround = luaObject.getFloatField("floorMaxAboveGround");
+
+		if (maxAboveGround >= 10.f && maxAboveGround <= 1000.f)
+			floorMaxAboveGround = maxAboveGround;
+
 		if (gcwEnabled) {
 			gcwManager = new GCWManager(zone);
 			gcwManager->initialize();
