@@ -624,3 +624,13 @@ creature_test = {
 	planetObjects = {
 	}
 }
+
+-- Solo: planets added after launch, one table each in scripts/managers/planet/extra/<name>.lua
+-- (docs/planets/ADDING-A-PLANET.md). A zone only runs when its name is also in ZonesEnabled (conf/config.lua).
+ExtraPlanets = {
+	"zeltros",
+}
+
+for _, name in ipairs(ExtraPlanets) do
+	require("scripts.managers.planet.extra." .. name)
+end

@@ -1,0 +1,156 @@
+# Adding a planet to Core3 and the client
+
+Written 2026-12-10 while registering Zeltros ([ZELTROS.md](ZELTROS.md)). Kashyyyk and Mustafar are the next two.
+This covers every registration point we found, on the server and the client, and the DevKit commands that do the
+client side. Sources: the Core3 code in this checkout, the ninja client reconstruction
+(`ClientBuild/swg-ninja-client/src`, which matches SWGEmu.exe), and how SWG Ghosts added Nar Shaddaa
+(`Reference Library/ghosts-deep-dive/03-world-content.md`).
+
+## How Core3 finds a planet
+
+Core3 is data-driven: the zone name (`zeltros`) is the file stem everywhere. Nothing in C++ lists the planets that
+matter for loading a zone, so a new planet needs **no C++ change**. (`src/terrain/Terrain.h` has a planet name
+table, but nothing calls it.)
+
+| Reads | When | Source |
+|---|---|---|
+| `terrain/<zone>.trn` (and every file it references) | zone start | `PlanetManager.idl`, `TerrainManager` |
+| `snapshot/<zone>.ws` | zone start (optional: no file, no buildings) | `PlanetManagerImplementation::loadSnapshotObjects` |
+| Lua global `<zone>` in `scripts/managers/planet/planet_manager.lua` | zone start | travel points, `planetObjects`, badges, nav areas, `jtlLaunchPoint` |
+| `scripts/managers/planet/<zone>_regions.lua`, global `<zone>_regions` | zone start | cities, no-build areas, spawn areas |
+| `datatables/travel/travel.iff` | zone start | fares (`loadTravelFares`) |
+| `datatables/clientpoi/clientpoi.iff` | zone start | planet map points |
+| Lua global `<zone>` in `scripts/managers/weather_manager.lua` | zone start | missing: "ERROR in Lua config. Loading default values." |
+| `CitiesAllowed` row in `scripts/managers/city_manager.lua` | placing a city | **missing row: reads past an empty list** when a city hall goes down |
+
+Hardcoded lists that do **not** stop a planet from working but leave it out of a feature:
+`AuctionManagerImplementation` (frontier planets, around line 1795), `ResourceManager::loadDefaultConfig` (only
+used when the Lua fails), `RequestSetStatMigrationDataCommand`, and `FrsManager` (yavin4). Lua lists:
+`resource_manager.lua` `activeZones`, `mission/mission_manager.lua` `bh_target_zones`, `fishing_manager.lua`
+`fishColors`, `gcw_manager.lua` `crackdownPlanetsWithWildScans`, `space_manager.lua` / `jtlLaunchPoint`.
+Do not add a planet to `activeZones` before the resource tree has native resources for it.
+
+### Traps
+
+- **Every snapshot object template must exist on the server and the client.** Core3 dereferences a null template
+  when the server does not know one (crash at zone start). The client does the same (`WorldSnapshot.cpp`). The
+  client also skips a building whose portal layout CRC differs from the snapshot's. `swg tre planet check`
+  finds all three.
+- A snapshot object id that already exists is skipped silently. Keep new ids clear of every other snapshot
+  (the check does this too).
+- Travel fares: Core3 reads only the upper triangle of `travel.iff` (row i, columns j ≥ i). A missing fare is 0,
+  which `/purchaseTicket` reports as "Invalid travel route specified." Interplanetary travel also needs
+  `interplanetaryTravelAllowed = 1` at **both** ends.
+- **Planet names with an underscore** (`kashyyyk_main`): `PurchaseTicketCommand` replaces `_` with a space in the
+  planet names as well as the point names, so tickets to or from such a planet fail. Fix it in C++ (only point
+  names need the replacement) before Kashyyyk travel can work. Not done yet.
+- The server's template list loads in one pass: an error in one mod's include (for example templates whose
+  `shared_` files are missing because the TRE is not installed) stops the load there. Keep a planet's include line
+  switched off until its TRE is in `TreFiles`.
+
+## Server checklist
+
+1. **TRE** with terrain, snapshot, travel table and object templates; put it first in `TreFiles`
+   (`bin/conf/config.lua`). See "Client" below: the same TRE serves both sides.
+2. **`ZonesEnabled`**: add the zone name (`bin/conf/config.lua`).
+3. **Planet table**: `bin/scripts/managers/planet/extra/<zone>.lua` defines the global `<zone>` table (copy
+   `extra/zeltros.lua`), and one line in `ExtraPlanets` at the end of `planet_manager.lua` loads it. Contents:
+   - `planetTravelPoints`: `{name, x, z, y, interplanetaryTravelAllowed, incomingTravelAllowed, landingRange}`.
+     x/y is where arriving players stand. The point must be **within 128 m of a shuttle**: shuttles link to the
+     nearest point when they spawn (`ScheduleShuttleTask`). Starports use `landingRange = 6`, shuttleports 3.
+   - `planetObjects` (terminals etc. that are not in the snapshot), `badgeAreas`, `navAreas`, optional
+     `jtlLaunchPoint = {"space_<x>", x, z, y}`.
+4. **Regions**: `bin/scripts/managers/planet/<zone>_regions.lua` with the global `<zone>_regions` (no-build
+   edges, `CITY` regions named `@<stf>:<key>` so the client shows the city name, POI no-spawn areas, spawn areas).
+5. **Weather**: a `<zone>` table in `weather_manager.lua`.
+6. **Cities**: a row in `CitiesAllowed` (`city_manager.lua`); `{0, 0, 0, 0, 0}` means no player cities.
+7. **Object templates** for any new objects (buildings, flora): `bin/scripts/custom_scripts/object/<mod>/` plus
+   its include line in `custom_scripts/object/serverobjects.lua` (`swg tre install-mod <mod> --yes`; it also
+   switches on an include that ships commented out).
+
+### Shuttles, ticket collectors and travel terminals
+
+Nothing to script. The stock port buildings carry them as child objects in their server templates:
+`object/building/naboo/shuttleport_naboo.lua` (terminal, collector, `player_shuttle`), `starport_naboo.lua`
+(4 terminals inside cell 4, collector, `player_transport`), `military/outpost_starport.lua` (terminal in cell 1,
+collector, transport). A snapshot that places one of these buildings gets a working port, as long as a travel point
+sits within 128 m of its shuttle. Custom port buildings would need the same `childObjects`.
+
+## Client checklist
+
+Files a new planet needs, all in one TRE (Ghosts' Nar Shaddaa patch carries the same set):
+
+| File | What | Kit |
+|---|---|---|
+| `terrain/<zone>.trn` + every file it references | terrain | `planet check` lists missing references |
+| `terrain/environment/<zone>.iff`, `datatables/environment/<zone>.iff` | sky, fog, music | check |
+| `datatables/clientregion/<zone>.iff`, `string/en/<zone>_region_names.stf` | region names on the radar | check |
+| `snapshot/<zone>.ws` | buildings and static objects | `planet snapshot` |
+| `datatables/travel/travel.iff` | the ticket terminal's planet list = its columns; routes = non-zero cells | `planet register --fare` |
+| `string/en/planet_n.stf` | planet name | register |
+| `datatables/player/waypoint_planets.iff` | planet model for waypoints | register `--like` |
+| `datatables/loading/<zone>.iff` | loading screen tips (optional) | register (copy of `general.iff`) |
+| `ui/ui_ticketpurchase.inc` | galaxy map button, 3D model, label and map page of the ticket terminal | register `--at x,y` |
+| `ui/ui_planet_map.inc` | datapad planet map page (else "default") | register |
+| `texture/ui_map_<zone>.dds` | the map picture both pages use | register / `planet map` |
+| `datatables/clientpoi/clientpoi.iff`, `string/en/clientpoi_n.stf`, `clientpoi_d.stf` | planet map points | register merges `add_to_*` files |
+| `misc/object_template_crc_string_table.iff` + object templates, appearances, strings | new objects | `swg tre finish` |
+
+The first TRE that has a file wins **the whole file**. Every shared table above (travel, planet_n, clientpoi, CRC
+table, `frn_n/d.stf`, the two UI files) must be a superset of the copy it hides. `register` builds them from the
+current winners. If the planet TRE goes above `nge_tcg.tre`, run `python mods/merge_top.py <mod> nge_tcg` so it
+also carries every lower mod's CRC and string rows.
+
+Galaxy map: the ticket terminal's map is 498 × 481. Stock buttons sit at Tatooine 341,366; Lok 329,412;
+Rori 230,391; Naboo 190,336; Endor 23,302; Corellia 229,142; Talus 228,103; Yavin 4 412,60; Dathomir 336,42;
+Dantooine 80,63. Zeltros took (405,215). Free spots: (110,200), (80,405), (440,300).
+
+## Kit recipe
+
+```
+export SWG_ACTOR=claude                                   # or your name
+swg tre planet check <mod>                                # what is missing; run again after each step
+swg tre planet snapshot <mod> --write                     # rename/stand-in/drop templates the game lacks
+swg tre planet register <mod> --name "Name" --like naboo \
+    --fare corellia=1500 --fare naboo=1500 --at 405,215   # travel, strings, UI, map, clientpoi
+python mods/merge_top.py <mod> nge_tcg                    # if it goes above nge_tcg
+swg tre build mods/<mod>/files -o mods/<mod>/<mod>.tre
+swg tre verify mods/<mod>/<mod>.tre --deep
+swg tre whatif mods/<mod>/<mod>.tre                       # what it adds and replaces
+swg tre audit
+```
+
+`snapshot` keeps the pack's original in `mods/<mod>/orig/` and always plans from it, so re-running it after a
+missing template becomes available (for example the Kashyyyk mod) puts those objects back. Its report is
+`mods/<mod>/snapshot-<zone>.json`.
+
+## Testing in a sandbox (never the live server)
+
+```
+swg backup restore <backup-id> <name> --slot 3        # own ports (slot N: +100*N) and MariaDB 3399+N
+```
+
+Then, in WSL (scripts in a file, not inline): copy your changed Lua into `/opt/swgemu-sandbox/<name>/bin/scripts`,
+put the TRE in a sandbox folder (the sandbox's `bin/tre` links to the live TRE folder: never write there), and add to
+the sandbox's `bin/conf/config-local.lua`:
+
+```
+table.insert(Core3.ZonesEnabled, "<zone>")
+table.insert(Core3.TreFiles, 1, "../../../opt/swgemu-sandbox/<name>/tre-extra/<mod>.tre")
+```
+
+(TreFiles entries are `TrePath .. "/" .. file`, so the relative path climbs out of `/home/swgemu/tre`.) Start it
+with `swg backup sandbox start <name> --wait`, look for `[PlanetManager <zone>]` lines in `bin/log/core3.log`,
+and run scenarios with `swg test run ... --sandbox <name>`.
+
+Scenario tips: `/teleport x y planet z cellId` puts a tester inside a building cell (starport terminals are
+inside). `/purchaseTicket <planet> <Point_Name> <planet> <Point_Name> 0` needs a travel terminal within 8 m; the
+SUI "ticket_purchase_complete" is the success check. `/boardShuttle` needs the shuttle within 25 m and landed
+(240 s landed per cycle, so try twice ~45 s apart). After a start, shuttles link to their travel points only
+after 5 minutes (`Core3.ShuttleZoneComponent.BootDelay`); until then boarding says "Travel from this location is
+unavailable at this time." Check positions with `expect` on `moved` events
+("moved to X Y"): `where` steps cannot be matched.
+
+## Install (owner)
+
+See the planet's own page (for Zeltros: [ZELTROS.md](ZELTROS.md#install-owner)).

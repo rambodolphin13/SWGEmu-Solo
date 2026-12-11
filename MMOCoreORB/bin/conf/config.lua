@@ -106,6 +106,7 @@ Core3 = {
 	"tatooine",
 	"tutorial",
 	"yavin4"
+	--"zeltros", -- Solo: custom planet; enable together with zeltros.tre in TreFiles (docs/planets/ZELTROS.md)
 	-------- TEST ZONES -------
 	--"09",
 	--"10",
@@ -164,6 +165,7 @@ Core3 = {
 	},
 	TrePath = "/home/swgemu/tre",
 	TreFiles = {
+		--"zeltros.tre", -- Solo: Zeltros planet (DevKit/mods/zeltros); enable with "zeltros" in ZonesEnabled; first: its CRC table and shared strings include every mod below it
 		"nge_tcg.tre", -- Solo: decor from the SWG trading card game, 211 pieces (DevKit/mods/nge_tcg, goal 7); first: its CRC table and shared strings include every mod below it
 		"nge_ships.tre", -- Solo: Naboo N-1 starfighter, player ship pilot (DevKit/mods/nge_ships, goal 7); first: its CRC table and shared strings include every mod below it
 		"nge_wearables.tre", -- Solo: 162 CU/NGE clothing and accessories (DevKit/mods/nge_wearables, goal 7); first: its CRC table and shared strings include every mod below it
