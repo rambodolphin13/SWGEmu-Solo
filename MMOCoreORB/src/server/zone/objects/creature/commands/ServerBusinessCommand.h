@@ -10,6 +10,8 @@
  *   /server business register <oid>               add a business to the operations registry
  *   /server business info <oid>                   the business's clock and accounting fields
  *   /server business upgrade <oid> <track> <level> set an upgrade track's level (tests; no cost, no build)
+ *   /server business place <oid>                  put the terminal down where the GM stands, in that cell (tests: the
+ *                                                 test client can't pass the stock drop check, transferItemMisc)
  *
  * <oid> may be "target" for the looked-at Business Terminal.
  */
@@ -20,6 +22,7 @@
 #include "engine/engine.h"
 #include "server/zone/objects/tangible/business/BusinessManager.h"
 #include "server/zone/objects/tangible/business/BusinessDataComponent.h"
+#include "server/zone/managers/objectcontroller/ObjectController.h"
 
 class ServerBusinessCommand {
 public:
@@ -146,6 +149,24 @@ public:
 				data->setUpgradeLevel(track, level);
 				creature->sendSystemMessage("business upgrade " + track + "=" + String::valueOf(data->getUpgradeLevel(track)));
 			}
+		} else if (command == "place") {
+			ManagedReference<SceneObject*> cell = creature->getParent().get();
+
+			if (cell == nullptr || !cell->isCellObject()) {
+				creature->sendSystemMessage("business place: stand inside a building first (server parent: " +
+					String::valueOf(cell != nullptr ? cell->getObjectID() : 0) + ")");
+				return 1;
+			}
+
+			Locker locker(terminal, creature);
+			terminal->initializePosition(creature->getPositionX(), creature->getPositionZ(), creature->getPositionY());
+
+			if (!zoneServer->getObjectController()->transferObject(terminal, cell, -1, true)) {
+				creature->sendSystemMessage("business place: the transfer failed");
+				return 1;
+			}
+
+			creature->sendSystemMessage("business placed " + String::valueOf(terminal->getObjectID()) + " in cell " + String::valueOf(cell->getObjectID()));
 		} else if (command == "register") {
 			manager->registerBusiness(terminal->getObjectID());
 			creature->sendSystemMessage("business registered " + String::valueOf(terminal->getObjectID()));
@@ -194,7 +215,7 @@ public:
 
 	static void sendSyntax(CreatureObject* player) {
 		if (player != nullptr)
-			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level>]");
+			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level> | place <oid>]");
 	}
 };
 
