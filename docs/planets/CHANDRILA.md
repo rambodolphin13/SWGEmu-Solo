@@ -111,7 +111,9 @@ Phases 1 and 2 already applied, plus `733de171c0` (Kachirho and Mensix towns), t
 
 - `planets/chandrila-arrive` **15/15**: both ports (shuttle, ticket collector, travel terminal, cloning terminal),
   Hanna City security, trainers and junk dealer, Nayli Outpost NPCs, wildlife (a Chandrilan squall).
-- `planets/chandrila-travel`: see DEPLOY-PLANETS.md, phase 3.
+- `planets/chandrila-travel` **13/13**: Keren (Naboo) -> Hanna City by shuttle, Hanna City -> Nayli Outpost by
+  shuttle, tickets to Corellia and Tatooine, no route to Lok.
+- Whole `planets/all` (phases 1 to 3): 166/169; the 3 misses were Zeltros shuttles away mid-cycle (19/19 alone).
 
 ## Owner questions
 

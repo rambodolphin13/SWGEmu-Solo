@@ -283,3 +283,115 @@ warnings, harmless.
 `--` back on the two `config.lua` lines, `"hoth"` out of `ExtraPlanets`, sync, restart; take
 `planets_registry_hoth.tre` and `hoth.tre` out of the client cfg (`maxSearchPriority=40`). Phase 1 is untouched by
 this. Players on Hoth need a GM teleport.
+
+---
+
+# Phase 3 (Chandrila)
+
+Separate from phases 1 and 2 above: nothing in them changes, and their six TREs keep their md5s. Do phases 1 and 2
+first; `planets_registry_chandrila.tre` is a superset of `planets_registry_hoth.tre` (Hoth included), so it assumes
+Hoth is installed. Planet doc: [CHANDRILA.md](CHANDRILA.md).
+
+Rehearsed 2026-12-11 in the same sandbox (`planets-rehearsal`, phases 1 and 2 already applied, same core3, plus the
+Kachirho/Mensix town work `733de171c0`), steps C3 to C7b below: `Ground Zone: Chandrila deployed`, 748 snapshot
+objects, fares to 15 planets, `NativePool updating: Spawned 42`, no new Lua or template errors. Results:
+`planets/chandrila-arrive` 15/15, `planets/chandrila-travel` 13/13; the whole `planets/all` (phases 1 to 3 and the
+Kachirho/Mensix towns) 166/169, the 3 misses being Zeltros shuttle and ticket-collector targets while those
+shuttles were away (`planets/zeltros-arrive` alone right after: 19/19).
+
+One commit in SWGEmu-Solo: `d7733a3e20` (Lua and `config.lua` only, no C++, no new object templates).
+
+### C0. Before
+
+```bash
+cd ../SWGEmu-Solo
+FILES=$(git show --name-only --format= d7733a3e20 -- MMOCoreORB | sort -u)
+git status --short -- $FILES                  # expect nothing
+git log --oneline d7733a3e20..HEAD -- $FILES  # expect nothing; read any commit that shows up
+cd ../DevKit
+```
+
+### C1. Backup
+
+- [ ] `./swg backup create --label before-chandrila` and `./swg backup verify <id>`.
+
+### C3. Lua
+
+```bash
+S=$(cd ../SWGEmu-Solo && git show --name-only --format= d7733a3e20 -- MMOCoreORB/bin/scripts \
+    | sed 's#^MMOCoreORB/bin/scripts/##')
+./swg server sync scripts $S --yes
+```
+
+(17 files: `extra/chandrila.lua`, `chandrila_regions.lua`, `screenplays/cities/chandrila.lua`,
+`custom_scripts/mobile/chandrila/` (6), and the Chandrila lines in `weather_manager.lua`, `city_manager.lua`,
+`resource_manager.lua`, `fishing_manager.lua`, `mission/mission_manager.lua`, `gcw_manager.lua`,
+`custom_scripts/mobile/serverobjects.lua`, `screenplays/screenplays.lua`.)
+
+There is no C4: Chandrila needs no object templates.
+
+### C5. `ExtraPlanets`
+
+- [ ] Add `"chandrila",` after `"hoth",` in `planet_manager.lua`'s `ExtraPlanets`; sync
+      `managers/planet/planet_manager.lua`.
+
+### C6. `config.lua`
+
+- [ ] `ZonesEnabled`: `--"chandrila",` becomes `"chandrila",`.
+- [ ] `TreFiles`: `--"planets_registry_chandrila.tre", "chandrila.tre",` becomes
+      `"planets_registry_chandrila.tre", "chandrila.tre",` and must stay **above** `"planets_registry_hoth.tre"`
+      (first in the list).
+- [ ] `./swg server sync conf config.lua --yes`.
+
+### C7. TREs (same files on client and server)
+
+Install **both**, and keep phases 1 and 2. `planets_registry_chandrila.tre` goes above `planets_registry_hoth.tre`
+and hides its shared tables; do not replace or rebuild the older registries.
+
+| TRE | md5 |
+|---|---|
+| `DevKit/mods/planets_registry_chandrila/planets_registry_chandrila.tre` | `5a4a2ad741c56d7b726a4e75e2a26e42` |
+| `DevKit/mods/chandrila/chandrila.tre` | `2f999851e34f86d8e89faa38dd2b4822` |
+
+- [ ] **Server**: copy both into `/home/swgemu/tre` and into SWGSPProject's `tre` folder.
+- [ ] **Client** (both client folders, `swgemu_live.cfg`):
+
+```
+maxSearchPriority=44
+searchTree_00_44=planets_registry_chandrila.tre
+searchTree_00_43=chandrila.tre
+searchTree_00_42=planets_registry_hoth.tre
+searchTree_00_41=hoth.tre
+searchTree_00_40=planets_registry.tre
+searchTree_00_39=mustafar.tre
+searchTree_00_38=kashyyyk.tre
+searchTree_00_37=zeltros.tre
+searchTree_00_36=nge_tcg.tre
+```
+
+- [ ] `./swg tre audit`.
+
+### C7b. Native resources (optional, owner's call)
+
+Same decision as 7b and H7b. `DevKit/state/resource-natives-chandrila/resource_tree.iff` (md5
+`e434c5c6df2a41d6a90494c341e1c564`) is the phase-2 natives file plus 45 Chandrila rows (its 905 rows unchanged). To
+use it: copy it to `mods/planets_registry_chandrila/files/datatables/resource/resource_tree.iff`, rebuild
+`planets_registry_chandrila.tre` (`swg tre build mods/planets_registry_chandrila/files -o mods/planets_registry_chandrila/planets_registry_chandrila.tre`)
+and install that one in C7 (new md5). Without it: 42 `Couldn't spawn resource type in NativePool: <type>_chandrila`
+warnings, harmless.
+
+### C8. Restart and check
+
+- [ ] `./swg server restart --yes`.
+- [ ] `core3.log`: `Ground Zone: Chandrila deployed.`, `[PlanetManager chandrila] INFO - Loaded 748 client objects
+      from world snapshot.`, `Loaded travel fares to 15 planets` (every planet), no `ERROR in Lua config`.
+- [ ] `./swg test run planets/shuttles-ready planets/chandrila-arrive planets/chandrila-travel` (or the whole
+      `planets/all`). Expected: all pass.
+- [ ] In game: the ticket terminal's galaxy map shows Chandrila (green and brown sphere) just below Corellia; ride
+      there once. Preview of the map with every button: `DevKit/state/galaxy-map/planets_registry_chandrila.png`.
+
+### C-Undo
+
+`--` back on the two `config.lua` lines, `"chandrila"` out of `ExtraPlanets`, sync, restart; take
+`planets_registry_chandrila.tre` and `chandrila.tre` out of the client cfg (`maxSearchPriority=42`). Phases 1 and 2
+are untouched by this. Players on Chandrila need a GM teleport.
