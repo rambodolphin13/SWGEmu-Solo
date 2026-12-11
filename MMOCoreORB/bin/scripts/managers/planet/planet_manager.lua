@@ -631,6 +631,9 @@ ExtraPlanets = {
 	"zeltros",
 	"kashyyyk_main",
 	"mustafar",
+	"hoth",
+	"chandrila",
+	"hutta",
 }
 
 for _, name in ipairs(ExtraPlanets) do
