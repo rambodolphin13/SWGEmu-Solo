@@ -210,6 +210,11 @@ between this and the Ghosts-style approach; both are laid out below, and this on
 
 ### Enable (owner/coordinator)
 
+**Not on live yet (12-11):** live runs the 834ee2910a C++, which has no `floorMaxAboveGround`. Without it,
+arrivals and spawns in the instance zones land on the tree canopy. Do not switch the instance zones on live
+until that C++ (commit b6541c3b11) is deployed. `kashyyyk.tre` f67b9cc7 (Rryatt bitmaps) is already on the
+server.
+
 Per zone, two lines. Leave a zone out to drop it.
 
 - `bin/conf/config-local.lua`: `table.insert(Core3.ZonesEnabled, "<zone>")`
