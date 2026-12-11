@@ -113,6 +113,8 @@ Phase 1 already applied (see DEPLOY-PLANETS.md), then the phase-2 steps. Log: `G
 
 - `planets/hoth-arrive` **7/7**: shuttle, ticket collector, cloning terminal, travel terminal, world-spawner
   wildlife (huurtons and graul within 100 m of the walk).
+- A walk probe in three other places: tauntaun herds and a tauntaun crevice lair at two of them (14 tauntauns
+  seen, named "a tauntaun"), huurtons, graul and huurton/bramble lairs everywhere.
 - `planets/hoth-travel` **11/11**: ticket Keren Starport to Scavenger Starport, shuttle ride, landing at the
   point, tickets home to Tatooine and Corellia, Hoth to Lok refused (no route).
 
