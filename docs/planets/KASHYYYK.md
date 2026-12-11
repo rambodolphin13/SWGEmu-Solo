@@ -109,15 +109,125 @@ Sandbox `nge-planets` (restored from backup `20261210-212504-before-nge-planets-
 
 ## Known problems
 
-- **Two terrain shaders are named by SOE build paths** (`s/swg/ep3/data/.../dirt_coolmud_a1.sht`,
-  `ptch_mushroommud.sht`), so neither client nor server finds them. `swg tre planet check` lists them. The client
-  should fall back to a default shader; check this in game.
+- **Fixed 12-11: missing terrain files.**
+  - Two shaders in `kashyyyk_main.trn` were named by SOE build paths. They now point at the stock
+    `shader/dirt_coolmud_a1.sht` and `shader/ptch_mushroommud.sht`.
+  - Three dead-forest plant models (`decd_bush_dead01/02`, `decd_plant_dead`) are now in the mod, from MTG (stock
+    formats).
+  - `kashyyyk_north_dungeons.trn` named `decd_wasaka_tree_a1.apt`, which exists nowhere. It now uses
+    `decd_wasaka_tree_s01.apt`.
+  - `swg tre planet check` shows 0 errors on all seven terrains. `kashyyyk.tre` md5 is
+    `9340605aa539dd4af842c5d2cdc116b0`; the old files are in `DevKit/state/kashyyyk-shaders` and
+    `kashyyyk-plants`.
 - **Fixed 12-10**: the `thm_kash_rodian_bannerpole_s01` warning. Its base template was registered after it; `swg tre
   finish` now writes `.../base/...` includes first.
 - **Texture overlap.** The mod ships `mouf`/`uller`/`walluga`/`webweaver` trophy textures that differ from
   `nge_decor`'s. Kashyyyk sits above `nge_decor`, so its copies win.
 - **Nobody has looked at it in the real client yet**: buildings, doors (the pack's older `door_style.iff` was
   removed, so the stock 124-row table is used) and the starport.
+
+## Instance zones (12-11, sandbox only, switched off)
+
+The six NGE instance areas are set up as **separate zones**, as Stardust 3 does. The owner has not chosen
+between this and the Ghosts-style approach; both are laid out below, and this one is easy to drop.
+
+### The choice
+
+| | Separate zones (built) | Ghosts style |
+|---|---|---|
+| What it is | Each instance area is its own zone with its own NGE terrain and snapshot. Players walk through the gate doors in the snapshots and change zone. | Everything on one terrain. Ghosts built its own 1.3 MB `kashyyyk.trn` and uses 12 teleporter screenplays (radial on a door, `switchZone` to another spot) between areas. |
+| Fidelity | The real NGE areas, coordinates and gate doors. Stardust's quest and spawn data (NGE coordinates) fit without conversion. | Areas re-made by hand. NGE quest coordinates would need converting. |
+| Work | Done: tables, regions, gates, a few creatures, 6 scenarios. | A new terrain, re-placed buildouts, new doors. |
+| Server cost | One zone each: idle cost below. | One zone in total. |
+| Client | Each zone is a scene change with a loading screen. | No loading screen between areas. |
+
+### What is set up
+
+- **Zones**: `kashyyyk_dead_forest`, `kashyyyk_hunting`, `kashyyyk_rryatt_trail`, `kashyyyk_north_dungeons`,
+  `kashyyyk_south_dungeons`, `kashyyyk_pob_dungeons`.
+  - Each has a planet table `bin/scripts/managers/planet/extra/<zone>.lua` (no travel point, no weather, no GCW)
+    and regions `bin/scripts/managers/planet/<zone>_regions.lua`: one no-build, no-spawn rectangle over the zone.
+  - Terrain and snapshot come from `kashyyyk.tre`.
+- **Ways in and out**: `bin/scripts/custom_scripts/screenplays/planets/kashyyyk_instances.lua`.
+  - It puts a radial (use) on the NGE gate doors that are already in the snapshots. Gate lines and arrival points
+    follow Stardust 3, which took them from the live `zone_transition.tab`.
+  - A link is only set up when both its zones are enabled.
+
+| From | Door id | To (arrival) |
+|---|---|---|
+| Kachirho west gate (kashyyyk_main) | 12583046 | Dead Forest (84, 26, -460); back to (-756, 18, 245) |
+| Kachirho south gate | 12583043 | Hunting grounds (658, 8, 666); back to (203, 18, -425) |
+| Kachirho north gate | 12583045 | Rryatt Trail (-3817.3, 171.7, 3361.3); back to (-63, 19, 827) |
+| Kachirho north-east stone gate | 12583044 | North dungeons, Blackscale slave camp (-3277.7, 20, 2853.1); back to (415, 18.3, 962) |
+| Hunting grounds second gate | 12715211 | South dungeons, the islands (-3080, 15.5, 3378); back to (-87, 23.9, -249). **Solo choice**: live reached the islands by a pilot NPC. |
+| Myyydril cave door, Dead Forest | 12648959 | POB dungeons, Myyydril Caverns cell `hall1` (-4, -4, -12). A cave door placed in `hall1` leads back to (-242, 38, 302). |
+
+- **Avatar Platform**: the other building in `kashyyyk_pob_dungeons`. It has no way in; live reached it by a quest
+  shuttle.
+- **Creatures**: 2 or 3 per zone, placed by the same screenplay (respawn 5 min):
+  - Dead Forest: webweavers, a minstyngar
+  - Hunting grounds: uller, bantha, mouf
+  - Rryatt Trail: wallugas, a kkorrwrot
+  - North dungeons: Trandoshan slavers and a slavemaster (stock templates)
+  - South dungeons: kkorrwrot, katarn
+  - Myyydril Caverns: minstyngar in `hall3` and `hall6`
+- **Not ported**: Stardust's hunting licence check, its space-dungeon copies, and all quests and NPCs.
+
+### Heights
+
+- In these zones the server floor test hits the tree canopy: `getWorldFloor` and `/teleport` gave z 104-154 at the
+  gates, against terrain at 15-24. So every arrival and spawn height in the screenplay is written out (DevKit
+  `terrain.py`).
+- The Rryatt Trail walkways have **no server floor collision**: `/teleport` anywhere on the trail lands at z 0, the
+  terrain far below. Arrivals use the walkway height (171.7, as in Stardust). Creatures that wander off their spawn
+  point may drop. Fixing that needs the trail POIs' floor files checked, like the Mensix deck.
+
+### Enable (owner/coordinator)
+
+Per zone, two lines. Leave a zone out to drop it.
+
+- `bin/conf/config-local.lua`: `table.insert(Core3.ZonesEnabled, "<zone>")`
+- `ExtraPlanets` in `bin/scripts/managers/planet/planet_manager.lua`: `"<zone>",`
+
+Kashyyyk's main zone must be on too. The south dungeons need `kashyyyk_hunting`, and the Myyydril Caverns need
+`kashyyyk_dead_forest`, because those are their ways in.
+
+To drop all of them, also remove the `kashyyyk_instances.lua` include line in
+`custom_scripts/screenplays/screenplays.lua`. With no instance zone enabled, that screenplay does nothing.
+
+### Tests (sandbox nge-planets, all six zones on)
+
+Six scenarios in `DevKit/scenarios/planets/`, each 4/4:
+`kashyyyk-dead-forest`, `kashyyyk-hunting`, `kashyyyk-rryatt`, `kashyyyk-north-dungeons`,
+`kashyyyk-south-dungeons`, `kashyyyk-myyydril`.
+
+- Each one goes in through the gate, checks the zone's creature is there, and comes back out through the exit.
+- All six zones load cleanly:
+  - core3.log: "Loaded 1 total regions"
+  - snapshots load in full: dead forest 2,010, hunting 1,880, Rryatt 1,709, north 502, south 373, POB 134
+  - no new errors. The one ERROR line, `unknown appearance type SPRT`, was already in every earlier log of this
+    sandbox.
+
+### Server load (idle, nobody in the zones)
+
+Sandbox core3 process, measured 45 s after the server was ready, CPU over 90 s, RSS at the end. Baseline is the
+sandbox's usual stack: Kashyyyk main, Mustafar, Zeltros, the stock planets and space.
+
+| Zones added | RSS | Idle CPU (one core) | Threads |
+|---|---|---|---|
+| none (baseline) | 4,902 MB | 0.46 % | 82 |
+| kashyyyk_dead_forest | +58 MB | 0.48 % | +1 |
+| kashyyyk_hunting | +39 MB | 0.44 % | +1 |
+| kashyyyk_north_dungeons | +61 MB | 0.44 % | +1 |
+| kashyyyk_south_dungeons | +66 MB | 0.44 % | +1 |
+| kashyyyk_pob_dungeons | +91 MB | 0.43 % | +1 |
+| kashyyyk_rryatt_trail | +56 MB | 0.43 % | +1 |
+| all six | +351 MB | 2.30 % | +6 |
+
+- **Each zone costs about 40-90 MB and no measurable idle CPU.** Most of the memory is the terrain and snapshot.
+- The all-six run was measured right after the six scenarios had just run there, so its CPU is not idle.
+- On the owner's machine 351 MB is small next to the 4.9 GB baseline. Loading zones on demand is not worth it yet;
+  Core3 has no unload path for a zone, so it would be new C++.
 
 ## Install (owner/coordinator)
 
@@ -147,8 +257,8 @@ client and server TRE order, `ZonesEnabled`, `ExtraPlanets` and the template ins
    (42 files), `trando` (25), `hunt` (58), `myyydril` (30), `avatar` (13), `rryatt` (12), with
    `mobile/conversations/kashyyyk/*`. They lean on Stardust's quest/journal C++ (see the Stardust 3 survey in the
    Reference Library), so each one needs checking against our server first.
-3. **Instance zones.** Snapshots are ready. Each needs a `planet_manager` table, regions, `ZonesEnabled` and a way
-   in: Stardust uses zone-gate objects and `switchZone`; Ghosts uses one terrain with teleport doors.
+3. **Instance zones**: built as separate zones, switched off (see "Instance zones" below). Next: their own
+   wildlife and NPCs, and the quests that use them.
 4. **Weather table, `activeZones` resources and `CitiesAllowed` row**, when wanted.
 5. **Check in the real client** that a GM teleport lands on the ground among the trees, and that the starport
    arrival (travel point height 18) is on the pad.

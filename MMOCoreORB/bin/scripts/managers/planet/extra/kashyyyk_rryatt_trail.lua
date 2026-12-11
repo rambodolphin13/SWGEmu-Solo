@@ -1,0 +1,22 @@
+-- Solo (goal 7): Kashyyyk instance zone kashyyyk_rryatt_trail (Rryatt Trail), one NGE instance area as its own zone.
+-- Off unless "kashyyyk_rryatt_trail" is in ZonesEnabled and ExtraPlanets (docs/planets/KASHYYYK.md, "Instance zones").
+-- Terrain and snapshot/kashyyyk_rryatt_trail.ws are in DevKit/mods/kashyyyk (kashyyyk.tre); snapshot ids from 0xC60000.
+-- Way in and out: gate from Kachirho (north); custom_scripts/screenplays/planets/kashyyyk_instances.lua. No shuttle, no travel point.
+
+kashyyyk_rryatt_trail = {
+	-- weather_manager.lua has no table for this zone; weather on would only log a Lua config error.
+	weatherEnabled = 0,
+	gcwEnabled = 0,
+
+	planetTravelPoints = {
+	},
+
+	badgeAreas = {
+	},
+
+	navAreas = {
+	},
+
+	planetObjects = {
+	}
+}

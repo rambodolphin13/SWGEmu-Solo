@@ -62,4 +62,5 @@ includeFile("../custom_scripts/guide/guide.lua")
 
 -- Kashyyyk and Mustafar (goal 7): travel services on planets without a starport building (docs/planets/MUSTAFAR.md)
 includeFile("../custom_scripts/screenplays/planets/nge_planets_travel.lua")
+includeFile("../custom_scripts/screenplays/planets/kashyyyk_instances.lua") -- Kashyyyk instance zones; idle while they are off
 includeFile("../custom_scripts/screenplays/planets/nge_planets_towns.lua")
