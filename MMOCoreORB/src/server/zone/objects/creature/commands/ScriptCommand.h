@@ -5,6 +5,9 @@
 #ifndef SCRIPTCOMMAND_H_
 #define SCRIPTCOMMAND_H_
 
+#include "server/zone/packets/object/QuestTaskCounterMessage.h"
+#include "server/zone/packets/object/QuestTaskTimerMessage.h"
+
 class ScriptCommand : public QueueCommand {
 public:
 
@@ -145,6 +148,70 @@ public:
 			DirectorManager::instance()->removeQuestStatus(key);
 
 			creature->sendSystemMessage("Removed quest status: " + key);
+		} else if (cmdName == "journal") {
+			// Solo: drive the client quest journal by hand (GM test aid for the journal port).
+			// /script journal <activate|task|completetask|complete|clear|counter|timer|show> <quest name> [n] [a] [b]
+			if (!args.hasMoreTokens()) {
+				creature->sendSystemMessage("SYNTAX: /script journal <activate|task|completetask|complete|clear|counter|timer|show> <quest> [task] [value] [max]");
+				return INVALIDPARAMETERS;
+			}
+
+			String op, quest;
+			args.getStringToken(op);
+
+			if (!args.hasMoreTokens()) {
+				creature->sendSystemMessage("SYNTAX: /script journal " + op + " <quest name, e.g. ep3_trando_herald>");
+				return INVALIDPARAMETERS;
+			}
+
+			args.getStringToken(quest);
+
+			if (!quest.beginsWith("quest/") && !quest.beginsWith("spacequest/"))
+				quest = "quest/" + quest;
+
+			int n = args.hasMoreTokens() ? args.getIntToken() : 0;
+			int a = args.hasMoreTokens() ? args.getIntToken() : 0;
+			int b = args.hasMoreTokens() ? args.getIntToken() : 0;
+
+			ManagedReference<PlayerObject*> ghost = creature->getPlayerObject();
+
+			if (ghost == nullptr)
+				return GENERALERROR;
+
+			uint32 crc = quest.hashCode();
+
+			Locker glocker(ghost, creature);
+
+			if (op == "activate") {
+				ghost->activateJournalQuest(crc, true);
+			} else if (op == "task") {
+				ghost->activateJournalQuestTask(crc, n, true);
+			} else if (op == "completetask") {
+				ghost->completeJournalQuestTask(crc, n, true);
+			} else if (op == "complete") {
+				ghost->completeJournalQuest(crc, true);
+			} else if (op == "clear") {
+				ghost->clearJournalQuest(crc, true);
+			} else if (op == "counter") {
+				ghost->setQuestCounter(crc, a);
+				creature->sendMessage(new QuestTaskCounterMessage(creature, quest, n, "@quest/groundquests:destroy_counter", a, b));
+			} else if (op == "timer") {
+				creature->sendMessage(new QuestTaskTimerMessage(creature, ghost, quest, n, "@quest/groundquests:timer_timertext", a));
+			} else if (op != "show") {
+				creature->sendSystemMessage("Unknown journal op: " + op);
+				return INVALIDPARAMETERS;
+			}
+
+			PlayerQuestData data = ghost->getQuestData(crc);
+
+			creature->sendSystemMessage("journal " + op + " " + quest + " crc=" + String::valueOf(crc) +
+				" active=" + String::valueOf((int)ghost->isJournalQuestActive(crc)) +
+				" complete=" + String::valueOf((int)ghost->isJournalQuestComplete(crc)) +
+				" activeMask=" + String::valueOf((int)data.getActiveStepBitmask()) +
+				" completedMask=" + String::valueOf((int)data.getCompletedStepBitmask()) +
+				" counter=" + String::valueOf(ghost->getQuestCounter(crc)) +
+				" entries=" + String::valueOf(ghost->getPlayerQuestsData()->size()) +
+				" updateCounter=" + String::valueOf((int)ghost->getPlayerQuestsData()->getUpdateCounter()));
 		} else if (cmdName == "luaevents") {
 			if (!args.hasMoreTokens()) {
 				creature->sendSystemMessage("SYNTAX: /script luaevents <oid>");

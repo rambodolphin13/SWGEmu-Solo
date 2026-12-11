@@ -178,6 +178,27 @@ updates its counter and keeps rows that were added earlier.
 Effort: S = a day or less, M = a few days, L = a week or more. The owner installs zones and TREs; nothing here
 changes the live server without that step.
 
+**Status 2026-12-11** (sandbox only, not live):
+
+- **Step 1, code done.** The C++ and `managers/quest/journal.lua` are in. `journal_mirror.lua` is not ported yet,
+  because it is quest content.
+  - Two deviations from Stardust:
+    - The counter and timer use the pre-CU ids and layouts, 0x440 and 0x441, from the client reconstruction.
+      Stardust's NGE ids are 0x441 and 0x444.
+    - The whole-map send first advances the map's update counter by the entry count. This keeps it correct if the
+      client applies the view as an ordinary delta map, which is how the reconstruction reads it.
+  - A clear sends a DROP delta and then the whole map.
+  - GM aid: `/script journal <activate|task|completetask|complete|clear|counter|timer|show> <quest> ...`.
+  - Test: `DevKit/scenarios/quests/journal.json`, 10 of 10 passed, and the journal survives a relog.
+  - Not checked yet: how the journal looks in the real client. That is the owner's check.
+- **Step 3, tool done.** `swg idmap match` and `swg idmap rewrite` in DevKit.
+  - **Kashyyyk main:** Stardust's legacy ids are MTG's `kashyyyk_main.ws`. All 1,318 of them map onto our
+    snapshot, at distance 0.
+  - **Mustafar:** the native buildout ids follow Stardust's rules. All 85 ids in `MustafarBuildout.objects` are
+    reproduced and map onto ours. All 3,760 of our objects match the first copy of each area.
+  - **Rryatt:** our snapshot is the first copy, areas 0-3 at x-3908 y+3114. All 1,709 objects match.
+  - The rewritten id tables come with each quest port. They are not committed.
+
 | Rank | Step | Effort | Depends on | Take | Leave |
 |---|---|---|---|---|---|
 | 0 | Install Kashyyyk main and Mustafar (already built and sandbox-tested) and look at them in the real client | owner | - | - | - |

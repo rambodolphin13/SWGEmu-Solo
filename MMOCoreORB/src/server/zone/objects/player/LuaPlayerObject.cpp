@@ -19,6 +19,8 @@
 #include "server/zone/objects/player/sui/listbox/SuiListBox.h"
 #include "server/zone/objects/player/sui/callbacks/EnclaveCouncilRankSuiCallback.h"
 #include "server/zone/managers/stringid/StringIdManager.h"
+#include "server/zone/packets/object/QuestTaskCounterMessage.h"
+#include "server/zone/packets/object/QuestTaskTimerMessage.h"
 
 const char LuaPlayerObject::className[] = "LuaPlayerObject";
 
@@ -63,6 +65,10 @@ Luna<LuaPlayerObject>::RegType LuaPlayerObject::Register[] = {
 		{ "isJournalQuestComplete", &LuaPlayerObject::isJournalQuestComplete },
 		{ "isJournalQuestTaskActive", &LuaPlayerObject::isJournalQuestTaskActive },
 		{ "isJournalQuestTaskComplete", &LuaPlayerObject::isJournalQuestTaskComplete },
+		{ "sendQuestTaskCounter", &LuaPlayerObject::sendQuestTaskCounter },
+		{ "sendQuestTaskTimer", &LuaPlayerObject::sendQuestTaskTimer },
+		{ "setQuestCounter", &LuaPlayerObject::setQuestCounter },
+		{ "getQuestCounter", &LuaPlayerObject::getQuestCounter },
 		{ "setActiveQuestsBit", &LuaPlayerObject::setActiveQuestsBit },
 		{ "clearActiveQuestsBit", &LuaPlayerObject::clearActiveQuestsBit },
 		{ "hasActiveQuestBitSet", &LuaPlayerObject::hasActiveQuestBitSet },
@@ -549,6 +555,62 @@ int LuaPlayerObject::isJournalQuestTaskComplete(lua_State* L) {
 	int task = lua_tointeger(L, -1);
 
 	lua_pushboolean(L, realObject->isJournalQuestTaskComplete(questCrc, task));
+
+	return 1;
+}
+
+// Journal counter and timer lines. Lua API after Stardust-3 (AGPL) c5a4214b6; wire layout is the pre-CU client's
+// (see QuestTaskCounterMessage.h / QuestTaskTimerMessage.h).
+// ghost:sendQuestTaskCounter(questName, taskId, sourceName, current, max)   questName like "quest/ep3_trando_herald"
+int LuaPlayerObject::sendQuestTaskCounter(lua_State* L) {
+	String questName = lua_tostring(L, -5);
+	int taskId = lua_tointeger(L, -4);
+	String sourceName = lua_tostring(L, -3);
+	int current = lua_tointeger(L, -2);
+	int max = lua_tointeger(L, -1);
+
+	ManagedReference<CreatureObject*> player = realObject->getParentRecursively(SceneObjectType::PLAYERCREATURE).castTo<CreatureObject*>();
+
+	if (player == nullptr)
+		return 0;
+
+	player->sendMessage(new QuestTaskCounterMessage(player, questName, taskId, sourceName, current, max));
+
+	return 0;
+}
+
+// ghost:sendQuestTaskTimer(questName, taskId, sourceName, seconds)
+int LuaPlayerObject::sendQuestTaskTimer(lua_State* L) {
+	String questName = lua_tostring(L, -4);
+	int taskId = lua_tointeger(L, -3);
+	String sourceName = lua_tostring(L, -2);
+	int seconds = lua_tointeger(L, -1);
+
+	ManagedReference<CreatureObject*> player = realObject->getParentRecursively(SceneObjectType::PLAYERCREATURE).castTo<CreatureObject*>();
+
+	if (player == nullptr)
+		return 0;
+
+	player->sendMessage(new QuestTaskTimerMessage(player, realObject, questName, taskId, sourceName, seconds));
+
+	return 0;
+}
+
+int LuaPlayerObject::setQuestCounter(lua_State* L) {
+	unsigned int questCrc = lua_tointeger(L, -2);
+	int n = lua_tointeger(L, -1);
+
+	Locker locker(realObject);
+
+	realObject->setQuestCounter(questCrc, n);
+
+	return 0;
+}
+
+int LuaPlayerObject::getQuestCounter(lua_State* L) {
+	unsigned int questCrc = lua_tointeger(L, -1);
+
+	lua_pushinteger(L, realObject->getQuestCounter(questCrc));
 
 	return 1;
 }

@@ -3549,32 +3549,69 @@ void PlayerObjectImplementation::setCompletedQuestsBit(int bitIndex, byte value,
 }
 
 void PlayerObjectImplementation::setPlayerQuestData(uint32 questCrc, PlayerQuestData& data, bool notifyClient) {
+	// Quest journal (PlayerObject delta 8, view 6). Ported from Stardust-3 (AGPL, github.com/levarrishawk/Stardust-3)
+	// commit c37448f26: Stardust measured on the client that a one-entry delta left the journal with only that quest,
+	// i.e. the client applies this view as a packed map (each delta replaces the container). So every change sends
+	// the whole map. Solo addition: the update counter is advanced by the entry count first, so a client that
+	// applies it as an ordinary delta map (skip logic: commandCount + base > target) also applies every entry.
 	if (notifyClient) {
-		PlayerObjectDeltaMessage8* dplay8 = new PlayerObjectDeltaMessage8(this);
-
-		dplay8->startUpdate(0x06);
-		playerQuestsData.set(questCrc, data, dplay8, 1);
-		dplay8->close();
-
-		sendMessage(dplay8);
+		playerQuestsData.set(questCrc, data, nullptr, 0);
+		sendPlayerQuestsDataMap();
 	} else {
 		playerQuestsData.set(questCrc, data);
 	}
 }
 
-void PlayerObjectImplementation::clearPlayerQuestData(uint32 questCrc, bool notifyClient) {
-	//This works but client has to log out and back in to see the journal update
-	if (notifyClient) {
-		PlayerObjectDeltaMessage8* dplay8 = new PlayerObjectDeltaMessage8(this);
+void PlayerObjectImplementation::sendPlayerQuestsDataMap() {
+	int entries = playerQuestsData.size();
 
-		dplay8->startUpdate(0x06);
-		playerQuestsData.drop(questCrc, dplay8, 1);
-		dplay8->close();
-
-		sendMessage(dplay8);
-	} else {
-		playerQuestsData.drop(questCrc);
+	if (entries > 0) {
+		// Re-put the first entry unchanged, only to advance updateCounter by the number of commands sent.
+		uint32 firstKey = playerQuestsData.getKeyAt(0);
+		PlayerQuestData firstValue = playerQuestsData.getValueAt(0);
+		playerQuestsData.set(firstKey, firstValue, nullptr, entries);
 	}
+
+	PlayerObjectDeltaMessage8* dplay8 = new PlayerObjectDeltaMessage8(this);
+
+	dplay8->startUpdate(0x06);
+	playerQuestsData.insertToMessage(dplay8);
+	dplay8->close();
+
+	sendMessage(dplay8);
+}
+
+void PlayerObjectImplementation::setQuestCounter(unsigned int questCrc, int n) {
+	PlayerQuestData questData = getQuestData(questCrc);
+
+	questData.setQuestCounter(n);
+	setPlayerQuestData(questCrc, questData, true);
+}
+
+int PlayerObjectImplementation::getQuestCounter(unsigned int questCrc) {
+	return getQuestData(questCrc).getQuestCounter();
+}
+
+void PlayerObjectImplementation::clearPlayerQuestData(uint32 questCrc, bool notifyClient) {
+	if (!playerQuestsData.contains(questCrc))
+		return;
+
+	if (!notifyClient) {
+		playerQuestsData.drop(questCrc);
+		return;
+	}
+
+	// Two messages, correct under either client reading: the DROP delta removes the row from an ordinary delta map;
+	// the whole-map send that follows replaces a packed map (which would otherwise hold only the dropped key).
+	PlayerObjectDeltaMessage8* dplay8 = new PlayerObjectDeltaMessage8(this);
+
+	dplay8->startUpdate(0x06);
+	playerQuestsData.drop(questCrc, dplay8, 1);
+	dplay8->close();
+
+	sendMessage(dplay8);
+
+	sendPlayerQuestsDataMap();
 }
 
 PlayerQuestData PlayerObjectImplementation::getQuestData(uint32 questCrc) const {

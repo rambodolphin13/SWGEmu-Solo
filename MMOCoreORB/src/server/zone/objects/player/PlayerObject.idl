@@ -897,6 +897,16 @@ class PlayerObject extends IntangibleObject {
 
 	@local
 	public native void clearPlayerQuestData(unsigned int questCrc, boolean notifyClient = true);
+
+	/**
+	 * Sends the whole quest journal map (delta 8, view 6). Ported from Stardust-3 (AGPL) c37448f26.
+	 */
+	public native void sendPlayerQuestsDataMap();
+
+	public native void setQuestCounter(unsigned int questCrc, int n);
+
+	public native int getQuestCounter(unsigned int questCrc);
+
 	/**
 	 * Gets the faction point list.
 	 */
