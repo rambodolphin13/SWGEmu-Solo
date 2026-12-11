@@ -2,6 +2,7 @@
 				Copyright <SWGEmu>
 		See file COPYING for copying conditions.*/
 
+#include "server/zone/objects/tangible/business/BusinessManager.h"
 #include "server/zone/ZoneServer.h"
 
 #include "server/zone/ZoneClientSession.h"
@@ -364,6 +365,9 @@ void ZoneServerImplementation::startManagers() {
 	}
 
 	auctionManager->initialize();
+
+	// Solo: businesses v2 background operations (GOALS.md goal 5, docs/businesses/BUSINESS-V2.md).
+	BusinessManager::instance()->startOperations();
 
 	frsManager = new FrsManager(_this.getReferenceUnsafeStaticCast());
 	frsManager->initialize();

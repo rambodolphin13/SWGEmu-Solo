@@ -1,0 +1,162 @@
+/*
+ * ServerBusinessCommand.h
+ *
+ * Solo: GM tools for businesses (GOALS.md goal 5, docs/businesses/BUSINESS-V2.md). Admin level 15.
+ *
+ *   /server business list                         every registered business: id, name, type, tier, treasury, debt
+ *   /server business pass [oid]                   run the operations pass now (all, or one business)
+ *   /server business simulate <oid> <upH> [downH] one pass as if <upH> hours ran and <downH> hours were down
+ *   /server business counter <oid> <key> <n>      add n to a milestone counter (tests)
+ *   /server business register <oid>               add a business to the operations registry
+ *   /server business info <oid>                   the business's clock and accounting fields
+ *
+ * <oid> may be "target" for the looked-at Business Terminal.
+ */
+
+#ifndef SERVERBUSINESSCOMMAND_H_
+#define SERVERBUSINESSCOMMAND_H_
+
+#include "engine/engine.h"
+#include "server/zone/objects/tangible/business/BusinessManager.h"
+#include "server/zone/objects/tangible/business/BusinessDataComponent.h"
+
+class ServerBusinessCommand {
+public:
+	static int executeCommand(CreatureObject* creature, uint64 target, const UnicodeString& arguments) {
+		if (!creature->isPlayerCreature())
+			return 1;
+
+		ManagedReference<PlayerObject*> ghost = creature->getPlayerObject();
+
+		if (ghost == nullptr || ghost->getAdminLevel() < 15)
+			return 1;
+
+		StringTokenizer tokenizer(arguments.toString());
+
+		if (!tokenizer.hasMoreTokens()) {
+			sendSyntax(creature);
+			return 1;
+		}
+
+		String command;
+		tokenizer.getStringToken(command);
+		command = command.toLowerCase();
+
+		BusinessManager* manager = BusinessManager::instance();
+		ZoneServer* zoneServer = creature->getZoneServer();
+
+		if (command == "list") {
+			Vector<uint64> ids = manager->getRegistry();
+			creature->sendSystemMessage("business list: " + String::valueOf(ids.size()) + " registered");
+
+			for (int i = 0; i < ids.size(); ++i) {
+				ManagedReference<SceneObject*> terminal = zoneServer->getObject(ids.get(i));
+				BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
+
+				if (data == nullptr) {
+					creature->sendSystemMessage("business " + String::valueOf(ids.get(i)) + " missing");
+					continue;
+				}
+
+				creature->sendSystemMessage("business " + String::valueOf(ids.get(i)) + " name=" + data->getBusinessName() + " type=" + data->getTypeKey() +
+					" tier=" + String::valueOf(data->getTier()) + " treasury=" + String::valueOf(data->getTreasury()) + " debt=" + String::valueOf(data->getUpkeepDebt()));
+			}
+
+			return 0;
+		}
+
+		if (command == "pass" && !tokenizer.hasMoreTokens()) {
+			manager->runAllPasses();
+			creature->sendSystemMessage("business pass: done for all registered businesses");
+			return 0;
+		}
+
+		ManagedReference<SceneObject*> terminal = readTerminal(creature, target, tokenizer);
+
+		if (terminal == nullptr) {
+			creature->sendSystemMessage("business: no Business Terminal with that id");
+			return 1;
+		}
+
+		if (command == "pass") {
+			BusinessPassResult result = manager->runPass(terminal);
+			creature->sendSystemMessage("business pass " + String::valueOf(terminal->getObjectID()) + ": " + result.toString());
+		} else if (command == "simulate") {
+			float up = tokenizer.hasMoreTokens() ? tokenizer.getFloatToken() : 0;
+			float down = tokenizer.hasMoreTokens() ? tokenizer.getFloatToken() : 0;
+
+			if (up <= 0 && down <= 0) {
+				sendSyntax(creature);
+				return 1;
+			}
+
+			BusinessPassResult result = manager->runPass(terminal, up, down);
+			creature->sendSystemMessage("business simulate " + String::valueOf(terminal->getObjectID()) + ": " + result.toString());
+		} else if (command == "counter") {
+			String key;
+
+			if (!tokenizer.hasMoreTokens()) {
+				sendSyntax(creature);
+				return 1;
+			}
+
+			tokenizer.getStringToken(key);
+			uint64 amount = tokenizer.hasMoreTokens() ? tokenizer.getLongToken() : 0;
+
+			BusinessManager::addCounter(terminal, key, amount);
+
+			Locker locker(terminal);
+			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
+			creature->sendSystemMessage("business counter " + key + "=" + String::valueOf(data != nullptr ? data->getCounter(key) : 0));
+		} else if (command == "register") {
+			manager->registerBusiness(terminal->getObjectID());
+			creature->sendSystemMessage("business registered " + String::valueOf(terminal->getObjectID()));
+		} else if (command == "info") {
+			Locker locker(terminal);
+			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
+
+			if (data != nullptr) {
+				creature->sendSystemMessage("business info " + String::valueOf(terminal->getObjectID()) + " type=" + data->getTypeKey() + " tier=" +
+					String::valueOf(data->getTier()) + " treasury=" + String::valueOf(data->getTreasury()) + " debt=" + String::valueOf(data->getUpkeepDebt()) +
+					" lastOperated=" + String::valueOf(data->getLastOperatedAt()) + " boot=" + String::valueOf(manager->getBootTime()) +
+					" earned=" + String::valueOf(data->getCreditsEarned()) + " upkeepPaid=" + String::valueOf(data->getCreditsUpkeep()) +
+					" patrons=" + String::valueOf(data->getCounter("patrons_served")) + " wagered=" + String::valueOf(data->getCounter("credits_wagered")) +
+					" today=" + String::valueOf(data->getIncomeToday(time(0) / 86400)));
+			}
+		} else {
+			sendSyntax(creature);
+			return 1;
+		}
+
+		return 0;
+	}
+
+	static ManagedReference<SceneObject*> readTerminal(CreatureObject* creature, uint64 target, StringTokenizer& tokenizer) {
+		uint64 oid = target;
+
+		if (tokenizer.hasMoreTokens()) {
+			String token;
+			tokenizer.getStringToken(token);
+
+			if (token != "target")
+				oid = UnsignedLong::valueOf(token);
+		}
+
+		if (oid == 0)
+			return nullptr;
+
+		ManagedReference<SceneObject*> obj = creature->getZoneServer()->getObject(oid);
+
+		if (BusinessManager::getBusinessData(obj) == nullptr)
+			return nullptr;
+
+		return obj;
+	}
+
+	static void sendSyntax(CreatureObject* player) {
+		if (player != nullptr)
+			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid>]");
+	}
+};
+
+#endif /* SERVERBUSINESSCOMMAND_H_ */

@@ -1,0 +1,266 @@
+/*
+ * BusinessManager.h
+ *
+ * Solo: businesses v1 (GOALS.md goal 5, docs/businesses/BUSINESS-V1.md).
+ * Reads the business types from scripts/custom_scripts/businesses/business_types.lua and does every business
+ * action: founding with a license, the terminal menu, treasury, tier ups, linking a Resource Depot, closing.
+ *
+ * v1 creates no credits: the treasury only holds what the owner puts in, and tier ups remove credits.
+ * v2 (docs/businesses/BUSINESS-V2.md) adds the background operations pass: weekly upkeep (a sink, frozen while the
+ * server is stopped) and income for types that have it (Cantina and Casino patrons; credits created, capped per
+ * day and to 48 h of downtime, every credit written to log/economy-ledger.jsonl).
+ */
+
+#ifndef BUSINESSMANAGER_H_
+#define BUSINESSMANAGER_H_
+
+#include "engine/engine.h"
+#include "server/zone/objects/player/sui/SuiBox.h"
+
+namespace server {
+namespace zone {
+namespace objects {
+namespace scene {
+class SceneObject;
+}
+namespace creature {
+class CreatureObject;
+}
+namespace building {
+class BuildingObject;
+}
+}
+namespace packets {
+namespace object {
+class ObjectMenuResponse;
+}
+}
+}
+}
+
+using namespace server::zone::objects::scene;
+using namespace server::zone::objects::creature;
+using namespace server::zone::objects::building;
+using namespace server::zone::packets::object;
+
+class BusinessDataComponent;
+
+class BusinessMilestone {
+public:
+	String counter;
+	uint64 target;
+	String label;
+
+	BusinessMilestone() : target(0) {
+	}
+
+	// Never saved; Vector needs these to exist.
+	bool toBinaryStream(ObjectOutputStream* stream) {
+		return false;
+	}
+
+	bool parseFromBinaryStream(ObjectInputStream* stream) {
+		return false;
+	}
+};
+
+class BusinessTier {
+public:
+	uint64 cost;
+	Vector<BusinessMilestone> milestones;
+	uint64 upkeep;          // credits per week while at this tier
+	float patronsPerHour;   // income types: simulated customers per hour
+	uint64 dailyIncomeCap;  // income types: most credits earned per UTC day
+
+	BusinessTier() : cost(0), upkeep(0), patronsPerHour(0), dailyIncomeCap(0) {
+	}
+
+	// Never saved; Vector needs these to exist.
+	bool toBinaryStream(ObjectOutputStream* stream) {
+		return false;
+	}
+
+	bool parseFromBinaryStream(ObjectInputStream* stream) {
+		return false;
+	}
+};
+
+class BusinessType : public Object {
+public:
+	String key;
+	String name;
+	String description;
+	bool enabled;
+	bool needsDepot;
+	Vector<String> hq;
+	Vector<BusinessTier> tiers; // tiers[0] = what tier I needs to reach tier II
+
+	// Income (types with an `income` table): what simulated patrons do.
+	bool hasIncome;
+	float spendPerPatron;   // credits a patron spends at the bar
+	float gambleShare;      // share of patrons who also gamble
+	float betPerGambler;    // credits a gambler wagers per visit
+	float houseEdge;        // share of wagers the house keeps
+
+	BusinessType() : enabled(false), needsDepot(false), hasIncome(false), spendPerPatron(0), gambleShare(0), betPerGambler(0), houseEdge(0) {
+	}
+
+	const BusinessTier* getTier(int tier) const {
+		if (tier < 1 || tier > tiers.size())
+			return nullptr;
+
+		return &tiers.get(tier - 1);
+	}
+};
+
+// What one operations pass did (for the log, the ledger and the GM command).
+class BusinessPassResult {
+public:
+	bool ran;
+	bool open;
+	uint64 upkeepSeconds;
+	uint64 incomeSeconds;
+	uint64 downtimeSeconds;
+	uint64 upkeepOwed;
+	uint64 upkeepPaid;
+	uint64 patrons;
+	uint64 wagered;
+	uint64 earned;
+	bool capped;
+	String note;
+
+	BusinessPassResult() : ran(false), open(false), upkeepSeconds(0), incomeSeconds(0), downtimeSeconds(0), upkeepOwed(0),
+		upkeepPaid(0), patrons(0), wagered(0), earned(0), capped(false) {
+	}
+
+	String toString() const;
+};
+
+class BusinessManager : public Singleton<BusinessManager>, public Logger, public Object {
+	Mutex loadMutex;
+	bool loaded;
+	int maxPerCharacter;
+	VectorMap<String, Reference<BusinessType*> > types;
+	Vector<String> typeOrder;
+
+	// v2 operations config (BusinessConfig in business_types.lua).
+	int operationsIntervalMinutes;
+	int downtimeCatchUpHours;
+	int clockJumpDays;
+	bool incomeEnabled;
+
+	// Every business terminal, kept in questdata (REGISTRY_KEY) so the pass finds HQs nobody has visited since boot.
+	Mutex registryMutex;
+	Vector<uint64> registry;
+	bool registryLoaded;
+	bool operationsStarted;
+	uint64 bootTime;
+
+public:
+	enum {
+		MENU_OVERVIEW = 20,
+		MENU_BUSINESS = 230,
+		MENU_DEPOSIT = 231,
+		MENU_WITHDRAW = 232,
+		MENU_TIER_UP = 233,
+		MENU_LINK_DEPOT = 234,
+		MENU_UNLINK_DEPOT = 235,
+		MENU_LOG = 236,
+		MENU_RENAME = 237,
+		MENU_CLOSE = 238,
+	};
+
+	enum {
+		SUI_PICK_TYPE = 1,
+		SUI_NAME,
+		SUI_DEPOSIT,
+		SUI_WITHDRAW,
+		SUI_PICK_DEPOT,
+		SUI_RENAME,
+		SUI_CLOSE,
+		SUI_INFO
+	};
+
+	static const char* TERMINAL_TEMPLATE;
+	static const char* PLAYER_DATA_KEY;
+	static const char* REGISTRY_KEY;
+
+	BusinessManager();
+
+	void loadTypes();
+	BusinessType* getType(const String& key);
+	String getTypeKeyAt(int index);
+	int getMaxPerCharacter();
+
+	// Lookups.
+	static BusinessDataComponent* getBusinessData(SceneObject* object);
+
+	// License (BusinessLicenseMenuComponent).
+	void useLicense(CreatureObject* creature, SceneObject* license);
+	void promptName(CreatureObject* creature, SceneObject* license, const String& typeKey);
+	void foundBusiness(CreatureObject* creature, SceneObject* license, const String& typeKey, const String& name);
+
+	// Terminal (BusinessTerminalMenuComponent).
+	void fillTerminalMenu(SceneObject* terminal, ObjectMenuResponse* menuResponse, CreatureObject* creature);
+	int handleTerminalMenu(SceneObject* terminal, CreatureObject* creature, byte selectedID);
+
+	void sendOverview(CreatureObject* creature, SceneObject* terminal);
+	void sendLog(CreatureObject* creature, SceneObject* terminal);
+	void promptCredits(CreatureObject* creature, SceneObject* terminal, bool deposit);
+	void moveCredits(CreatureObject* creature, SceneObject* terminal, bool deposit, int amount);
+	void tierUp(CreatureObject* creature, SceneObject* terminal);
+	void promptLinkDepot(CreatureObject* creature, SceneObject* terminal);
+	void linkDepot(CreatureObject* creature, SceneObject* terminal, uint64 depotID);
+	void unlinkDepot(CreatureObject* creature, SceneObject* terminal);
+	void rename(CreatureObject* creature, SceneObject* terminal, const String& name);
+	void promptClose(CreatureObject* creature, SceneObject* terminal);
+	void closeBusiness(CreatureObject* creature, SceneObject* terminal);
+
+	// v2 operations. startOperations is called once by ZoneServer::startManagers.
+	void startOperations();
+	void scheduleNextPass(int delayMs);
+	void runAllPasses();
+	// Runs one business's pass now (locks the terminal). simulateUptimeHours > 0 first moves its clock back (GM tests).
+	BusinessPassResult runPass(SceneObject* terminal, float simulateUptimeHours = 0, float simulateDowntimeHours = 0);
+	void registerBusiness(uint64 terminalID);
+	void unregisterBusiness(uint64 terminalID);
+	Vector<uint64> getRegistry();
+	uint64 getBootTime() const {
+		return bootTime;
+	}
+
+	// Called by the GamblingManager when a bet is placed (caller holds the gambling terminal's and the player's
+	// locks): a bet inside the HQ of a business with income counts toward its credits_wagered milestone.
+	static void recordWager(SceneObject* gamblingTerminal, int amount);
+
+	// GM (/server business counter): add to a milestone counter.
+	static void addCounter(SceneObject* terminal, const String& key, uint64 amount);
+
+	// Called by the Resource Depot sweep when a depot linked to a business takes in harvester output.
+	static void recordHarvest(uint64 businessID, const Vector<uint64>& spawnIDs, const Vector<int>& amounts);
+
+	// Is the terminal standing in its HQ?
+	static bool isInHq(SceneObject* terminal, BusinessDataComponent* data);
+	static bool isOwner(CreatureObject* creature, BusinessDataComponent* data);
+
+	// Which business, if any, has this building as its HQ (searches the building's cells).
+	static SceneObject* findHqTerminal(BuildingObject* building);
+
+	String tierName(int tier) const;
+
+	static String formatCredits(uint64 amount);
+
+private:
+	// forcedRunning/forcedDown >= 0 replace the clock-derived seconds (GM tests); the clock still moves to now.
+	BusinessPassResult operate(SceneObject* terminal, BusinessDataComponent* data, uint64 now, int64 forcedRunning = -1, int64 forcedDown = -1);
+	void notifyOwnerIfOnline(BusinessDataComponent* data, const String& message);
+	void writeLedger(const String& flow, SceneObject* terminal, BusinessDataComponent* data, int64 created, int64 destroyed, const String& detail, int64 transferred = 0);
+	void loadRegistry();
+	void saveRegistry();
+	Vector<uint64> getOwnedBusinesses(CreatureObject* creature);
+	void setOwnedBusinesses(CreatureObject* creature, const Vector<uint64>& ids);
+	void sendBox(CreatureObject* creature, SuiBox* box);
+	String validateName(const String& name);
+};
+
+#endif /* BUSINESSMANAGER_H_ */

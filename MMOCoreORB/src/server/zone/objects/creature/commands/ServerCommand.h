@@ -21,6 +21,7 @@
 #include "ServerLootCommand.h"
 #include "ServerMarkdCommand.h"
 #include "ServerMarkmCommand.h"
+#include "ServerBusinessCommand.h"
 
 class ServerCommand : public QueueCommand {
 	MethodFactory<String, CreatureObject*, uint64, const String&> methodFactory;
@@ -45,6 +46,7 @@ public:
 		methodFactory.registerMethod<ServerLootCommand>("loot");
 		methodFactory.registerMethod<ServerMarkdCommand>("markd");
 		methodFactory.registerMethod<ServerMarkmCommand>("markm");
+		methodFactory.registerMethod<ServerBusinessCommand>("business");
 }
 
 	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {

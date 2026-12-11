@@ -21,6 +21,7 @@
 #include "server/zone/objects/player/sui/callbacks/GamblingSlotPayoutSuiCallback.h"
 #include "server/zone/managers/minigames/GamblingBet.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
+#include "server/zone/objects/tangible/business/BusinessManager.h"
 
 // #define DEBUG_GAMBLING
 
@@ -423,6 +424,9 @@ void GamblingManagerImplementation::bet(GamblingTerminal* terminal, CreatureObje
 					player->subtractCashCredits(amount);
 				}
 
+				// Solo: bets in a Cantina and Casino HQ count toward its milestones (businesses v2).
+				BusinessManager::recordWager(terminal, amount);
+
 				StringIdChatParameter textPlayer("base_player", "prose_pay_success");
 				textPlayer.setDI(amount);
 
@@ -480,6 +484,9 @@ void GamblingManagerImplementation::bet(GamblingTerminal* terminal, CreatureObje
 					TransactionLog trx(player, TrxCode::GAMBLINGROULETTE, amount, true);
 					player->subtractCashCredits(amount);
 				}
+
+				// Solo: bets in a Cantina and Casino HQ count toward its milestones (businesses v2).
+				BusinessManager::recordWager(terminal, amount);
 
 				terminal->getBets()->add(new GamblingBet(player, amount, roulette.get(target)));
 

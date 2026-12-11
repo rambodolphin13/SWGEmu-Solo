@@ -1,0 +1,118 @@
+/*
+ * BusinessOperationsTest.cpp
+ *
+ * Solo (goal 5, docs/businesses/BUSINESS-V2.md): the businesses v2 operations pass must follow the owner-approved
+ * offline-time policy: costs freeze while the server is stopped, earnings for a stop are capped at 48 h, a clock
+ * moved back counts nothing, a forward jump over 7 days while running is treated as a stop, fractions carry over,
+ * and daily caps hold.
+ */
+
+#include "gtest/gtest.h"
+
+#include "server/zone/objects/tangible/business/BusinessOperationsMath.h"
+
+using namespace BusinessOperationsMath;
+
+static const uint64 H = 3600;
+static const uint64 D = 86400;
+static const uint64 T0 = 1800000000ULL; // an arbitrary wall-clock time
+
+TEST(BusinessOperationsTest, FirstPassStartsTheClock) {
+	Times t = computeTimes(0, T0, T0 + 5 * H, 48, 7);
+	EXPECT_EQ(t.clockCase, CLOCK_FIRST);
+	EXPECT_EQ(t.running, 0u);
+	EXPECT_EQ(t.incomeSeconds, 0u);
+}
+
+TEST(BusinessOperationsTest, NormalHourWhileRunning) {
+	// Server up since T0, last pass at T0 + 1 h, now T0 + 2 h.
+	Times t = computeTimes(T0 + H, T0, T0 + 2 * H, 48, 7);
+	EXPECT_EQ(t.clockCase, CLOCK_NORMAL);
+	EXPECT_EQ(t.running, H);
+	EXPECT_EQ(t.down, 0u);
+	EXPECT_EQ(t.incomeSeconds, H);
+}
+
+TEST(BusinessOperationsTest, ShortStopFreezesUpkeepButEarns) {
+	// Last pass at T0, server stopped 10 h later... restarted at T0 + 10 h, now 30 min after the start.
+	uint64 boot = T0 + 10 * H;
+	Times t = computeTimes(T0, boot, boot + 1800, 48, 7);
+	EXPECT_EQ(t.clockCase, CLOCK_NORMAL);
+	EXPECT_EQ(t.running, 1800u);       // upkeep only for the 30 min it ran
+	EXPECT_EQ(t.down, 10 * H);         // the stop (and the minutes before it, which the save may have lost)
+	EXPECT_EQ(t.incomeSeconds, 10 * H + 1800);
+}
+
+TEST(BusinessOperationsTest, LongStopEarningsCappedAt48Hours) {
+	uint64 boot = T0 + 10 * D;
+	Times t = computeTimes(T0, boot, boot + H, 48, 7);
+	EXPECT_EQ(t.running, H);
+	EXPECT_EQ(t.down, 10 * D);
+	EXPECT_EQ(t.incomeSeconds, H + 48 * H);
+}
+
+TEST(BusinessOperationsTest, ClockBackCountsNothing) {
+	Times t = computeTimes(T0 + 5 * H, T0, T0 + 2 * H, 48, 7);
+	EXPECT_EQ(t.clockCase, CLOCK_BACK);
+	EXPECT_EQ(t.running, 0u);
+	EXPECT_EQ(t.incomeSeconds, 0u);
+}
+
+TEST(BusinessOperationsTest, ForwardJumpWhileRunningIsAStop) {
+	// Running since T0, last pass T0 + 1 h, then the clock jumps 30 days.
+	Times t = computeTimes(T0 + H, T0, T0 + H + 30 * D, 48, 7);
+	EXPECT_EQ(t.clockCase, CLOCK_JUMP);
+	EXPECT_EQ(t.running, 0u);          // no upkeep for the jump
+	EXPECT_EQ(t.incomeSeconds, 48 * H);
+}
+
+TEST(BusinessOperationsTest, SevenDaysRunningIsNotAJump) {
+	Times t = computeTimes(T0 + H, T0, T0 + H + 7 * D, 48, 7);
+	EXPECT_EQ(t.clockCase, CLOCK_NORMAL);
+	EXPECT_EQ(t.running, 7 * D);
+}
+
+TEST(BusinessOperationsTest, UpkeepProratesAndCarries) {
+	uint64 carry = 0;
+	// 10,000 a week for one hour = 59.52 -> 59 now, 0.52 carried.
+	uint64 owed = prorate(10000, H, 604800, 0, carry);
+	EXPECT_EQ(owed, 59u);
+	EXPECT_EQ(carry, 523u);
+
+	// 168 one-hour passes pay the full week (within a credit).
+	uint64 total = 0;
+	carry = 0;
+
+	for (int i = 0; i < 168; ++i) {
+		uint64 next = 0;
+		total += prorate(10000, H, 604800, carry, next);
+		carry = next;
+	}
+
+	EXPECT_GE(total, 9999u);
+	EXPECT_LE(total, 10000u);
+}
+
+TEST(BusinessOperationsTest, PatronsProrateAndCarry) {
+	uint64 carry = 0;
+	// 12 an hour for 10 minutes = 2.
+	EXPECT_EQ(prorateRate(12, 600, 0, carry), 2u);
+	EXPECT_EQ(carry, 0u);
+
+	// 0.5 an hour: nothing the first hour, one the second.
+	uint64 c2 = 0;
+	EXPECT_EQ(prorateRate(0.5, H, 0, c2), 0u);
+	uint64 c3 = 0;
+	EXPECT_EQ(prorateRate(0.5, H, c2, c3), 1u);
+	EXPECT_EQ(c3, 0u);
+}
+
+TEST(BusinessOperationsTest, DailyCap) {
+	EXPECT_EQ(incomeAllowed(7000, H, 0), 7000u);
+	EXPECT_EQ(incomeAllowed(7000, H, 6500), 500u);
+	EXPECT_EQ(incomeAllowed(7000, H, 9000), 0u);
+	// A 48 h catch-up may earn two days' cap, whatever today shows.
+	EXPECT_EQ(incomeAllowed(7000, 48 * H, 7000), 14000u);
+	// No cap.
+	EXPECT_EQ(incomeAllowed(0, H, 123), (uint64)-1);
+}
