@@ -191,6 +191,8 @@ changes the live server without that step.
   - GM aid: `/script journal <activate|task|completetask|complete|clear|counter|timer|show> <quest> ...`.
   - Test: `DevKit/scenarios/quests/journal.json`, 10 of 10 passed, and the journal survives a relog.
   - Not checked yet: how the journal looks in the real client. That is the owner's check.
+  - **Deploy separately.** The journal C++ (commit `a905254dd2`) is **not** part of the planet bundle. It changes
+    PlayerObject for every player, so it ships on its own, with its own backup and the owner's real-client check.
 - **Step 3, tool done.** `swg idmap match` and `swg idmap rewrite` in DevKit.
   - **Kashyyyk main:** Stardust's legacy ids are MTG's `kashyyyk_main.ws`. All 1,318 of them map onto our
     snapshot, at distance 0.
