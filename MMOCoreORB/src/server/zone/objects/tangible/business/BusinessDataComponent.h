@@ -54,6 +54,13 @@ protected:
 	uint64 creditsEarned;      // lifetime credits the business earned (created; goal 16)
 	uint64 creditsUpkeep;      // lifetime upkeep paid (removed; goal 16)
 
+	// v3 upgrade tracks (BUSINESS-V3-DRAFT.md): level per track, and the one build in progress.
+	Vector<String> upgradeKeys;
+	Vector<uint64> upgradeLevels;
+	SerializableString buildTrack;
+	int buildLevel;
+	uint64 buildSecondsLeft;
+
 public:
 	BusinessDataComponent() {
 		ownerID = 0;
@@ -73,6 +80,8 @@ public:
 		incomeToday = 0;
 		creditsEarned = 0;
 		creditsUpkeep = 0;
+		buildLevel = 0;
+		buildSecondsLeft = 0;
 		addSerializableVariables();
 	}
 
@@ -107,6 +116,11 @@ public:
 		SERIALIZE_JSON_MEMBER(incomeToday);
 		SERIALIZE_JSON_MEMBER(creditsEarned);
 		SERIALIZE_JSON_MEMBER(creditsUpkeep);
+		SERIALIZE_JSON_MEMBER(upgradeKeys);
+		SERIALIZE_JSON_MEMBER(upgradeLevels);
+		SERIALIZE_JSON_MEMBER(buildTrack);
+		SERIALIZE_JSON_MEMBER(buildLevel);
+		SERIALIZE_JSON_MEMBER(buildSecondsLeft);
 	}
 
 	bool isBusinessData() {
@@ -225,6 +239,21 @@ public:
 			lifetimeValues.add(amount);
 		} else {
 			lifetimeValues.set(i, lifetimeValues.get(i) + amount);
+		}
+	}
+
+	// Adds to the current tier's counter only (Prestige's extra; lifetime totals keep the real amount).
+	void addToTierCounterOnly(const String& key, uint64 amount) {
+		if (amount == 0)
+			return;
+
+		int i = counterKeys.find(key);
+
+		if (i < 0) {
+			counterKeys.add(key);
+			counterValues.add(amount);
+		} else {
+			counterValues.set(i, counterValues.get(i) + amount);
 		}
 	}
 
@@ -349,6 +378,62 @@ public:
 		return creditsUpkeep;
 	}
 
+	// ---- v3 upgrade tracks
+
+	int getUpgradeLevel(const String& track) const {
+		int i = upgradeKeys.find(track);
+		return i < 0 ? 0 : (int)upgradeLevels.get(i);
+	}
+
+	void setUpgradeLevel(const String& track, int level) {
+		int i = upgradeKeys.find(track);
+
+		if (i < 0) {
+			upgradeKeys.add(track);
+			upgradeLevels.add(level);
+		} else {
+			upgradeLevels.set(i, level);
+		}
+	}
+
+	bool isBuilding() const {
+		return !buildTrack.isEmpty() && buildLevel > 0;
+	}
+
+	const String& getBuildTrack() const {
+		return buildTrack;
+	}
+
+	int getBuildLevel() const {
+		return buildLevel;
+	}
+
+	uint64 getBuildSecondsLeft() const {
+		return buildSecondsLeft;
+	}
+
+	void startBuild(const String& track, int level, uint64 seconds) {
+		buildTrack = track;
+		buildLevel = level;
+		buildSecondsLeft = seconds;
+	}
+
+	// Moves the build on by `seconds`; true when it finished (the level is then applied).
+	bool advanceBuild(uint64 seconds) {
+		if (!isBuilding())
+			return false;
+
+		buildSecondsLeft = seconds >= buildSecondsLeft ? 0 : buildSecondsLeft - seconds;
+
+		if (buildSecondsLeft > 0)
+			return false;
+
+		setUpgradeLevel(buildTrack, buildLevel);
+		buildTrack = "";
+		buildLevel = 0;
+		return true;
+	}
+
 private:
 	void addSerializableVariables() {
 		addSerializableVariable("typeKey", &typeKey);
@@ -376,6 +461,11 @@ private:
 		addSerializableVariable("incomeToday", &incomeToday);
 		addSerializableVariable("creditsEarned", &creditsEarned);
 		addSerializableVariable("creditsUpkeep", &creditsUpkeep);
+		addSerializableVariable("upgradeKeys", &upgradeKeys);
+		addSerializableVariable("upgradeLevels", &upgradeLevels);
+		addSerializableVariable("buildTrack", &buildTrack);
+		addSerializableVariable("buildLevel", &buildLevel);
+		addSerializableVariable("buildSecondsLeft", &buildSecondsLeft);
 	}
 };
 

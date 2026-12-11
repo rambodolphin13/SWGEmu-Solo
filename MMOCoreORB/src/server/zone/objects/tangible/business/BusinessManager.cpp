@@ -88,6 +88,15 @@ void BusinessManager::loadTypes() {
 				type->enabled = entry.getBooleanField("enabled", false);
 				type->needsDepot = entry.getBooleanField("needsDepot", false);
 
+				LuaObject upgradeList = entry.getObjectField("upgrades");
+
+				if (upgradeList.isValidTable()) {
+					for (int u = 1; u <= upgradeList.getTableSize(); ++u)
+						type->upgrades.add(upgradeList.getStringAt(u));
+				}
+
+				upgradeList.pop();
+
 				LuaObject income = entry.getObjectField("income");
 
 				if (income.isValidTable()) {
@@ -161,10 +170,74 @@ void BusinessManager::loadTypes() {
 	}
 
 	list.pop();
+
+	// v3 upgrade tracks: a list of { key, name, effect, perLevel, needsIncome, description, levels = {{cost, hours}} }.
+	LuaObject tracks = lua->getGlobalObject("BusinessUpgrades");
+
+	if (tracks.isValidTable()) {
+		for (int i = 1; i <= tracks.getTableSize(); ++i) {
+			LuaObject entry = tracks.getObjectAt(i);
+
+			if (entry.isValidTable()) {
+				Reference<BusinessUpgradeTrack*> track = new BusinessUpgradeTrack();
+				track->key = entry.getStringField("key");
+				track->name = entry.getStringField("name");
+				track->description = entry.getStringField("description");
+				track->effect = entry.getStringField("effect");
+				track->perLevel = entry.getFloatField("perLevel", 0);
+				track->needsIncome = entry.getBooleanField("needsIncome", false);
+
+				LuaObject levels = entry.getObjectField("levels");
+
+				if (levels.isValidTable()) {
+					for (int l = 1; l <= levels.getTableSize(); ++l) {
+						LuaObject lv = levels.getObjectAt(l);
+
+						if (lv.isValidTable()) {
+							BusinessUpgradeLevel level;
+							level.cost = lv.getLongField("cost");
+							level.hours = lv.getFloatField("hours", 1);
+							track->levels.add(level);
+						}
+
+						lv.pop();
+					}
+				}
+
+				levels.pop();
+
+				if (track->effect != "upkeep" && track->effect != "income" && track->effect != "milestones")
+					error() << "upgrade track " << track->key << ": unknown effect '" << track->effect << "' (ignored by the server)";
+
+				if (!track->key.isEmpty())
+					upgradeTracks.put(track->key, track);
+			}
+
+			entry.pop();
+		}
+	}
+
+	tracks.pop();
+
+	// Types without an `upgrades` list offer every track whose needs they meet.
+	for (int i = 0; i < typeOrder.size(); ++i) {
+		BusinessType* type = types.get(typeOrder.get(i));
+
+		if (type->upgrades.size() > 0)
+			continue;
+
+		for (int t = 0; t < upgradeTracks.size(); ++t) {
+			BusinessUpgradeTrack* track = upgradeTracks.elementAt(t).getValue();
+
+			if (!track->needsIncome || type->hasIncome)
+				type->upgrades.add(track->key);
+		}
+	}
+
 	delete lua;
 
 	info(true) << "Loaded " << types.size() << " business types, " << maxPerCharacter << " per character; operations every "
-		<< operationsIntervalMinutes << " min, downtime catch-up " << downtimeCatchUpHours << " h, income " << (incomeEnabled ? "on" : "off") << ".";
+		<< operationsIntervalMinutes << " min, " << upgradeTracks.size() << " upgrade tracks, downtime catch-up " << downtimeCatchUpHours << " h, income " << (incomeEnabled ? "on" : "off") << ".";
 }
 
 BusinessType* BusinessManager::getType(const String& key) {
@@ -519,6 +592,9 @@ void BusinessManager::fillTerminalMenu(SceneObject* terminal, ObjectMenuResponse
 	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_WITHDRAW, 3, "Treasury: withdraw");
 	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_TIER_UP, 3, "Raise tier");
 
+	if (type != nullptr && type->upgrades.size() > 0)
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_UPGRADES, 3, "Upgrades");
+
 	if (type != nullptr && type->needsDepot) {
 		if (data->getDepotID() == 0)
 			menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LINK_DEPOT, 3, "Link Resource Depot");
@@ -542,7 +618,7 @@ int BusinessManager::handleTerminalMenu(SceneObject* terminal, CreatureObject* c
 		return 0;
 	}
 
-	if (selectedID < MENU_BUSINESS || selectedID > MENU_CLOSE)
+	if (selectedID < MENU_BUSINESS || selectedID > MENU_UPGRADES)
 		return 1;
 
 	if (!isOwner(creature, data)) {
@@ -591,6 +667,9 @@ int BusinessManager::handleTerminalMenu(SceneObject* terminal, CreatureObject* c
 	}
 	case MENU_CLOSE:
 		promptClose(creature, terminal);
+		break;
+	case MENU_UPGRADES:
+		sendUpgrades(creature, terminal);
 		break;
 	default:
 		break;
@@ -669,6 +748,25 @@ void BusinessManager::sendOverview(CreatureObject* creature, SceneObject* termin
 		text << "\nLifetime: " << ResourceDepot::formatUnits(data->getLifetime("patrons_served")) << " patrons, "
 			<< ResourceDepot::formatUnits(data->getLifetime("credits_wagered")) << " credits wagered, "
 			<< ResourceDepot::formatUnits(data->getCreditsEarned()) << " credits earned.";
+
+	if (type != nullptr && type->upgrades.size() > 0) {
+		StringBuffer ups;
+
+		for (int i = 0; i < type->upgrades.size(); ++i) {
+			BusinessUpgradeTrack* track = getUpgradeTrack(type->upgrades.get(i));
+
+			if (track != nullptr)
+				ups << (ups.length() > 0 ? ", " : "") << track->name << " " << data->getUpgradeLevel(track->key);
+		}
+
+		text << "\nUpgrades: " << ups.toString();
+
+		if (data->isBuilding()) {
+			BusinessUpgradeTrack* building = getUpgradeTrack(data->getBuildTrack());
+			text << " (building " << (building != nullptr ? building->name : String(data->getBuildTrack())) << " " << data->getBuildLevel()
+				<< ", " << formatDuration(data->getBuildSecondsLeft()) << " left)";
+		}
+	}
 
 	if (data->getCreditsUpkeep() > 0)
 		text << "\nUpkeep paid so far: " << ResourceDepot::formatUnits(data->getCreditsUpkeep()) << " credits.";
@@ -1013,10 +1111,10 @@ void BusinessManager::recordHarvest(uint64 businessID, const Vector<uint64>& spa
 		total += amounts.get(i);
 
 		if (data->noteSpawn(spawnIDs.get(i)))
-			data->addToCounter("resource_types", 1);
+			BusinessManager::instance()->addProgress(data, "resource_types", 1);
 	}
 
-	data->addToCounter("units_harvested", total);
+	BusinessManager::instance()->addProgress(data, "units_harvested", total);
 }
 
 // ---------------------------------------------------------------- v2 operations
@@ -1265,9 +1363,11 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 	const BusinessTier* tier = type->getTier(data->getTier());
 
 	// Upkeep: only for time the server ran (costs freeze while it is stopped).
-	if (tier != nullptr && tier->upkeep > 0 && running > 0) {
+	uint64 weeklyUpkeep = tier != nullptr ? (uint64)(tier->upkeep * getEffectMultiplier(type, data, "upkeep") + 0.5f) : 0;
+
+	if (weeklyUpkeep > 0 && running > 0) {
 		uint64 carry = 0;
-		uint64 owed = BusinessOperationsMath::prorate(tier->upkeep, running, 604800ULL, data->getUpkeepCarryMilli(), carry);
+		uint64 owed = BusinessOperationsMath::prorate(weeklyUpkeep, running, 604800ULL, data->getUpkeepCarryMilli(), carry);
 
 		data->setUpkeepCarryMilli(carry);
 
@@ -1288,12 +1388,14 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 	}
 
 	// Income: types with patrons, not while upkeep is overdue.
+	float capacity = getEffectMultiplier(type, data, "income");
+
 	if (incomeEnabled && type->hasIncome && tier != nullptr && tier->patronsPerHour > 0 && result.incomeSeconds > 0) {
 		if (data->getUpkeepDebt() > 0) {
 			result.note = "upkeep overdue: no customers served";
 		} else {
 			uint64 carry = 0;
-			uint64 patrons = BusinessOperationsMath::prorateRate(tier->patronsPerHour, result.incomeSeconds, data->getPatronCarryMilli(), carry);
+			uint64 patrons = BusinessOperationsMath::prorateRate(tier->patronsPerHour * capacity, result.incomeSeconds, data->getPatronCarryMilli(), carry);
 
 			data->setPatronCarryMilli(carry);
 
@@ -1307,8 +1409,10 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 				uint64 earned = bar + house;
 
 				// Daily cap. A pass longer than a day (downtime catch-up) may earn the cap for each day it covers.
-				if (tier->dailyIncomeCap > 0) {
-					uint64 allowed = BusinessOperationsMath::incomeAllowed(tier->dailyIncomeCap, result.incomeSeconds, data->getIncomeToday(now / 86400));
+				uint64 dailyCap = (uint64)(tier->dailyIncomeCap * capacity + 0.5f);
+
+				if (dailyCap > 0) {
+					uint64 allowed = BusinessOperationsMath::incomeAllowed(dailyCap, result.incomeSeconds, data->getIncomeToday(now / 86400));
 
 					if (earned > allowed) {
 						earned = allowed;
@@ -1316,9 +1420,9 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 					}
 				}
 
-				data->addToCounter("patrons_served", patrons);
-				data->addToCounter("credits_wagered", wagered);
-				data->addToCounter("credits_earned", earned);
+				addProgress(data, "patrons_served", patrons);
+				addProgress(data, "credits_wagered", wagered);
+				addProgress(data, "credits_earned", earned);
 
 				if (earned > 0) {
 					data->addIncome(now / 86400, earned);
@@ -1334,6 +1438,21 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 				result.wagered = wagered;
 				result.earned = earned;
 			}
+		}
+	}
+
+	// Upgrade builds: server time only, paused while upkeep is overdue.
+	if (data->isBuilding() && running > 0 && data->getUpkeepDebt() == 0) {
+		String track = data->getBuildTrack();
+		int level = data->getBuildLevel();
+
+		if (data->advanceBuild(running)) {
+			BusinessUpgradeTrack* upgrade = getUpgradeTrack(track);
+			String name = upgrade != nullptr ? upgrade->name : track;
+
+			data->addLogEntry(name + " upgrade finished: level " + String::valueOf(level));
+			notifyOwnerIfOnline(data, data->getBusinessName() + ": the " + name + " upgrade is finished (level " + String::valueOf(level) + ").");
+			result.note = result.note.isEmpty() ? name + " level " + String::valueOf(level) + " finished" : result.note + "; " + name + " level " + String::valueOf(level) + " finished";
 		}
 	}
 
@@ -1435,7 +1554,200 @@ void BusinessManager::recordWager(SceneObject* gamblingTerminal, int amount) {
 		if (type == nullptr || !type->hasIncome || !isInHq(businessTerminal, data))
 			return;
 
-		data->addToCounter("credits_wagered", wager);
+		BusinessManager::instance()->addProgress(data, "credits_wagered", wager);
 		data->addToCounter("player_wagers", wager);
 	}, "BusinessRecordWager");
+}
+
+// ---------------------------------------------------------------- v3 upgrade tracks
+
+BusinessUpgradeTrack* BusinessManager::getUpgradeTrack(const String& key) {
+	loadTypes();
+
+	if (!upgradeTracks.contains(key))
+		return nullptr;
+
+	return upgradeTracks.get(key);
+}
+
+String BusinessManager::getUpgradeKeyAt(int index) {
+	loadTypes();
+
+	if (index < 0 || index >= upgradeTracks.size())
+		return "";
+
+	return upgradeTracks.elementAt(index).getKey();
+}
+
+float BusinessManager::getEffectMultiplier(BusinessType* type, BusinessDataComponent* data, const String& effect) {
+	if (type == nullptr || data == nullptr)
+		return 1.f;
+
+	float m = 1.f;
+
+	for (int i = 0; i < type->upgrades.size(); ++i) {
+		BusinessUpgradeTrack* track = getUpgradeTrack(type->upgrades.get(i));
+
+		if (track != nullptr && track->effect == effect)
+			m *= track->multiplier(data->getUpgradeLevel(track->key));
+	}
+
+	return m;
+}
+
+void BusinessManager::addProgress(BusinessDataComponent* data, const String& key, uint64 amount) {
+	if (data == nullptr || amount == 0)
+		return;
+
+	data->addToCounter(key, amount);
+
+	if (key == "credits_invested")
+		return;
+
+	BusinessType* type = getType(data->getTypeKey());
+	float m = getEffectMultiplier(type, data, "milestones");
+
+	if (m <= 1.f)
+		return;
+
+	// Prestige's extra goes to the tier counter only: the whole part, plus the fraction as a chance.
+	double extra = (double)amount * (m - 1.f);
+	uint64 whole = (uint64)extra;
+
+	if (System::random(999) < (uint32)((extra - whole) * 1000.0))
+		++whole;
+
+	data->addToTierCounterOnly(key, whole);
+}
+
+String BusinessManager::formatDuration(uint64 seconds) {
+	uint64 h = seconds / 3600, m = (seconds % 3600) / 60;
+	StringBuffer buf;
+
+	if (h > 0)
+		buf << h << " h";
+
+	if (m > 0 || h == 0)
+		buf << (h > 0 ? " " : "") << m << " min";
+
+	return buf.toString();
+}
+
+void BusinessManager::sendUpgrades(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr)
+		return;
+
+	BusinessType* type = getType(data->getTypeKey());
+
+	if (type == nullptr || type->upgrades.size() == 0) {
+		creature->sendSystemMessage("This business has no upgrades.");
+		return;
+	}
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(creature->getZoneServer(), SUI_UPGRADES));
+	box->setPromptTitle("Upgrades (tier " + tierName(data->getTier()) + ": up to level " + String::valueOf(data->getTier()) + ")");
+
+	StringBuffer prompt;
+	prompt << "Pick an upgrade and press Start. The cost comes from the treasury at once; the build takes server time "
+		<< "(it pauses while the server is stopped or upkeep is overdue). One build at a time.";
+
+	if (data->isBuilding()) {
+		BusinessUpgradeTrack* building = getUpgradeTrack(data->getBuildTrack());
+		prompt << "\n\nBuilding: " << (building != nullptr ? building->name : data->getBuildTrack()) << " level " << data->getBuildLevel()
+			<< ", " << formatDuration(data->getBuildSecondsLeft()) << " left.";
+	}
+
+	box->setPromptText(prompt.toString());
+	box->setOkButton(true, "Start");
+	box->setCancelButton(true, "@cancel");
+
+	for (int i = 0; i < upgradeTracks.size(); ++i) {
+		BusinessUpgradeTrack* track = upgradeTracks.elementAt(i).getValue();
+
+		if (!type->upgrades.contains(track->key))
+			continue;
+
+		int level = data->getUpgradeLevel(track->key);
+		int maxLevel = track->levels.size();
+		int pct = (int)(track->perLevel * 100.f * level + (track->perLevel < 0 ? -0.5f : 0.5f));
+
+		StringBuffer row;
+		row << track->name << " " << level << "/" << maxLevel << ": " << track->description;
+
+		if (level > 0)
+			row << " (now " << (pct > 0 ? "+" : "") << pct << " %)";
+
+		if (data->isBuilding() && data->getBuildTrack() == track->key) {
+			row << " Building level " << data->getBuildLevel() << ".";
+		} else if (level >= maxLevel) {
+			row << " Fully upgraded.";
+		} else if (level >= data->getTier()) {
+			row << " Raise the tier for more.";
+		} else {
+			const BusinessUpgradeLevel& next = track->levels.get(level);
+			row << " Next: level " << (level + 1) << ", " << formatCredits(next.cost) << " credits, " << formatDuration((uint64)(next.hours * 3600)) << ".";
+		}
+
+		box->addMenuItem(row.toString(), i + 1);
+	}
+
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::startUpgrade(CreatureObject* creature, SceneObject* terminal, const String& trackKey) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+	BusinessType* type = data != nullptr ? getType(data->getTypeKey()) : nullptr;
+	BusinessUpgradeTrack* track = getUpgradeTrack(trackKey);
+
+	if (data == nullptr || type == nullptr || track == nullptr || !type->upgrades.contains(trackKey))
+		return;
+
+	if (data->getUpkeepDebt() > 0) {
+		creature->sendSystemMessage("Pay the overdue upkeep first (" + formatCredits(data->getUpkeepDebt()) + " credits): deposit into the treasury.");
+		return;
+	}
+
+	if (data->isBuilding()) {
+		BusinessUpgradeTrack* building = getUpgradeTrack(data->getBuildTrack());
+		creature->sendSystemMessage("Another upgrade is being built (" + (building != nullptr ? building->name : String(data->getBuildTrack())) + " level " +
+			String::valueOf(data->getBuildLevel()) + ", " + formatDuration(data->getBuildSecondsLeft()) + " left).");
+		return;
+	}
+
+	int level = data->getUpgradeLevel(trackKey);
+
+	if (level >= track->levels.size()) {
+		creature->sendSystemMessage(track->name + " is fully upgraded.");
+		return;
+	}
+
+	if (level >= data->getTier()) {
+		creature->sendSystemMessage("Raise the tier first: an upgrade's level can't go above the business's tier.");
+		return;
+	}
+
+	const BusinessUpgradeLevel& next = track->levels.get(level);
+
+	if (!data->spendCredits(next.cost)) {
+		creature->sendSystemMessage("The treasury needs " + formatCredits(next.cost) + " credits for this.");
+		return;
+	}
+
+	uint64 seconds = (uint64)(next.hours * 3600);
+
+	if (seconds == 0)
+		seconds = 1;
+
+	data->startBuild(trackKey, level + 1, seconds);
+	data->addLogEntry("Started " + track->name + " level " + String::valueOf(level + 1) + " (" + formatCredits(next.cost) + " credits, " + formatDuration(seconds) + ")");
+	writeLedger("business_upgrade", terminal, data, 0, next.cost, trackKey + " " + String::valueOf(level + 1));
+
+	TransactionLog trx(terminal, nullptr, TrxCode::PLAYERMISCACTION, (int)next.cost, true);
+	trx.addState("business", "upgrade");
+
+	creature->sendSystemMessage("Building " + track->name + " level " + String::valueOf(level + 1) + ": ready after " + formatDuration(seconds) + " of server time.");
 }

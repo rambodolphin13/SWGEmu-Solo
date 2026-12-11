@@ -94,8 +94,8 @@ now). Kit: `swg business types/check/ledger` and the Dev Hub Businesses tab (Dev
 ## 6. Tests and deploy
 
 - Build: live source + the v2 files compile and link (clang 19, RelWithDebInfo, `~/biz-build` in WSL, 2026-12-10).
-- Unit tests `tests/BusinessOperationsTest.cpp` (the time and money rules in `BusinessOperationsMath.h`): **10/10
-  pass** (`core3 runUnitTests --gtest_filter=BusinessOperations*` in a scratch folder): first pass, normal hour,
+- Unit tests `tests/BusinessOperationsTest.cpp` (the time and money rules in `BusinessOperationsMath.h`): **14/14
+  pass** (10 for v2, 4 for the v3 upgrade tracks) (`core3 runUnitTests --gtest_filter=BusinessOperations*` in a scratch folder): first pass, normal hour,
   short stop (upkeep frozen, income counted), 10-day stop capped at 48 h, clock back, 30-day forward jump, 7 days not
   a jump, upkeep carry over a week of hourly passes, patron carry, daily cap.
 - **Not yet run in game.** Putting a test core3 into a restore sandbox needs root in WSL, which the overnight auto

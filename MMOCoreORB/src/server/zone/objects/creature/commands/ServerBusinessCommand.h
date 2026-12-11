@@ -9,6 +9,7 @@
  *   /server business counter <oid> <key> <n>      add n to a milestone counter (tests)
  *   /server business register <oid>               add a business to the operations registry
  *   /server business info <oid>                   the business's clock and accounting fields
+ *   /server business upgrade <oid> <track> <level> set an upgrade track's level (tests; no cost, no build)
  *
  * <oid> may be "target" for the looked-at Business Terminal.
  */
@@ -108,6 +109,29 @@ public:
 			Locker locker(terminal);
 			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
 			creature->sendSystemMessage("business counter " + key + "=" + String::valueOf(data != nullptr ? data->getCounter(key) : 0));
+		} else if (command == "upgrade") {
+			String track;
+
+			if (!tokenizer.hasMoreTokens()) {
+				sendSyntax(creature);
+				return 1;
+			}
+
+			tokenizer.getStringToken(track);
+			int level = tokenizer.hasMoreTokens() ? tokenizer.getIntToken() : 0;
+
+			if (manager->getUpgradeTrack(track) == nullptr) {
+				creature->sendSystemMessage("business upgrade: no track " + track);
+				return 1;
+			}
+
+			Locker locker(terminal);
+			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
+
+			if (data != nullptr) {
+				data->setUpgradeLevel(track, level);
+				creature->sendSystemMessage("business upgrade " + track + "=" + String::valueOf(data->getUpgradeLevel(track)));
+			}
 		} else if (command == "register") {
 			manager->registerBusiness(terminal->getObjectID());
 			creature->sendSystemMessage("business registered " + String::valueOf(terminal->getObjectID()));
@@ -121,7 +145,8 @@ public:
 					" lastOperated=" + String::valueOf(data->getLastOperatedAt()) + " boot=" + String::valueOf(manager->getBootTime()) +
 					" earned=" + String::valueOf(data->getCreditsEarned()) + " upkeepPaid=" + String::valueOf(data->getCreditsUpkeep()) +
 					" patrons=" + String::valueOf(data->getCounter("patrons_served")) + " wagered=" + String::valueOf(data->getCounter("credits_wagered")) +
-					" today=" + String::valueOf(data->getIncomeToday(time(0) / 86400)));
+					" today=" + String::valueOf(data->getIncomeToday(time(0) / 86400)) +
+					" build=" + data->getBuildTrack() + ":" + String::valueOf(data->getBuildLevel()) + ":" + String::valueOf(data->getBuildSecondsLeft()));
 			}
 		} else {
 			sendSyntax(creature);
@@ -155,7 +180,7 @@ public:
 
 	static void sendSyntax(CreatureObject* player) {
 		if (player != nullptr)
-			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid>]");
+			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level>]");
 	}
 };
 

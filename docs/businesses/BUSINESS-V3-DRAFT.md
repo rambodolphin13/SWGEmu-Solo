@@ -1,7 +1,11 @@
 # Businesses v3: draft (suggestion for the owner)
 
-Status: **(suggested)** by Claude, 2026-12-10 night. Nothing here is built or agreed; it is a plan for the owner to
-accept, change or drop. Builds on v2 (`BUSINESS-V2.md`), whose hourly `BusinessManager::operate()` pass is the one
+Status: **(suggested)** by Claude, 2026-12-10 night; a plan for the owner to accept, change or drop.
+**Update 22:00:** part (a), the upgrade tracks, is **built in the checkout** (not deployed, not run in game; unit tests
+pass). Differences from the text below: `BusinessUpgrades` is a *list* of tracks with a `key` field (like
+`BusinessTypes`), and picking a row in the Upgrades list starts the build at once (the list's Start button is the
+confirmation; the row shows the cost and time). GM: `/server business upgrade <oid> <track> <level>`. Part (b) is not
+built. Builds on v2 (`BUSINESS-V2.md`), whose hourly `BusinessManager::operate()` pass is the one
 place everything below plugs in. Aim: as little new C++ as possible, numbers in `business_types.lua`.
 
 Two parts: (a) upgrade tracks (`BUSINESS-PROGRESSION.md` section 3, layer 2), (b) "act up close": Living World

@@ -164,3 +164,48 @@ BusinessTypes = {
 		},
 	},
 }
+
+-- v3 upgrade tracks (docs/businesses/BUSINESS-V3-DRAFT.md). Bought from the business terminal (Business -> Upgrades):
+-- the cost comes from the treasury (a sink), the build takes `hours` of server time (paused while the server is stopped
+-- or upkeep is overdue), one build at a time, and a track's level can't exceed the business's tier.
+--   effect   "upkeep" (multiplies weekly upkeep), "income" (patrons an hour and the daily cap),
+--            "milestones" (per-tier milestone progress; lifetime totals and the ledger keep the real amounts)
+--   perLevel the change per level (-0.08 = 8 % less per level)
+--   needsIncome  only offered to types with an `income` table
+-- A type may list `upgrades = { ... }` to choose its tracks; without it, it gets every track it qualifies for.
+-- Numbers are placeholders for the owner to tune.
+BusinessUpgrades = {
+	{
+		key = "efficiency", name = "Efficiency", effect = "upkeep", perLevel = -0.08,
+		description = "Cheaper running costs: 8 % less upkeep a level.",
+		levels = {
+			{ cost = 20000, hours = 1 },
+			{ cost = 60000, hours = 4 },
+			{ cost = 150000, hours = 12 },
+			{ cost = 350000, hours = 24 },
+			{ cost = 800000, hours = 48 },
+		},
+	},
+	{
+		key = "capacity", name = "Capacity", effect = "income", perLevel = 0.10, needsIncome = true,
+		description = "More seats and staff: 10 % more customers and a 10 % higher daily limit a level.",
+		levels = {
+			{ cost = 30000, hours = 1 },
+			{ cost = 90000, hours = 4 },
+			{ cost = 220000, hours = 12 },
+			{ cost = 500000, hours = 24 },
+			{ cost = 1100000, hours = 48 },
+		},
+	},
+	{
+		key = "prestige", name = "Prestige", effect = "milestones", perLevel = 0.10,
+		description = "Word gets around: milestones fill 10 % faster a level.",
+		levels = {
+			{ cost = 25000, hours = 1 },
+			{ cost = 75000, hours = 4 },
+			{ cost = 180000, hours = 12 },
+			{ cost = 420000, hours = 24 },
+			{ cost = 950000, hours = 48 },
+		},
+	},
+}

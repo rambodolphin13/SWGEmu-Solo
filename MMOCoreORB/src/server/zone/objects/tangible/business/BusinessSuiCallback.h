@@ -111,6 +111,21 @@ public:
 			break;
 		}
 
+		case BusinessManager::SUI_UPGRADES: {
+			if (!sui->isListBox())
+				return;
+
+			SuiListBox* list = cast<SuiListBox*>(sui);
+			int index = Integer::valueOf(text);
+
+			if (index < 0 || index >= list->getMenuSize())
+				return;
+
+			// Rows carry (position in the track list + 1).
+			manager->startUpgrade(creature, usingObject, manager->getUpgradeKeyAt((int)list->getMenuObjectID(index) - 1));
+			break;
+		}
+
 		case BusinessManager::SUI_RENAME:
 			manager->rename(creature, usingObject, text);
 			break;

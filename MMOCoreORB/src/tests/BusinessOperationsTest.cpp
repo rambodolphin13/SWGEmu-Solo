@@ -116,3 +116,66 @@ TEST(BusinessOperationsTest, DailyCap) {
 	// No cap.
 	EXPECT_EQ(incomeAllowed(0, H, 123), (uint64)-1);
 }
+
+// ---- v3 upgrade tracks
+
+#include "server/zone/objects/tangible/business/BusinessManager.h"
+#include "server/zone/objects/tangible/business/BusinessDataComponent.h"
+
+TEST(BusinessOperationsTest, TrackMultiplier) {
+	BusinessUpgradeTrack efficiency;
+	efficiency.perLevel = -0.08f;
+	EXPECT_FLOAT_EQ(efficiency.multiplier(0), 1.0f);
+	EXPECT_NEAR(efficiency.multiplier(5), 0.6f, 1e-5);
+
+	BusinessUpgradeTrack silly;
+	silly.perLevel = -0.5f;
+	EXPECT_FLOAT_EQ(silly.multiplier(5), 0.0f); // never below 0
+
+	BusinessUpgradeTrack capacity;
+	capacity.perLevel = 0.10f;
+	EXPECT_NEAR(capacity.multiplier(3), 1.3f, 1e-5);
+}
+
+TEST(BusinessOperationsTest, BuildFinishesOnlyAfterItsTime) {
+	BusinessDataComponent data;
+	EXPECT_FALSE(data.isBuilding());
+	EXPECT_EQ(data.getUpgradeLevel("efficiency"), 0);
+
+	data.startBuild("efficiency", 1, 3600);
+	EXPECT_TRUE(data.isBuilding());
+	EXPECT_FALSE(data.advanceBuild(1800));
+	EXPECT_EQ(data.getBuildSecondsLeft(), 1800u);
+	EXPECT_EQ(data.getUpgradeLevel("efficiency"), 0);
+
+	EXPECT_TRUE(data.advanceBuild(5000));
+	EXPECT_FALSE(data.isBuilding());
+	EXPECT_EQ(data.getUpgradeLevel("efficiency"), 1);
+	EXPECT_FALSE(data.advanceBuild(5000)); // nothing more to do
+}
+
+TEST(BusinessOperationsTest, TierOnlyExtraLeavesLifetimeAlone) {
+	BusinessDataComponent data;
+	data.addToCounter("patrons_served", 100);
+	data.addToTierCounterOnly("patrons_served", 30);
+	EXPECT_EQ(data.getCounter("patrons_served"), 130u);
+	EXPECT_EQ(data.getLifetime("patrons_served"), 100u);
+
+	data.raiseTier();
+	EXPECT_EQ(data.getCounter("patrons_served"), 0u);
+	EXPECT_EQ(data.getLifetime("patrons_served"), 100u);
+}
+
+TEST(BusinessOperationsTest, UpkeepDebtAndRepayment) {
+	BusinessDataComponent data;
+	data.depositCredits(1000);
+	EXPECT_EQ(data.chargeUpkeep(1500), 1000u);
+	EXPECT_EQ(data.getTreasury(), 0u);
+	EXPECT_EQ(data.getUpkeepDebt(), 500u);
+
+	data.depositCredits(800);
+	EXPECT_EQ(data.payDebtFromTreasury(), 500u);
+	EXPECT_EQ(data.getUpkeepDebt(), 0u);
+	EXPECT_EQ(data.getTreasury(), 300u);
+	EXPECT_EQ(data.getCreditsUpkeep(), 1500u);
+}

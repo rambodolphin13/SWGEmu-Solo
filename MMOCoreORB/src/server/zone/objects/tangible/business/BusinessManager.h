@@ -102,6 +102,8 @@ public:
 	float betPerGambler;    // credits a gambler wagers per visit
 	float houseEdge;        // share of wagers the house keeps
 
+	Vector<String> upgrades; // tracks this type offers, in menu order
+
 	BusinessType() : enabled(false), needsDepot(false), hasIncome(false), spendPerPatron(0), gambleShare(0), betPerGambler(0), houseEdge(0) {
 	}
 
@@ -110,6 +112,45 @@ public:
 			return nullptr;
 
 		return &tiers.get(tier - 1);
+	}
+};
+
+// v3 upgrade tracks (BusinessUpgrades in business_types.lua, docs/businesses/BUSINESS-V3-DRAFT.md).
+class BusinessUpgradeLevel {
+public:
+	uint64 cost;
+	float hours;
+
+	BusinessUpgradeLevel() : cost(0), hours(0) {
+	}
+
+	// Never saved; Vector needs these to exist.
+	bool toBinaryStream(ObjectOutputStream* stream) {
+		return false;
+	}
+
+	bool parseFromBinaryStream(ObjectInputStream* stream) {
+		return false;
+	}
+};
+
+class BusinessUpgradeTrack : public Object {
+public:
+	String key;
+	String name;
+	String description;
+	String effect;    // "upkeep", "income" or "milestones"
+	float perLevel;
+	bool needsIncome;
+	Vector<BusinessUpgradeLevel> levels;
+
+	BusinessUpgradeTrack() : perLevel(0), needsIncome(false) {
+	}
+
+	// Multiplier at a level, never below 0.
+	float multiplier(int level) const {
+		float m = 1.f + perLevel * level;
+		return m < 0 ? 0 : m;
 	}
 };
 
@@ -142,6 +183,7 @@ class BusinessManager : public Singleton<BusinessManager>, public Logger, public
 	int maxPerCharacter;
 	VectorMap<String, Reference<BusinessType*> > types;
 	Vector<String> typeOrder;
+	VectorMap<String, Reference<BusinessUpgradeTrack*> > upgradeTracks;
 
 	// v2 operations config (BusinessConfig in business_types.lua).
 	int operationsIntervalMinutes;
@@ -168,6 +210,7 @@ public:
 		MENU_LOG = 236,
 		MENU_RENAME = 237,
 		MENU_CLOSE = 238,
+		MENU_UPGRADES = 239,
 	};
 
 	enum {
@@ -178,7 +221,8 @@ public:
 		SUI_PICK_DEPOT,
 		SUI_RENAME,
 		SUI_CLOSE,
-		SUI_INFO
+		SUI_INFO,
+		SUI_UPGRADES
 	};
 
 	static const char* TERMINAL_TEMPLATE;
@@ -233,6 +277,16 @@ public:
 	// locks): a bet inside the HQ of a business with income counts toward its credits_wagered milestone.
 	static void recordWager(SceneObject* gamblingTerminal, int amount);
 
+	// v3 upgrade tracks.
+	BusinessUpgradeTrack* getUpgradeTrack(const String& key);
+	// The multiplier of every track with this effect that the business has (1 = none).
+	float getEffectMultiplier(BusinessType* type, BusinessDataComponent* data, const String& effect);
+	void sendUpgrades(CreatureObject* creature, SceneObject* terminal);
+	void startUpgrade(CreatureObject* creature, SceneObject* terminal, const String& trackKey);
+	// Milestone progress with Prestige applied (lifetime totals get the real amount). Caller holds the lock.
+	void addProgress(BusinessDataComponent* data, const String& key, uint64 amount);
+	String getUpgradeKeyAt(int index);
+
 	// GM (/server business counter): add to a milestone counter.
 	static void addCounter(SceneObject* terminal, const String& key, uint64 amount);
 
@@ -249,6 +303,7 @@ public:
 	String tierName(int tier) const;
 
 	static String formatCredits(uint64 amount);
+	static String formatDuration(uint64 seconds);
 
 private:
 	// forcedRunning/forcedDown >= 0 replace the clock-derived seconds (GM tests); the clock still moves to now.
