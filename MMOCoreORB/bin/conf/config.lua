@@ -107,6 +107,7 @@ Core3 = {
 	"tutorial",
 	"yavin4",
 	--"zeltros", -- Solo: custom planet; enable together with zeltros.tre in TreFiles (docs/planets/ZELTROS.md)
+	--"chandrila", -- Solo: Chandrila; enable with chandrila.tre and planets_registry_chandrila.tre in TreFiles and "chandrila" in ExtraPlanets (docs/planets/CHANDRILA.md)
 	--"hoth", -- Solo: Hoth; enable with hoth.tre and planets_registry_hoth.tre in TreFiles and "hoth" in ExtraPlanets (docs/planets/HOTH.md)
 	-------- TEST ZONES -------
 	--"09",
@@ -166,6 +167,7 @@ Core3 = {
 	},
 	TrePath = "/home/swgemu/tre",
 	TreFiles = {
+		--"planets_registry_chandrila.tre", "chandrila.tre", -- Solo: Chandrila (DevKit/mods/chandrila, planets_registry_chandrila); above the phase-2 TREs (docs/planets/DEPLOY-PLANETS.md, phase 3)
 		--"planets_registry_hoth.tre", "hoth.tre", -- Solo: Hoth (DevKit/mods/hoth, planets_registry_hoth); above the phase-1 planet TREs (docs/planets/DEPLOY-PLANETS.md, phase 2)
 		--"zeltros.tre", -- Solo: Zeltros planet (DevKit/mods/zeltros); enable with "zeltros" in ZonesEnabled; first: its CRC table and shared strings include every mod below it
 		"nge_tcg.tre", -- Solo: decor from the SWG trading card game, 211 pieces (DevKit/mods/nge_tcg, goal 7); first: its CRC table and shared strings include every mod below it

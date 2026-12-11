@@ -26,6 +26,9 @@ dofile("scripts/managers/planet/zones_enabled.lua")
 if ZoneEnabledInConfig("zeltros") then
 	table.insert(bh_target_zones, "zeltros")
 end
+if ZoneEnabledInConfig("chandrila") then
+	table.insert(bh_target_zones, "chandrila")
+end
 
 bh_targets_at_mission_level = {
 	level1 = { --level 1 - 20

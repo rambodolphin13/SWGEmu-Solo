@@ -217,6 +217,18 @@ hoth = {
 }
 
 -----------------
+--    Chandrila (Solo: custom planet, docs/planets/CHANDRILA.md)
+-----------------
+chandrila = {
+
+	defaultWeather = 0, -- Sunny
+
+	averageWeatherDuration = 3600, -- In seconds
+
+	weatherStability = 80, -- Range 0 - 100, Higher = Less weather changes, Overall better weather
+}
+
+-----------------
 --     Rori
 -----------------
 rori = {

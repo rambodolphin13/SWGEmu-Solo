@@ -21,6 +21,9 @@ dofile("scripts/managers/planet/zones_enabled.lua")
 if ZoneEnabledInConfig("zeltros") then
 	table.insert(fishColors, {"zeltros", 14}) -- Naboo's colour
 end
+if ZoneEnabledInConfig("chandrila") then
+	table.insert(fishColors, {"chandrila", 61}) -- Corellia's colour
+end
 
 fishLengths = {
 	{"blackfish", 25.0},

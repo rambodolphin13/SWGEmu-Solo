@@ -25,3 +25,6 @@ includeFile("../custom_scripts/mobile/nge_planets/serverobjects.lua")
 
 -- Hoth wildlife (docs/planets/HOTH.md)
 includeFile("../custom_scripts/mobile/hoth/serverobjects.lua")
+
+-- Chandrila wildlife, security, missions (docs/planets/CHANDRILA.md)
+includeFile("../custom_scripts/mobile/chandrila/serverobjects.lua")

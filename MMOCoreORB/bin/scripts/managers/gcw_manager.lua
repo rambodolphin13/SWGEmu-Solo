@@ -90,6 +90,9 @@ dofile("scripts/managers/planet/zones_enabled.lua")
 if ZoneEnabledInConfig("zeltros") then
 	table.insert(crackdownPlanetsWithWildScans, "zeltros")
 end
+if ZoneEnabledInConfig("chandrila") then
+	table.insert(crackdownPlanetsWithWildScans, "chandrila")
+end
 
 -- discount percentage for side losing&winning the gcw.  negative value of increase in price (penality).  positive for a decrease (Bonus)
 
