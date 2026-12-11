@@ -126,6 +126,20 @@ public:
 			break;
 		}
 
+		case BusinessManager::SUI_PICK_FACTORY: {
+			if (!sui->isListBox())
+				return;
+
+			SuiListBox* list = cast<SuiListBox*>(sui);
+			int index = Integer::valueOf(text);
+
+			if (index < 0 || index >= list->getMenuSize())
+				return;
+
+			manager->linkFactory(creature, usingObject, list->getMenuObjectID(index));
+			break;
+		}
+
 		case BusinessManager::SUI_RENAME:
 			manager->rename(creature, usingObject, text);
 			break;

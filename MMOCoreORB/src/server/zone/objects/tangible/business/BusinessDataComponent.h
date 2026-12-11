@@ -58,6 +58,9 @@ protected:
 	Vector<String> upgradeKeys;
 	Vector<uint64> upgradeLevels;
 	SerializableString buildTrack;
+
+	// Factories linked to a Manufacturing Works (their production counts toward the milestones).
+	Vector<uint64> linkedFactories;
 	int buildLevel;
 	uint64 buildSecondsLeft;
 
@@ -119,6 +122,7 @@ public:
 		SERIALIZE_JSON_MEMBER(upgradeKeys);
 		SERIALIZE_JSON_MEMBER(upgradeLevels);
 		SERIALIZE_JSON_MEMBER(buildTrack);
+		SERIALIZE_JSON_MEMBER(linkedFactories);
 		SERIALIZE_JSON_MEMBER(buildLevel);
 		SERIALIZE_JSON_MEMBER(buildSecondsLeft);
 	}
@@ -378,6 +382,32 @@ public:
 		return creditsUpkeep;
 	}
 
+	// ---- linked factories
+
+	const Vector<uint64>& getLinkedFactories() const {
+		return linkedFactories;
+	}
+
+	bool hasFactory(uint64 id) const {
+		return linkedFactories.contains(id);
+	}
+
+	void addFactory(uint64 id) {
+		if (!linkedFactories.contains(id))
+			linkedFactories.add(id);
+	}
+
+	void removeFactory(uint64 id) {
+		for (int i = linkedFactories.size() - 1; i >= 0; --i) {
+			if (linkedFactories.get(i) == id)
+				linkedFactories.remove(i);
+		}
+	}
+
+	void clearFactories() {
+		linkedFactories.removeAll();
+	}
+
 	// ---- v3 upgrade tracks
 
 	int getUpgradeLevel(const String& track) const {
@@ -464,6 +494,7 @@ private:
 		addSerializableVariable("upgradeKeys", &upgradeKeys);
 		addSerializableVariable("upgradeLevels", &upgradeLevels);
 		addSerializableVariable("buildTrack", &buildTrack);
+		addSerializableVariable("linkedFactories", &linkedFactories);
 		addSerializableVariable("buildLevel", &buildLevel);
 		addSerializableVariable("buildSecondsLeft", &buildSecondsLeft);
 	}

@@ -30,6 +30,8 @@
 --   patrons_served   simulated customers served (income types)
 --   credits_wagered  credits simulated gamblers bet
 --   credits_earned   credits the business earned
+--   items_manufactured  items made by factories linked to the business (linksFactories types)
+--   product_types    distinct items those factories made at this tier
 
 BusinessConfig = {
 	-- Businesses one character may own (BUSINESS-TYPES.md open question; suggested 3).
@@ -68,6 +70,36 @@ BusinessTypes = {
 				{ counter = "resource_types", target = 40, label = "Resource types handled" },
 			}},
 			{ cost = 0, upkeep = 80000, milestones = {} }, -- tier V: the top
+		},
+	},
+	{
+		key = "manufacturing",
+		name = "Manufacturing Works",
+		-- Links your factories (Business -> Link a factory); everything they make counts toward the milestones.
+		-- Makes no credits: its output is the factories' real items. Upkeep and tier costs are its sinks.
+		enabled = true,
+		hq = { "player_house", "player_guildhall", "player_merchant_tent" },
+		needsDepot = false,
+		linksFactories = true,
+		description = "Runs your factories as one company. Everything they make counts toward the works' milestones; the factories keep working exactly as before.",
+		tiers = {
+			{ cost = 50000, upkeep = 0, maxFactories = 2, milestones = {
+				{ counter = "items_manufactured", target = 5000, label = "Items manufactured" },
+				{ counter = "product_types", target = 3, label = "Different products" },
+			}},
+			{ cost = 150000, upkeep = 5000, maxFactories = 4, milestones = {
+				{ counter = "items_manufactured", target = 25000, label = "Items manufactured" },
+				{ counter = "product_types", target = 6, label = "Different products" },
+			}},
+			{ cost = 400000, upkeep = 15000, maxFactories = 6, milestones = {
+				{ counter = "items_manufactured", target = 100000, label = "Items manufactured" },
+				{ counter = "product_types", target = 10, label = "Different products" },
+			}},
+			{ cost = 1000000, upkeep = 40000, maxFactories = 8, milestones = {
+				{ counter = "items_manufactured", target = 300000, label = "Items manufactured" },
+				{ counter = "product_types", target = 15, label = "Different products" },
+			}},
+			{ cost = 0, upkeep = 80000, maxFactories = 10, milestones = {} }, -- tier V: the top
 		},
 	},
 	{

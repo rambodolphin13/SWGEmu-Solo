@@ -78,6 +78,15 @@ Cantina and Casino.
 Large houses = `player_house_corellia_large`, `player_house_generic_large`, `player_house_naboo_large`,
 `player_house_tatooine_large`. To turn one on: `enabled = true`, sync the file, restart (no rebuild).
 
+## 4b. Manufacturing Works (built 2026-12-10 night, on)
+
+A third type that makes no credits, so it is `enabled = true`. Found it in a house, guild hall or merchant tent, then
+**Business -> Link a factory** picks one of your factories (as many as the tier allows: 2 / 4 / 6 / 8 / 10). The factory
+keeps working exactly as before; every item it makes counts as `items_manufactured`, and each different item as
+`product_types` at the current tier. **Unlink all factories** gives them back. Tier I->II: 5,000 items and 3 different
+products, 50,000 credits; upkeep from tier II like the Mining Company. Not counted: production in the first 2 minutes
+after a start (the factory list is rebuilt by the first pass), and production while upkeep is overdue.
+
 ## 5. GM tools (admin 15)
 
 ```

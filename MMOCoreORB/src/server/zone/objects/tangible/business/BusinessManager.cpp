@@ -15,6 +15,8 @@
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/building/BuildingObject.h"
 #include "server/zone/objects/structure/StructureObject.h"
+#include "server/zone/objects/installation/factory/FactoryObject.h"
+#include "server/zone/Zone.h"
 #include "server/zone/objects/structure/depot/ResourceDepot.h"
 #include "server/zone/objects/structure/depot/ResourceDepotDataComponent.h"
 #include "server/zone/objects/player/sui/listbox/SuiListBox.h"
@@ -87,6 +89,7 @@ void BusinessManager::loadTypes() {
 				type->description = entry.getStringField("description");
 				type->enabled = entry.getBooleanField("enabled", false);
 				type->needsDepot = entry.getBooleanField("needsDepot", false);
+				type->linksFactories = entry.getBooleanField("linksFactories", false);
 
 				LuaObject upgradeList = entry.getObjectField("upgrades");
 
@@ -130,6 +133,7 @@ void BusinessManager::loadTypes() {
 							tier.upkeep = tierObj.getLongField("upkeep");
 							tier.patronsPerHour = tierObj.getFloatField("patronsPerHour", 0);
 							tier.dailyIncomeCap = tierObj.getLongField("dailyIncomeCap");
+							tier.maxFactories = tierObj.getIntField("maxFactories", 0);
 
 							LuaObject milestones = tierObj.getObjectField("milestones");
 
@@ -595,6 +599,13 @@ void BusinessManager::fillTerminalMenu(SceneObject* terminal, ObjectMenuResponse
 	if (type != nullptr && type->upgrades.size() > 0)
 		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_UPGRADES, 3, "Upgrades");
 
+	if (type != nullptr && type->linksFactories) {
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LINK_FACTORY, 3, "Link a factory");
+
+		if (data->getLinkedFactories().size() > 0)
+			menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_UNLINK_FACTORIES, 3, "Unlink all factories");
+	}
+
 	if (type != nullptr && type->needsDepot) {
 		if (data->getDepotID() == 0)
 			menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LINK_DEPOT, 3, "Link Resource Depot");
@@ -618,7 +629,7 @@ int BusinessManager::handleTerminalMenu(SceneObject* terminal, CreatureObject* c
 		return 0;
 	}
 
-	if (selectedID < MENU_BUSINESS || selectedID > MENU_UPGRADES)
+	if (selectedID < MENU_BUSINESS || selectedID > MENU_UNLINK_FACTORIES)
 		return 1;
 
 	if (!isOwner(creature, data)) {
@@ -670,6 +681,12 @@ int BusinessManager::handleTerminalMenu(SceneObject* terminal, CreatureObject* c
 		break;
 	case MENU_UPGRADES:
 		sendUpgrades(creature, terminal);
+		break;
+	case MENU_LINK_FACTORY:
+		promptLinkFactory(creature, terminal);
+		break;
+	case MENU_UNLINK_FACTORIES:
+		unlinkFactories(creature, terminal);
 		break;
 	default:
 		break;
@@ -743,6 +760,12 @@ void BusinessManager::sendOverview(CreatureObject* creature, SceneObject* termin
 
 	if (type != nullptr && type->needsDepot)
 		text << "\nLifetime: " << ResourceDepot::formatUnits(data->getLifetime("units_harvested")) << " units harvested.";
+
+	if (type != nullptr && type->linksFactories) {
+		const BusinessTier* t = type->getTier(data->getTier());
+		text << "\nFactories linked: " << data->getLinkedFactories().size() << " / " << (t != nullptr ? t->maxFactories : 0)
+			<< ". Lifetime: " << ResourceDepot::formatUnits(data->getLifetime("items_manufactured")) << " items made.";
+	}
 
 	if (type != nullptr && type->hasIncome)
 		text << "\nLifetime: " << ResourceDepot::formatUnits(data->getLifetime("patrons_served")) << " patrons, "
@@ -1074,6 +1097,9 @@ void BusinessManager::closeBusiness(CreatureObject* creature, SceneObject* termi
 	setOwnedBusinesses(creature, owned);
 	unregisterBusiness(terminalID);
 
+	for (int i = 0; i < data->getLinkedFactories().size(); ++i)
+		setFactoryOwner(data->getLinkedFactories().get(i), 0);
+
 	terminal->destroyObjectFromWorld(true);
 	terminal->destroyObjectFromDatabase(true);
 
@@ -1261,6 +1287,14 @@ void BusinessManager::runAllPasses() {
 		}
 
 		BusinessPassResult result = runPass(terminal);
+
+		{
+			Locker locker(terminal);
+			BusinessDataComponent* data = getBusinessData(terminal);
+
+			for (int f = 0; data != nullptr && f < data->getLinkedFactories().size(); ++f)
+				setFactoryOwner(data->getLinkedFactories().get(f), id);
+		}
 
 		if (result.ran)
 			++ran;
@@ -1750,4 +1784,164 @@ void BusinessManager::startUpgrade(CreatureObject* creature, SceneObject* termin
 	trx.addState("business", "upgrade");
 
 	creature->sendSystemMessage("Building " + track->name + " level " + String::valueOf(level + 1) + ": ready after " + formatDuration(seconds) + " of server time.");
+}
+
+// ---------------------------------------------------------------- Manufacturing Works: factories
+
+void BusinessManager::setFactoryOwner(uint64 factoryID, uint64 businessID) {
+	Locker guard(&factoryMutex);
+
+	if (businessID == 0)
+		factoryOwners.drop(factoryID);
+	else
+		factoryOwners.put(factoryID, businessID);
+}
+
+uint64 BusinessManager::getFactoryOwner(uint64 factoryID) {
+	Locker guard(&factoryMutex);
+
+	if (!factoryOwners.contains(factoryID))
+		return 0;
+
+	return factoryOwners.get(factoryID);
+}
+
+void BusinessManager::recordProduction(uint64 factoryID, uint32 itemCRC) {
+	uint64 businessID = BusinessManager::instance()->getFactoryOwner(factoryID);
+
+	if (businessID == 0)
+		return;
+
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	// Own task: the caller holds the factory's lock.
+	Core::getTaskManager()->executeTask([zoneServer, businessID, factoryID, itemCRC] () {
+		ManagedReference<SceneObject*> terminal = zoneServer->getObject(businessID);
+
+		if (terminal == nullptr)
+			return;
+
+		Locker locker(terminal);
+
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		if (data == nullptr || !data->isFounded() || !data->hasFactory(factoryID) || data->getUpkeepDebt() > 0)
+			return;
+
+		BusinessManager* manager = BusinessManager::instance();
+
+		manager->addProgress(data, "items_manufactured", 1);
+
+		// Distinct products at this tier (seenSpawns holds item templates for this type).
+		if (data->noteSpawn(itemCRC))
+			manager->addProgress(data, "product_types", 1);
+	}, "BusinessRecordProduction");
+}
+
+void BusinessManager::promptLinkFactory(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+	BusinessType* type = data != nullptr ? getType(data->getTypeKey()) : nullptr;
+	ManagedReference<PlayerObject*> ghost = creature->getPlayerObject();
+	ZoneServer* zoneServer = creature->getZoneServer();
+
+	if (data == nullptr || type == nullptr || ghost == nullptr || zoneServer == nullptr)
+		return;
+
+	const BusinessTier* tier = type->getTier(data->getTier());
+	int maxFactories = tier != nullptr ? tier->maxFactories : 0;
+
+	if (data->getLinkedFactories().size() >= maxFactories) {
+		creature->sendSystemMessage("At tier " + tierName(data->getTier()) + " this business can run " + String::valueOf(maxFactories) + " factories. Raise the tier for more.");
+		return;
+	}
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(zoneServer, SUI_PICK_FACTORY));
+	box->setPromptTitle("Link a factory");
+	box->setPromptText("Which of your factories works for " + data->getBusinessName() + "? Everything it makes counts toward the milestones. "
+		"It keeps working exactly as before; unlinking gives it back unchanged.");
+	box->setOkButton(true, "@ok");
+	box->setCancelButton(true, "@cancel");
+
+	int count = 0;
+
+	for (int i = 0; i < ghost->getTotalOwnedStructureCount(); ++i) {
+		ManagedReference<SceneObject*> obj = zoneServer->getObject(ghost->getOwnedStructure(i));
+
+		if (obj == nullptr || !obj->isFactory())
+			continue;
+
+		uint64 owner = getFactoryOwner(obj->getObjectID());
+
+		if (owner != 0)
+			continue;
+
+		String where = obj->getZone() != nullptr ? obj->getZone()->getZoneName() : String("?");
+		box->addMenuItem(obj->getDisplayedName() + " (" + where + ")", obj->getObjectID());
+		++count;
+	}
+
+	if (count == 0) {
+		creature->sendSystemMessage("You have no factory that isn't already working for a business.");
+		return;
+	}
+
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::linkFactory(CreatureObject* creature, SceneObject* terminal, uint64 factoryID) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+	BusinessType* type = data != nullptr ? getType(data->getTypeKey()) : nullptr;
+	ZoneServer* zoneServer = creature->getZoneServer();
+
+	if (data == nullptr || type == nullptr || !type->linksFactories || zoneServer == nullptr)
+		return;
+
+	ManagedReference<SceneObject*> obj = zoneServer->getObject(factoryID);
+
+	if (obj == nullptr || !obj->isFactory() || !obj->isStructureObject() ||
+			cast<StructureObject*>(obj.get())->getOwnerObjectID() != creature->getObjectID()) {
+		creature->sendSystemMessage("You can't link that factory.");
+		return;
+	}
+
+	uint64 owner = getFactoryOwner(factoryID);
+
+	if (owner != 0 && owner != terminal->getObjectID()) {
+		creature->sendSystemMessage("That factory already works for another business.");
+		return;
+	}
+
+	const BusinessTier* tier = type->getTier(data->getTier());
+
+	if (data->getLinkedFactories().size() >= (tier != nullptr ? tier->maxFactories : 0)) {
+		creature->sendSystemMessage("This business can't run any more factories at its tier.");
+		return;
+	}
+
+	data->addFactory(factoryID);
+	setFactoryOwner(factoryID, terminal->getObjectID());
+	registerBusiness(terminal->getObjectID());
+	data->addLogEntry("Linked factory " + obj->getDisplayedName());
+	creature->sendSystemMessage(obj->getDisplayedName() + " now works for " + data->getBusinessName() + ".");
+}
+
+void BusinessManager::unlinkFactories(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr)
+		return;
+
+	int n = data->getLinkedFactories().size();
+
+	for (int i = 0; i < n; ++i)
+		setFactoryOwner(data->getLinkedFactories().get(i), 0);
+
+	data->clearFactories();
+	data->addLogEntry("Unlinked " + String::valueOf(n) + " factories");
+	creature->sendSystemMessage(String::valueOf(n) + " factories no longer work for the business.");
 }

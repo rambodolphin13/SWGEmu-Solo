@@ -23,6 +23,7 @@
 #include "server/zone/objects/draftschematic/DraftSchematic.h"
 #include "server/zone/objects/manufactureschematic/ManufactureSchematic.h"
 #include "server/zone/objects/factorycrate/FactoryCrate.h"
+#include "server/zone/objects/tangible/business/BusinessManager.h"
 #include "server/zone/objects/tangible/weapon/WeaponObject.h"
 
 #include "templates/installation/FactoryObjectTemplate.h"
@@ -753,6 +754,9 @@ void FactoryObjectImplementation::createNewObject() {
 
 	schematic->manufactureItem(_this.getReferenceUnsafeStaticCast());
 	currentRunCount++;
+
+	// Solo: a factory linked to a Manufacturing Works counts toward its milestones (businesses, goal 5).
+	BusinessManager::recordProduction(getObjectID(), prototype->getServerObjectCRC());
 
 	if (schematic->getManufactureLimit() < 1) {
 		schematic->destroyObjectFromWorld(true);

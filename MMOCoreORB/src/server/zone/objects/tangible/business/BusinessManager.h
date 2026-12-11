@@ -71,8 +71,9 @@ public:
 	uint64 upkeep;          // credits per week while at this tier
 	float patronsPerHour;   // income types: simulated customers per hour
 	uint64 dailyIncomeCap;  // income types: most credits earned per UTC day
+	int maxFactories;       // types that link factories: how many at this tier
 
-	BusinessTier() : cost(0), upkeep(0), patronsPerHour(0), dailyIncomeCap(0) {
+	BusinessTier() : cost(0), upkeep(0), patronsPerHour(0), dailyIncomeCap(0), maxFactories(0) {
 	}
 
 	// Never saved; Vector needs these to exist.
@@ -97,6 +98,7 @@ public:
 
 	// Income (types with an `income` table): what simulated patrons do.
 	bool hasIncome;
+	bool linksFactories;    // Manufacturing Works: factories link to it and their output counts
 	float spendPerPatron;   // credits a patron spends at the bar
 	float gambleShare;      // share of patrons who also gamble
 	float betPerGambler;    // credits a gambler wagers per visit
@@ -104,7 +106,7 @@ public:
 
 	Vector<String> upgrades; // tracks this type offers, in menu order
 
-	BusinessType() : enabled(false), needsDepot(false), hasIncome(false), spendPerPatron(0), gambleShare(0), betPerGambler(0), houseEdge(0) {
+	BusinessType() : enabled(false), needsDepot(false), hasIncome(false), linksFactories(false), spendPerPatron(0), gambleShare(0), betPerGambler(0), houseEdge(0) {
 	}
 
 	const BusinessTier* getTier(int tier) const {
@@ -185,6 +187,10 @@ class BusinessManager : public Singleton<BusinessManager>, public Logger, public
 	Vector<String> typeOrder;
 	VectorMap<String, Reference<BusinessUpgradeTrack*> > upgradeTracks;
 
+	// factory id -> business terminal id (transient; rebuilt by every operations pass and kept up by link/unlink).
+	Mutex factoryMutex;
+	VectorMap<uint64, uint64> factoryOwners;
+
 	// v2 operations config (BusinessConfig in business_types.lua).
 	int operationsIntervalMinutes;
 	int downtimeCatchUpHours;
@@ -211,6 +217,8 @@ public:
 		MENU_RENAME = 237,
 		MENU_CLOSE = 238,
 		MENU_UPGRADES = 239,
+		MENU_LINK_FACTORY = 240,
+		MENU_UNLINK_FACTORIES = 241,
 	};
 
 	enum {
@@ -222,7 +230,8 @@ public:
 		SUI_RENAME,
 		SUI_CLOSE,
 		SUI_INFO,
-		SUI_UPGRADES
+		SUI_UPGRADES,
+		SUI_PICK_FACTORY
 	};
 
 	static const char* TERMINAL_TEMPLATE;
@@ -286,6 +295,15 @@ public:
 	// Milestone progress with Prestige applied (lifetime totals get the real amount). Caller holds the lock.
 	void addProgress(BusinessDataComponent* data, const String& key, uint64 amount);
 	String getUpgradeKeyAt(int index);
+
+	// Manufacturing Works: link the owner's factories; production is counted by recordProduction.
+	void promptLinkFactory(CreatureObject* creature, SceneObject* terminal);
+	void linkFactory(CreatureObject* creature, SceneObject* terminal, uint64 factoryID);
+	void unlinkFactories(CreatureObject* creature, SceneObject* terminal);
+	void setFactoryOwner(uint64 factoryID, uint64 businessID);
+	uint64 getFactoryOwner(uint64 factoryID);
+	// Called by a factory (locked) each time it makes an item.
+	static void recordProduction(uint64 factoryID, uint32 itemCRC);
 
 	// GM (/server business counter): add to a milestone counter.
 	static void addCounter(SceneObject* terminal, const String& key, uint64 amount);
