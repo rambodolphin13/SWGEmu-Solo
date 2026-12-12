@@ -12,6 +12,8 @@
  *   /server business upgrade <oid> <track> <level> set an upgrade track's level (tests; no cost, no build)
  *   /server business place <oid>                  put the terminal down where the GM stands, in that cell (tests: the
  *                                                 test client can't pass the stock drop check, transferItemMisc)
+ *   /server business fill <harvester oid> [units]  put units (default 1,000) of an in-shift resource the harvester can
+ *                                                 take into its hopper (tests: GM-made harvesters produce nothing)
  *
  * <oid> may be "target" for the looked-at Business Terminal.
  */
@@ -23,6 +25,11 @@
 #include "server/zone/objects/tangible/business/BusinessManager.h"
 #include "server/zone/objects/tangible/business/BusinessDataComponent.h"
 #include "server/zone/managers/objectcontroller/ObjectController.h"
+#include "server/zone/managers/resource/ResourceManager.h"
+#include "server/zone/objects/installation/InstallationObject.h"
+#include "server/zone/objects/resource/ResourceSpawn.h"
+#include "server/zone/objects/resource/ResourceContainer.h"
+#include "server/zone/Zone.h"
 
 class ServerBusinessCommand {
 public:
@@ -77,6 +84,9 @@ public:
 			creature->sendSystemMessage("business pass: started for all registered businesses");
 			return 0;
 		}
+
+		if (command == "fill")
+			return fillHarvester(creature, target, tokenizer);
 
 		ManagedReference<SceneObject*> terminal = readTerminal(creature, target, tokenizer);
 
@@ -191,6 +201,62 @@ public:
 		return 0;
 	}
 
+	static int fillHarvester(CreatureObject* creature, uint64 target, StringTokenizer& tokenizer) {
+		uint64 oid = target;
+
+		if (tokenizer.hasMoreTokens()) {
+			String token;
+			tokenizer.getStringToken(token);
+
+			if (token != "target")
+				oid = UnsignedLong::valueOf(token);
+		}
+
+		int units = tokenizer.hasMoreTokens() ? tokenizer.getIntToken() : 1000;
+		ZoneServer* zoneServer = creature->getZoneServer();
+		ManagedReference<SceneObject*> obj = oid != 0 ? zoneServer->getObject(oid) : nullptr;
+
+		if (obj == nullptr || !obj->isInstallationObject() || units <= 0 || obj->getZone() == nullptr) {
+			creature->sendSystemMessage("business fill: no harvester with that id in the world (or units <= 0)");
+			return 1;
+		}
+
+		ManagedReference<InstallationObject*> harvester = cast<InstallationObject*>(obj.get());
+
+		Vector<ManagedReference<ResourceSpawn*> > spawns;
+		zoneServer->getResourceManager()->getResourceListByType(spawns, harvester->getInstallationType(), harvester->getZone()->getZoneName());
+
+		ManagedReference<ResourceSpawn*> spawn = nullptr;
+
+		for (int i = 0; i < spawns.size() && spawn == nullptr; ++i) {
+			if (spawns.get(i) != nullptr && spawns.get(i)->inShift())
+				spawn = spawns.get(i);
+		}
+
+		if (spawn == nullptr) {
+			creature->sendSystemMessage("business fill: no resource in shift that this harvester can take");
+			return 1;
+		}
+
+		Locker locker(harvester, creature);
+		harvester->changeActiveResourceID(spawn->getObjectID());
+
+		ManagedReference<ResourceContainer*> container = harvester->getContainerFromHopper(spawn);
+
+		if (container == nullptr) {
+			creature->sendSystemMessage("business fill: the harvester has no hopper slot for " + spawn->getName());
+			return 1;
+		}
+
+		harvester->updateResourceContainerQuantity(container, container->getQuantity() + units, true);
+
+		// Same wording as the depot scenario's planned terminal hook (DevKit scenarios/business/depot-harvest.json).
+		StringBuffer msg;
+		msg << "GM: put " << String::valueOf(units) << " units of " << spawn->getName() << " in 1 harvester";
+		creature->sendSystemMessage(msg.toString());
+		return 0;
+	}
+
 	static ManagedReference<SceneObject*> readTerminal(CreatureObject* creature, uint64 target, StringTokenizer& tokenizer) {
 		uint64 oid = target;
 
@@ -215,7 +281,7 @@ public:
 
 	static void sendSyntax(CreatureObject* player) {
 		if (player != nullptr)
-			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level> | place <oid>]");
+			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level> | place <oid> | fill <harvester oid> [units]]");
 	}
 };
 
