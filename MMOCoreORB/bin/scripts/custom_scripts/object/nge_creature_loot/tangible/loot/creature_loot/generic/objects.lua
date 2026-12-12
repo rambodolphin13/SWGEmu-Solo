@@ -1,0 +1,91 @@
+-- Client templates (swg tre finish)
+
+object_tangible_loot_creature_loot_generic_shared_carnivore_tooth = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_carnivore_tooth.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_carnivore_tooth, "object/tangible/loot/creature_loot/generic/shared_carnivore_tooth.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_antennae = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_antennae.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_antennae, "object/tangible/loot/creature_loot/generic/shared_generic_antennae.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_brain = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_brain.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_brain, "object/tangible/loot/creature_loot/generic/shared_generic_brain.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_eye = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_eye.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_eye, "object/tangible/loot/creature_loot/generic/shared_generic_eye.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_feather = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_feather.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_feather, "object/tangible/loot/creature_loot/generic/shared_generic_feather.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_heart = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_heart.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_heart, "object/tangible/loot/creature_loot/generic/shared_generic_heart.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_hide = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_hide.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_hide, "object/tangible/loot/creature_loot/generic/shared_generic_hide.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_liver = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_liver.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_liver, "object/tangible/loot/creature_loot/generic/shared_generic_liver.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_paw = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_paw.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_paw, "object/tangible/loot/creature_loot/generic/shared_generic_paw.iff")
+
+object_tangible_loot_creature_loot_generic_shared_generic_stomach = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_generic_stomach.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_generic_stomach, "object/tangible/loot/creature_loot/generic/shared_generic_stomach.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_01, "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_01.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_02, "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_02.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_03, "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_03.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_echo_tauntaun_junk_04, "object/tangible/loot/creature_loot/generic/shared_heroic_echo_tauntaun_junk_04.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_echo_wampa_junk_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_echo_wampa_junk_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_echo_wampa_junk_02, "object/tangible/loot/creature_loot/generic/shared_heroic_echo_wampa_junk_02.iff")
