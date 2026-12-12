@@ -32,6 +32,12 @@ tusken_savage = Creature:new {
 			groups = {
 				{group = "tusken_raider_tier_1", chance = 10000000}
 			}
+		},
+		{
+			groups = {
+				{group = "nge_tusken_junk", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_tusken_loot)
 		}
 	},
 

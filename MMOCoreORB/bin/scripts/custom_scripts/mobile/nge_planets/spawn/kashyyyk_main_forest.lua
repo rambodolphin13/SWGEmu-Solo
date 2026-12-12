@@ -145,6 +145,51 @@ kashyyyk_main_forest = {
 			weighting = 10,
 			size = 25,
 		},
+		{
+			lairTemplateName = "kash_forlorn_wookiees", -- nge_kashyyyk_npcs
+			spawnLimit = -1,
+			minDifficulty = 17,
+			maxDifficulty = 32,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_mad_wookiees", -- nge_kashyyyk_npcs
+			spawnLimit = -1,
+			minDifficulty = 21,
+			maxDifficulty = 36,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_trandoshan_camp", -- nge_kashyyyk_npcs
+			spawnLimit = -1,
+			minDifficulty = 25,
+			maxDifficulty = 40,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_feral_wookiees", -- nge_kashyyyk_npcs
+			spawnLimit = -1,
+			minDifficulty = 30,
+			maxDifficulty = 45,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_blackscale_band", -- nge_kashyyyk_npcs
+			spawnLimit = -1,
+			minDifficulty = 40,
+			maxDifficulty = 55,
+			numberToSpawn = 10,
+			weighting = 6,
+			size = 25,
+		},
 	}
 }
 
