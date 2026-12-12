@@ -963,6 +963,7 @@ DecorVendor.categories = {
 		{ name = "HK-47 Statuette", template = "object/tangible/tcg/series6/combine_object_hk47_statuette.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor2 mod)
 		{ name = "Jango Fett Memorial Statue", template = "object/tangible/tcg/series3/combine_object_jango_fett_memorial_statue.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor2 mod)
 		{ name = "Kneeling Vader Statuette", template = "object/tangible/tcg/series5/combine_object_vader_statuette.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor2 mod)
+		{ name = "Republic Gunship Blueprint", template = "object/tangible/tcg/series7/combine_object_gunship_blueprint.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor3 mod)
 	}},
 	{ name = "TCG Decorations", items = {
 		{ name = "AT-ST Chair", template = "object/tangible/tcg/series7/decorative_atst_chair.iff", price = 10000 },
@@ -1059,6 +1060,12 @@ DecorVendor.categories = {
 		{ name = "Potted Palm", template = "object/tangible/tcg/series5/house_pet_scurrier_crafted_plant.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor2 mod)
 		{ name = "TIE Canopy", template = "object/tangible/tcg/series7/combine_object_tie_canopy.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor2 mod)
 		{ name = "X-Wing Wing", template = "object/tangible/tcg/series7/combine_object_xwing_wing.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor2 mod)
+		{ name = "AT-AT Head", template = "object/tangible/tcg/series5/combine_object_itv_atat_head.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor3 mod)
+		{ name = "AT-AT Blueprint", template = "object/tangible/tcg/series5/combine_object_at_at_blueprint.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor3 mod)
+		{ name = "Scurrier Leftovers: Dirt Pile", template = "object/tangible/tcg/series5/combine_object_house_pet_scurrier_leftover_01.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor3 mod)
+		{ name = "Scurrier Leftovers: Pottery Shard", template = "object/tangible/tcg/series5/combine_object_house_pet_scurrier_leftover_02.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor3 mod)
+		{ name = "Scurrier Leftovers: Rock Pile", template = "object/tangible/tcg/series5/combine_object_house_pet_scurrier_leftover_03.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor3 mod)
+		{ name = "Scurrier Leftovers: Scrap Vegetation", template = "object/tangible/tcg/series5/combine_object_house_pet_scurrier_leftover_04.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_decor3 mod)
 	}},
 	{ name = "TCG Vendors and Greeters", items = {
 		{ name = "Employment Contract: B'omarr Monk Vendor", template = "object/tangible/tcg/series1/vendor_deed_bomarr_monk.iff", price = 25000 }, -- Solo (goal 7, nge_tcg_npcs mod)
