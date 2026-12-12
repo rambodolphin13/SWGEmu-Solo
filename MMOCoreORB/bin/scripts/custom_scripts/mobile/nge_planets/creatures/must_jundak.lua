@@ -37,6 +37,12 @@ must_jundak = Creature:new {
 			},
 			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
 		},
+		{
+			groups = {
+				{group = "som_trophy_jundak", chance = 10000000}
+			},
+			lootChance = 200000 -- Solo (goal 7, nge_som_decor)
+		}
 	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",

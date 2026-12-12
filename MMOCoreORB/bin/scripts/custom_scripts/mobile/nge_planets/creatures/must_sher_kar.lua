@@ -35,6 +35,12 @@ must_sher_kar = Creature:new {
 			},
 			lootChance = 1000000
 		},
+		{
+			groups = {
+				{group = "som_trophy_all", chance = 10000000}
+			},
+			lootChance = 5000000 -- Solo (goal 7, nge_som_decor)
+		}
 	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",

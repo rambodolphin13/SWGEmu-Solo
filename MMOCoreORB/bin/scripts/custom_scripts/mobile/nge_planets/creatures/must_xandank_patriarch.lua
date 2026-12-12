@@ -35,6 +35,12 @@ must_xandank_patriarch = Creature:new {
 			},
 			lootChance = 1000000
 		},
+		{
+			groups = {
+				{group = "som_trophy_xandank", chance = 10000000}
+			},
+			lootChance = 2500000 -- Solo (goal 7, nge_som_decor)
+		}
 	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",

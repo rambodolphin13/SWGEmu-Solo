@@ -819,6 +819,33 @@ DecorVendor.categories = {
 		{ name = "a wookiee totem (2)", template = "object/tangible/furniture/ep3_rewards/wookiee_totem_runner.iff", price = 15000 },
 		{ name = "data cylinder cache", template = "object/tangible/furniture/wod_themepark/data_cache.iff", price = 15000 },
 	}},
+	-- Solo (goal 7, nge_som_decor mod): NGE stage backdrops and Mustafar decor. Prices are Claude's.
+	{ name = "NGE Stage Backdrops and Mustafar", items = {
+		{ name = "Holographic Backdrop 01", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_01.iff", price = 5000 },
+		{ name = "Holographic Backdrop 02", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_02.iff", price = 5000 },
+		{ name = "Holographic Backdrop 03", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_03.iff", price = 5000 },
+		{ name = "Holographic Backdrop 04", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_04.iff", price = 5000 },
+		{ name = "Holographic Backdrop 05", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_05.iff", price = 5000 },
+		{ name = "Holographic Backdrop 06", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_06.iff", price = 5000 },
+		{ name = "Holographic Backdrop 07", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_07.iff", price = 5000 },
+		{ name = "Holographic Backdrop 08", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_08.iff", price = 5000 },
+		{ name = "Holographic Backdrop 09", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_09.iff", price = 5000 },
+		{ name = "Holographic Backdrop 10", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_10.iff", price = 5000 },
+		{ name = "Holographic Backdrop, Wide 01", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_01.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 02", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_02.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 03", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_03.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 04", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_04.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 05", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_05.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 06", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_06.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 07", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_07.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 08", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_08.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 09", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_09.iff", price = 7500 },
+		{ name = "Holographic Backdrop, Wide 10", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_wide_10.iff", price = 7500 },
+		{ name = "Mining Communication Console", template = "object/tangible/item/som/communication_console.iff", price = 5000 },
+		{ name = "Vat of Bleach", template = "object/tangible/item/som/bleach_vat.iff", price = 5000 },
+		{ name = "Hologram of a Mustafarian", template = "object/tangible/item/som/frn_holo_mustafarian_c_reward.iff", price = 10000 },
+		{ name = "Medical Hologram (jundak wounds)", template = "object/tangible/item/som/jundak_hunter_hologram.iff", price = 10000 },
+	}},
 	-- Solo (goal 7, nge_tcg mod): decor from the SWG trading card game (series 1-8), from SWG Source. Needs
 	-- nge_tcg.tre and the mod's server Lua. Prices are the owner's.
 	{ name = "TCG Hangar Ships", items = {
