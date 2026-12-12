@@ -1494,11 +1494,8 @@ bool ShipObjectImplementation::isAggressiveTo(TangibleObject* object) {
 		return isAggressiveTo(creatureShip);
 	}
 
-	int thisFaction = getShipFaction();
-	int tanoFaction = object->getFaction();
-
 	if (object->isPlayerShip()) { // PvP check
-		if (getFactionStatus() == FactionStatus::OVERT && object->getFactionStatus() == FactionStatus::OVERT && thisFaction != tanoFaction) {
+		if (getFactionStatus() == FactionStatus::OVERT && object->getFactionStatus() == FactionStatus::OVERT && getShipFaction() != object->asShipObject()->getShipFaction()) {
 			return true;
 		}
 	} else if (object->isShipAiAgent()) { //PvE check
@@ -1547,8 +1544,9 @@ bool ShipObjectImplementation::isAttackableBy(TangibleObject* attackerTano) {
 	// info(true) << "ShipObjectImplementation::isAttackableBy TANGIBLE -- attacking object: " << attackerTano->getDisplayedName();
 
 	// GCW Faction Checks
-	int thisFaction = getShipFaction();
-	int tanoFaction = attackerTano->getFaction();
+	// Space factions are unsigned CRCs and can differ from ground factions.
+	const uint32 thisFaction = getShipFaction();
+	const uint32 tanoFaction = attackerTano->isPlayerShip() ? attackerTano->asShipObject()->getShipFaction() : attackerTano->getFaction();
 
 	if (thisFaction > 0 && tanoFaction > 0 && thisFaction == tanoFaction) {
 		// Same faction, unable to attack

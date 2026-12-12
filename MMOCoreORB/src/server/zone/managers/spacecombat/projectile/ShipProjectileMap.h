@@ -121,9 +121,8 @@ public:
 		int index = projectileMap.find(objectID);
 
 		if (index == -1) {
-			auto element = VectorMapEntry<uint64, ShipProjectileMapEntry>(objectID, ShipProjectileMapEntry(ship));
-			projectileMap.add(std::move(element));
-			index = projectileMap.size() - 1;
+			// find() uses binary search. Preserve key order even when a lower-ID ship fires later.
+			index = projectileMap.put(objectID, ShipProjectileMapEntry(ship));
 		}
 
 		auto entry = getEntry(index);
