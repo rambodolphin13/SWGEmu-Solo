@@ -48,3 +48,6 @@ includeFile("../custom_scripts/object/nge_vehicles3/serverobjects.lua")
 
 -- nge_structures (swg tre finish)
 includeFile("../custom_scripts/object/nge_structures/serverobjects.lua")
+
+-- nge_mounts (swg tre finish)
+includeFile("../custom_scripts/object/nge_mounts/serverobjects.lua")
