@@ -348,3 +348,114 @@ the corresponding Kessel quest. Full mission chains at these tiers remain open.
 All three pilot novice skills were absent, squadron and tier were zero, and the tester was left vulnerable on
 Tatooine. Quest history, credits, faction and XP are test data. Checksums matched the original seven files
 on live and the two fixes in the sandbox. The temporary sandbox was stopped and removed.
+
+## 11. Third assignments and natural targets
+
+2026-12-12, Testcodex. Sandbox `codex-jtl` was restored from `20261212-095559-jtl-natural`.
+Live checks exercised the installed server. The script and C++ changes below remain local.
+
+### Trainer checks
+
+DevKit `7319a1b` stages the prior reward, journal and skill prerequisites on a disposable GM, then
+requires a new quest from the actual trainer. These checks cover entry to assignment three.
+
+| Scenario | Server | Start | Result |
+|---|---|---|---|
+| `jtl/corsec-assignment-3` | Sandbox | 10:00:32 | passed 8/8 |
+| `jtl/rsf-assignment-3` | Sandbox | 10:01:33 | passed 7/7 |
+| `jtl/havoc-assignment-3` | Sandbox | 10:02:34 | passed 12/12 |
+| `jtl/smuggler-assignment-3` | Live | 10:00:50 | passed 7/7 |
+| `jtl/black-epsilon-assignment-3` | Live | 10:01:51 | passed 11/11 |
+| `jtl/storm-assignment-3` | Live | 10:04:48 | passed 10/10 |
+| `jtl/vortex-assignment-3` | Live | 10:05:58 | passed 10/10 |
+| `jtl/inquisition-assignment-3` | Live | 10:07:25 | passed 10/10 |
+| `jtl/crimson-phoenix-assignment-3` | Live | 10:08:29 | passed 10/10 |
+| `jtl/rsf-escort-3` | Live | 10:09:33 | passed 24/24 |
+
+The first Storm attempt disconnected after three matches during another login. Inquisition and
+Crimson Phoenix had incomplete logs during a runner edit. All three passed on rerun. The separate
+RSF escort flight went through the rendezvous, freighter escort and 500-credit reward after staged
+prerequisites. Live cleanup returned Testcodex to Tatooine and disabled invulnerability. These tests
+change GM skills, quests, faction, XP and credits. Old mission objects can remain in the datapad.
+
+**Havoc tier four.** Server `c80392414c`, DevKit `e9591f5`. At 10:20:56, `jtl/havoc-tier4-arkon` passed
+32/32 in the sandbox. With tier-three skills staged, the intercept alone failed to qualify the pilot.
+After staging the final defence, Aqzow advanced the tier, Arkon issued the Dathomir mission and he
+refused a duplicate. Eleven reset IDs were corrected. [The Lua test](tests/havoc-arkon.lua) checks all
+23 reset IDs, retries, the 300-second timer, both outcomes and a single reward per route. The 1,500 m
+defence radius follows Vortex. The battle itself still needs a flight. Later Arkon missions, training,
+duties and the master referral remain open.
+
+### Ambient traffic
+
+The seven destroy missions have 24 waypoints. `9a4416b486` aligned 15 of them with the intended targets.
+`948e0b7761` points Inquisition pilots to Rebel X-wing cadets for assignment two, keeping rogue droids
+in the opening patrol. Smuggler accepts four more local Black Sun variants. Vortex and Crimson Phoenix
+credit local TIE variants. [The Lua regression](tests/destroy-waypoints.lua) checks all 24 spawn tables
+and calls the actual kill observer with qualifying and unrelated ships for the four corrected missions.
+
+On the first sandbox boot, the flight scripts used the proposed coordinates and the installed spawners.
+The travel checks and eligible sightings answer different questions. Python matched ship IDs from those
+flights against the updated target lists. Each sighting needed a server position within 50 m for the
+player ship, a moving NPC within 1 km at arrival and an exact AI template match. This is a short sample
+at each waypoint. Only a separate combat flight can establish kill credit and payment.
+
+| Scenario | Start | Travel | Markers with eligible ships |
+|---|---|---|---|
+| `jtl/survey-corellia` | 10:03:44 | passed 12/12 | 8/8 |
+| `jtl/survey-tatooine` | 10:07:44 | passed 14/14 | 10/10 after including two Marauders in the original trace at `blacksun_threat_2` |
+| `jtl/survey-naboo` | 10:11:52 | passed 10/10 | 5/6, including three cadets at each of the three Inquisition markers |
+
+The empty Vortex point `naboo_imperial_2` had a 60-second minimum and 14-second maximum delay.
+`ae2bbcc9b2` uses 60–120 seconds like adjacent patrols and checks for reversed delays at all 24 points.
+Seven reversed timers outside these missions are still open. The values below are minimum and maximum
+delay in seconds. Their intended timings need a separate review.
+
+| Zone | Spawn names and configured delays |
+|---|---|
+| Corellia | `corellia_guard_1` 60/14 |
+| Lok | `lok_base_guard_1` 60/20, `corsair_nebula_4` 60/18, `nym_mining_freighters_1` 60/40 |
+| Tatooine | `imperial_pirate_patrol_1` 120/90 |
+| Yavin 4 | `rebel_gun_boat_1` 3600/240, `tier3_vylukh_rally_alpha` 60/18 |
+
+**Second sandbox boot.** With the revised quest and spawner scripts, DevKit `f87a8cf`
+`jtl/survey-naboo-vortex-2` passed 5/5 at 10:27:54. Three qualifying TIE fighters were inside 1 km,
+the closest 244.1 m away. The combined result is 24/24 markers with at least one eligible sighting
+across the first survey and the one-point retest.
+
+At 10:22:21 `jtl/inquisition-natural-2` passed 45/45. The invulnerable tester signed up, flew both
+patrol markers, shot down three rogue droids and collected 100 credits. On the second launch all
+four destroyed ships matched `reb_xwing_cadet_tier1` in the sandbox spawner log. One came from
+`rebel_cadet_1`, one from `rebel_cadet_2` and two from `rebel_cadet_3`. The log recorded 11, 8, 8
+and 12 hits respectively. The journal counted down from three remaining to completion, and the
+trainer paid 200 credits. No GM target creation, forced kills or journal advancement ran. This proves
+natural combat and both payments for Inquisition. The other six destroy missions still need equivalent
+combat flights. Test invulnerability leaves difficulty and survivability unmeasured.
+
+**Reproducing a survey.** From the server checkout run
+`JTL_EXPORT_ROUTES=1 lua5.3 docs/jtl/tests/destroy-waypoints.lua > routes.tsv`.
+From DevKit run `python scenarios/jtl/gen_survey.py <path-to-routes.tsv>`. Only in a disposable
+sandbox copy of `space_spawner.lua`, log the following values immediately after setting the
+spawner index. Use `leadShipID` and `leadShipName` for a squadron leader.
+
+```lua
+print("JTL_SAMPLE " .. self.spaceZone .. " " .. agentID .. " " .. shipName .. " " .. spawnTable.spawnName)
+```
+
+Leave all spawn delays enabled. After startup allow time for normal population. Run
+`swg test run jtl/survey-naboo --as codex --sandbox codex-jtl` or the other routes above.
+Save the JTL_SAMPLE lines from that boot's core3 log before restarting. Run
+`python scenarios/jtl/survey_report.py <trace> <run-directory> [more-run-directories]`
+with the same boot and route revision. A trace has no session metadata. Keep each boot separate.
+
+### Terminal repair and pilot abilities
+
+Server `735f9dddfb` limits a slot repair to its own HP and armor. Chassis requests accept 112 and -1.
+Omitting the slot retains whole-ship repair. Pricing uses one credit per whole point of missing health,
+rounded down after combining armor and HP. Seven standalone C++ tests with a simulated ship passed.
+Clang 19 syntax checks passed for the command registration unit and test. A Core3 build and an in-game
+repair with two damaged components are still required to check actual billing and client updates.
+
+The [pilot command audit](PILOT-ABILITIES.md) found 22 registered commands with no ship effects.
+The 52 shipboard droid programs have a separate implementation. Pump Reactor is a suggested first
+ability for implementation and flight testing.
