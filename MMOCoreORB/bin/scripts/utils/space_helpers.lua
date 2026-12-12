@@ -909,8 +909,12 @@ end
 function SpaceHelpers:addWillhamBurkeWaypoint(pPlayer)
 	if (pPlayer == nil) then return end
 	local pGhost = CreatureObject(pPlayer):getPlayerObject()
-	if (pGhost ~= nil) then
-		PlayerObject(pGhost):addWaypoint("corellia", "@npc_spawner_n:willham_burke", "@npc_spawner_n:willham_burke", 3083, 0, 5203, WAYPOINT_BLUE, true, true, 0)
+	if (pGhost == nil) then return end
+
+	-- Final training and the referral reply can both offer this waypoint.
+	local planet, x, y = "corellia", 3083, 5203
+	if (PlayerObject(pGhost):getWaypointAt(x, y, planet) == nil) then
+		PlayerObject(pGhost):addWaypoint(planet, "@npc_spawner_n:willham_burke", "@npc_spawner_n:willham_burke", x, 0, y, WAYPOINT_BLUE, true, true, 0)
 	end
 end
 
@@ -991,7 +995,10 @@ function SpaceHelpers:addImperialMasterTrainerWaypoint(pPlayer)
 		return
 	end
 
-	PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:nial_declann", "@npc_spawner_n:nial_declann", -5500, 0, 4400, WAYPOINT_BLUE, true, true, 0)
+	local planet, x, y = "naboo", -5500, 4400
+	if (PlayerObject(pGhost):getWaypointAt(x, y, planet) == nil) then
+		PlayerObject(pGhost):addWaypoint(planet, "@npc_spawner_n:nial_declann", "@npc_spawner_n:nial_declann", x, 0, y, WAYPOINT_BLUE, true, true, 0)
+	end
 end
 
 function SpaceHelpers:addKaydineWaypoint(pPlayer)

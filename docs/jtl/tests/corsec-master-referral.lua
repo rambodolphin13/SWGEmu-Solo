@@ -49,6 +49,7 @@ function player:hasSkill(name) return self.skills[name] end
 function player:isJournalQuestComplete(key) return self.quests[key] == "complete" end
 function player:isJournalQuestActive(key) return self.quests[key] == "active" end
 function player:clearJournalQuest(key) self.quests[key] = nil end
+function player:getWaypointAt() return nil end
 function player:addWaypoint(planet, name)
 	self.waypoints[#self.waypoints + 1] = planet .. "/" .. name
 end

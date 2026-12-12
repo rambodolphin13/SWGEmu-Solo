@@ -972,6 +972,7 @@ function barnSinkkoConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 		-- Ja'ce Yiaso only transfers the pilot to Grand Admiral Declann. Declann's
 		-- dedicated conversation owns acceptance of the Kessel master mission.
 		setQuestStatus(CreatureObject(pPlayer):getObjectID() .. "ImperialMasterPilot:DeclannHandoff", 1)
+		SpaceHelpers:addImperialMasterTrainerWaypoint(pPlayer)
 	elseif (screenID == "destroy_duty") then
 		destroy_duty_naboo_imperial_6:startQuest(pPlayer, pNpc)
 	elseif (screenID == "escort_duty") then

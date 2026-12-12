@@ -1124,10 +1124,7 @@ assassinate_tatooine_privateer_tier4_4c = SpaceAssassinateScreenplay:new {
 }
 registerScreenPlay("assassinate_tatooine_privateer_tier4_4c", true)
 
--- Master Mission (two-stage Kessel encounter): temporary Imperial service culminates
--- in destroy_master_imperial_1 (disrupt the emerging Rebel fighter screen) and
--- destroy_master_imperial_2 (destroy its Corellian Corvette command vessel), defined in
--- screenplays/space/squadrons/KesselMasterEncounterScreenplay.lua (loaded first).
+-- Nirame refers Smuggler pilots to Willham Burke for both Rebel Kessel missions.
 
 -- Tier 4 Duty Missions
 
@@ -1353,8 +1350,8 @@ SmugglerSquadronScreenplay = ScreenPlay:new {
 	TIER4_QUEST_STRING_4 = {type = "assassinate", name = "tatooine_privateer_tier4_4a"},
 	TIER4_QUEST_STRING_4_SIDE1 = {type = "assassinate", name = "tatooine_privateer_tier4_4b"},
 	TIER4_QUEST_STRING_4_SIDE2 = {type = "assassinate", name = "tatooine_privateer_tier4_4c"},
-	TIER4_QUEST_STRING_MASTER = {type = "destroy", name = "master_imperial_1"},
-	TIER4_QUEST_STRING_MASTER_2 = {type = "destroy", name = "master_imperial_2"},
+	TIER4_QUEST_STRING_MASTER = {type = "destroy", name = "master_rebel_1"},
+	TIER4_QUEST_STRING_MASTER_2 = {type = "destroy", name = "master_rebel_2"},
 	TIER4_QUEST_STRING_DUTY_1 = {type = "escort_duty", name = "tatooine_privateer_tier4_1"},
 	TIER4_QUEST_STRING_DUTY_2 = {type = "rescue_duty", name = "tatooine_privateer_tier4_1"},
 	TIER4_QUEST_STRING_DUTY_3 = {type = "recovery_duty", name = "tatooine_privateer_tier4_1"},
@@ -1548,14 +1545,15 @@ function SmugglerSquadronScreenplay:resetTier4Quests(pPlayer)
 	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE2.type, self.TIER4_QUEST_STRING_4_SIDE2.name, false)
 
 	-- Master (two-stage Kessel corvette encounter)
-	destroy_master_imperial_1:resetQuest(pPlayer)
-	destroy_master_imperial_2:resetQuest(pPlayer)
+	destroy_master_rebel_1:resetQuest(pPlayer)
+	destroy_master_rebel_2:resetQuest(pPlayer)
 	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER.type, self.TIER4_QUEST_STRING_MASTER.name, false)
 	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER_2.type, self.TIER4_QUEST_STRING_MASTER_2.name, false)
 
 	local playerID = SceneObject(pPlayer):getObjectID()
 
 	removeQuestStatus(playerID .. "SmugglerSquadronScreenplay:StartedTier4")
+	removeQuestStatus(playerID .. "SmugglerSquadronScreenplay:reportToBurke")
 
 	removeQuestStatus(playerID .. SmugglerSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":attempted")
 	removeQuestStatus(playerID .. SmugglerSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":attempted")
