@@ -162,9 +162,9 @@ the still-missing decor, house, deed and wearable templates against DevKit's lib
 | Vehicles + deeds | 161 | 132 | 106 | 26 | most exist under our names (Flare-S, hoverlifter, STAP, RIC-920, snowspeeder); 2 ITV deeds (royal ship, snowspeeder) |
 | Pet/droid + other deeds | 287 | 37 | 33 | 4 | bolotaur, Kashyyyk bantha, varactyl mounts exist under our names; tutorial droid |
 | Houses + house deeds | 313 | 66 | 11 | 55 | see below |
-| Furniture/decor/loot | 2,230 | 1,662 | 519 | 1,143 | 1,096 with complete assets: 643 collection pieces, 101 beast items, 94 Kashyyyk loot, 70 creature parts, 25 entertainer consoles, 18 skill-mod items, 15 Mustafar items, 77 others |
+| Furniture/decor/loot | 2,230 | 1,662 | 519 | 1,143 | 1,096 with complete assets: 643 collection pieces, 101 beast items, 94 Kashyyyk loot, 70 creature parts, 25 entertainer consoles, 18 skill-mod items, 15 Mustafar items, 130 others |
 | Ships, components | 2,938 | 754 | 182 | 572 | JTL (Codex's lane); not traced |
-| NPCs, schematics, other | 15,926 | 8,086 | 651 | 7,435 | not traced |
+| NPCs, schematics, other | 20,805 | 10,086 | 651 | 9,435 | not traced (quest props, NPCs, schematics, misc tangibles) |
 | **Total** | **29,069** | **14,030** | **2,660** | **11,370** | |
 
 Every template in the client has a server template (the scan's own "no server Lua" count missed mod folders).
