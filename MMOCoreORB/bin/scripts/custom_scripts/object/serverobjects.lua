@@ -90,3 +90,9 @@ includeFile("../custom_scripts/object/nge_creatures2/serverobjects.lua")
 
 -- nge_mustafar_npcs (swg tre finish)
 includeFile("../custom_scripts/object/nge_mustafar_npcs/serverobjects.lua")
+
+-- nge_kashyyyk_npcs (swg tre finish)
+includeFile("../custom_scripts/object/nge_kashyyyk_npcs/serverobjects.lua")
+
+-- nge_tusken_loot (swg tre finish)
+includeFile("../custom_scripts/object/nge_tusken_loot/serverobjects.lua")

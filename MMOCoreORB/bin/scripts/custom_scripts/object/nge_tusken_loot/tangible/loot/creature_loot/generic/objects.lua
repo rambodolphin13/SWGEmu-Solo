@@ -1,0 +1,37 @@
+-- Client templates (swg tre finish)
+
+object_tangible_loot_creature_loot_generic_shared_heroic_tusken_cargo_pocket = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_cargo_pocket.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_tusken_cargo_pocket, "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_cargo_pocket.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_tusken_disabled_beacon = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_disabled_beacon.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_tusken_disabled_beacon, "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_disabled_beacon.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_tusken_medic_kit = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_medic_kit.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_tusken_medic_kit, "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_medic_kit.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_tusken_old_capacitor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_old_capacitor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_tusken_old_capacitor, "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_old_capacitor.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_tusken_shredded_shoe = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_shredded_shoe.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_tusken_shredded_shoe, "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_shredded_shoe.iff")
+
+object_tangible_loot_creature_loot_generic_shared_heroic_tusken_slave_collar = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_slave_collar.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_generic_shared_heroic_tusken_slave_collar, "object/tangible/loot/creature_loot/generic/shared_heroic_tusken_slave_collar.iff")

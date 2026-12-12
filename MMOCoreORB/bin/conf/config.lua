@@ -169,6 +169,8 @@ Core3 = {
 		ReloadStrings = true,
 	},
 	TrePath = "/home/swgemu/tre",
+		"nge_tusken_loot.tre", -- Solo: NGE Tusken junk drops (DevKit/mods/nge_tusken_loot)
+		"nge_kashyyyk_npcs.tre", -- Solo: Kashyyyk Wookiee/Trandoshan NPCs (DevKit/mods/nge_kashyyyk_npcs)
 		"nge_mustafar_npcs.tre", -- Solo: Mustafarians, salvage bandits, mining droids (DevKit/mods/nge_mustafar_npcs)
 		"nge_creatures2.tre", -- Solo: 16 more Kashyyyk/Mustafar creatures (DevKit/mods/nge_creatures2)
 		"nge_creature_loot.tre", -- Solo: NGE junk loot from creatures (DevKit/mods/nge_creature_loot); top: carries every row below

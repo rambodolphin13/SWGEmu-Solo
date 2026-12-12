@@ -46,6 +46,9 @@ terrains and snapshots are in the mod, but only `kashyyyk_main` is set up on the
 
   nge_creatures2 (12-12, `DevKit/mods/nge_creatures2`) adds fern bicker 20, pug jumper 22, ro-roo 25, jyykle vulture 28,
   sathog 35, varactyl 40, uwari beetle 42 and bolotaur 48 to the same spawn group (NGE client templates).
+- **NPCs** (nge_kashyyyk_npcs, 12-12, `DevKit/mods/nge_kashyyyk_npcs`): forlorn Wookiees 22 (passive), mad and anguished
+  Wookiees 25-28, Trandoshan researchers 30, feral Rryatt Wookiees 35 and Blackscale berserkers 45, in groups in
+  `kashyyyk_main_forest`; 31 NGE looks on the stock Wookiee and Trandoshan bodies.
 
   - Each has a lair (thicket or dead log) and a herd (no building). Lairs spawn at level -5 to +10.
   - Stats are copied from stock creatures of the same level. Names are `customName`s, because the stock
