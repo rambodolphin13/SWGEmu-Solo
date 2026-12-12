@@ -65,6 +65,8 @@ for _, name in ipairs({"corellia_privateer_2", "tatooine_imperial_2", "corellia_
         for _, spawn in ipairs(assert(zones[quest.questZone])) do
             if spawn.x == point.x and spawn.z == point.z and spawn.y == point.y
                 and spawn.spawnType == env.SHIP_SPAWN_SINGLE and spawn.totalSpawns > 0 then
+                assert(spawn.minRespawn >= 0 and spawn.maxRespawn >= spawn.minRespawn,
+                       "invalid respawn delay at " .. spawn.spawnName)
                 if name == "tatooine_privateer_2" or name == "corellia_privateer_2" then
                     for _, agent in ipairs(spawn.shipSpawns) do
                         if agent:match("^blacksun_") then
