@@ -5,16 +5,25 @@
 #include "server/zone/objects/transaction/TransactionLog.h"
 
 namespace PilotSpecial {
-	inline bool safeForService(ShipObject* ship) {
-		if (std::abs(ship->getCurrentSpeed()) > 1.f || ship->hasDefenders() ||
-				ship->getLastDamageReceivedMili() + 15000 > System::getMiliTime())
-			return false;
+	inline const char* serviceBlocker(ShipObject* ship) {
+		if (std::abs(ship->getCurrentSpeed()) > 1.f)
+			return "Moving";
+		if (ship->getLastDamageReceivedMili() + 15000 > System::getMiliTime())
+			return "Damage within the last 15 seconds";
+		// A destroyed or despawned opponent can remain on the list across landing.
+		auto defenders = ship->getDefenderList();
+		for (int i = 0; i < defenders->size(); ++i) {
+			ManagedReference<SceneObject*> enemy = defenders->get(i);
+			if (enemy && enemy->getZone() == ship->getZone() &&
+					(!enemy->isShipObject() || !enemy->asShipObject()->isDestroying()))
+				return "In combat";
+		}
 		Vector<ManagedReference<ShipObject*>> ships;
 		shipsAround(ship, 750.f, ships);
 		for (int i = 0; i < ships.size(); ++i)
 			if (ships.get(i)->isAggressiveTo(ship))
-				return false;
-		return true;
+				return "Hostile ship within 750 m";
+		return nullptr;
 	}
 
 	struct Estimate {
@@ -121,7 +130,7 @@ namespace PilotSpecial {
 				return;
 			}
 			auto ghost = player->getPlayerObject();
-			if (!present || !ghost || !ghost->hasAbility(ability) || !atControls(player, ship) || !safeForService(ship)) {
+			if (!present || !ghost || !ghost->hasAbility(ability) || !atControls(player, ship) || serviceBlocker(ship)) {
 				player->sendSystemMessage("Field service unavailable. No charge.");
 				return;
 			}
@@ -143,8 +152,12 @@ namespace PilotSpecial {
 	};
 
 	inline bool offer(CreatureObject* pilot, ShipObject* ship, Kind kind, const String& name) {
-		if (ship->containsPendingTask(PilotEffects::Quote) || !safeForService(ship)) {
-			pilot->sendSystemMessage("Finish any open quote and stop in safe space for field service.");
+		if (ship->containsPendingTask(PilotEffects::Quote)) {
+			pilot->sendSystemMessage("Finish your open field service quote first.");
+			return false;
+		}
+		if (auto reason = serviceBlocker(ship)) {
+			pilot->sendSystemMessage(String(reason) + ". Please stop in safe space for field service.");
 			return false;
 		}
 		auto bill = service(ship, kind, false);

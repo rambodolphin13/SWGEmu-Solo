@@ -28,7 +28,7 @@ public:
 		auto weaponID = tokens.hasMoreTokens() ? tokens.getIntToken() : 0;
 		auto itemID = tokens.hasMoreTokens() ? tokens.getLongToken() : 0;
 
-		if (shipID == 0 || itemID == 0 || weaponID > Components::FIGHTERSLOTMAX) {
+		if (shipID == 0 || itemID == 0 || weaponID < Components::WEAPON_START || weaponID > Components::FIGHTERSLOTMAX) {
 			return GENERALERROR;
 		}
 
@@ -45,6 +45,9 @@ public:
 		}
 
 		auto ship = sceneShip->asShipObject();
+		Locker locker(ship, creature);
+		if (ship->getOwner().get() != creature)
+			return GENERALERROR;
 
 		if (ship == nullptr) {
 			return GENERALERROR;
@@ -64,7 +67,8 @@ public:
 
 		auto ammo = dynamic_cast<Component*>(sceneAmmo.get());
 
-		if (ammo == nullptr || ammo->getAttributeValue("fltmaxammo") == 0) {
+		// Both "ammo" and "fltmaxammo" templates populate the stack count.
+		if (ammo == nullptr || ammo->getUseCount() <= 0) {
 			return GENERALERROR;
 		}
 
@@ -160,8 +164,6 @@ public:
 
 			sceneAmmo = crateAmmo;
 		}
-
-		Locker locker(ship, creature);
 
 		ship->installAmmo(creature, sceneAmmo, weaponID, true);
 
