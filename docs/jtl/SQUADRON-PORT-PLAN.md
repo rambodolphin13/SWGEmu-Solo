@@ -468,7 +468,7 @@ blocked the purchase and left all damage intact. A malformed slot also left the 
 
 The wallet lost 65 credits and the client received all three payment messages. A graphical
 terminal check remains open. See the [Pump Reactor flight report](PILOT-ABILITIES.md#pump-reactor)
-for the first pilot special and the remaining 21 command stubs.
+and [flight rules](PILOT-ABILITIES.md#flight-rules) for all 22 local pilot specials.
 
 ## 12. Patrol timers and pilot progression
 

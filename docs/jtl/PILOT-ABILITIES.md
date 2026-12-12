@@ -1,10 +1,44 @@
 # Pilot special abilities
 
-2026-12-12 · original audit `52dabf9777` · local server `61225e77fa` · DevKit `7170f7f`
+2026-12-12 · original audit `52dabf9777` · local server `3171ca03d9` · DevKit `043b571`
 
-**Pump Reactor passed its sandbox flight checks.** The remaining 21 of 22 registered commands
-still call the ground combat handler. There are 23 grants because Rebel and Neutral both learn
-`iffscramble`.
+All 22 pilot commands have local ship handlers. The skill table grants 23 abilities because
+Rebel and Neutral both learn `iffscramble`. The tuning below is provisional. No live release is implied.
+
+## Flight rules
+
+The pilot must be at the controls of a fighter in space, outside hyperspace and docking.
+Cooldowns begin on success and are shared across ranks in each family.
+
+| Commands | Current behavior |
+|---|---|
+| `ethrust`, `eshields`, `eweapons` | For 15 seconds the selected system runs at 160% and the other two at 55%. Engine efficiency, effective shield protection and weapon damage use separate multipliers. One emergency mode per 60 seconds. |
+| `iffscramble` | Blocks AI target validation and new AI shots for 15 seconds. It does not erase projectiles in flight or prevent player targeting. 60-second cooldown. |
+| `vrepair`, `vrepairother` | Move health from above-average components to the worst installed component by fraction remaining, without creating health or disabling donors. Self or friendly pilot within 500 m. 10-second cooldown. |
+| `jstart1` through `jstart3` | Spend half a capacitor to refill a nearby friendly pilot's missing shields proportionally. Higher ranks can contribute up to 50% or 90% of each donor shield bank's capacity if needed. 500 m range and 10-second cooldown. |
+| `epulse1` through `epulse3` | Spend 25%, 50% or 75% capacitor within 300, 400 or 500 m. Rank 2 damages one subsystem. Rank 3 drains half the user's shields and damages all working subsystems on attackable ships. |
+| `nblast` | Requires a nebula. Explodes within 600 m. Like pulses, this respects attackability, leaves at least one point on damaged chassis and components, and shares a 15-second cooldown. |
+| `bstrike1` through `bstrike3` | Call 2, 4 or 6 TIE bombers against an attackable NPC within 1500 m. They leave when the target disappears. |
+| `ptrap1`, `ptrap2` | Draw 3 or 4 autonomous Black Sun fighters. They can attack the caller. Each call family has its own 60-second cooldown and a 60-second lifetime. Temporary ships grant no loot, XP or journal credit. |
+| `inspacerepair`, `inspacereload`, `inspacerr` | While stopped and safe, summon a service ship. Confirm the 30-second quote to pay cash. One credit per repair point rounded up in total, five per round. Repair and magazine fill stop at 80% capacity, rounded down to whole rounds with a minimum of one. Ammo quality is unchanged. |
+
+## Sandbox verification of the 21 additions
+
+Testcodex on `codex-power`, December 12, 2026, backup `20261212-155745-before-nge-tcg-mounts2`.
+The private binary used the checkout's 30 gameplay files and a test-only probe.
+The probe grants cross-faction abilities directly. No trainer or graphical client is exercised here.
+
+| Flight (Eastern) | Required checks | Observed results |
+|---|---|---|
+| `jtl/special-systems` 16:45:29 | 43/43 | All three power splits, IFF state and expiry, cooldown and target checks. Component health stayed at 1,479 rounded points. Cancellation preserved the damage. Repair, reload and combined service debited 100, 40 and 140 cash. |
+| `jtl/special-support` 16:47:56 | 20/20 | Testpcodex flew the receiving Z-95. At 800 m Jump Start failed. At 150 m all ranks restored shields. Rank 1 took the source capacitor from 500 to 250. Ranks 2 and 3 also spent shield energy. Remote repair raised engine health from 20 to 315. |
+| `jtl/special-combat` 16:52:49 | 34/34 | All three pulses hit ships. Bomber groups of 2, 4 and 6 had defenders and left on target destruction. Pirate groups of 3 and 4 blocked service. Nebula Blast registered hits inside a Tatooine nebula. |
+
+The fixture staged the receiver's position and resources. The service test used a simulated
+10-round magazine. The tests do not measure actual missile performance, incoming damage
+during each power mode, PvP balance, or end-to-end pilot progression. GM commands supply
+combat targets and remove them to check departure. The probe observes AI assignments and
+nearby ships. It does not establish bomber accuracy or verify every reward path.
 
 ## Pump Reactor
 
@@ -55,20 +89,9 @@ The local client and server agree on the skill and command tables. Each of these
 Paths below are relative to `MMOCoreORB/src/server/zone/`.
 
 1. `managers/skill/SkillManager.cpp:69–105,386` loads the skill commands and adds the abilities. `managers/objectcontroller/command/CommandConfigManager.h:135–141` loads the space table. All 22 rows are enabled and require the same-named ability. `CommandConfigManager4.cpp:294–328` registers their handlers. `ObjectControllerImplementation.cpp:87–100` enforces the ability.
-2. All rows allow a fighter pilot and block the pilot of a walkable ship (`PILOTINGPOBSHIP`). See `objects/ship/events/InsertPilotIntoShipTask.h:66–84`, `CommandConfigManager.cpp:247–257` and `objects/creature/commands/QueueCommand.h:138–139`. All also allow the operations state. Only `iffscramble` and `pumpreactor` allow gunner and ship-interior states. These masks reject forbidden states without requiring a pilot seat. New effects need an explicit role and ship check.
-3. Except for Pump Reactor, every handler checks state and locomotion, then calls `doCombatAction(creature, target)`. `objects/creature/commands/CombatQueueCommand.h:149–244` rejects absent and self targets, uses the character's equipped item and calls the ground combat manager. Even a self buff lacks a valid no-target path. The table's script hook names have no matching implementations in the checkout.
+2. All rows allow a fighter pilot and block the pilot of a walkable ship (`PILOTINGPOBSHIP`). See `objects/ship/events/InsertPilotIntoShipTask.h:66–84`, `CommandConfigManager.cpp:247–257` and `objects/creature/commands/QueueCommand.h:138–139`. All also allow the operations state. Only `iffscramble` and `pumpreactor` allow gunner and ship-interior states. These masks reject forbidden states without requiring a pilot seat. The shared handler also checks the pilot seat and ship.
+3. `PilotSpecialCommand.h` handles 21 named commands. The four `objects/ship/Pilot*.h` files contain the temporary effects, resource transfers, NPC calls and service purchases.
 4. **Separate working code** exists for shipboard droid programs. The registered command is `droid`. `managers/ship/ShipManager.cpp:403–434` loads 52 distinct programs from `bin/scripts/managers/space/droid_commands.lua`. `DroidCommand.h:50–214` checks the interface, installed program and cooldown, then modifies ship components, shields or capacitor state. The old survey's count of 53 and `/droidcommand` spelling do not match this registration. Seven additional test grants belong to `pilot_spacetest`.
-
-## Suggested implementation and acceptance order
-
-Use the local `string/en/cmd_d.stf` descriptions for effect intent. Strength, duration, costs and cooldowns still need tuning. Test in a sandbox with an earned box and a negative control lacking the ability. Require both a visible result and a matching scenario `expect` for the effect. Capture before/after ship values if the tester cannot yet observe them.
-
-| Order | Ability family | What the pilot should see and the scenario should verify |
-|---|---|---|
-| 1 | `pumpreactor`, `ethrust`, `eshields`, `eweapons` | Pump Reactor passed the checks above. Verify the other three emergency power tradeoffs independently. |
-| 2 | `vrepair`, `vrepairother`, `jstart1–3` | Emergency repair redistributes component damage. Jump Start spends pilot energy to restore a nearby friendly ship's shields. Check both ships, missing resources, range and hostile-target rejection. The documented Jump Start 1 threshold is 50% capacitor charge. |
-| 3 | `iffscramble`, `epulse1–3`, `nblast` | Observe targeting disruption and recovery, pulse cost and nearby shield or subsystem changes, and Nebula Blast rejection outside a nebula. Test both trees sharing IFF. |
-| 4 | `bstrike1–3`, `ptrap1–2`, `inspacerepair`, `inspacereload`, `inspacerr` | Verify bomber targeting, pirate arrivals and cleanup on abort. For service ships check stopped and safe conditions, quote, cancellation, one charge, actual repairs or replenishment, and departure. |
 
 ## Repeat the offline check
 
@@ -108,5 +131,5 @@ for name in sorted(set(grants)):
     if name == 'pumpreactor':
         assert 'ReactorPump::DurationMs' in text and 'doCombatAction' not in text
     else:
-        assert 'return doCombatAction(creature, target);' in text
+        assert 'PilotSpecialCommand<PilotSpecial::Kind::' + name + '>' in text and 'doCombatAction' not in text
 ```
