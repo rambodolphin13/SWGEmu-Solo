@@ -124,6 +124,52 @@ At 17:41:39 Eastern the same pilot and sandbox passed all 43 required checks in
 repair, 40 for reload and 140 for combined service. The wallet matched the three
 payments and one cancellation. Redistribution conserved total component health.
 
+## Paired missile and PvP checks
+
+On December 12, 2026 at 18:02:54 Eastern, Testcodex and Testpcodex passed
+`jtl/paired-flight` on the disposable `codex-duel` server. All 23 required
+expectations matched, with 24 passes including setup, no failures and no skips.
+The server changes are in `e97ff08d7b` and the DevKit fixture is in `88861ea`.
+
+**Projectile ownership.** One of two firing orders failed on the original server.
+The map appended entries in firing order but used binary search to find a particular
+ship's projectiles. Repeating the lookup after appending still failed for a lower
+key and produced an invalid index in the first test revision. Sorted insertion
+returns the correct index and preserves both ships' entries in either firing order.
+This matters when looking up the target's countermeasures.
+
+**Guidance.** Two players launched Z-95s. A private probe used the game’s Mk I
+concussion missile data, 200 ms steps and the second player's ship as the collision
+target. The missile hit a stationary ship and adjusted its path by 58 metres to
+hit after a 60-metre lateral displacement. Equal-strength chaff at the target
+diverted the missile. A countermeasure one point weaker, or one placed 500 metres
+away, allowed a hit. These tests controlled placement and strength. They do not
+establish real-time diversion probability, visual effects or cockpit lock behaviour.
+
+**Damage.** The probe fed a 40-point collision to each player in turn. Each row
+records shield loss. Only the first pilot used a power mode. The space factions
+and overt status were staged, and the probe restored them after each reading.
+
+| First pilot's mode | Damage to opponent | Damage to first pilot |
+|---|---:|---:|
+| Normal | 30 | 30 |
+| Emergency weapons | 48 | 54.55 |
+| Emergency shields | 16.50 | 18.75 |
+| Emergency thrust | 16.50 | 54.55 |
+
+The normal result reflects the existing 0.75 player combat multiplier. All three
+modes returned to 30 in both directions after expiry. In every sample, the
+Imperial friendly, Rebel friendly and non-overt controls lost zero shields.
+The server now compares unsigned space faction IDs for both player ships.
+A signed comparison could skip the Imperial ID, and ground affiliations did
+not necessarily match space factions.
+
+Emergency weapons gives a short offensive advantage when the other pilot cannot
+return fire. In an equal exchange its user loses more shields than the opponent.
+Emergency shields cuts incoming damage but also reduces outgoing damage. Keep
+the current values pending free-flight duels with measured hit rates, maneuvering,
+capacitor draw and time to disable. No balance coefficients changed in this pass.
+
 ## Pump Reactor
 
 Imperial Procedures I grants `/pumpreactor`. The pilot must be at the controls of a fighter in
