@@ -271,6 +271,9 @@ void InstallationObjectImplementation::updateInstallationWork() {
 
 bool InstallationObjectImplementation::updateMaintenance(Time& workingTime) {
 
+	// Solo (goal 11): a stopped server charges no maintenance or power.
+	applyServerDowntime();
+
 	Time now;
 
 	int currentTime = time(0);

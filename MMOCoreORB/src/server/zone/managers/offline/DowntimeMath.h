@@ -1,0 +1,70 @@
+/*
+ * DowntimeMath.h
+ *
+ * Solo (GOALS.md goal 11, docs/offline-time/OFFLINE-TIME-POLICY.md): the arithmetic of the server downtime clock,
+ * kept free of engine types so the unit tests can check it. DowntimeClock does the storage and logging.
+ */
+
+#ifndef DOWNTIMEMATH_H_
+#define DOWNTIMEMATH_H_
+
+#include <cstdint>
+
+namespace DowntimeMath {
+	enum Case { FIRST = 0, BACK = 1, NORMAL = 2 };
+
+	struct Boot {
+		int clockCase = FIRST;
+		uint64_t down = 0;     // seconds the server was stopped
+	};
+
+	// lastRunning: last heartbeat of the previous run (0 = never recorded). A clock that moved back counts nothing.
+	inline Boot onBoot(uint64_t lastRunning, uint64_t now) {
+		Boot b;
+
+		if (lastRunning == 0) {
+			b.clockCase = FIRST;
+		} else if (now < lastRunning) {
+			b.clockCase = BACK;
+		} else {
+			b.clockCase = NORMAL;
+			b.down = now - lastRunning;
+		}
+
+		return b;
+	}
+
+	// A heartbeat while running. The policy's clock guard: a forward jump of more than jumpSeconds between beats is
+	// treated as a stop (all of the gap counts as downtime); a smaller gap, or a clock that moved back, adds nothing.
+	inline uint64_t onBeat(uint64_t lastRunning, uint64_t now, uint64_t jumpSeconds) {
+		if (lastRunning == 0 || now <= lastRunning)
+			return 0;
+
+		uint64_t gap = now - lastRunning;
+		return gap > jumpSeconds ? gap : 0;
+	}
+
+	const uint64_t UNSYNCED = ~(uint64_t)0;
+
+	struct Shift {
+		uint64_t applied = 0;    // the structure's new "downtime already absorbed" value
+		uint64_t seconds = 0;    // how far to move its maintenance clock forward
+	};
+
+	// A structure that has absorbed `applied` seconds of the total moves its maintenance clock forward by the rest,
+	// never past now. Unsynced (new, or saved before this existed) and out-of-range values just sync, moving nothing.
+	inline Shift shiftFor(uint64_t lastMaintenance, uint64_t now, uint64_t applied, uint64_t total) {
+		Shift s;
+		s.applied = total;
+
+		if (applied == UNSYNCED || applied >= total)
+			return s;
+
+		uint64_t owed = total - applied;
+		uint64_t room = now > lastMaintenance ? now - lastMaintenance : 0;
+		s.seconds = owed < room ? owed : room;
+		return s;
+	}
+}
+
+#endif /* DOWNTIMEMATH_H_ */

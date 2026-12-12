@@ -3,6 +3,7 @@
 		See file COPYING for copying conditions.*/
 
 #include "server/zone/objects/tangible/business/BusinessManager.h"
+#include "server/zone/managers/offline/DowntimeClock.h"
 #include "server/zone/ZoneServer.h"
 
 #include "server/zone/ZoneClientSession.h"
@@ -224,6 +225,9 @@ void ZoneServerImplementation::initialize() {
 
 	// Load ship data
 	ShipManager::instance()->initialize();
+
+	// Solo (goal 11): measure how long the server was stopped before any structure loads and charges maintenance.
+	DowntimeClock::instance()->getTotalDowntime();
 
 	startGroundZones();
 	startSpaceZones();

@@ -45,6 +45,10 @@ class StructureObject extends TangibleObject {
 
 	protected boolean permissionsFixed;
 
+	// Solo (goal 11): server downtime this structure has absorbed into its maintenance clock, plus 1 (0 = not synced
+	// yet). See DowntimeClock and applyServerDowntime().
+	protected unsigned long downtimeAbsorbed;
+
 	public StructureObject() {
 		Logger.setLoggingName("StructureObject");
 
@@ -65,6 +69,8 @@ class StructureObject extends TangibleObject {
 		maintenanceReduced = false;
 
 		permissionsFixed = false;
+
+		downtimeAbsorbed = 0;
 
 		navArea = null;
 	}
@@ -148,6 +154,13 @@ class StructureObject extends TangibleObject {
 	 */
 	@preLocked
 	public native abstract void updateStructureStatus();
+
+	/**
+	 * Solo (goal 11, offline-time policy rule 1): moves lastMaintenanceTime forward by the server downtime this
+	 * structure has not absorbed yet, so a stopped server charges no maintenance or power. Call before charging.
+	 * @pre { this locked }
+	 */
+	public native void applyServerDowntime();
 
 	@prelocked
 	@read
@@ -323,6 +336,17 @@ class StructureObject extends TangibleObject {
 
 	@read
 	public native float getDelayDestroyHours();
+
+	// Solo (goal 11): read-outs for GM /server downtime.
+	@read
+	public unsigned long getDowntimeAbsorbed() {
+		return downtimeAbsorbed;
+	}
+
+	@read
+	public unsigned int getLastMaintenanceSeconds() {
+		return lastMaintenanceTime.getTime();
+	}
 
 	@read
 	public int getSurplusMaintenance() {

@@ -25,6 +25,8 @@
 #include "server/chat/ChatManager.h"
 #include "server/zone/managers/stringid/StringIdManager.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
+#include "server/zone/managers/offline/DowntimeClock.h"
+#include "server/zone/managers/offline/DowntimeMath.h"
 
 void StructureObjectImplementation::loadTemplateData(SharedObjectTemplate* templateData) {
 	TangibleObjectImplementation::loadTemplateData(templateData);
@@ -519,6 +521,19 @@ bool StructureObjectImplementation::isOwnerOf(uint64 objid) const {
 	return objid == ownerObjectID;
 }
 
+void StructureObjectImplementation::applyServerDowntime() {
+	uint64 total = DowntimeClock::instance()->getTotalDowntime();
+	uint64 applied = downtimeAbsorbed == 0 ? DowntimeMath::UNSYNCED : downtimeAbsorbed - 1;
+
+	DowntimeMath::Shift shift = DowntimeMath::shiftFor(lastMaintenanceTime.getTime(), time(0), applied, total);
+	downtimeAbsorbed = shift.applied + 1;
+
+	if (shift.seconds > 0) {
+		lastMaintenanceTime.addMiliTime(shift.seconds * 1000);
+		info() << "server downtime: maintenance clock moved forward " << shift.seconds << " s";
+	}
+}
+
 void StructureObjectImplementation::updateStructureStatus() {
 	/** Points when updateStructureStatus should occur:
 	 * Prior to inserting or withdrawing maintenance or power, and after the deposit/withdrawal.
@@ -539,6 +554,9 @@ void StructureObjectImplementation::updateStructureStatus() {
 		+ " maintenanceRate = " + String::valueOf(getMaintenanceRate())
 	, true);
 #endif // DEBUG_STRUCTURE_MAINT
+
+	// Solo (goal 11): a stopped server charges no maintenance.
+	applyServerDowntime();
 
 	float timeDiff = ((float) lastMaintenanceTime.miliDifference()) / 1000.0f;
 	float maintenanceDue = (getMaintenanceRate() / 3600.0f) * timeDiff;
