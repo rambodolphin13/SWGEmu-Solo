@@ -1,6 +1,8 @@
 # Pilot special abilities
 
-2026-12-12 · original audit `52dabf9777` · local server `3171ca03d9` · DevKit `043b571`
+2026-12-12 · original audit `52dabf9777` · pilot commands `3171ca03d9` · DevKit `043b571`
+
+Magazine and service fixes `6476e3b486` with DevKit `53f6aca`
 
 All 22 pilot commands have local ship handlers. The skill table grants 23 abilities because
 Rebel and Neutral both learn `iffscramble`. The tuning below is provisional. No live release is implied.
@@ -39,6 +41,88 @@ The fixture staged the receiver's position and resources. The service test used 
 during each power mode, PvP balance, or end-to-end pilot progression. GM commands supply
 combat targets and remove them to check departure. The probe observes AI assignments and
 nearby ships. It does not establish bomber accuracy or verify every reward path.
+
+## Squadron lesson verification
+
+December 12, 2026, Testcodex on the isolated `codex-lessons` restore. The nine final runs
+matched 449 required checks. All 36 Procedures lessons were earned through NPC dialogue,
+followed by the master award from Burke or Declann. Each scenario checked the exact
+ability set before training, after each lesson, after mastery and after revocation.
+The client and server tables agreed on 15 skill boxes, 23 grants and 22 distinct commands.
+
+| Scenario | Eastern start | Matched |
+|---|---|---:|
+| `jtl/lessons-storm` | 17:16:55 | 50/50 |
+| `jtl/lessons-black-epsilon` | 17:31:13 | 52/52 |
+| `jtl/lessons-inquisition` | 17:32:45 | 51/51 |
+| `jtl/lessons-vortex` | 17:22:04 | 49/49 |
+| `jtl/lessons-crimson-phoenix` | 17:23:32 | 50/50 |
+| `jtl/lessons-smuggler` | 17:38:49 | 49/49 |
+| `jtl/lessons-havoc` | 17:37:11 | 53/53 |
+| `jtl/lessons-corsec` | 17:26:30 | 47/47 |
+| `jtl/lessons-rsf` | 17:35:43 | 48/48 |
+
+These are trainer checks. The scenarios stage squadron membership, XP, unrelated skills,
+story checkpoints, referral flags and Kessel battle outcomes. They never grant Procedures
+or mastery directly. A later prerequisite grant can fill in earlier skills automatically,
+so every individual lesson must issue the learned-skill message and pass its immediate check.
+A master award alone cannot pass the test.
+
+Earlier runs missed Black Epsilon's third-mission training opportunity, Vyrke's display
+name, Kaydine's introduction, Shamdon's package exchange, Viopa's separate menu and Arkon's
+earlier battle checkpoints. The corrected scenarios follow those conditions without
+changing the trainer scripts.
+
+## Controlled damage checks
+
+On December 12, 2026 at 17:12:43 Eastern, Testcodex passed all 20 required checks in
+`jtl/damage-calibration` on `codex-power`. The probe used a repaired Z-95 with the original
+slot 12 weapon. It temporarily fixed both damage limits to 40 and shield effectiveness
+to 1.0, then called the production collision routine against a Hutt fighter. Incoming
+hits used the shield routine directly, with 100 points for the absorption test and
+eight points for the overflow test. All values below are measured, rounded to hundredths.
+
+| Mode | Maximum speed | Outgoing shield damage | Shield loss on 40 incoming | Damage past 8 shields |
+|---|---:|---:|---:|---:|
+| Normal | 55.86 | 40 | 40 | 32 |
+| Emergency thrust | 89.38 | 22 | 72.73 | 35.60 |
+| Emergency shields | 30.72 | 22 | 25 | 27.20 |
+| Emergency weapons | 30.72 | 64 | 72.73 | 35.60 |
+
+Every mode returned to baseline after its 15-second window. Immediate reuse and reuse
+after expiry were blocked. The next mode worked after the shared cooldown.
+The initial thrust check missed by 0.01 because the expected speed was rounded from
+the displayed base value. The repeat used the measured game value. These measurements
+support keeping the provisional multipliers for playtesting. Player duel balance,
+accuracy and time to kill still need separate assessment.
+
+## Magazine and field service checks
+
+On December 12, 2026 at 17:40:25 Eastern, Testcodex passed 27/27 in
+`jtl/real-magazines` on `codex-lessons`. The fixture installed launchers on a Z-95,
+bypassing crafting and certification. The pilot loaded game items through the normal
+insertion command. The chaff launcher rejected missiles.
+
+| Item | Loaded | After firing | After service and relaunch | Item range |
+|---|---:|---:|---:|---:|
+| Concussion Mk I | 9/9 | 5/9 | 7/9 | 508–853 |
+| Chaff | 12/12 | 7/12 | 9/12 | 43–68 |
+
+After combat the pilot landed and relaunched in a safe area. Cancelling cost nothing.
+One 20-credit payment restored four rounds to the 80% limit rounded down per launcher.
+Repeat service was refused. Both counts and item ranges survived another relaunch.
+Guidance, diversion and graphical cockpit indicators remain untested.
+
+The server now reads both ammo template formats and preserves the missile's maximum
+damage. Field service requires a stopped ship, checks recent damage and nearby threats,
+and ignores opponents that have left the zone or been destroyed. Earlier flights had
+incomplete launcher setup and a generic service refusal. The refusal's cause was
+unconfirmed. The revised checks report the specific reason.
+
+At 17:41:39 Eastern the same pilot and sandbox passed all 43 required checks in
+`jtl/special-systems`. Staged damage and ammo produced charges of 100 credits for
+repair, 40 for reload and 140 for combined service. The wallet matched the three
+payments and one cancellation. Redistribution conserved total component health.
 
 ## Pump Reactor
 
