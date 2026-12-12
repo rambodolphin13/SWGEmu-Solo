@@ -1270,10 +1270,22 @@ survival_corellia_rebel_tier4_1 = SpaceSurvivalScreenplay:new {
 
 registerScreenPlay("survival_corellia_rebel_tier4_1", true)
 
--- The client has an outofrange_failed transmission but an empty split_quest_alert_fail.
--- SpaceSurvivalScreenplay already sends the former before the objective fails.
-function survival_corellia_rebel_tier4_1:triggerFailureSplitQuest(pPlayer)
+-- Missions 1, 2 and 4 have their own failure transmission but an empty
+-- split_quest_alert_fail in the client. Avoid sending a second blank alert.
+local function startArkonFallback(self, pPlayer)
 	createEvent(self.sideQuestDelay * 1050, self.sideFailQuestType .. "_" .. self.sideFailQuestName, "startQuest", pPlayer, "")
+end
+
+survival_corellia_rebel_tier4_1.triggerFailureSplitQuest = startArkonFallback
+
+-- The shared recovery and escort scripts delay some actions by several seconds.
+-- Recheck the journal if the pilot abandoned the assignment in the meantime.
+local function whileActive(callback)
+	return function(self, pPlayer, ...)
+		if SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName) then
+			return callback(self, pPlayer, ...)
+		end
+	end
 end
 
 -- Mission 1 Side Quest A: Space Battle (Space Dathomir - Counter attack against Black Sun)
@@ -1387,13 +1399,14 @@ assassinate_corellia_rebel_tier4_2 = SpaceAssassinateScreenplay:new {
 	sideQuest = true,
 	sideQuestType = "delivery_no_pickup",
 	sideQuestName = "corellia_rebel_tier4_2_a",
-	sideQuestType2 = "rescue",
-	sideQuestName2 = "corellia_rebel_tier4_2_b",
-
-	-- sideQuestSplitType = "both",
+	sideFailQuestType = "rescue",
+	sideFailQuestName = "corellia_rebel_tier4_2_b",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL,
+	failureSplitOnObjectiveOnly = true,
 
 	arrivalDelay = 5,
 	failTimer = 20,
+	showTargetWaypointOnStart = true,
 
 	assassinateSpawns = {
 		target = "tieadvanced_inquisitor_tier4",
@@ -1401,14 +1414,16 @@ assassinate_corellia_rebel_tier4_2 = SpaceAssassinateScreenplay:new {
 	},
 
 	targetPatrols = {
-		{patrolPointName = "corellia_rebel_tier4_2_assassin_1", zoneName = "space_dathomir"},
-		{patrolPointName = "corellia_rebel_tier4_2_assassin_2", zoneName = "space_dathomir"},
-		{patrolPointName = "corellia_rebel_tier4_2_assassin_3", zoneName = "space_dathomir"},
-		{patrolPointName = "corellia_rebel_tier4_2_assassin_4", zoneName = "space_dathomir"},
-		{patrolPointName = "corellia_rebel_tier4_2_assassin_5", zoneName = "space_dathomir"},
-		{patrolPointName = "corellia_rebel_tier4_2_assassin_6", zoneName = "space_dathomir"},
+		{patrolPointName = "corellia_rebel_tier4_2_assassin_1", zoneName = "space_dathomir", x = 5144, z = 6027, y = 4570},
+		{patrolPointName = "corellia_rebel_tier4_2_assassin_2", zoneName = "space_dathomir", x = 4769, z = 4864, y = 4402},
+		{patrolPointName = "corellia_rebel_tier4_2_assassin_3", zoneName = "space_dathomir", x = 4497, z = 3961, y = 4264},
+		{patrolPointName = "corellia_rebel_tier4_2_assassin_4", zoneName = "space_dathomir", x = 4233, z = 3085, y = 4131},
+		{patrolPointName = "corellia_rebel_tier4_2_assassin_5", zoneName = "space_dathomir", x = 4052, z = 2486, y = 4039},
+		{patrolPointName = "corellia_rebel_tier4_2_assassin_6", zoneName = "space_dathomir", x = 3608, z = 1014, y = 3815},
 	},
 }
+
+assassinate_corellia_rebel_tier4_2.triggerFailureSplitQuest = startArkonFallback
 
 registerScreenPlay("assassinate_corellia_rebel_tier4_2", true)
 
@@ -1431,7 +1446,7 @@ delivery_no_pickup_corellia_rebel_tier4_2_a = SpaceDeliveryNoPickupScreenplay:ne
 	parentQuestName = "corellia_rebel_tier4_2",
 
 	deliveryShip = "rebel_smuggler_tier3",
-	deliveryPoint = "space_dathomir:corellia_rebel_tier4_2_a_delivery",
+	deliveryPoint = {x = 5242, z = 4462, y = -48},
 
 	attackDelay = 45,
 
@@ -1466,24 +1481,24 @@ rescue_corellia_rebel_tier4_2_b = SpaceRescueScreenplay:new {
 	parentQuestName = "corellia_rebel_tier4_2",
 
 	rescueShip = "reb_diplomat_tier4",
-	rescueArrivalDelay = 3,
+	arrivalDelay = 3,
+	rescueLocation = {x = 3872, z = 4158, y = -2791},
+	repairDelay = 30,
 
-	rescuePoints = {
-		{patrolPointName = "corellia_rebel_tier4_2_b_rescue_1", zoneName = "space_dathomir", x = 3872, z = 4158, y = -2791, escortNumber = 1, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_2_b_rescue_2", zoneName = "space_dathomir", x = 2827, z = 3579, y = -4145, escortNumber = 2, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_2_b_rescue_3", zoneName = "space_dathomir", x = 2103, z = 3204, y = -5079, escortNumber = 3, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_2_b_rescue_4", zoneName = "space_dathomir", x = 1424, z = 2853, y = -5956, escortNumber = 4, radius = 250},
+	escortPoints = {
+		{patrolPointName = "corellia_rebel_tier4_2_b_rescue_2", zoneName = "space_dathomir", x = 2827, z = 3579, y = -4145, escortNumber = 1, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_2_b_rescue_3", zoneName = "space_dathomir", x = 2103, z = 3204, y = -5079, escortNumber = 2, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_2_b_rescue_4", zoneName = "space_dathomir", x = 1424, z = 2853, y = -5956, escortNumber = 3, radius = 250},
 	},
 
-	attackDelay = 50,
-
+	-- Rescue spawns all groups together. Split the ambush between repairs and departure.
+	attackDelay = 10,
 	attackShips = {
 		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_bomber_tier4"},
+	},
+	escortAttackDelay = 15,
+	escortAttackShips = {
 		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_interceptor_tier4"},
-		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_interceptor_tier4"},
-		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
-		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
-		{"imp_tie_fighter_tier3", "imp_tie_fighter_tier3", "imp_tie_fighter_tier3"},
 	},
 }
 
@@ -1503,12 +1518,13 @@ space_battle_corellia_rebel_tier4_3 = SpaceBattleScreenplay:new {
 	sideQuest = true,
 	sideQuestType = "space_battle",
 	sideQuestName = "corellia_rebel_tier4_3_a",
-	sideQuestType2 = "survival",
-	sideQuestName2 = "corellia_rebel_tier4_3_b",
+	sideFailQuestType = "survival",
+	sideFailQuestName = "corellia_rebel_tier4_3_b",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL,
+	failureSplitOnObjectiveOnly = true,
+	protectAlliedShips = true,
 
-	-- sideQuestSplitType = "both",
-
-	battlePoint = "space_dathomir:corellia_rebel_tier4_3_battle_point",
+	battleLocation = {x = 4405, z = -3064, y = -1673},
 	allyArrivalDelay = 60,
 	enemyArrivalDelay = 30,
 	allyOriginDist = 600,
@@ -1558,7 +1574,7 @@ space_battle_corellia_rebel_tier4_3_a = SpaceBattleScreenplay:new {
 	parentQuestType = "space_battle",
 	parentQuestName = "corellia_rebel_tier4_3",
 
-	battlePoint = "space_dathomir:corellia_rebel_tier4_3_a_battle_point",
+	battleLocation = {x = 4023, z = -5441, y = -6391},
 	allyArrivalDelay = 30,
 	enemyArrivalDelay = 45,
 	allyOriginDist = 600,
@@ -1603,7 +1619,10 @@ survival_corellia_rebel_tier4_3_b = SpaceSurvivalScreenplay:new {
 	parentQuestName = "corellia_rebel_tier4_3",
 
 	survivalTime = 480,
-	survivalPoint = "space_dathomir:corellia_rebel_tier4_3_b_survival",
+	survivalPoint = {x = 3985, z = -6926, y = -5807},
+	survivalUpdateInterval = 60,
+	survivalMaxDistance = 1500,
+	retainWaypointDuringSurvival = true,
 	delayToFirstAttack = 5,
 
 	attackDelay = 45,
@@ -1633,10 +1652,10 @@ recovery_corellia_rebel_tier4_4 = SpaceRecoveryScreenplay:new {
 	sideQuest = true,
 	sideQuestType = "assassinate",
 	sideQuestName = "corellia_rebel_tier4_4_a",
-	sideQuestType2 = "rescue",
-	sideQuestName2 = "corellia_rebel_tier4_4_b",
-
-	-- sideQuestSplitType = "both",
+	sideFailQuestType = "rescue",
+	sideFailQuestName = "corellia_rebel_tier4_4_b",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL,
+	failureSplitOnObjectiveOnly = true,
 
 	arrivalDelay = 10,
 	recoveryDelay = 30,
@@ -1669,6 +1688,10 @@ recovery_corellia_rebel_tier4_4 = SpaceRecoveryScreenplay:new {
 	},
 }
 
+recovery_corellia_rebel_tier4_4.triggerFailureSplitQuest = startArkonFallback
+recovery_corellia_rebel_tier4_4.setupRecover = whileActive(SpaceRecoveryScreenplay.setupRecover)
+recovery_corellia_rebel_tier4_4.spawnRecoveryShip = whileActive(SpaceRecoveryScreenplay.spawnRecoveryShip)
+
 registerScreenPlay("recovery_corellia_rebel_tier4_4", true)
 
 -- Mission 4 Side Quest A: Assassinate (Space Endor - Destroy Imperial freighters carrying station materials)
@@ -1696,6 +1719,7 @@ assassinate_corellia_rebel_tier4_4_a = SpaceAssassinateScreenplay:new {
 
 	arrivalDelay = 10,
 	failTimer = 20,
+	showTargetWaypointOnStart = true,
 
 	assassinateSpawns = {
 		target = "imp_freighterheavy_tier4",
@@ -1737,26 +1761,26 @@ rescue_corellia_rebel_tier4_4_b = SpaceRescueScreenplay:new {
 	parentQuestName = "corellia_rebel_tier4_4",
 
 	rescueShip = "spynet_spy_tier4",
-	rescueArrivalDelay = 5,
+	arrivalDelay = 5,
+	rescueLocation = {x = -961, z = -5548, y = 513},
+	repairDelay = 30,
 
-	rescuePoints = {
-		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_1", zoneName = "space_endor", x = -961, z = -5548, y = 513, escortNumber = 1, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_2", zoneName = "space_endor", x = -1637, z = -5535, y = 354, escortNumber = 2, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_3", zoneName = "space_endor", x = -2330, z = -5523, y = 191, escortNumber = 3, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_4", zoneName = "space_endor", x = -3110, z = -5509, y = 7, escortNumber = 4, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_5", zoneName = "space_endor", x = -3915, z = -5494, y = -182, escortNumber = 5, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_6", zoneName = "space_endor", x = -4794, z = -5884, y = -52, escortNumber = 6, radius = 250},
+	escortPoints = {
+		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_2", zoneName = "space_endor", x = -1637, z = -5535, y = 354, escortNumber = 1, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_3", zoneName = "space_endor", x = -2330, z = -5523, y = 191, escortNumber = 2, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_4", zoneName = "space_endor", x = -3110, z = -5509, y = 7, escortNumber = 3, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_5", zoneName = "space_endor", x = -3915, z = -5494, y = -182, escortNumber = 4, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_4_b_rescue_6", zoneName = "space_endor", x = -4794, z = -5884, y = -52, escortNumber = 5, radius = 250},
 	},
 
-	attackDelay = 50,
-
+	-- Rescue spawns all groups together. Split the ambush between repairs and departure.
+	attackDelay = 10,
 	attackShips = {
 		{"imp_tie_advanced_tier4", "imp_tie_aggressor_tier4", "imp_tie_interceptor_tier4"},
+	},
+	escortAttackDelay = 15,
+	escortAttackShips = {
 		{"imp_tie_interceptor_tier4", "imp_tie_interceptor_tier4", "imp_tie_interceptor_tier4"},
-		{"imp_tie_interceptor_tier4", "imp_tie_interceptor_tier4", "imp_tie_oppressor_tier4"},
-		{"imp_tie_fighter_tier4", "imp_tie_fighter_tier4", "imp_tie_fighter_tier4"},
-		{"imp_tie_fighter_tier4", "imp_tie_fighter_tier4", "imp_tie_fighter_tier4"},
-		{"imp_tie_fighter_tier4", "imp_tie_fighter_tier4", "imp_tie_fighter_tier4"},
 	},
 }
 
@@ -1780,7 +1804,7 @@ space_battle_corellia_rebel_tier4_4_c = SpaceBattleScreenplay:new {
 	parentQuestType = "assassinate",
 	parentQuestName = "corellia_rebel_tier4_4_a",
 
-	battlePoint = "space_endor:corellia_rebel_tier4_4_c_battle_point",
+	battleLocation = {x = 318, z = 4729, y = 4803},
 	allyArrivalDelay = 60,
 	enemyArrivalDelay = 85,
 	allyOriginDist = 800,
@@ -1811,33 +1835,8 @@ space_battle_corellia_rebel_tier4_4_c = SpaceBattleScreenplay:new {
 
 registerScreenPlay("space_battle_corellia_rebel_tier4_4_c", true)
 
--- Master Mission: Destroy
-destroy_corellia_rebel_master = SpaceDestroyScreenplay:new {
-	className = "destroy_corellia_rebel_master",
-
-	questName = "corellia_rebel_master",
-	questType = "destroy",
-
-	questZone = "space_corellia",
-
-	creditReward = 10000,
-
-	sideQuest = false,
-	sideQuestType = "",
-
-	killsRequired = 10,
-
-	shipLocations = {},
-
-	shipTypes = {
-		"imp_tie_fighter_tier4", "imp_tie_fighter_tier5", "imp_tie_bomber_tier4", "imp_tie_bomber_tier5",
-		"imp_tie_interceptor_tier4", "imp_tie_interceptor_tier5", "imp_tie_advanced_tier4", "imp_tie_advanced_tier5",
-	},
-}
-
-registerScreenPlay("destroy_corellia_rebel_master", true)
-
--- Aqzow Duty Missions
+-- Admiral Burke issues the two Rebel Kessel missions in KesselMasterEncounterScreenplay.
+-- Arkon Duty Missions
 
 -- Escort Duty (Space Dathomir - Escort Nym freighters carrying loot from Imperial outpost raid)
 escort_duty_corellia_rebel_tier4_1 = SpaceDutyEscortScreenplay:new {
@@ -1859,10 +1858,10 @@ escort_duty_corellia_rebel_tier4_1 = SpaceDutyEscortScreenplay:new {
 	escortShips = {"nym_freighterheavy_tier4", "nym_freighterlight_tier4", "nym_freightermedium_tier4"},
 
 	escortPoints = {
-		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_1", zoneName = "space_dathomir", escortNumber = 1, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_2", zoneName = "space_dathomir", escortNumber = 2, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_3", zoneName = "space_dathomir", escortNumber = 3, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_4", zoneName = "space_dathomir", escortNumber = 4, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_1", zoneName = "space_dathomir", x = 3237, z = -1676, y = -4704, escortNumber = 1, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_2", zoneName = "space_dathomir", x = 3436, z = -191, y = -4597, escortNumber = 2, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_3", zoneName = "space_dathomir", x = 4148, z = -1451, y = -4735, escortNumber = 3, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_escort_duty_4", zoneName = "space_dathomir", x = 5597, z = -1843, y = -4732, escortNumber = 4, radius = 250},
 	},
 
 	attackDelay = 50,
@@ -1874,6 +1873,18 @@ escort_duty_corellia_rebel_tier4_1 = SpaceDutyEscortScreenplay:new {
 		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_interceptor_tier4"},
 	},
 }
+
+escort_duty_corellia_rebel_tier4_1.setupEscort = whileActive(SpaceDutyEscortScreenplay.setupEscort)
+escort_duty_corellia_rebel_tier4_1.spawnEscortShip = whileActive(SpaceEscortScreenplay.spawnEscortShip)
+escort_duty_corellia_rebel_tier4_1.resetDutyMission = whileActive(SpaceDutyEscortScreenplay.resetDutyMission)
+
+-- Abandoning before the rendezvous is valid. The base escort cleanup expects
+-- an existing ship and otherwise reports a missing escort as a script error.
+function escort_duty_corellia_rebel_tier4_1:despawnShips(pPlayer)
+	if readData(SceneObject(pPlayer):getObjectID() .. ":" .. self.className .. ":escortID:") ~= 0 then
+		SpaceEscortScreenplay.despawnShips(self, pPlayer)
+	end
+end
 
 registerScreenPlay("escort_duty_corellia_rebel_tier4_1", true)
 
@@ -1892,23 +1903,25 @@ rescue_duty_corellia_rebel_tier4_1 = SpaceDutyRescueScreenplay:new {
 	sideQuest = false,
 	sideQuestType = "",
 
-	targetShips = {"reb_xwing_tier4", "reb_transport_tier4", "reb_ywing_tier4", "reb_ykl37r_tier4", "reb_freightermedium_tier4", "reb_freighterheavy_tier4", "reb_freighterlight_tier4"},
+	rescueShip = "reb_transport_tier4",
+	arrivalDelay = 3,
+	rescueLocation = {x = -6498, z = 2434, y = 6490},
+	repairDelay = 30,
 
-	targetArrivalDelay = 3,
-
-	recoveryPoints = {
-		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_1", zoneName = "space_dantooine", radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_2", zoneName = "space_dantooine", radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_3", zoneName = "space_dantooine", radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_4", zoneName = "space_dantooine", radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_5", zoneName = "space_dantooine", radius = 250},
+	escortPoints = {
+		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_2", zoneName = "space_dantooine", x = -6091, z = 1362, y = 6466, escortNumber = 1, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_3", zoneName = "space_dantooine", x = -5424, z = 869, y = 5905, escortNumber = 2, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_4", zoneName = "space_dantooine", x = -4674, z = 397, y = 5223, escortNumber = 3, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_rescue_duty_5", zoneName = "space_dantooine", x = -3889, z = -96, y = 4508, escortNumber = 4, radius = 250},
 	},
 
-	attackDelay = 60,
-
+	-- Rescue spawns all groups together. Split the ambush between repairs and departure.
+	attackDelay = 10,
 	attackShips = {
 		{"imp_lambda_shuttle_tier4", "imp_lambda_shuttle_tier4", "imp_lambda_shuttle_tier4"},
-		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_advanced_tier4"},
+	},
+	escortAttackDelay = 15,
+	escortAttackShips = {
 		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_advanced_tier4"},
 	},
 }
@@ -1930,8 +1943,8 @@ recovery_duty_corellia_rebel_tier4_1 = SpaceDutyRecoveryScreenplay:new {
 	sideQuest = false,
 	sideQuestType = "",
 
-	targetShip = "lambdashuttle_troop_transport_ace",
-	targetArrivalDelay = 10,
+	recoverShip = "lambdashuttle_troop_transport_ace",
+	arrivalDelay = 10,
 	recoveryDelay = 30,
 
 	recoveryFaction = "nym",
@@ -1940,17 +1953,17 @@ recovery_duty_corellia_rebel_tier4_1 = SpaceDutyRecoveryScreenplay:new {
 	escortShips = {"imp_tie_interceptor_tier4"},
 
 	preRecoveryPoints = {
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_1", zoneName = "space_endor", escortNumber = 1, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_2", zoneName = "space_endor", escortNumber = 2, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_3", zoneName = "space_endor", escortNumber = 3, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_4", zoneName = "space_endor", escortNumber = 4, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_1", zoneName = "space_endor", x = -3500, z = 800, y = -4700, escortNumber = 1, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_2", zoneName = "space_endor", x = -3484, z = 1675, y = -4689, escortNumber = 2, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_3", zoneName = "space_endor", x = -3482, z = 2680, y = -4693, escortNumber = 3, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_4", zoneName = "space_endor", x = -3510, z = 3821, y = -4710, escortNumber = 4, radius = 250},
 	},
 
 	recoveryPoints = {
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_5", zoneName = "space_endor", escortNumber = 1, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_6", zoneName = "space_endor", escortNumber = 2, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_7", zoneName = "space_endor", escortNumber = 3, radius = 250},
-		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_8", zoneName = "space_endor", escortNumber = 4, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_5", zoneName = "space_endor", x = -4308, z = 2410, y = -4170, escortNumber = 1, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_6", zoneName = "space_endor", x = -5138, z = 2114, y = -3706, escortNumber = 2, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_7", zoneName = "space_endor", x = -6299, z = 1699, y = -3069, escortNumber = 3, radius = 250},
+		{patrolPointName = "corellia_rebel_tier4_1_recovery_duty_8", zoneName = "space_endor", x = -7338, z = 1328, y = -2499, escortNumber = 4, radius = 250},
 	},
 
 	attackDelay = 45,
@@ -1961,6 +1974,9 @@ recovery_duty_corellia_rebel_tier4_1 = SpaceDutyRecoveryScreenplay:new {
 		{"imp_tie_fighter_tier4", "imp_tie_interceptor_tier4", "imp_tie_fighter_tier4", "imp_tie_advanced_tier4"},
 	},
 }
+
+recovery_duty_corellia_rebel_tier4_1.setupRecover = whileActive(SpaceRecoveryScreenplay.setupRecover)
+recovery_duty_corellia_rebel_tier4_1.spawnRecoveryShip = whileActive(SpaceRecoveryScreenplay.spawnRecoveryShip)
 
 registerScreenPlay("recovery_duty_corellia_rebel_tier4_1", true)
 
@@ -2059,7 +2075,8 @@ HavocSquadronScreenplay = ScreenPlay:new {
 	TIER4_QUEST_STRING_4_SIDE1 = {type = "assassinate", name = "corellia_rebel_tier4_4_a"},
 	TIER4_QUEST_STRING_4_SIDE2 = {type = "rescue", name = "corellia_rebel_tier4_4_b"},
 	TIER4_QUEST_STRING_4_SIDE3 = {type = "space_battle", name = "corellia_rebel_tier4_4_c"},
-	TIER4_QUEST_STRING_MASTER = {type = "destroy", name = "corellia_rebel_master"},
+	TIER4_QUEST_STRING_MASTER = {type = "destroy", name = "master_rebel_1"},
+	TIER4_QUEST_STRING_MASTER_2 = {type = "destroy", name = "master_rebel_2"},
 	TIER4_QUEST_STRING_DUTY_1 = {type = "escort_duty", name = "corellia_rebel_tier4_1"},
 	TIER4_QUEST_STRING_DUTY_2 = {type = "rescue_duty", name = "corellia_rebel_tier4_1"},
 	TIER4_QUEST_STRING_DUTY_3 = {type = "recovery_duty", name = "corellia_rebel_tier4_1"},
@@ -2076,8 +2093,18 @@ local aqzowFinal = {
 	destroy_surpriseattack_corellia_rebel_tier3_4_b, space_battle_corellia_rebel_tier3_4_c,
 	survival_corellia_rebel_tier3_4_d
 }
-local arkonFirst = {
-	survival_corellia_rebel_tier4_1, space_battle_corellia_rebel_tier4_1_a, space_battle_corellia_rebel_tier4_1_b
+-- Each chain lists its main assignment and all its possible follow-ups.
+-- Mission 4 converges on the same freighter intercept and final battle even
+-- when losing the shuttle first requires rescuing the spy.
+local arkonMissions = {
+	{survival_corellia_rebel_tier4_1, space_battle_corellia_rebel_tier4_1_a, space_battle_corellia_rebel_tier4_1_b},
+	{assassinate_corellia_rebel_tier4_2, delivery_no_pickup_corellia_rebel_tier4_2_a, rescue_corellia_rebel_tier4_2_b},
+	{space_battle_corellia_rebel_tier4_3, space_battle_corellia_rebel_tier4_3_a, survival_corellia_rebel_tier4_3_b},
+	{recovery_corellia_rebel_tier4_4, rescue_corellia_rebel_tier4_4_b, assassinate_corellia_rebel_tier4_4_a, space_battle_corellia_rebel_tier4_4_c},
+}
+local arkonDuties = {
+	escort_duty_corellia_rebel_tier4_1, rescue_duty_corellia_rebel_tier4_1,
+	recovery_duty_corellia_rebel_tier4_1, destroy_duty_corellia_rebel_tier4_1
 }
 
 local function active(pPlayer, chain)
@@ -2093,15 +2120,100 @@ local function complete(pPlayer, quest)
 	return SpaceHelpers:isSpaceQuestComplete(pPlayer, quest.questType, quest.questName)
 end
 
--- Only clear the selected, inactive attempt. A delayed handoff from a previous
--- attempt must not reappear after a pilot restarts at the trainer.
-local function prepareRetry(pPlayer, chain)
+-- Cancel player-bound events before a retry or squadron resignation. A delayed
+-- handoff or a previous docking timer must not affect the new attempt.
+local pendingEvents = {
+	"startQuest", "completeQuest", "failQuest", "checkEnteredZone", "sendSurvivalUpdate",
+	"setupRescue", "spawnAttackers", "repairsComplete", "spawnEscortAttackers",
+	"startFirstLeg", "spawnFreighter", "startDocking", "finishDocking", "spawnAttackWave",
+	"verifyQuestInitialized", "setupRecover", "spawnRecoveryShip", "startRecovery",
+	"setupEscort", "spawnEscortShip", "resetDutyMission", "getTargetLocation",
+}
+
+local function stageKey(pPlayer, quest)
+	return SceneObject(pPlayer):getObjectID() .. ":" .. quest.className .. ":arkonStage"
+end
+
+local function cancelStageEvents(pPlayer, quest)
+	for _, callback in ipairs(pendingEvents) do
+		cancelEvent(quest.className, callback, pPlayer)
+	end
+	-- Recovery and escort schedule some callbacks on the ship rather than
+	-- the pilot. Cancel those before the ship starts its delayed despawn.
+	local id = SceneObject(pPlayer):getObjectID()
+	local shipID
+	if quest.questType == "recovery" or quest.questType == "recovery_duty" then
+		shipID = readData(id .. quest.className .. ":recoveryShip:")
+	elseif quest.questType == "escort_duty" then
+		shipID = readData(id .. ":" .. quest.className .. ":escortID:")
+	end
+	if shipID and shipID ~= 0 then
+		local ship = getSceneObject(shipID)
+		if ship and SceneObject(ship):isShipAiAgent() and ShipAiAgent(ship):getMissionOwnerID() == id then
+			for _, callback in ipairs({"startRecovery", "continueRecovery", "assignRecoveryPoints", "assignEscortPoints", "checkEscort", "spawnAttackWave"}) do
+				cancelEvent(quest.className, callback, ship)
+			end
+		end
+	end
+end
+
+-- MissionManager clears the journal before calling failQuest(player, "false")
+-- on a manual abort. Track the stage that actually started so this case can
+-- be distinguished from a parent failure sent to an unused alternative leg.
+local function trackArkonStage(quest)
+	local start, finish, fail = quest.startQuest, quest.completeQuest, quest.failQuest
+	function quest:startQuest(pPlayer, pNpc)
+		if pPlayer == nil or SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName) then return end
+		start(self, pPlayer, pNpc)
+		if SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName) then
+			writeData(stageKey(pPlayer, self), 1)
+		end
+	end
+
+	function quest:completeQuest(pPlayer, notifyClient)
+		-- Delayed recovery completions and duty rewards must still be earned.
+		if not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName) then return end
+		deleteData(stageKey(pPlayer, self))
+		return finish(self, pPlayer, notifyClient)
+	end
+
+	function quest:failQuest(pPlayer, notifyClient)
+		if pPlayer == nil then return end
+		local running = SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+		local aborted = not running and notifyClient == "false" and not complete(pPlayer, self)
+		local key = stageKey(pPlayer, self)
+		if aborted and readData(key) ~= 1 then return end
+		if running or aborted then
+			deleteData(key)
+			cancelStageEvents(pPlayer, self)
+		end
+		if aborted then
+			-- This is cleanup only. A voluntary abort never earns a fallback.
+			self:resetQuest(pPlayer)
+			if self.parentQuestType ~= "" then
+				createEvent(200, self.parentQuestType .. "_" .. self.parentQuestName, "failQuest", pPlayer, "false")
+			end
+			return
+		end
+		return fail(self, pPlayer, notifyClient)
+	end
+end
+
+for _, chain in ipairs(arkonMissions) do
+	for _, quest in ipairs(chain) do trackArkonStage(quest) end
+end
+for _, quest in ipairs(arkonDuties) do trackArkonStage(quest) end
+
+local function clearChain(pPlayer, chain)
 	for i = #chain, 1, -1 do
 		local quest = chain[i]
-		cancelEvent(quest.className, "startQuest", pPlayer)
-		cancelEvent(quest.className, "completeQuest", pPlayer)
-		cancelEvent(quest.className, "failQuest", pPlayer)
-		quest:resetQuest(pPlayer)
+		cancelStageEvents(pPlayer, quest)
+		local key = stageKey(pPlayer, quest)
+		-- Never reset an unrelated rescue, which clears waypoints at its coordinates.
+		if SpaceHelpers:isSpaceQuestActive(pPlayer, quest.questType, quest.questName) or readData(key) == 1 then
+			deleteData(key)
+			quest:resetQuest(pPlayer)
+		end
 		SpaceHelpers:clearSpaceQuest(pPlayer, quest.questType, quest.questName, false)
 	end
 end
@@ -2116,27 +2228,53 @@ end
 
 function HavocSquadronScreenplay:retryAqzowFinal(pPlayer, pNpc)
 	if not self:isAqzowFinalActive(pPlayer) and not self:isAqzowFinalComplete(pPlayer) then
-		prepareRetry(pPlayer, aqzowFinal)
+		clearChain(pPlayer, aqzowFinal)
 		aqzowFinal[1]:startQuest(pPlayer, pNpc)
 	end
 end
 
-function HavocSquadronScreenplay:isArkonFirstActive(pPlayer)
-	return active(pPlayer, arkonFirst)
+function HavocSquadronScreenplay:hasActiveArkonQuest(pPlayer)
+	for _, chain in ipairs(arkonMissions) do
+		if active(pPlayer, chain) then return true end
+	end
+	return active(pPlayer, arkonDuties)
 end
 
-function HavocSquadronScreenplay:isArkonFirstComplete(pPlayer)
-	-- Losing the defence objective fails the survival journal before the rescue battle.
-	return complete(pPlayer, arkonFirst[2]) or complete(pPlayer, arkonFirst[3])
+-- Count consecutive terminal journals only. A failed objective can still lead
+-- to a successful fallback. The parent journal or a payment flag is insufficient.
+function HavocSquadronScreenplay:getArkonProgress(pPlayer)
+	for number, chain in ipairs(arkonMissions) do
+		if not complete(pPlayer, chain[#chain]) and (number == 4 or not complete(pPlayer, chain[2])) then
+			return number - 1
+		end
+	end
+	return #arkonMissions
 end
 
-function HavocSquadronScreenplay:startArkonFirst(pPlayer, pNpc)
-	local key = SceneObject(pPlayer):getObjectID() .. self.TIER4_QUEST_STRING_1.name .. ":attempted"
-	if getQuestStatus(key) == "1" then
-		prepareRetry(pPlayer, arkonFirst)
+function HavocSquadronScreenplay:claimArkonMission(pPlayer, number)
+	local main = arkonMissions[number][1]
+	local key = SceneObject(pPlayer):getObjectID() .. main.questName .. ":reward"
+	if getQuestStatus(key) ~= "1" then
+		setQuestStatus(key, 1)
+		main:rewardPlayer(pPlayer)
+	end
+end
+
+function HavocSquadronScreenplay:startArkonMission(pPlayer, pNpc, number)
+	local chain = arkonMissions[number]
+	local main = chain[1]
+	local key = SceneObject(pPlayer):getObjectID() .. main.questName .. ":attempted"
+	if getQuestStatus(key) == "1" or complete(pPlayer, main) then
+		clearChain(pPlayer, chain)
 	end
 	setQuestStatus(key, 1)
-	arkonFirst[1]:startQuest(pPlayer, pNpc)
+	main:startQuest(pPlayer, pNpc)
+end
+
+function HavocSquadronScreenplay:startArkonDuty(pPlayer, pNpc, number)
+	local duty = arkonDuties[number]
+	clearChain(pPlayer, {duty})
+	duty:startQuest(pPlayer, pNpc)
 end
 
 -- Reset functions for quest clearing
@@ -2276,56 +2414,15 @@ function HavocSquadronScreenplay:resetAqzowQuests(pPlayer)
 end
 
 function HavocSquadronScreenplay:resetArkonQuests(pPlayer)
-	if (pPlayer == nil) then
-		return
-	end
-
-	-- Mission 1
-	survival_corellia_rebel_tier4_1:resetQuest(pPlayer)
-	space_battle_corellia_rebel_tier4_1_a:resetQuest(pPlayer)
-	space_battle_corellia_rebel_tier4_1_b:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1.type, self.TIER4_QUEST_STRING_1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1_SIDE1.type, self.TIER4_QUEST_STRING_1_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1_SIDE2.type, self.TIER4_QUEST_STRING_1_SIDE2.name, false)
-
-	-- Mission 2
-	assassinate_corellia_rebel_tier4_2:resetQuest(pPlayer)
-	delivery_no_pickup_corellia_rebel_tier4_2_a:resetQuest(pPlayer)
-	rescue_corellia_rebel_tier4_2_b:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2.type, self.TIER4_QUEST_STRING_2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2_SIDE1.type, self.TIER4_QUEST_STRING_2_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2_SIDE2.type, self.TIER4_QUEST_STRING_2_SIDE2.name, false)
-
-	-- Mission 3
-	space_battle_corellia_rebel_tier4_3:resetQuest(pPlayer)
-	space_battle_corellia_rebel_tier4_3_a:resetQuest(pPlayer)
-	survival_corellia_rebel_tier4_3_b:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3.type, self.TIER4_QUEST_STRING_3.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3_SIDE1.type, self.TIER4_QUEST_STRING_3_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3_SIDE2.type, self.TIER4_QUEST_STRING_3_SIDE2.name, false)
-
-	-- Mission 4
-	recovery_corellia_rebel_tier4_4:resetQuest(pPlayer)
-	assassinate_corellia_rebel_tier4_4_a:resetQuest(pPlayer)
-	rescue_corellia_rebel_tier4_4_b:resetQuest(pPlayer)
-	space_battle_corellia_rebel_tier4_4_c:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4.type, self.TIER4_QUEST_STRING_4.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE1.type, self.TIER4_QUEST_STRING_4_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE2.type, self.TIER4_QUEST_STRING_4_SIDE2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE3.type, self.TIER4_QUEST_STRING_4_SIDE3.name, false)
-
-	-- Master
-	destroy_corellia_rebel_master:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER.type, self.TIER4_QUEST_STRING_MASTER.name, false)
+	if pPlayer == nil then return end
 
 	local playerID = SceneObject(pPlayer):getObjectID()
-
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":attempted")
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":attempted")
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":attempted")
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":attempted")
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":reward")
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":reward")
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":reward")
-	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward")
+	for _, chain in ipairs(arkonMissions) do
+		clearChain(pPlayer, chain)
+		removeQuestStatus(playerID .. chain[1].questName .. ":attempted")
+		removeQuestStatus(playerID .. chain[1].questName .. ":reward")
+	end
+	clearChain(pPlayer, arkonDuties)
+	clearChain(pPlayer, {destroy_master_rebel_1, destroy_master_rebel_2})
+	removeQuestStatus(playerID .. "HavocSquadronScreenplay:reportToBurke")
 end
