@@ -107,6 +107,12 @@ CitiesAllowed = {
 	{"yavin4", {0, 0, 0, 0, 0}},
 	{"zeltros", {0, 0, 0, 0, 0}}, -- Solo: custom planet (docs/planets/ZELTROS.md); every planet in ZonesEnabled needs a row
 	{"kashyyyk_main", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk (docs/planets/KASHYYYK.md); no player cities until the owner says so
+	{"kashyyyk_dead_forest", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk instance zone, no player cities
+	{"kashyyyk_hunting", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk instance zone, no player cities
+	{"kashyyyk_rryatt_trail", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk instance zone, no player cities
+	{"kashyyyk_north_dungeons", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk instance zone, no player cities
+	{"kashyyyk_south_dungeons", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk instance zone, no player cities
+	{"kashyyyk_pob_dungeons", {0, 0, 0, 0, 0}}, -- Solo: Kashyyyk instance zone, no player cities
 	{"mustafar", {0, 0, 0, 0, 0}}, -- Solo: Mustafar (docs/planets/MUSTAFAR.md); no player cities until the owner says so
 	{"hoth", {0, 0, 0, 0, 0}}, -- Solo: Hoth (docs/planets/HOTH.md); no player cities
 	{"chandrila", {0, 0, 0, 0, 0}}, -- Solo: Chandrila (docs/planets/CHANDRILA.md); no player cities until the owner says so

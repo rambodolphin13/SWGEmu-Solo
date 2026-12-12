@@ -110,6 +110,7 @@ Core3 = {
 	"hutta", -- Solo: Nal Hutta; enable with hutta.tre and planets_registry_hutta.tre in TreFiles and "hutta" in ExtraPlanets (docs/planets/NAL-HUTTA.md)
 	"chandrila", -- Solo: Chandrila; enable with chandrila.tre and planets_registry_chandrila.tre in TreFiles and "chandrila" in ExtraPlanets (docs/planets/CHANDRILA.md)
 	"hoth", -- Solo: Hoth; enable with hoth.tre and planets_registry_hoth.tre in TreFiles and "hoth" in ExtraPlanets (docs/planets/HOTH.md)
+	"kashyyyk_dead_forest", "kashyyyk_hunting", "kashyyyk_rryatt_trail", "kashyyyk_north_dungeons", "kashyyyk_south_dungeons", "kashyyyk_pob_dungeons", -- Solo: Kashyyyk instance zones (docs/planets/KASHYYYK.md); need the floorMaxAboveGround C++ (b6541c3b11)
 	-------- TEST ZONES -------
 	--"09",
 	--"10",

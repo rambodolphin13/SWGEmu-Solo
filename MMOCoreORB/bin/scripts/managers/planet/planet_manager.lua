@@ -634,6 +634,12 @@ ExtraPlanets = {
 	"hoth",
 	"chandrila",
 	"hutta",
+	"kashyyyk_dead_forest",
+	"kashyyyk_hunting",
+	"kashyyyk_rryatt_trail",
+	"kashyyyk_north_dungeons",
+	"kashyyyk_south_dungeons",
+	"kashyyyk_pob_dungeons",
 }
 
 for _, name in ipairs(ExtraPlanets) do
