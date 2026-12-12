@@ -36,6 +36,12 @@ hutta_akk_dog = Creature:new {
 	lootGroups = {
 		{
 			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
+		},
+		{
+			groups = {
 				{group = "voritor_lizard_common", chance = 10000000}
 			},
 			lootChance = 1440000

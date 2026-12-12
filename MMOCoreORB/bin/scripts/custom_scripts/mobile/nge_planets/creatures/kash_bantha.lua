@@ -30,7 +30,20 @@ kash_bantha = Creature:new {
 	diet = HERBIVORE,
 
 	templates = {"object/mobile/kashyyyk_bantha.iff"},
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "kash_bantha_nge_parts", chance = 10000000}
+			},
+			lootChance = 1500000 -- Solo (goal 7, nge_creature_loot)
+		},
+		{
+			groups = {
+				{group = "kashyyyk_relics", chance = 10000000}
+			},
+			lootChance = 500000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",
 	conversationTemplate = "",

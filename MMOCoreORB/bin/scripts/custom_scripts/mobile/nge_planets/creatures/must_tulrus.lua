@@ -30,7 +30,14 @@ must_tulrus = Creature:new {
 	diet = HERBIVORE,
 
 	templates = {"object/mobile/som/tulrus.iff"},
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",
 	conversationTemplate = "",

@@ -34,7 +34,14 @@ hutta_bog_rodent = Creature:new {
 	hues = { 16, 17, 18, 19, 20, 21, 22, 23 },
 	controlDeviceTemplate = "object/intangible/pet/stintaril_hue.iff",
 	scale = 1.1,
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",

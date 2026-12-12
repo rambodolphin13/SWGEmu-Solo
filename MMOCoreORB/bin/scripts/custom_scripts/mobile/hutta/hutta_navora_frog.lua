@@ -33,7 +33,14 @@ hutta_navora_frog = Creature:new {
 	templates = {"object/mobile/chuba_hue.iff"},
 	controlDeviceTemplate = "object/intangible/pet/chuba_hue.iff",
 	hues = { 24, 25, 26, 27, 28, 29, 30, 31 },
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",

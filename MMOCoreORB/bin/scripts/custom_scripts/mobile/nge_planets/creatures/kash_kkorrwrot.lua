@@ -30,7 +30,14 @@ kash_kkorrwrot = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/kkorrwrot.iff"},
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "kashyyyk_relics", chance = 10000000}
+			},
+			lootChance = 500000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",
 	conversationTemplate = "",

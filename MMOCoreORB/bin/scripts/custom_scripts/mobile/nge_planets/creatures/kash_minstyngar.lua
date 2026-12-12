@@ -30,7 +30,20 @@ kash_minstyngar = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/minstyngar.iff"},
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "kash_minstyngar_nge_parts", chance = 10000000}
+			},
+			lootChance = 1500000 -- Solo (goal 7, nge_creature_loot)
+		},
+		{
+			groups = {
+				{group = "kashyyyk_relics", chance = 10000000}
+			},
+			lootChance = 500000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",
 	conversationTemplate = "",

@@ -36,7 +36,20 @@ hoth_tauntaun = Creature:new {
 	templates = {"object/mobile/tauntaun_hue.iff"},
 	hues = { 0, 1, 2, 3, 4, 5, 6, 7 },
 	scale = 1.1,
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "hoth_tauntaun_parts", chance = 10000000}
+			},
+			lootChance = 1500000 -- Solo (goal 7, nge_creature_loot)
+		},
+		{
+			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",
 	conversationTemplate = "",
@@ -77,7 +90,20 @@ hoth_tauntaun_bull = Creature:new {
 	templates = {"object/mobile/tauntaun_hue.iff"},
 	hues = { 0, 1, 2, 3, 4, 5, 6, 7 },
 	scale = 1.3,
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "hoth_tauntaun_parts", chance = 10000000}
+			},
+			lootChance = 1500000 -- Solo (goal 7, nge_creature_loot)
+		},
+		{
+			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",
 	conversationTemplate = "",

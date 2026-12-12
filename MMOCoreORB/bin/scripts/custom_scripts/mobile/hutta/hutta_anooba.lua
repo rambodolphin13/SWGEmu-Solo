@@ -33,7 +33,14 @@ hutta_anooba = Creature:new {
 	templates = {"object/mobile/langlatch_hue.iff"},
 	hues = { 8, 9, 10, 11, 12, 13, 14, 15 },
 	controlDeviceTemplate = "object/intangible/pet/langlatch_hue.iff",
-	lootGroups = {},
+	lootGroups = {
+		{
+			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000 -- Solo (goal 7, nge_creature_loot)
+		},
+	},
 
 	primaryWeapon = "unarmed",
 	secondaryWeapon = "none",
