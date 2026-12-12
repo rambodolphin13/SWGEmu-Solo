@@ -1063,11 +1063,27 @@ uint32 BuildingObjectImplementation::getMaximumNumberOfPlayerItems() {
 
 	//Buildings that don't cost lots have MAXPLAYERITEMS storage space.
 	if (lots == 0)
-		return MAXPLAYERITEMS;
+		return MAXPLAYERITEMS + getSoloCapacityBonus();
 
 	auto maxItems = MAXPLAYERITEMS;
 
-	return Math::min(maxItems, lots * 100);
+	// Solo (goal 7): TCG house capacity items add on top of the stock limit (and may pass the 400 cap).
+	return Math::min(maxItems, lots * 100) + getSoloCapacityBonus();
+}
+
+int BuildingObjectImplementation::getSoloCapacityBonus() {
+	// Bits from SoloHouseCapacityMenuComponent: 1 Beru Whitesun's Cookbook (+100), 2 Housecleaning Kit (+50),
+	// 4 Organizational Datapad (+100).
+	int bonus = 0;
+
+	if (soloCapacityItemsUsed & 1)
+		bonus += 100;
+	if (soloCapacityItemsUsed & 2)
+		bonus += 50;
+	if (soloCapacityItemsUsed & 4)
+		bonus += 100;
+
+	return bonus;
 }
 
 int BuildingObjectImplementation::notifyObjectInsertedToChild(SceneObject* object, SceneObject* child, SceneObject* oldParent) {

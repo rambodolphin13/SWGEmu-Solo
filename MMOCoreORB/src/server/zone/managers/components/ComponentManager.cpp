@@ -169,6 +169,7 @@
 #include "server/zone/objects/tangible/components/SoloTcgContractMenuComponent.h"
 #include "server/zone/objects/tangible/components/SoloGreeterZoneComponent.h"
 #include "server/zone/objects/tangible/components/SoloTcgItemMenuComponent.h"
+#include "server/zone/objects/tangible/components/SoloHouseCapacityMenuComponent.h"
 
 ComponentManager::ComponentManager() {
 	components.put("ContainerComponent", new ContainerComponent());
@@ -392,4 +393,5 @@ ComponentManager::ComponentManager() {
 	components.put("SoloTcgContractMenuComponent", new SoloTcgContractMenuComponent());
 	components.put("SoloGreeterZoneComponent", new SoloGreeterZoneComponent());
 	components.put("SoloTcgItemMenuComponent", new SoloTcgItemMenuComponent()); // goal 7, nge_tcg_items
+	components.put("SoloHouseCapacityMenuComponent", new SoloHouseCapacityMenuComponent()); // goal 7, nge_tcg_capacity
 }

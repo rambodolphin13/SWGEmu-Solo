@@ -66,6 +66,10 @@ class BuildingObject extends StructureObject {
 
 	protected int factionBaseType;
 
+	// Solo (goal 7, nge_tcg_capacity): which TCG house capacity items were used here (bits, see
+	// SoloHouseCapacityMenuComponent); each adds to the item limit in getMaximumNumberOfPlayerItems().
+	protected int soloCapacityItemsUsed;
+
 	public BuildingObject() {
 		Logger.setLoggingName("BuildingObject");
 
@@ -86,6 +90,8 @@ class BuildingObject extends StructureObject {
 		isOwnerResidence = false;
 
 		factionBaseType = 0;
+
+		soloCapacityItemsUsed = 0;
 	}
 
 	@preLocked
@@ -341,6 +347,19 @@ class BuildingObject extends StructureObject {
 	 */
 	@dirty
 	public abstract native unsigned int getMaximumNumberOfPlayerItems();
+
+	// Solo (goal 7): TCG house capacity items. The bonus is the sum of the used items' bonuses.
+	@read
+	public int getSoloCapacityItemsUsed() {
+		return soloCapacityItemsUsed;
+	}
+
+	@preLocked
+	public void setSoloCapacityItemsUsed(int bits) {
+		soloCapacityItemsUsed = bits;
+	}
+
+	public native int getSoloCapacityBonus();
 
 	@dirty
 	public string getRedeedMessage() {

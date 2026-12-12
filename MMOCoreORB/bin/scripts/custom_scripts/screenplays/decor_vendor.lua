@@ -1132,6 +1132,9 @@ DecorVendor.categories = {
 		{ name = "Wookiee Ceremonial Pipe", template = "object/tangible/tcg/series3/consumable_wookiee_ceremonial_pipe.iff", price = 10000 }, -- Solo (goal 7, nge_tcg_items mod)
 		{ name = "X-Wing Fighter Familiar Deed", template = "object/tangible/tcg/series7/familiar_deed_xwing_fighter.iff", price = 50000 }, -- Solo (goal 7, nge_tcg_items mod)
 		{ name = "Yoda Soup Bowl Replica", template = "object/tangible/tcg/series8/reuseable_yodas_soup.iff", price = 75000 }, -- Solo (goal 7, nge_tcg_items mod)
+		{ name = "Beru Whitesun's Cookbook (+100 house items)", template = "object/tangible/tcg/series1/house_capacity_beru_whitesuns_cookbook.iff", price = 100000 }, -- Solo (goal 7, nge_tcg_capacity mod)
+		{ name = "Housecleaning Kit (+50 house items)", template = "object/tangible/tcg/series1/house_capacity_housecleaning_kit.iff", price = 50000 }, -- Solo (goal 7, nge_tcg_capacity mod)
+		{ name = "Organizational Datapad (+100 house items)", template = "object/tangible/tcg/series1/house_capacity_organizational_datapad.iff", price = 100000 }, -- Solo (goal 7, nge_tcg_capacity mod)
 	}},
 }
 
