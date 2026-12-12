@@ -79,9 +79,9 @@ destroy_corellia_rebel_2 = SpaceDestroyScreenplay:new {
 	killsRequired = 4,
 
 	shipLocations = {
-		{patrolPointName = "imperial_patrol_1", x = 590, z = -3500, y = -6000},
-		{patrolPointName = "imperial_patrol_2", x = -2500, z = 4000, y = 3500},
-		{patrolPointName = "imperial_patrol_3", x = -3800, z = 2500, y = 5000},
+		{patrolPointName = "imperial_patrol_1", x = -7186, z = 410, y = -2021},
+		{patrolPointName = "imperial_patrol_2", x = -6458, z = -2137, y = -1846},
+		{patrolPointName = "imperial_patrol_3", x = -5993, z = -2602, y = -1569},
 	},
 
 	shipTypes = {
