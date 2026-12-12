@@ -452,13 +452,23 @@ with the same boot and route revision. A trace has no session metadata. Keep eac
 Server `735f9dddfb` limits a slot repair to its own HP and armor. Chassis requests accept 112 and -1.
 Omitting the slot retains whole-ship repair. Pricing uses one credit per whole point of missing health,
 rounded down after combining armor and HP. Seven standalone C++ tests with a simulated ship passed.
-Clang 19 syntax checks passed for the command registration unit and test. A Core3 build and an in-game
-repair with two damaged components are still required to check actual billing and client updates.
+Clang 19 syntax checks passed for the command registration unit and test.
 
-The [pilot command audit](PILOT-ABILITIES.md) found 22 registered commands with no ship effects.
-The 52 shipboard droid programs have a separate implementation. Pump Reactor is a suggested first
-ability for implementation and flight testing.
+On 2026-12-12 at 16:19:22 Eastern, Testcodex passed `jtl/slot-billing` 16/16 in `codex-power`
+with DevKit `7170f7f`. A private Core3 build wrapped the repair handler for damage setup and
+state reads. Ordinary requests used the original command. With God mode off, an empty wallet
+blocked the purchase and left all damage intact. A malformed slot also left the ship unchanged.
 
+| Request | Debit | Remaining reactor / engine / chassis damage |
+|---|---|---|
+| Reactor 0 | 17 | 0 / 37 / 11 |
+| Reactor 0 again | 0 | 0 / 37 / 11 |
+| Chassis 112 | 11 | 0 / 37 / 0 |
+| Engine 1 | 37 | 0 / 0 / 0 |
+
+The wallet lost 65 credits and the client received all three payment messages. A graphical
+terminal check remains open. See the [Pump Reactor flight report](PILOT-ABILITIES.md#pump-reactor)
+for the first pilot special and the remaining 21 command stubs.
 
 ## 12. Patrol timers and pilot progression
 
