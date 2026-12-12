@@ -35,6 +35,7 @@ StructureDeedVendor.categories = {
 		{ name = "Tatooine House Medium", template = "object/tangible/deed/player_house_deed/tatooine_house_medium_deed.iff" },
 		{ name = "Tatooine House Small", template = "object/tangible/deed/player_house_deed/tatooine_house_small_deed.iff" },
 		{ name = "Tatooine House Small Style 02", template = "object/tangible/deed/player_house_deed/tatooine_house_small_style_02_deed.iff" },
+		{ name = "Chronicler's Merchant Tent", template = "object/tangible/deed/player_house_deed/pgc_merchant_tent_deed.iff" }, -- nge_structures mod (goal 7)
 	}},
 
 	{ name = "City Structures", deeds = {
@@ -116,6 +117,12 @@ StructureDeedVendor.categories = {
 		{ name = "Theater Corellia", template = "object/tangible/deed/city_deed/theater_corellia_deed.iff" },
 		{ name = "Theater Naboo", template = "object/tangible/deed/city_deed/theater_naboo_deed.iff" },
 		{ name = "Theater Tatooine", template = "object/tangible/deed/city_deed/theater_tatooine_deed.iff" },
+		{ name = "Imperial Fountain", template = "object/tangible/deed/city_deed/city_imperial_fountain_deed.iff" }, -- nge_structures mod (goal 7)
+		{ name = "Imperial Statue", template = "object/tangible/deed/city_deed/city_imperial_statue_deed.iff" }, -- nge_structures mod (goal 7)
+		{ name = "Imperial Garden", template = "object/tangible/deed/city_deed/garden_imperial_01_deed.iff" }, -- nge_structures mod (goal 7)
+		{ name = "Rebel Fountain", template = "object/tangible/deed/city_deed/city_rebel_fountain_deed.iff" }, -- nge_structures mod (goal 7)
+		{ name = "Rebel Statue", template = "object/tangible/deed/city_deed/city_rebel_statue_deed.iff" }, -- nge_structures mod (goal 7)
+		{ name = "Rebel Garden", template = "object/tangible/deed/city_deed/garden_rebel_01_deed.iff" }, -- nge_structures mod (goal 7)
 	}},
 
 	{ name = "Factories", deeds = {
@@ -215,6 +222,8 @@ StructureDeedVendor.categories = {
 		{ name = "VIP Bunker House", template = "object/tangible/deed/player_house_deed/vipbunker_house_deed.iff", price = 500000 },
 		{ name = "Yoda House", template = "object/tangible/deed/player_house_deed/yoda_house_deed.iff", price = 500000 },
 		{ name = "YT-1300 House", template = "object/tangible/deed/player_house_deed/yt1300_house_deed.iff", price = 500000 },
+		{ name = "Barn", template = "object/tangible/deed/player_house_deed/barn_deed.iff", price = 500000 }, -- nge_structures mod (goal 7)
+		{ name = "Diner", template = "object/tangible/deed/player_house_deed/diner_deed.iff", price = 500000 }, -- nge_structures mod (goal 7)
 	}},
 
 	-- Solo: Resource Depot (GOALS.md goal 24). Needs the resource_depot client TRE and server Lua.

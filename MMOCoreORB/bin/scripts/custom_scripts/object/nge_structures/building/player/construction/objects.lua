@@ -1,0 +1,13 @@
+-- Client templates (swg tre finish)
+
+object_building_player_construction_shared_construction_player_barn = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/building/player/construction/shared_construction_player_barn.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_player_construction_shared_construction_player_barn, "object/building/player/construction/shared_construction_player_barn.iff")
+
+object_building_player_construction_shared_construction_player_diner = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/building/player/construction/shared_construction_player_diner.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_player_construction_shared_construction_player_diner, "object/building/player/construction/shared_construction_player_diner.iff")

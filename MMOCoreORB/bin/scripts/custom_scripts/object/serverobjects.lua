@@ -1,6 +1,50 @@
+-- solo_economy (swg tre finish). First: an error in a later mod stops the template load and would hide it.
+includeFile("../custom_scripts/object/solo_economy/serverobjects.lua")
 
 -- Post-14.1 house objects
 includeFile("../custom_scripts/object/post14_houses/serverobjects.lua")
 
+-- barc_speeder (swg tre finish)
+includeFile("../custom_scripts/object/barc_speeder/serverobjects.lua")
+
+-- nge_speeders (swg tre finish)
+includeFile("../custom_scripts/object/nge_speeders/serverobjects.lua")
+
+-- nge_vehicles (swg tre finish)
+includeFile("../custom_scripts/object/nge_vehicles/serverobjects.lua")
+
+-- nge_decor (swg tre finish)
+includeFile("../custom_scripts/object/nge_decor/serverobjects.lua")
+
+-- nge_weapons (swg tre finish)
+includeFile("../custom_scripts/object/nge_weapons/serverobjects.lua")
+
+-- nge_armor (swg tre finish)
+includeFile("../custom_scripts/object/nge_armor/serverobjects.lua")
+
+-- nge_wearables (swg tre finish)
+includeFile("../custom_scripts/object/nge_wearables/serverobjects.lua")
+
+-- nge_ships (swg tre finish)
+includeFile("../custom_scripts/object/nge_ships/serverobjects.lua")
+
+-- nge_tcg (swg tre finish)
+includeFile("../custom_scripts/object/nge_tcg/serverobjects.lua")
+
 -- zeltros (swg tre finish): Zeltros planet buildings. Enable with zeltros.tre on the server, or the template load stops here (docs/planets/ZELTROS.md)
---includeFile("../custom_scripts/object/zeltros/serverobjects.lua")
+includeFile("../custom_scripts/object/zeltros/serverobjects.lua")
+
+-- kashyyyk (swg tre finish)
+includeFile("../custom_scripts/object/kashyyyk/serverobjects.lua")
+
+-- mustafar (swg tre finish)
+includeFile("../custom_scripts/object/mustafar/serverobjects.lua")
+
+-- hoth (swg tre finish)
+includeFile("../custom_scripts/object/hoth/serverobjects.lua")
+
+-- nge_vehicles3 (swg tre finish)
+includeFile("../custom_scripts/object/nge_vehicles3/serverobjects.lua")
+
+-- nge_structures (swg tre finish)
+includeFile("../custom_scripts/object/nge_structures/serverobjects.lua")
