@@ -1,6 +1,7 @@
 # Offline-time policy (GOALS.md goal 11): draft for the owner
 
-Status: **draft, not approved** (Claude, 2026-12-07). Part 1 is what the code does today, read from the source
+Status: **policy approved by the owner 2026-12-10** (see "Owner's answers" at the end); not implemented.
+Drafted by Claude, 2026-12-07. Part 1 is what the code does today, read from the source
 (nothing was changed). Part 2 proposes a rule per system; each row needs the owner's yes, no or change before any
 code is written. Two kinds of "offline": the **server stopped** (nothing runs; wall-clock time still passes) and the
 **player logged out** while the server runs.
@@ -60,3 +61,26 @@ Open questions for the owner:
 2. Rule 4: should harvesters earn during downtime at all, and how many hours?
 3. Rule 6: veteran rewards by days the server ran, or by days you actually logged in?
 4. Anything that *should* advance while the server is off (businesses later, goal 5)?
+
+## Owner's answers (2026-12-10)
+
+1. **Principle: yes.** A stopped server is paused time for anything that costs you; rewards are capped. So rules 1,
+   2, 3, 5 and 8 (listing age) stand as written above. Rules 9 (save the Jawa rotation) and 11 (clock guard) were
+   approved separately the same day; the clock guard's "jumped forward" threshold is **7 days**.
+2. **Harvesters and generators: cap downtime catch-up at 48 hours** (rule 4).
+3. **Veteran rewards count days you logged in**, not calendar days or server days (rule 6). One step per day played.
+4. **Businesses (goal 5), once they earn: capped like harvesters** (48 h of downtime production, upkeep frozen).
+
+Since the draft: the simulated bazaar's daily caps are now saved across restarts (live 2026-12-10, goal 16), so
+rule 8 only needs the listing-age part.
+
+## Implementation status
+
+- Rules 1, 5 and 11 built 2026-12-12 (not deployed): `MMOCoreORB/src/server/zone/managers/offline/DowntimeClock`
+  stores "last seen running" (every minute) and the total stopped time in its own database, `solo_clock`. Each
+  structure keeps how much of that total it has absorbed and moves `lastMaintenanceTime` forward by the rest before
+  charging, so houses, harvesters, generators and factories pay nothing for a stop. Structures that existed before
+  the change start counting from their first update after it (the deploy restart itself is still charged). Up to
+  one minute per stop (between the last heartbeat and the stop) also goes uncharged. GM check: `/server downtime
+  [oid]`. Tests: `DowntimeClockTest`, scenarios `offline/maintenance-before` and `-after`.
+- Everything else: not built yet.
