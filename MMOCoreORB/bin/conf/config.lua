@@ -169,6 +169,7 @@ Core3 = {
 		ReloadStrings = true,
 	},
 	TrePath = "/home/swgemu/tre",
+		"nge_mustafar_npcs.tre", -- Solo: Mustafarians, salvage bandits, mining droids (DevKit/mods/nge_mustafar_npcs)
 		"nge_creatures2.tre", -- Solo: 16 more Kashyyyk/Mustafar creatures (DevKit/mods/nge_creatures2)
 		"nge_creature_loot.tre", -- Solo: NGE junk loot from creatures (DevKit/mods/nge_creature_loot); top: carries every row below
 		"nge_tcg_capacity.tre", -- Solo: TCG house capacity items (DevKit/mods/nge_tcg_capacity); top: carries every row below

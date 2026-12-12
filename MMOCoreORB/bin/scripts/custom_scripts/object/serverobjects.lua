@@ -87,3 +87,6 @@ includeFile("../custom_scripts/object/nge_creature_loot/serverobjects.lua")
 
 -- nge_creatures2 (swg tre finish)
 includeFile("../custom_scripts/object/nge_creatures2/serverobjects.lua")
+
+-- nge_mustafar_npcs (swg tre finish)
+includeFile("../custom_scripts/object/nge_mustafar_npcs/serverobjects.lua")

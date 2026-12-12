@@ -43,6 +43,10 @@ Mustafar (Trials of Obi-Wan / "Secrets of Mustafar") is one 16 km terrain.
   nge_creatures2 (12-12, `DevKit/mods/nge_creatures2`) adds the NGE variants (smoldering lava flea 65, onyx-plated
   xandank 75, blistmok shrieker 78 and trampler 80, magma-drenched tulrus 85, jundak devourer 88) and two one-at-a-time
   bosses: xandank patriarch 90 (nesting grounds) and Sher Kar 100 (Berken's flow).
+- **NPCs** (nge_mustafar_npcs, 12-12, `DevKit/mods/nge_mustafar_npcs`): Mustafarian bands (passive, 60-66) in the smoking
+  forest, nesting grounds and burning plains; salvage bandit camps (66-76) in the mining area, crystal flats and Berken's
+  flow; malfunctioning mining droids (62-82) in the mining area and crystal flats. Flag: the Mustafarian species skeleton
+  is new to the pre-CU client; check in the real client that they animate.
 
   - Each has a lair (fire rocks); lava flea, xandank and tulrus also roam as herds (no building). Lairs spawn at level -5 to +10.
   - Stats are copied from stock creatures of the same level. Names are `customName`s.
