@@ -1,3 +1,4 @@
+#include "server/zone/objects/ship/PilotEffects.h"
 #include "server/zone/managers/spacecombat/SpaceCombatManager.h"
 #include "server/zone/managers/spacecollision/SpaceCollisionManager.h"
 
@@ -113,7 +114,7 @@ void SpaceCombatManager::applyDamage(ShipObject* ship, const ShipProjectile* pro
 	uint8 weaponSlot = projectile->getWeaponSlot();
 	uint32 weaponIndex = ShipObject::WEAPON_COMPONENT_START + weaponSlot;
 
-	float weaponEffect = Math::clamp(0.1f, ship->getComponentEfficiency(weaponIndex), 10.f);
+	float weaponEffect = Math::clamp(0.1f, ship->getComponentEfficiency(weaponIndex) * PilotEffects::factor(ship, PilotEffects::SystemType::Weapon), 10.f);
 	float minDamage = Math::max(ship->getComponentMinDamageMap()->get(weaponIndex) * weaponEffect, 0.f);
 	float maxDamage = Math::max(ship->getComponentMaxDamageMap()->get(weaponIndex) * weaponEffect, minDamage);
 
@@ -238,6 +239,8 @@ float SpaceCombatManager::applyShieldDamage(ShipObject* target, const SpaceColli
 		return damage;
 	}
 
+	// Apply the resistance only to the shield. Overflow converts back at the same rate.
+	effect /= PilotEffects::factor(target, PilotEffects::SystemType::Shield);
 	float shieldDamage = damage * effect;
 
 	if (shieldDamage <= 0.f) {

@@ -5,26 +5,8 @@
 #ifndef ESHIELDS_H_
 #define ESHIELDS_H_
 
-#include "CombatQueueCommand.h"
+#include "server/zone/objects/creature/commands/PilotSpecialCommand.h"
 
-class EshieldsCommand : public CombatQueueCommand {
-public:
+using EshieldsCommand = PilotSpecialCommand<PilotSpecial::Kind::eshields>;
 
-	EshieldsCommand(const String& name, ZoneProcessServer* server)
-		: CombatQueueCommand(name, server) {
-	}
-
-	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
-
-		if (!checkStateMask(creature))
-			return INVALIDSTATE;
-
-		if (!checkInvalidLocomotions(creature))
-			return INVALIDLOCOMOTION;
-
-		return doCombatAction(creature, target);
-	}
-
-};
-
-#endif //ESHIELDS_H_
+#endif

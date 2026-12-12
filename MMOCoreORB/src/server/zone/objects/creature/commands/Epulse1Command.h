@@ -5,26 +5,8 @@
 #ifndef EPULSE1_H_
 #define EPULSE1_H_
 
-#include "CombatQueueCommand.h"
+#include "server/zone/objects/creature/commands/PilotSpecialCommand.h"
 
-class Epulse1Command : public CombatQueueCommand {
-public:
+using Epulse1Command = PilotSpecialCommand<PilotSpecial::Kind::epulse1>;
 
-	Epulse1Command(const String& name, ZoneProcessServer* server)
-		: CombatQueueCommand(name, server) {
-	}
-
-	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
-
-		if (!checkStateMask(creature))
-			return INVALIDSTATE;
-
-		if (!checkInvalidLocomotions(creature))
-			return INVALIDLOCOMOTION;
-
-		return doCombatAction(creature, target);
-	}
-
-};
-
-#endif //EPULSE1_H_
+#endif

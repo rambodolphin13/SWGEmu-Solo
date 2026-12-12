@@ -2,6 +2,7 @@
  * ShipAiAgentImplementation.cpp
  */
 
+#include "server/zone/objects/ship/PilotEffects.h"
 #include <engine/core/ManagedReference.h>
 #include <server/zone/CloseObjectsVector.h>
 #include <engine/util/u3d/Vector3.h>
@@ -1415,6 +1416,9 @@ Vector<uint32> ShipAiAgentImplementation::getActiveWeaponVector() {
 }
 
 bool ShipAiAgentImplementation::fireWeaponAtTarget(ShipObject* targetShip, uint32 slot, uint32 targetSlot) {
+	if (targetShip != nullptr && targetShip->containsPendingTask(PilotEffects::Scramble))
+		return false;
+
 	auto shipManager = ShipManager::instance();
 
 	if (shipManager == nullptr) {
@@ -1958,6 +1962,9 @@ bool ShipAiAgentImplementation::validateTarget() {
 }
 
 bool ShipAiAgentImplementation::validateTarget(ShipObject* targetShip) {
+	if (targetShip != nullptr && targetShip->containsPendingTask(PilotEffects::Scramble))
+		return false;
+
 	if (targetShip == nullptr) {
 		// info("validateTarget target == nullptr", true);
 		return false;

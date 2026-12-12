@@ -5,26 +5,8 @@
 #ifndef BSTRIKE2_H_
 #define BSTRIKE2_H_
 
-#include "CombatQueueCommand.h"
+#include "server/zone/objects/creature/commands/PilotSpecialCommand.h"
 
-class Bstrike2Command : public CombatQueueCommand {
-public:
+using Bstrike2Command = PilotSpecialCommand<PilotSpecial::Kind::bstrike2>;
 
-	Bstrike2Command(const String& name, ZoneProcessServer* server)
-		: CombatQueueCommand(name, server) {
-	}
-
-	int doQueueCommand(CreatureObject* creature, const uint64& target, const UnicodeString& arguments) const {
-
-		if (!checkStateMask(creature))
-			return INVALIDSTATE;
-
-		if (!checkInvalidLocomotions(creature))
-			return INVALIDLOCOMOTION;
-
-		return doCombatAction(creature, target);
-	}
-
-};
-
-#endif //BSTRIKE2_H_
+#endif

@@ -4,6 +4,7 @@
 */
 
 #include "ComponentSlots.h"
+#include "server/zone/objects/ship/PilotEffects.h"
 #include "ReactorPump.h"
 #include "ShipComponentFlag.h"
 #include "system/lang/UnicodeString.h"
@@ -736,7 +737,8 @@ void ShipObjectImplementation::notifyInsertToZone(Zone* zone) {
 }
 
 void ShipObjectImplementation::notifyRemoveFromZone() {
-	if (isPlayerShip() && containsPendingTask(ReactorPump::TaskName)) {
+	if (isPlayerShip()) {
+		PilotEffects::clear(asShipObject());
 		removePendingTask(ReactorPump::TaskName);
 		updateActualEngineValues(false);
 	}
@@ -2395,6 +2397,8 @@ float ShipObjectImplementation::calculateActualComponentEfficiency(uint32 slot) 
 	// Apply the temporary bonus after droid tuning and damage, without ever
 	// writing it to a component or saving a stale value to restore later.
 	float output = getComponentEfficiency(slot) * getComponentCondition(slot);
+	if (slot == Components::ENGINE)
+		output *= PilotEffects::factor(asShipObject(), PilotEffects::SystemType::Engine);
 	if ((slot == Components::ENGINE || slot == Components::REACTOR) &&
 			isPlayerShip() && containsPendingTask(ReactorPump::TaskName)) {
 		output *= ReactorPump::Multiplier;
@@ -2695,6 +2699,7 @@ void ShipObjectImplementation::updateComponentTargetableBitfield(bool notifyClie
 }
 
 void ShipObjectImplementation::resetEfficiency() {
+	PilotEffects::clear(asShipObject());
 	// A fresh launch never inherits the previous flight's temporary output.
 	removePendingTask(ReactorPump::TaskName);
 	auto deltaVector = getDeltaVector();

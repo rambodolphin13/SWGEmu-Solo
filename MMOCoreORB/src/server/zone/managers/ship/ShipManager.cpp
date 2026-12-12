@@ -5,6 +5,7 @@
  *      Author: victor
  */
 
+#include "server/zone/objects/ship/PilotEffects.h"
 #include "ShipManager.h"
 
 #include "server/ServerCore.h"
@@ -1024,9 +1025,11 @@ int ShipManager::notifyDestruction(ShipObject* destructorShip, ShipAiAgent* dest
 		*/
 
 		// This function will return a player ship that either has the highest single damage or highest group damage.
+		// Temporary support ships cannot be farmed for loot, journal credit or XP.
+		bool summoned = destructedShip->containsPendingTask(PilotEffects::Support);
 		auto highestShip = copyThreatMap.getHighestDamagePlayerShip();
 
-		if (highestShip != nullptr) {
+		if (!summoned && highestShip != nullptr) {
 			Locker highestLock(highestShip, destructedShip);
 
 			int minCredits = destructedShip->getMinLootCredits();
@@ -1052,7 +1055,7 @@ int ShipManager::notifyDestruction(ShipObject* destructorShip, ShipAiAgent* dest
 		bool isKesselMasterCorvette = (agentTemplateName == "reb_corellian_corvette_tier4" || agentTemplateName == "imp_corellian_corvette_tier4")
 			&& DirectorManager::instance()->readSharedMemory(destructedKey + ":kesselMasterCorvette") == 1;
 
-		ManagedReference<ShipObject*> playerShip = isKesselMasterCorvette ? nullptr : copyThreatMap.getHighestDamageGroupShip();
+		ManagedReference<ShipObject*> playerShip = (summoned || isKesselMasterCorvette) ? nullptr : copyThreatMap.getHighestDamageGroupShip();
 
 		if (isKesselMasterCorvette) {
 			uint64 questOwnerID = DirectorManager::instance()->readSharedMemory(destructedKey + ":QuestOwner");
@@ -1094,7 +1097,7 @@ int ShipManager::notifyDestruction(ShipObject* destructorShip, ShipAiAgent* dest
 		// Handle Awarding XP
 		ManagedReference<PlayerManager*> playerManager = zoneServer->getPlayerManager();
 
-		if (playerManager != nullptr) {
+		if (!summoned && playerManager != nullptr) {
 			playerManager->disseminateSpaceExperience(destructedShip, &copyThreatMap);
 		}
 	} catch (Exception& e) {
