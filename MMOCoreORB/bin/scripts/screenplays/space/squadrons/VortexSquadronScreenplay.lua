@@ -85,7 +85,7 @@ destroy_naboo_rebel_2 = SpaceDestroyScreenplay:new {
 	},
 
 	shipTypes = {
-		"imp_tie_fighter_tier1", "imp_tie_fighter_tier2", "imp_tie_fighter_tier3", "imp_tie_fighter_tier4",
+		"imp_tie_fighter_tier1", "imp_tie_fighter_tier1_naboo", "imp_tie_fighter_tier2", "imp_tie_fighter_tier3", "imp_tie_fighter_tier4",
 	},
 }
 

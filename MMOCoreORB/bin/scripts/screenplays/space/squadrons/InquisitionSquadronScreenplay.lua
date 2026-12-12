@@ -79,13 +79,13 @@ destroy_naboo_imperial_2 = SpaceDestroyScreenplay:new {
 	killsRequired = 4,
 
 	shipLocations = {
-		{patrolPointName = "droid_vs_rsf_1", x = -4765, z = -502, y = -531},
-		{patrolPointName = "droid_vs_rsf_2", x = -5456, z = 2169, y = -1279},
-		{patrolPointName = "rogue_droid_scrapper_patrol", x = -7060, z = 1785, y = -1125},
+		{patrolPointName = "rebel_cadet_1", x = -6416, z = -2568, y = -4512},
+		{patrolPointName = "rebel_cadet_2", x = 4480, z = -4132, y = -6180},
+		{patrolPointName = "rebel_cadet_3", x = 5492, z = 64, y = 2804},
 	},
 
 	shipTypes = {
-		"rogue_droid_fighter_tier1_naboo", "rogue_droid_fighter_tier1_naboo", "rogue_droid_fighter_tier1_naboo", "rogue_droid_fighter_tier1_naboo",
+		"reb_xwing_cadet_tier1",
 	},
 }
 

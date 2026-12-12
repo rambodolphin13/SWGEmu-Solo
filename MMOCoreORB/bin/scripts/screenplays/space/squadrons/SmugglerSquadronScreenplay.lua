@@ -85,7 +85,9 @@ destroy_tatooine_privateer_2 = SpaceDestroyScreenplay:new {
 	},
 
 	shipTypes = {
+		-- Dravis asks for any Black Sun presence at these three pirate spawns.
 		"blacksun_fighter_s01_tier1", "blacksun_fighter_s02_tier1", "blacksun_aggressor_tier1", "blacksun_vehement_tier1",
+		"blacksun_fighter_s03_tier1", "blacksun_ace_s04_tier1", "blacksun_bomber_s01_tier1", "blacksun_marauder_tier1",
 	},
 }
 

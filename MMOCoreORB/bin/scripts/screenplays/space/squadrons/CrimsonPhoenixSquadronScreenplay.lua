@@ -85,7 +85,7 @@ destroy_tatooine_rebel_3 = SpaceDestroyScreenplay:new {
 	},
 
 	shipTypes = {
-		"imp_tie_fighter_tier1",
+		"imp_tie_fighter_tier1", "imp_tie_fighter_tier1_tatooine",
 	},
 }
 
