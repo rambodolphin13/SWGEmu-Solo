@@ -497,6 +497,35 @@ int PetDeedImplementation::handleObjectMenuSelect(CreatureObject* player, byte s
 			return 1;
 		}
 
+		// Solo: a deed that was never crafted (vendor stock, GM copy) still has PetDeed.idl's defaults, attack speed 0
+		// among them. Its stats then fail PetControlDevice::isValidPet and the player gets the "Invalid Pet" window
+		// instead of a pet. Give it the stats a bio-engineered pet of its level has (adjustPetStats' formulas), then the
+		// level those stats work out to (adjustPetLevel's), so the first call works. Crafted deeds always have a speed.
+		if (attackSpeed <= 0) {
+			int statLevel = level < 1 ? 1 : (level > 75 ? 75 : level);
+			DnaManager* dnaManager = DnaManager::instance();
+
+			int ham = dnaManager->valueForLevel(DnaManager::HAM_LEVEL, statLevel);
+			health = ham;
+			action = ham;
+			mind = ham;
+			regen = dnaManager->valueForLevel(DnaManager::REG_LEVEL, statLevel);
+
+			float dps = dnaManager->valueForLevel(DnaManager::DPS_LEVEL, statLevel);
+			damageMin = round((dps * 2.0) * 0.5);
+			damageMax = round((dps * 2.0) * 1.5);
+			attackSpeed = 2.0;
+			chanceHit = dnaManager->valueForLevel(DnaManager::HIT_LEVEL, statLevel);
+
+			fortitude = dnaManager->valueForLevel(DnaManager::ARM_LEVEL, statLevel);
+			armor = fortitude / 500;
+
+			int calculatedLevel = calculatePetLevel();
+
+			if (calculatedLevel >= 1 && calculatedLevel <= 75)
+				level = calculatedLevel;
+		}
+
 		CreatureTemplateManager* creatureTemplateManager = CreatureTemplateManager::instance();
 		Reference<CreatureTemplate*> petTemplate = creatureTemplateManager->getTemplate(mobileTemplate.hashCode());
 
