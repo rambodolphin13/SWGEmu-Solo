@@ -28,6 +28,24 @@ mustafar_mining_area = {
 			weighting = 15,
 			size = 25,
 		},
+		{
+			lairTemplateName = "must_lava_flea_smoldering_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 60,
+			maxDifficulty = 75,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_xandank_onyx_plated_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 70,
+			maxDifficulty = 85,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
 	}
 }
 

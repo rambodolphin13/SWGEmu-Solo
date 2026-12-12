@@ -19,6 +19,33 @@ mustafar_berkens_flow = {
 			weighting = 10,
 			size = 20,
 		},
+		{
+			lairTemplateName = "must_tulrus_magma_drenched_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 80,
+			maxDifficulty = 95,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_jundak_devourer_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 83,
+			maxDifficulty = 98,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_sher_kar_lair", -- nge_creatures2
+			spawnLimit = 1,
+			minDifficulty = 95,
+			maxDifficulty = 110,
+			numberToSpawn = 1,
+			weighting = 2,
+			size = 25,
+		},
 	}
 }
 

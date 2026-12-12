@@ -19,6 +19,24 @@ mustafar_crystal_flats = {
 			weighting = 15,
 			size = 25,
 		},
+		{
+			lairTemplateName = "must_lava_flea_smoldering_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 60,
+			maxDifficulty = 75,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_blistmok_shrieker_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 73,
+			maxDifficulty = 88,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
 	}
 }
 

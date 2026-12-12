@@ -73,6 +73,78 @@ kashyyyk_main_forest = {
 			weighting = 15,
 			size = 25,
 		},
+		{
+			lairTemplateName = "kash_fern_bicker_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 15,
+			maxDifficulty = 30,
+			numberToSpawn = 15,
+			weighting = 10,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_pug_jumper_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 17,
+			maxDifficulty = 32,
+			numberToSpawn = 15,
+			weighting = 10,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_roroo_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 20,
+			maxDifficulty = 35,
+			numberToSpawn = 15,
+			weighting = 10,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_jyykle_vulture_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 23,
+			maxDifficulty = 38,
+			numberToSpawn = 15,
+			weighting = 12,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_sathog_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 30,
+			maxDifficulty = 45,
+			numberToSpawn = 15,
+			weighting = 12,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_varactyl_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 35,
+			maxDifficulty = 50,
+			numberToSpawn = 15,
+			weighting = 10,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_uwari_beetle_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 37,
+			maxDifficulty = 52,
+			numberToSpawn = 15,
+			weighting = 12,
+			size = 25,
+		},
+		{
+			lairTemplateName = "kash_bolotaur_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 43,
+			maxDifficulty = 58,
+			numberToSpawn = 15,
+			weighting = 10,
+			size = 25,
+		},
 	}
 }
 

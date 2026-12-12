@@ -1,0 +1,46 @@
+-- Solo (goal 7, nge_creatures2): written by DevKit/mods/nge_creatures2/tools/creatures.py. Combat numbers: must_xandank (level 70) x 75/70.
+must_xandank_onyx_plated = Creature:new {
+	customName = "an onyx-plated xandank",
+	socialGroup = "must_xandank_onyx_plated",
+	faction = "",
+	mobType = MOB_CARNIVORE,
+	level = 75,
+	chanceHit = 0.65,
+	damageMin = 550,
+	damageMax = 780,
+	baseXp = 7230,
+	baseHAM = 11790,
+	baseHAMmax = 15000,
+	armor = 1,
+	resists = {160,160,160,150,20,20,20,20,-1},
+	meatType = "meat_reptilian",
+	meatAmount = 90,
+	hideType = "hide_scaley",
+	hideAmount = 80,
+	boneType = "bone_mammal",
+	boneAmount = 60,
+	milk = 0,
+	ferocity = 8,
+	tamingChance = 0,
+	pvpBitmask = AGGRESSIVE + ATTACKABLE + ENEMY,
+	creatureBitmask = PACK + KILLER,
+	optionsBitmask = AIENABLED,
+	diet = CARNIVORE,
+
+	templates = {"object/mobile/som/xandank_onyx_plated.iff"},
+	lootGroups = {
+		{
+			groups = {
+				{group = "nge_creature_parts", chance = 10000000}
+			},
+			lootChance = 1000000
+		},
+	},
+	primaryWeapon = "unarmed",
+	secondaryWeapon = "none",
+	conversationTemplate = "",
+	primaryAttacks = { {"intimidationattack",""},{"stunattack",""} },
+	secondaryAttacks = { }
+}
+
+CreatureTemplates:addCreatureTemplate(must_xandank_onyx_plated, "must_xandank_onyx_plated")

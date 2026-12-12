@@ -19,6 +19,24 @@ mustafar_smoking_forest = {
 			weighting = 10,
 			size = 20,
 		},
+		{
+			lairTemplateName = "must_xandank_onyx_plated_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 70,
+			maxDifficulty = 85,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_tulrus_magma_drenched_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 80,
+			maxDifficulty = 95,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
 	}
 }
 

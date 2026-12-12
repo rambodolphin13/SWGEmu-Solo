@@ -19,6 +19,33 @@ mustafar_burning_plains = {
 			weighting = 15,
 			size = 25,
 		},
+		{
+			lairTemplateName = "must_blistmok_shrieker_herd", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 73,
+			maxDifficulty = 88,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_blistmok_trampler_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 75,
+			maxDifficulty = 90,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_jundak_devourer_lair", -- nge_creatures2
+			spawnLimit = -1,
+			minDifficulty = 83,
+			maxDifficulty = 98,
+			numberToSpawn = 10,
+			weighting = 5,
+			size = 25,
+		},
 	}
 }
 
