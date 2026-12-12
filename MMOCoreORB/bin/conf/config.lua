@@ -141,7 +141,8 @@ Core3 = {
 		"space_lok",
 		"space_naboo",
 		"space_tatooine",
-		"space_yavin4"
+		"space_yavin4",
+		"space_kashyyyk", -- Solo: needs space_kashyyyk.tre in TreFiles (docs/planets/SPACE-ZONES.md)
 		---- TEST ZONES ----
 		--"space_09",
 		--"space_corellia_2",
@@ -168,6 +169,7 @@ Core3 = {
 		ReloadStrings = true,
 	},
 	TrePath = "/home/swgemu/tre",
+		"space_kashyyyk.tre", -- Solo: space Kashyyyk (DevKit/mods/space_kashyyyk); shares no file with any other mod, so its place does not matter
 	TreFiles = {
 		"planets_registry_hutta.tre", "hutta.tre", -- Solo: Nal Hutta (DevKit/mods/hutta, planets_registry_hutta); above the phase-3 TREs (docs/planets/DEPLOY-PLANETS.md, phase 4)
 		"planets_registry_chandrila.tre", "chandrila.tre", -- Solo: Chandrila (DevKit/mods/chandrila, planets_registry_chandrila); above the phase-2 TREs (docs/planets/DEPLOY-PLANETS.md, phase 3)
