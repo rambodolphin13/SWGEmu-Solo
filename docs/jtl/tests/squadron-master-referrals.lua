@@ -19,6 +19,15 @@ FACTIONIMPERIAL, FACTIONREBEL = 1, 2
 CORSEC_SQUADRON, RSF_SQUADRON, SMUGGLER_SQUADRON = 1, 2, 3
 HAVOC_SQUADRON, VORTEX_SQUADRON, CRIMSON_PHOENIX_SQUADRON = 4, 5, 6
 BLACK_EPSILON_SQUADRON, STORM_SQUADRON, INQUISITION_SQUADRON = 7, 8, 9
+-- DirectorManager supplies these symbols. Use the names as sentinels, not numeric badge IDs.
+local badges = {
+    [CORSEC_SQUADRON] = "PILOT_NEUTRAL_CORELLIA", [RSF_SQUADRON] = "PILOT_NEUTRAL_NABOO",
+    [SMUGGLER_SQUADRON] = "PILOT_NEUTRAL_TATOOINE", [HAVOC_SQUADRON] = "PILOT_REBEL_NAVY_CORELLIA",
+    [VORTEX_SQUADRON] = "PILOT_REBEL_NAVY_NABOO", [CRIMSON_PHOENIX_SQUADRON] = "PILOT_REBEL_NAVY_TATOOINE",
+    [BLACK_EPSILON_SQUADRON] = "PILOT_IMPERIAL_NAVY_CORELLIA", [STORM_SQUADRON] = "PILOT_IMPERIAL_NAVY_TATOOINE",
+    [INQUISITION_SQUADRON] = "PILOT_IMPERIAL_NAVY_NABOO"
+}
+for _, badge in pairs(badges) do _G[badge] = badge end
 function isJtlEnabled() return true end
 local flags
 function getQuestStatus(key) return flags[key] end
@@ -33,6 +42,10 @@ function createObserver(_, class, event, player)
     player.observer = class
 end
 function giveItem(datapad, path)
+    if datapad.items then
+        table.insert(datapad.items, path)
+        return {getDisplayedName = function() return path end}
+    end
     assert(path == "object/mission/mission_object.iff")
     return {
         setTypeCRC = noop, setMissionTitle = noop, setMissionDescription = noop, sendTo = noop,
@@ -41,7 +54,7 @@ function giveItem(datapad, path)
         setCreatorName = function(_, value) datapad.creator = value end
     }
 end
-function LuaStringIdChatParameter() return {setTO = noop, _getObject = noop} end
+function LuaStringIdChatParameter() return {setTO = noop, setDI = noop, _getObject = noop} end
 function LuaSkillManager()
     return {
         fulfillsSkillPrerequisitesAndXp = function() return true end,
@@ -53,7 +66,19 @@ local player = {sendSystemMessage = noop, playMusicMessage = noop, failQuestMiss
 function player:getObjectID() return 42 end
 function player:getPlayerObject() return self end
 function player:hasCertifiedShip() return true end
-function player:getSlottedObject(slot) if slot == "datapad" then return self.datapad end end
+function player:getSlottedObject(slot)
+    if slot == "datapad" then return self.datapad end
+    if slot == "inventory" then return self.inventory end
+end
+function player:getSquadronType() return self.squadron end
+function player:getSpecies() return 0 end
+function player:getGender() return 0 end
+function player:addBankCredits(amount) self.credits = self.credits + amount end
+function player:awardBadge(badge) table.insert(self.badges, badge) end
+function awardSkill(pilot, skill)
+    assert(not pilot:hasSkill(skill))
+    pilot.skills[skill] = true
+end
 function player:getZoneName() return self.planet end
 function player:getFirstName() return "Testpilot" end
 function player:getFaction() return self.faction end
@@ -155,6 +180,22 @@ local routes = {
     {"Rsf", RSF_SQUADRON, "diness_imler", "neutral/rsf_squadron/dinge", declann, "SIDE2A", "SIDE2B"}
 }
 
+local function checkReward(master, profession)
+    player.credits, player.inventory, player.badges = 0, {items = {}}, {}
+    local skill = "pilot_" .. profession .. "_master"
+    local faction = master == burke and "rebel" or "empire"
+    local medal = "object/tangible/wearables/necklace/necklace_ace_pilot_" .. faction .. "_m.iff"
+    assert(not player:hasSkill(skill))
+    accept(master, "final_report", "claim_master_rewards")
+    assert(player:hasSkill(skill) and initial(master) == "completed")
+    -- Replay the prior reply directly as well as reopening the conversation.
+    master.handler:runScreenHandlers(master.template, player, master.npc, 0,
+        master.template:getScreen("claim_master_rewards"))
+    assert(player.credits == 25000)
+    assert(#player.inventory.items == 1 and player.inventory.items[1] == medal)
+    assert(#player.badges == 1 and player.badges[1] == badges[player.squadron])
+end
+
 local function check(route)
     local name, id, npc, path, master = table.unpack(route)
     dofile(space .. "squadrons/" .. name .. "SquadronScreenplay.lua")
@@ -227,7 +268,7 @@ local function check(route)
             assert(initial(master) == "on_mission" and player.tier == 5)
             player.quests[active] = "complete"
         end
-        assert(initial(master) == "final_report")
+        checkReward(master, profession)
         if name == "Smuggler" then
             local unrelated = "spacequest/destroy/master_imperial_1"
             player.quests[unrelated] = "complete"
@@ -243,4 +284,21 @@ for _, route in ipairs(routes) do
     if not ok then errors[#errors + 1] = route[1] .. ": " .. err end
 end
 assert(#errors == 0, table.concat(errors, "\n"))
-print("PASS seven squadron master referrals and both Kessel journal starts")
+-- The dedicated Havoc and CorSec regressions cover their own tier-four handoffs.
+-- Start at the final report here, including both allegiances for a CorSec pilot.
+for _, route in ipairs({
+    {HAVOC_SQUADRON, burke, "rebel_navy"}, {CORSEC_SQUADRON, burke, "neutral"},
+    {CORSEC_SQUADRON, declann, "neutral"}
+}) do
+    local id, master, profession = table.unpack(route)
+    player.squadron, player.tier, player.skills = id, 5, {}
+    player.faction = id == HAVOC_SQUADRON and FACTIONREBEL or 0
+    local side = master == burke and "rebel" or "imperial"
+    flags = {}
+    if id == CORSEC_SQUADRON then
+        flags["42CorsecSquadronScreenplay:reportTo" .. (master == burke and "Burke" or "Declann")] = "1"
+    end
+    player.quests = {["spacequest/destroy/master_" .. side .. "_2"] = "complete"}
+    checkReward(master, profession)
+end
+print("PASS seven squadron referrals, both Kessel journals, all nine master awards and replay protection")
