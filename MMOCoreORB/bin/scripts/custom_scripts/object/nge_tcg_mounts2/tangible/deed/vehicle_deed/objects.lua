@@ -1,0 +1,13 @@
+-- Client templates (swg tre finish)
+
+object_tangible_deed_vehicle_deed_shared_armored_tauntaun_mount_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_armored_tauntaun_mount_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_armored_tauntaun_mount_deed, "object/tangible/deed/vehicle_deed/shared_armored_tauntaun_mount_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_armored_varactyl_mount_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_armored_varactyl_mount_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_armored_varactyl_mount_deed, "object/tangible/deed/vehicle_deed/shared_armored_varactyl_mount_deed.iff")

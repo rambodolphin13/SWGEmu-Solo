@@ -72,3 +72,6 @@ includeFile("../custom_scripts/object/nge_tcg_npcs/serverobjects.lua")
 
 -- nge_tcg_items (swg tre finish)
 includeFile("../custom_scripts/object/nge_tcg_items/serverobjects.lua")
+
+-- nge_tcg_mounts2 (swg tre finish)
+includeFile("../custom_scripts/object/nge_tcg_mounts2/serverobjects.lua")

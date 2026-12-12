@@ -1,0 +1,147 @@
+# CU/NGE content we don't have yet: items, houses, vehicles
+
+Claude, 2026-12-07. Goal 7 (CU/NGE assets). Static scan only: nothing installed, nothing tested in game.
+
+## How this was measured
+
+- **What NGE had:** every object template named in the final NGE client's file index
+  (`Reference Library/client-data/NGE Client 0.0.203.189 Dec 15th 2011/sku0-3_client.toc`, Dec 2011):
+  208,467 files, 29,069 object templates (base templates skipped).
+- **What we have:** the TREs our client loads (`StarWarsGalaxies/swgemu.cfg`, including the Solo house and economy TREs),
+  plus the server's Lua templates (`MMOCoreORB/bin/scripts/object` and `custom_scripts/object`).
+- **Where we could get it:**
+  - the MTG library TREs (`SWGSPProject/tre/mtg_*.tre`)
+  - the full **SWG Source v3.0 NGE client**, already downloaded and extracted by Codex at
+    `Documents/New project/asset-reference/SWGSource-Client-v3.0/extracted/`.
+- For each missing item the DevKit dependency tracer followed every file it needs (mesh, skeleton, shaders, textures,
+  animations) to see whether the full set exists.
+- Full per-template results: [nge-object-gap.csv](nge-object-gap.csv). Columns: category, template, in our client,
+  in MTG, server Lua, SWG Source asset status. Scripts: [scan/](scan/).
+
+Everything our client has also has server Lua, so the two are in step. The gap is content the client doesn't
+have yet: **14,030 of 29,069 NGE object templates** (many are quest props, NPCs and collection pieces).
+
+## The big finding: MTG is not enough, SWG Source is
+
+MTG has the templates for nearly everything below but often **not the models**. Of 57 missing vehicles, MTG has
+the full model set for 1 (the BARC speeder). Every other vehicle is missing its `.sat` model in MTG.
+
+The SWG Source client has them. Traced against it, **1,959 of 1,974** missing items in the families below have a
+complete file set.
+
+What stood in the way of using it:
+
+1. **DevKit couldn't read it** (fixed 2026-12-07). 137 of its 208 archives are TRE version 6000 with an empty
+   header; their file tables live in the separate `sku*_client.toc` files. DevKit now reads them through the TOCs
+   and has SWG Source as a library source behind MTG (`swgsource/<file>.tre`; see `DevKit/README.md`).
+2. **A few newer formats.**
+   - Object templates are NGE versions; `swg tre finish` already converts STOT/SHOT 0010 to 0009.
+   - **LOD files are `DTLA 0008`**, but our client only has 0005-0007. This affects 234 files, mostly buildings
+     (barn, diner) and some furniture. `swg tre finish` now relabels them to 0007, which has the same layout
+     ([evidence](DTLA-0008.md)).
+   - Meshes (SKMG 0004), skeletons, appearances (SMAT 0003) and animations (CKAT 0001) match what our client
+     already uses.
+
+## Houses: mostly done
+
+All 27 CU/NGE player houses are already in. They are custom "idhouses" sold by the structure deed vendor for
+500,000 each: AT-AT, YT-1300, Sandcrawler, Jabba's sail barge, hangar, Jedi/Sith meditation, Emperor's spire,
+Rebel spire, relaxation pool, Bespin, Yoda, commando/VIP bunkers, vehicle garage, tree house, Mustafar,
+Nightsister/Singing Mountain huts and the windowed generic, Naboo and Tatooine houses.
+
+Still missing (assets complete in SWG Source):
+
+| Structure | Notes |
+|---|---|
+| Barn, Diner (`*_no_planet_restriction`) | NGE reward structures; LODs are DTLA 0008 |
+| Imperial/Rebel city fountain and statue | City decorations; the `.apt` files aren't in MTG |
+| Imperial/Rebel city garden (+ 2 city garden deeds) | City decorations |
+| PGC merchant tent | Chronicles reward tent; the `.pob` isn't in MTG |
+
+The NGE deed identities for the houses we already have (19, e.g. `tree_house_01_deed`) don't matter: our
+custom deeds cover them.
+
+## Vehicles: the biggest gap
+
+We have 6 vehicles: speeder bike, swoop, Flash speeder, X-31, X-34, AV-21, plus the jetpack (the XP-38 has a
+mobile template but no control device). NGE had about 57 vehicle mobiles. Missing, grouped:
+
+| Group | Vehicles |
+|---|---|
+| Speeders (single rider) | BARC (+ Imperial/Rebel), light-bending BARC, STAP (+ gift), AB-1, V-35, USV-5 (+ s02), XP-38, Tantive IV speeder (+ adv), Organa speeder, Flare-S swoop (+ crafted), Hoverlifter (+ crafted), Air-2 swoop, Koro-2 (Zam's), Geonosian, Sith speeder, RIC-920, XJ-6 air speeder, swamp speeder, A1 deluxe floater |
+| Podracers | Anakin's, Gasgano (+ light-bending), Mawhonic, Balta, IPG longtail, FG-8T8 |
+| Walkers | AT-ST, Hoth AT-ST, AT-RT (camo/regular), AT-XT, AT-PT (TCG) |
+| Novelty | Hover chair (Yoda), Mechno chair, Senate pod, single-pod airspeeder, Grievous wheel bike, Basilisk war droid, Mustafar panning droid, HK-47 and Merr-Sonn jetpacks |
+| Multi-passenger | Desert skiff, lava skiff, snowspeeder, military transport, Republic gunship |
+
+Related: 19 vehicle deeds and 11 vehicle schematics (crafted Flare-S, Hoverlifter, AB-1, desert skiff, USV-5, ...).
+
+Incomplete even in SWG Source: Anakin's podracer, light-bending Gasgano and USV-5 s02 (skeleton missing); STAP
+(shader); AT-RT regular (model).
+
+What each vehicle needs on our side:
+
+- server Lua: mobile, control device and deed
+- a way to get it: vendor, crafting or loot
+- for the skiffs, gunship and transport: **passenger seats, which Core3 has no code for**, and the pre-CU client exe has none either (checked 2026-12-07: no `rider1`/`passenger_N` names; NGE's seat slots carry no hardpoint). Flurry's seat-creature workaround is the plan (see GOALS.md, goal 7). Codex's research found
+  Flurry's C++ for this; see `VEHICLE-HOUSING-CASE-STUDIES.md`.
+
+Codex already wrote a BARC pilot spec (`research/BARC-PORT-SPEC.md`).
+
+## Items
+
+All counts are missing items whose assets are complete in SWG Source.
+
+| Family | Missing | Highlights |
+|---|---:|---|
+| Armor | 368 | Clone trooper, deathtrooper, scout/snow/storm/assault trooper, Rebel assault/battle/spec-force/snow, galactic marine, infiltrator, Mandalorian Imperial/Rebel, bounty hunter, Ithorian defender, Kashyyykian sets, chitin, tantel |
+| Weapons | 336 | 56 pistols, 51 rifles, 39 carbines, swords/2H/polearms, NGE crafted lightsabers (22), heavy weapons, ep3 weapons. 5 grenades point at a missing dev placeholder mesh |
+| Wearables | 210 | 66 necklaces, 31+ cybernetic limbs, 23 backpacks, jackets, robes, hats, belts, bracelets |
+| Furniture/decor | 479 + 23 paintings | `furniture/all` 114, decorative 103, house cleanup 53, Tatooine, ep3 rewards, Nym/WoD themepark rewards, Life Day, GCW, Jedi, terminals |
+| TCG rewards | 379 | Series 1-8, including 57 garage display vehicles and 42 hangar display ships |
+| Pet/droid deeds | 19 | Droideka, MagnaGuard, battle droid, super battle droid, dwarf spider droid, 8D8, ASN-121, pit droid, mining droid and more (not in MTG at all); plus bolotaur, varactyl, Kashyyyk bantha mounts |
+| Other deeds | 15 | 6 NGE camp kits, 5 elite harvesters, geothermal generator, 3 minefields |
+| Schematics | 1,780 | Mostly NGE armor (451) and weapon appearance (279) schematics |
+
+Larger families outside this pass's scope, with counts in the CSV:
+
+- collections (544 + 434 loot pieces)
+- quest items (457)
+- beast-master items
+- ships (442 templates)
+- NPCs/creatures (2,652)
+
+## What "missing" does and doesn't mean
+
+- A template in the NGE list is not a finished feature. NGE stats don't fit pre-CU combat and crafting, so each
+  item still needs pre-CU stats, a source (loot, vendor, crafting) and an in-game check.
+- The TOC lists everything the client shipped, including unused test objects. Some rows are dev leftovers.
+- Codex's earlier family-level list (`research/CU-NGE-GAP-LIST.md`) covers systems: heroics, collections, Beast
+  Master and others. This file covers the item level only.
+- Already prepared but not installed: deathtrooper armor (finished by `swg tre finish`, 10 female `.sat` files
+  were missing from MTG; SWG Source may have them).
+
+## Suggested order
+
+1. ~~Teach DevKit to read SWG Source~~ done 2026-12-07: `harvest`, `deps`, `find --view library` use it.
+2. ~~DTLA 0008 down-conversion in `finish`~~ done 2026-12-07: a relabel to 0007 ([evidence](DTLA-0008.md)); in-game check comes with the first pilot.
+3. Pilot: one single-rider vehicle end to end (BARC per Codex's spec): installed 2026-12-07 (`DevKit/mods/barc_speeder`); `vehicles/barc-pilot` passes, riding included. The first in-game look showed only a shadow: vehicles need rows in `datatables/mount/*` and relative LOD meshes, which harvest now follows (fixed the same day). Every other vehicle harvest gets this automatically, including the NGE rider pose. Owner verified the BARC in game the same day. Then the rest of the single-rider speeders in a batch: 14 built and installed 2026-12-07 as `DevKit/mods/nge_speeders` (list and exclusions in its README). Batch 2, the 16 deeded vehicles left (skiffs, walkers, podracers, chairs, droids, snowspeeder, ...), built and installed 2026-12-07 as `DevKit/mods/nge_vehicles`. Batch 3 needs deeds made.
+4. Armor/weapons/wearables in themed batches with pre-CU stats (owner picks which sets).
+5. Furniture/decor and TCG rewards onto the decor/veteran vendors.
+6. Separate design work: passenger vehicles (C++), droid pets as companions, the faction city decorations.
+
+## TCG structures, vehicles and mounts: what is still missing (Claude, 2026-12-12 15:45)
+
+Checked every TCG row of `nge-object-gap.csv` against the live server's templates: 448 TCG templates, 94 without
+server Lua. Most of those 94 are TCG *deed wrappers* for things the server already has under another name.
+
+- **Already rideable:** Mechno chair, Sith, swamp, Koro-2, Geonosian, Air-2, XJ-6 and Organa speeders, senate pod,
+  Balta/FG-8T8/IPG longtail podracers, TCG 8 air speeder, HK-47 and JT-12 jetpacks, armored bantha, peko peko, gualaar.
+- **Houses already there as `post14_houses`**, on the structure deed vendor's Special Houses tab (500,000) and as loot schematics: AT-AT,
+  hangar, Bespin, Yoda, commando bunker, Emperor's spire, Rebel spire, relaxation pool, vehicle garage, VIP bunker,
+  Jedi and Sith meditation rooms; barn and diner are in `nge_structures`.
+- **Really missing:** 3 TCG mounts (armored tauntaun, armored varactyl, riding tauntaun: NGE has only the creature
+  models), the single-pod airspeeder, the TCG target dummy and acklay target creature (NGE practice targets; would
+  need new pre-CU behavior), and the Gasgano and Mawhonic podracers (NGE has only their TCG deeds, no vehicle).
+- TCG house capacity items, armor kits, title grant, in-home rain storm and the graffiti/claw multi-item sets belong to
+  the other open groups (house capacity, armor kits, odd items).

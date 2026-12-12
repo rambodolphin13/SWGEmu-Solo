@@ -74,6 +74,8 @@ VehicleDeedVendor.categories = {
 		{ name = "Armored Bantha", template = "object/tangible/deed/vehicle_deed/armored_bantha_mount_deed.iff", price = 1 }, -- nge_tcg_rewards mod (goal 7); TEST PRICE (owner, 2026-12-07): 10000
 		{ name = "Toxic Peko-Peko", template = "object/tangible/deed/vehicle_deed/peko_peko_mount_deed.iff", price = 1 }, -- nge_tcg_rewards mod (goal 7); TEST PRICE (owner, 2026-12-07): 10000
 		{ name = "Gualaar", template = "object/tangible/deed/vehicle_deed/gualaar_mount_deed.iff", price = 1 }, -- nge_tcg_rewards mod (goal 7); TEST PRICE (owner, 2026-12-07): 10000
+		{ name = "Armored Tauntaun", template = "object/tangible/deed/vehicle_deed/armored_tauntaun_mount_deed.iff", price = 1 }, -- nge_tcg_mounts2 mod (goal 7); TEST PRICE (owner, 2026-12-07): 10000
+		{ name = "Armored Varactyl", template = "object/tangible/deed/vehicle_deed/armored_varactyl_mount_deed.iff", price = 1 }, -- nge_tcg_mounts2 mod (goal 7); TEST PRICE (owner, 2026-12-07): 10000
 	} },
 	{ name = "Vehicle Kits", items = {
 		{ name = "Vehicle Customization Kit", template = "object/tangible/item/vehicle_customization.iff", price = 2500 },
