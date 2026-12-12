@@ -383,8 +383,7 @@ change GM skills, quests, faction, XP and credits. Old mission objects can remai
 After staging the final defence, Aqzow advanced the tier, Arkon issued the Dathomir mission and he
 refused a duplicate. Eleven reset IDs were corrected. [The Lua test](tests/havoc-arkon.lua) checks all
 23 reset IDs, retries, the 300-second timer, both outcomes and a single reward per route. The 1,500 m
-defence radius follows Vortex. The battle itself still needs a flight. Later Arkon missions, training,
-duties and the master referral remain open.
+defence radius follows Vortex. See section 12 for the later battles, training, duties and master referral.
 
 ### Ambient traffic
 
@@ -408,8 +407,8 @@ at each waypoint. Only a separate combat flight can establish kill credit and pa
 
 The empty Vortex point `naboo_imperial_2` had a 60-second minimum and 14-second maximum delay.
 `ae2bbcc9b2` uses 60–120 seconds like adjacent patrols and checks for reversed delays at all 24 points.
-Seven reversed timers outside these missions are still open. The values below are minimum and maximum
-delay in seconds. Their intended timings need a separate review.
+The first survey also found seven reversed timers outside these missions. The values below are the
+original minimum and maximum delays in seconds. Section 12 records their corrections.
 
 | Zone | Spawn names and configured delays |
 |---|---|
@@ -429,8 +428,8 @@ four destroyed ships matched `reb_xwing_cadet_tier1` in the sandbox spawner log.
 `rebel_cadet_1`, one from `rebel_cadet_2` and two from `rebel_cadet_3`. The log recorded 11, 8, 8
 and 12 hits respectively. The journal counted down from three remaining to completion, and the
 trainer paid 200 credits. No GM target creation, forced kills or journal advancement ran. This proves
-natural combat and both payments for Inquisition. The other six destroy missions still need equivalent
-combat flights. Test invulnerability leaves difficulty and survivability unmeasured.
+natural combat and both payments for Inquisition. Section 12 covers the other six flights.
+Test invulnerability leaves difficulty and survivability unmeasured.
 
 **Reproducing a survey.** From the server checkout run
 `JTL_EXPORT_ROUTES=1 lua5.3 docs/jtl/tests/destroy-waypoints.lua > routes.tsv`.
@@ -459,3 +458,166 @@ repair with two damaged components are still required to check actual billing an
 The [pilot command audit](PILOT-ABILITIES.md) found 22 registered commands with no ship effects.
 The 52 shipboard droid programs have a separate implementation. Pump Reactor is a suggested first
 ability for implementation and flight testing.
+
+
+## 12. Patrol timers and pilot progression
+
+2026-12-12, Testcodex on disposable copies of `20261212-095559-jtl-natural`. All changes are local.
+The flight clients use GM invulnerability. These tests do not measure how hard it is to stay alive.
+
+### Patrol timers
+
+Server `6409a12b71` kept all seven minima. For the maxima, the closest equivalents were other guard
+and nebula patrols, `tier3_vylukh_rally_bravo`, `valarian_hutt_attack_1` and Naboo's Imperial gunboat.
+The third column shows the delay selected by the actual scheduler in `codex-jtl` before multiplying
+by the formation number. All times are in seconds after initial zone population begins.
+
+| Patrol | Corrected range | Sample delay | Observation |
+|---|---|---|---|
+| Corellia guard 1 | 60–120 | 63 | Spawned |
+| Lok base guard 1 | 60–120 | 94 | Spawned |
+| Corsair nebula 4 | 60–120 | 99 | Spawned |
+| Nym mining freighters 1 | 60–120 | 64 | Spawned |
+| Imperial pirate patrol 1 | 120–180 | 140 | Spawned |
+| Vylukh rally alpha | 60–120 | 84 | Spawned |
+| Rebel gunboat 1 | 3600–4200 | 4153 | Spawned with five escorts |
+
+[The timer regression](tests/spawn-timers.lua) caught the original seven reversals and passed all
+811 bounds in ten zones after the change. `c3c2849f98` also calls the production population and
+squadron callbacks with a simulated event queue and fake ships. The long-delay event produced one
+gunboat and five escorts, with five fixed patrol points per ship. The sandbox kept normal timing.
+At 11:47:25 the sandbox log also showed the actual `rebel_gun_boat_1` formation, with a tier-three
+gunboat, B-wing, A-wing, X-wing, Y-wing and Z-95. All six had distinct IDs. The trace for these
+timers and all seven hunts is in `DevKit/state/jtl-hunt-trace.txt` on the test machine.
+
+### Tier four and master trainers
+
+- Server `7dde85f42a` aligns Smuggler completion and reset with Burke's two Rebel journals, directs
+  Inquisition graduates to Declann, and checks existing waypoints before adding directions to either
+  trainer. [The seven-squadron regression](tests/squadron-master-referrals.lua) exercises ten terminal
+  outcomes, final training replies, both Kessel journal starts, deleted waypoints and repeat visits.
+  [CorSec](tests/corsec-master-referral.lua) and [Havoc](tests/havoc-arkon.lua) have separate checks.
+  Server `61fd4532cf` also checks final claims for all nine squadrons, including both CorSec routes.
+  The tests check one skill, the correct badge symbol, a faction necklace and 25,000 credits, then
+  replay the claim. They use stand-ins for engine state and combat results.
+- Server `3c9538e24d` connects all four of Arkon's assignments, their alternate outcomes, four duty
+  missions and tier-four training to Burke. A terminal objective unlocks one training choice at the
+  skill table's price of 1,000,000 space combat XP. The existing story missions award no credits.
+  Duty and mastery rewards use their existing handlers. The first defence uses Vortex's 1,500 m range.
+  Rescue attackers arrive in two groups during repairs and departure. Rescue duty uses one Rebel transport.
+- The local data checks covered 19 journals and 56 tasks on each mount, 43 conversation keys,
+  55 coordinates and 35 ship registrations. Lua tests cover both branches of each assignment,
+  low XP, pilots who already know the skills, and all 17 journal-first manual aborts. The simulator
+  removes the journal before calling the Lua failure handler, as MissionManager does. The cleanup also
+  cancels pending pilot and ship callbacks so a retry does not inherit a timer or recovery shuttle.
+
+### Flight evidence
+
+For the destroy assignments, run the sandbox-only `jtl/<squadron>-natural-2` scenarios after the
+zone has populated. Export the same boot's spawner trace as described in section 11, then run
+`python -m scenarios.jtl.natural_report <trace> <run-directory> [more-run-directories]` from DevKit.
+The report checks both payments, distinct target IDs, actual fire, hits, destruction, journal order,
+and exact eligible AI templates. Reused names and nearby patrols can make the HUD ambiguous.
+These are full patrol and hunt flights. Black Epsilon stages training XP and Crimson Phoenix resets XP
+for the trainer conversation. No hunt creates enemy ships, forces a kill or grants a journal completion.
+
+DevKit `19bc2b0`, sandbox `codex-jtl`, 2026-12-12. The six new runs matched 277/277 required
+checks and all 24 credited kills. Repeating Inquisition on this same boot brought the total
+to 322/322 checks and 28 verified kills. Section 11's earlier Inquisition run used a separate trace.
+Every run earned both the 100-credit patrol and 200-credit hunt payments.
+
+| Start (Eastern) | Scenario under `jtl/` | Matched | Targets in order | Hits per target |
+|---|---|---|---|---|
+| 10:37:56 | `corsec-natural-2` | 49/49 | Black Sun bomber ace, Vehement, two fighters | 13, 10, 7, 8 |
+| 10:54:36 | `smuggler-natural-2` | 45/45 | Black Sun Vehement, Marauder, two fighters | 13, 11, 8, 17 |
+| 10:59:41 | `black-epsilon-natural-2` | 48/48 | Three Rebel cadets and one regular X-wing | 12, 9, 10, 9 |
+| 11:04:18 | `vortex-natural-2` | 45/45 | Four TIE fighters | 8, 10, 10, 7 |
+| 11:09:13 | `crimson-phoenix-natural-2` | 45/45 | Four TIE fighters, two Tatooine variants | 10, 8, 8, 11 |
+| 11:13:49 | `storm-natural-2` | 45/45 | Four Bestine pirates | 13, 8, 20, 11 |
+| 11:33:59 | `inquisition-natural-2` | 45/45 | Four Rebel X-wing cadets | 8, 10, 12, 10 |
+
+At 10:43:38 Smuggler failed two checks after selecting a nearby higher-tier ship. The rerun
+filtered by tier and model. At 10:49:25 Storm confirmed 44 checks but lost one step record in
+the turn-in. The rerun waited 750 ms before checking the same payment and journal messages.
+
+### Havoc sandbox runs
+
+All Havoc runs below used Testcodex on December 12, DevKit `e7b9cc7`. The sandbox-only
+scenarios reset quest state, stage prior skills and move the tester between planets. Use a disposable character and database.
+
+**Training and mastery.** At 11:12:58 on `codex-ace`, `jtl/havoc-tier4-mastery` passed 156/156.
+The test staged tier three, subsequent combat results and XP. It checked the incomplete branch
+locks, all four Arkon assignments, four duty options at zero XP, each lesson at one million XP,
+the referral to Burke and both Kessel assignments. The server awarded Rebel Master Pilot,
+25,000 credits and a new ace necklace. A second visit produced no duplicate payment. Revoking
+the earned skills at cleanup proved the tester actually had them. The earlier 10:53:55 run on
+`codex-wings` confirmed 154 of 156 checks. The rerun paced command replies to avoid losing records.
+
+**Flight setup.** The two battles used an invulnerable tester with a named GM X-wing. The server
+bypasses equipment restrictions for this tester. The flights measure journal progress and combat
+outcomes. Normal certification, survivability and difficulty still need player testing. At 10:56:47
+on `codex-wings` the ship was missing from a newly created device, then a second login at 10:58:35
+passed 22/22 checks. A scene change now refreshes the device on creation. At 11:15:53 on `codex-ace`
+the returned component failed a display-name check (27 passed, one failed). The revised test requires a
+freshly returned object of the exact template and a new server acknowledgement for each reinstall.
+
+On `codex-jtl`, `jtl/havoc-xwing-check` passed 30/30 on a new ship at 11:21:58 and 25/25
+reusing it at 11:23:24. Both launched and returned with the same three upgrades. The two full
+battle runs used the preceding equipment checks. Their logs include all six installation
+acknowledgements, and the actual battle telemetry includes hits on enemy ships.
+
+**Defence.** At 11:13:21 on `codex-wings`, `jtl/havoc-tier4-defence` passed 68/68. After
+Aqzow's transfer, Arkon issued the defence, the pilot reached Dathomir and held the waypoint for
+five minutes. The server registered five waves, then opened battle A. The allied fleet arrived,
+the enemy count fell from nine to zero, the battle journal completed and Arkon rewarded the chain.
+The test checks pilot participation and the fleet result. Allies can contribute to kills.
+
+**Rescue.** At 10:41:49 the first `jtl/havoc-tier4-rescue` on `codex-wings` was interrupted
+during the battle after 45 confirmed checks. The starter ship dealt little damage. At 10:59:54
+the upgraded ship passed 58/62 checks. It defeated five fighters but the Terminator survived,
+so there was no victory or reward. The next test allowed a longer pursuit of the last ship with
+the ordinary component selection command. The production encounter and enemy stats stayed unchanged.
+
+At 11:19:18 on `codex-ace` the retry passed 62/62. The pilot left the perimeter after the first wave,
+received the warning and failed the defence. The server opened battle B, counted down all six ships
+and recorded the win. Arkon rewarded the chain. The last ship took two passes and 1,424 shots.
+Both battles recorded destruction events for every targeted ship, nine on A and six on B.
+The long pursuit on B warrants a balance check with a regular player ship.
+
+### Master trainer results
+
+Testcodex, December 12, DevKit `1d45661` and `e7b9cc7`. The seven new final-lesson tests stage the
+prior story reward, eligible terminal journal, earlier skills and XP. The pilot learns the fourth
+droid skill from the squadron instructor, accepts the referral and takes both assignments from the
+admiral. CorSec starts with four trained lines and uses Turoldine's actual allegiance choice.
+Havoc starts earlier as described above. Each test stages the Kessel combat results **after** the
+admiral issues the corresponding journal. The tests use an invulnerable or GM character.
+
+| Start (Eastern) | Scenario under `jtl/` | Sandbox | Matched | Admiral | Master skill |
+|---|---|---|---|---|---|
+| 11:12:58 | `havoc-tier4-mastery` | `codex-ace` | 156/156 | Burke | Rebel |
+| 11:27:19 | `smuggler-mastery` | `codex-wings` | 58/58 | Burke | Neutral |
+| 11:27:21 | `storm-mastery` | `codex-jtl` | 59/59 | Declann | Imperial |
+| 11:28:52 | `inquisition-mastery` | `codex-wings` | 59/59 | Declann | Imperial |
+| 11:28:56 | `vortex-mastery` | `codex-jtl` | 57/57 | Burke | Rebel |
+| 11:30:35 | `black-epsilon-mastery` | `codex-wings` | 59/59 | Declann | Imperial |
+| 11:30:41 | `crimson-phoenix-mastery` | `codex-jtl` | 61/61 | Burke | Rebel |
+| 11:32:10 | `rsf-mastery` | `codex-wings` | 56/56 | Declann | Neutral |
+| 11:32:18 | `corsec-burke-mastery` | `codex-jtl` | 54/54 | Burke | Neutral |
+| 11:35:34 | `corsec-declann-mastery` | `codex-wings` | 57/57 | Declann | Neutral |
+
+The `codex-jtl` boot predates the latest waypoint fixes. Smuggler and Inquisition ran on
+`codex-wings` with the updated scripts. The offline tests verify actual waypoint coordinates
+and the duplicate check. The client scenarios verify the referrals, journals and rewards.
+
+All ten passing runs matched 676/676 checks combined. The event logs in
+`DevKit/state/tests/20261212-<start>-jtl_*/events.jsonl` show one pair of master journals,
+one second-journal receipt, one 25,000-credit payment, one learned master skill, the corresponding
+skill revocation and a new necklace ID of the admiral's faction on each run.
+The first CorSec-Declann attempt at 11:33:41 failed one setup check because the Z-95 inside its
+control device was invisible. A fresh login passed the unchanged test. Badge selection was checked
+offline with symbolic IDs. The flight client did not inspect the badge list.
+
+**Remaining flight coverage.** Fly Havoc story missions 2–4, the four duty missions and the two
+Kessel stages without staging journal results. The trainer runs cover the final lesson or
+handoff through the master award. Earlier missions across the nine squadrons still have gaps.

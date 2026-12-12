@@ -16,7 +16,7 @@
 
 The local client and server agree on the skill and command tables. Each of these 15 boxes grants 20 points of `pilot_special_tactics`. I found no consumer of that modifier in the server source or Lua. Master boxes also grant certifications. The table covers only the specials.
 
-**Trainer access has changed since the original gap survey.** Imperial trainers now exist. All 12 Procedures skills have explicit grants in `bin/scripts/screenplays/space/conversations/`. Vortex and Crimson Phoenix both grant Rebel Procedures 4. The separate local Havoc change opens Arkon's first mission and leaves his tier-four skill training outstanding. The three master awards are selected in `space/squadrons/KesselMasterEncounterScreenplay.lua:475–491`. These are code paths. See the [squadron flight log](SQUADRON-PORT-PLAN.md) for tested missions.
+**Trainer access has changed since the original gap survey.** Imperial trainers now exist. All 12 Procedures skills have explicit grants in `bin/scripts/screenplays/space/conversations/`. Vortex and Crimson Phoenix both grant Rebel Procedures 4. The [local Havoc change](SQUADRON-PORT-PLAN.md#12-patrol-timers-and-pilot-progression) adds all four of Arkon's lessons. The sandbox test earned each skill through his dialogue after staging XP and combat outcomes. The three master awards are selected in `space/squadrons/KesselMasterEncounterScreenplay.lua:475–491`. These are code paths. See the [squadron flight log](SQUADRON-PORT-PLAN.md) for tested missions.
 
 ## Where execution stops
 
