@@ -28,6 +28,8 @@
 #endif // WITH_SWGREALMS_API
 
 #include "server/zone/managers/companion/AccountCompanionManager.h"
+// Solo: businesses join the operations registry when their owner logs in (goal 5)
+#include "server/zone/objects/tangible/business/BusinessManager.h"
 
 // #define DEBUG_SELECT_CHAR_CALLBACK
 
@@ -373,6 +375,9 @@ public:
 		// Set the player online & notify
 		ghost->setOnline();
 		ghost->notifyOnline();
+
+		// Solo: the owner's businesses join the operations registry (v1 businesses predate it).
+		BusinessManager::instance()->registerOwnedBusinesses(player);
 
 		auto chatManager = zoneServer->getChatManager();
 

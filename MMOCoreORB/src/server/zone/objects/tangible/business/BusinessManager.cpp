@@ -1239,6 +1239,26 @@ void BusinessManager::registerBusiness(uint64 terminalID) {
 	info(true) << "business " << terminalID << " joined the operations registry (" << registry.size() << " total)";
 }
 
+void BusinessManager::registerOwnedBusinesses(CreatureObject* creature) {
+	if (creature == nullptr || !creature->isPlayerCreature())
+		return;
+
+	ManagedReference<CreatureObject*> player = creature;
+
+	// A task, 10 s later: login holds the player's lock, and the business terminals may have to load from the database.
+	Core::getTaskManager()->scheduleTask([player] () {
+		Vector<uint64> ids;
+
+		{
+			Locker locker(player);
+			ids = BusinessManager::instance()->getOwnedBusinesses(player);
+		}
+
+		for (int i = 0; i < ids.size(); ++i)
+			BusinessManager::instance()->registerBusiness(ids.get(i));
+	}, "BusinessRegisterOwned", 10000);
+}
+
 void BusinessManager::unregisterBusiness(uint64 terminalID) {
 	Locker guard(&registryMutex);
 	loadRegistry();

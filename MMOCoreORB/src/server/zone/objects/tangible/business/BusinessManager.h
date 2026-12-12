@@ -276,6 +276,8 @@ public:
 	// Runs one business's pass now (locks the terminal). simulateUptimeHours > 0 first moves its clock back (GM tests).
 	BusinessPassResult runPass(SceneObject* terminal, float simulateUptimeHours = 0, float simulateDowntimeHours = 0);
 	void registerBusiness(uint64 terminalID);
+	// On login: the character's businesses (screenplay data "owned") join the registry, in a task a little later.
+	void registerOwnedBusinesses(CreatureObject* creature);
 	void unregisterBusiness(uint64 terminalID);
 	Vector<uint64> getRegistry();
 	uint64 getBootTime() const {
