@@ -14,6 +14,8 @@
  *                                                 test client can't pass the stock drop check, transferItemMisc)
  *   /server business fill <harvester oid> [units]  put units (default 1,000) of an in-shift resource the harvester can
  *                                                 take into its hopper (tests: GM-made harvesters produce nothing)
+ *   /server business produce <factory oid> <n> [crc] call the factory production hook n times for item template crc
+ *                                                 (tests: the test client can't craft a schematic to run a factory)
  *
  * <oid> may be "target" for the looked-at Business Terminal.
  */
@@ -87,6 +89,26 @@ public:
 
 		if (command == "fill")
 			return fillHarvester(creature, target, tokenizer);
+
+		if (command == "produce") {
+			uint64 factoryID = tokenizer.hasMoreTokens() ? tokenizer.getUnsignedLongToken() : 0;
+			int count = tokenizer.hasMoreTokens() ? tokenizer.getIntToken() : 0;
+			uint32 crc = tokenizer.hasMoreTokens() ? (uint32)tokenizer.getUnsignedLongToken() : 1;
+			ManagedReference<SceneObject*> factory = factoryID != 0 ? zoneServer->getObject(factoryID) : nullptr;
+
+			if (factory == nullptr || !factory->isFactory() || count <= 0 || count > 100000) {
+				creature->sendSystemMessage("business produce: give a factory id and 1-100000 items");
+				return 1;
+			}
+
+			// The same call FactoryObjectImplementation::createNewObject makes after each item (it counts in a task).
+			for (int i = 0; i < count; ++i)
+				BusinessManager::recordProduction(factoryID, crc);
+
+			creature->sendSystemMessage("business produce " + String::valueOf(count) + " items of " + String::valueOf(crc) + " from factory " +
+				String::valueOf(factoryID) + " (works for business " + String::valueOf(manager->getFactoryOwner(factoryID)) + ")");
+			return 0;
+		}
 
 		ManagedReference<SceneObject*> terminal = readTerminal(creature, target, tokenizer);
 
@@ -281,7 +303,7 @@ public:
 
 	static void sendSyntax(CreatureObject* player) {
 		if (player != nullptr)
-			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level> | place <oid> | fill <harvester oid> [units]]");
+			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level> | place <oid> | fill <harvester oid> [units] | produce <factory oid> <n> [crc]]");
 	}
 };
 
