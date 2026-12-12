@@ -145,3 +145,37 @@ server Lua. Most of those 94 are TCG *deed wrappers* for things the server alrea
   need new pre-CU behavior), and the Gasgano and Mawhonic podracers (NGE has only their TCG deeds, no vehicle).
 - TCG house capacity items, armor kits, title grant, in-home rain storm and the graffiti/claw multi-item sets belong to
   the other open groups (house capacity, armor kits, odd items).
+
+## Re-scan 2026-12-12 17:00 (Claude, owner: "Yes, re-run the scan")
+
+Same method as above (`scan/cu_gap.py` against the client's TREs, priority 60 at the top), plus an asset trace of
+the still-missing decor, house, deed and wearable templates against DevKit's library view (MTG + SWG Source,
+`scan/trace_1212.py`). Per template: [nge-object-gap-1212.csv](nge-object-gap-1212.csv) (new column `assets_1212`).
+"Missing" means the NGE path is not in our client; several items exist here under our own paths (see below).
+
+| Family | NGE | Missing 12-07 | Added since | Missing now | Notes |
+|---|---:|---:|---:|---:|---|
+| Armor | 554 | 368 | 355 | 13 | all base templates or test pieces |
+| Weapons | 659 | 336 | 311 | 25 | NPC droid/turret/creature weapons; 5 grenades on a missing dev mesh |
+| Wearables | 743 | 210 | 162 | 48 | 47 cybernetic limbs (assets complete), 1 Wookiee necklace (mesh missing) |
+| TCG | 379 | 379 | 330 | 49 | mostly deeds for things we sell under our own deeds; target dummies, vaporator, painting, armor kits, podracers |
+| Vehicles + deeds | 161 | 132 | 106 | 26 | most exist under our names (Flare-S, hoverlifter, STAP, RIC-920, snowspeeder); 2 ITV deeds (royal ship, snowspeeder) |
+| Pet/droid + other deeds | 287 | 37 | 33 | 4 | bolotaur, Kashyyyk bantha, varactyl mounts exist under our names; tutorial droid |
+| Houses + house deeds | 313 | 66 | 11 | 55 | see below |
+| Furniture/decor/loot | 2,230 | 1,662 | 519 | 1,143 | 1,096 with complete assets: 643 collection pieces, 101 beast items, 94 Kashyyyk loot, 70 creature parts, 25 entertainer consoles, 18 skill-mod items, 15 Mustafar items, 77 others |
+| Ships, components | 2,938 | 754 | 182 | 572 | JTL (Codex's lane); not traced |
+| NPCs, schematics, other | 15,926 | 8,086 | 651 | 7,435 | not traced |
+| **Total** | **29,069** | **14,030** | **2,660** | **11,370** | |
+
+Every template in the client has a server template (the scan's own "no server Lua" count missed mod folders).
+
+**Houses really missing** (assets complete; the "missing" `initialshadinggroup.sht` is the harmless Maya leftover):
+Jabba's sail barge, Jedi and Sith meditation rooms, relaxation pool, Mustafar large house, the 4 Nightsister and
+Singing Mountain huts (`wod_*`), Imperial and Rebel city gardens. The other missing house paths (generic windowed,
+TCG Emperor's/Rebel spire, commando bunker, AT-AT, hangar, Bespin, Yoda, sandcrawler, tree house) are NGE paths for
+houses we already sell under post-14 names; worth a spot check before any work.
+
+**Cybernetics**: NGE's slot list has `cybernetic_hand_l`, ours has no cybernetic slots that I found (I searched five
+guessed names; only that one matched in NGE's list, so the full NGE slot names still need listing). Wearing them would
+mean adding slots to the client's slot definitions and the player slot descriptor: untested, may hit a fixed limit
+in the client program.
