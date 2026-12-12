@@ -57,18 +57,18 @@ function aqzowConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	local questOneStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_1.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_1.name)
 	local questTwoStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_2.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_2.name)
 	local questThreeStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_3.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_3.name)
-	local questFourStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_4.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_4.name)
+	local questFourStarted = HavocSquadronScreenplay:isAqzowFinalActive(pPlayer)
 
 	local questOneComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_1.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_1.name)
 	local questTwoComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_2.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_2.name)
 	local questThreeComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_3.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_3.name)
-	local questFourComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, HavocSquadronScreenplay.TIER3_QUEST_STRING_4.type, HavocSquadronScreenplay.TIER3_QUEST_STRING_4.name)
+	local questFourComplete = HavocSquadronScreenplay:isAqzowFinalComplete(pPlayer)
 
 	local completedTier3 = SpaceHelpers:hasCompletedPilotTier(pPlayer, "rebel_navy", 3)
 
 	-- Check if players have all the tier 3 skill boxes and finished last mission, send them to Warvog Arkon for Tier 4
-	if (questFourComplete and completedTier3) then
-		if (ghost:getPilotTier() <= 3) then
+	if (questFourComplete and not questFourStarted and completedTier3) then
+		if (ghost:getPilotTier() == 3) then
 			ghost:incrementPilotTier()
 		end
 
@@ -76,7 +76,7 @@ function aqzowConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	end
 
 	-- Player has an active story quest from Aqzow
-	if ((questOneStarted and not questOneComplete) or (questTwoStarted and not questTwoComplete) or (questThreeStarted and not questThreeComplete) or (questFourStarted and not questFourComplete)) then
+	if ((questOneStarted and not questOneComplete) or (questTwoStarted and not questTwoComplete) or (questThreeStarted and not questThreeComplete) or questFourStarted) then
 		return convoTemplate:getScreen("has_mission")
 	end
 
@@ -191,7 +191,13 @@ function aqzowConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 	--[[
 		Skill Training Menu - Dynamically add skill options on mission complete screens
 	]]
-	if (string.find(screenID, "excellent_work")) then
+	if (screenID == "tier4_report_arkon_polite" or screenID == "tier4_report_arkon_snarky") then
+		if (isJtlEnabled() and ghost:getPilotTier() == 4 and SpaceHelpers:isRebelPilot(pPlayer)
+			and SpaceHelpers:isHavocSquadron(pPlayer) and SpaceHelpers:hasCompletedPilotTier(pPlayer, "rebel_navy", 3)
+			and HavocSquadronScreenplay:isAqzowFinalComplete(pPlayer) and not HavocSquadronScreenplay:isAqzowFinalActive(pPlayer)) then
+			SpaceHelpers:addWarvogArkonWaypoint(pPlayer)
+		end
+	elseif (string.find(screenID, "excellent_work")) then
 		local screenAppend = ""
 
 		if (screenID == "excellent_work4") then
@@ -215,6 +221,10 @@ function aqzowConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 		Skill Granting - Grant the selected Tier 3 skill
 	]]
 	elseif (string.find(screenID, "train_")) then
+		if (string.find(screenID, "_final") and not HavocSquadronScreenplay:isAqzowFinalComplete(pPlayer)) then
+			return pClonedScreen
+		end
+
 		if (string.find(screenID, "train_fighters")) then
 			SpaceHelpers:grantSpaceSkill(pPlayer, "pilot_rebel_navy_starships_03", false)
 		elseif (string.find(screenID, "train_components")) then
@@ -226,7 +236,8 @@ function aqzowConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 		end
 
 		-- Check if all Tier 3 skills are now complete
-		if (ghost:getPilotTier() <= 3 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "rebel_navy", 3)) then
+		if (ghost:getPilotTier() == 3 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "rebel_navy", 3)
+			and HavocSquadronScreenplay:isAqzowFinalComplete(pPlayer)) then
 			ghost:incrementPilotTier()
 		end
 
@@ -274,7 +285,7 @@ function aqzowConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 
 	-- Quest 4: Failed retry
 	elseif (screenID == "retry_quest4_a" or screenID == "retry_quest4_b") then
-		assassinate_corellia_rebel_tier3_4:startQuest(pPlayer, pNpc)
+		HavocSquadronScreenplay:retryAqzowFinal(pPlayer, pNpc)
 	end
 
 	return pClonedScreen

@@ -1244,13 +1244,18 @@ survival_corellia_rebel_tier4_1 = SpaceSurvivalScreenplay:new {
 	sideQuest = true,
 	sideQuestType = "space_battle",
 	sideQuestName = "corellia_rebel_tier4_1_a",
-	sideQuestType2 = "space_battle",
-	sideQuestName2 = "corellia_rebel_tier4_1_b",
-
-	-- sideQuestSplitType = "both",
+	sideFailQuestType = "space_battle",
+	sideFailQuestName = "corellia_rebel_tier4_1_b",
+	sideQuestSplitType = SpaceQuestLogic.SIDE_QUEST_SPLIT_TYPES.BIDIRECTIONAL,
+	failureSplitOnObjectiveOnly = true,
 
 	survivalTime = 300,
-	survivalPoint = "space_dathomir:corellia_rebel_tier4_1_survival_point",
+	survivalUpdateInterval = 60,
+	-- Coordinates from ship_mobile/patrol_points/space_dathomir.lua. The quest
+	-- runtime reads coordinate tables, not names in the ship agent Lua state.
+	survivalPoint = {x = 4297, z = -3146, y = 1944},
+	survivalMaxDistance = 1500,
+	retainWaypointDuringSurvival = true,
 	delayToFirstAttack = 5,
 
 	attackDelay = 60,
@@ -1264,6 +1269,12 @@ survival_corellia_rebel_tier4_1 = SpaceSurvivalScreenplay:new {
 }
 
 registerScreenPlay("survival_corellia_rebel_tier4_1", true)
+
+-- The client has an outofrange_failed transmission but an empty split_quest_alert_fail.
+-- SpaceSurvivalScreenplay already sends the former before the objective fails.
+function survival_corellia_rebel_tier4_1:triggerFailureSplitQuest(pPlayer)
+	createEvent(self.sideQuestDelay * 1050, self.sideFailQuestType .. "_" .. self.sideFailQuestName, "startQuest", pPlayer, "")
+end
 
 -- Mission 1 Side Quest A: Space Battle (Space Dathomir - Counter attack against Black Sun)
 space_battle_corellia_rebel_tier4_1_a = SpaceBattleScreenplay:new {
@@ -1283,7 +1294,7 @@ space_battle_corellia_rebel_tier4_1_a = SpaceBattleScreenplay:new {
 	parentQuestType = "survival",
 	parentQuestName = "corellia_rebel_tier4_1",
 
-	battlePoint = "space_dathomir:corellia_rebel_tier4_1_a_battle_point",
+	battleLocation = {x = 5904, z = -3905, y = 2357},
 	allyArrivalDelay = 85,
 	enemyArrivalDelay = 60,
 	allyOriginDist = 600,
@@ -1332,7 +1343,7 @@ space_battle_corellia_rebel_tier4_1_b = SpaceBattleScreenplay:new {
 	parentQuestType = "survival",
 	parentQuestName = "corellia_rebel_tier4_1",
 
-	battlePoint = "space_dathomir:corellia_rebe_tier4_1_b_battle_point",
+	battleLocation = {x = 2994, z = -5955, y = 4244},
 	allyArrivalDelay = 30,
 	enemyArrivalDelay = 45,
 	allyOriginDist = 600,
@@ -2014,14 +2025,14 @@ HavocSquadronScreenplay = ScreenPlay:new {
 	TIER2_QUEST_STRING_DUTY_2 = {type = "recovery_duty", name = "viopa_rebel_7"},
 	TIER2_QUEST_STRING_DUTY_3 = {type = "escort_duty", name = "viopa_rebel_5"},
 
-	-- Tier 3 (Arkon)
+	-- Tier 3 (Aqzow)
 	TIER3_QUEST_STRING_1 = {type = "recovery", name = "corellia_rebel_tier3_1"},
-	TIER3_QUEST_STRING_1_SIDE1 = {type = "patrol", name = "patrol_corellia_rebel_tier3_1_A"},
+	TIER3_QUEST_STRING_1_SIDE1 = {type = "patrol", name = "corellia_rebel_tier3_1_A"},
 	TIER3_QUEST_STRING_1_SIDE2 = {type = "destroy_surpriseattack", name = "corellia_rebel_tier3_1_b"},
 	TIER3_QUEST_STRING_1_SIDE3 = {type = "assassinate", name = "corellia_rebel_tier3_1_c"},
 	TIER3_QUEST_STRING_1_SIDE4 = {type = "space_battle", name = "corellia_rebel_tier3_1_d"},
 	TIER3_QUEST_STRING_2 = {type = "inspect", name = "corellia_rebel_tier3_2"},
-	TIER3_QUEST_STRING_2_SIDE1 = {type = "delivery", name = "delivery_corellia_rebel_tier3_2_a"},
+	TIER3_QUEST_STRING_2_SIDE1 = {type = "delivery", name = "corellia_rebel_tier3_2_a"},
 	TIER3_QUEST_STRING_2_SIDE2 = {type = "survival", name = "corellia_rebel_tier3_2_b"},
 	TIER3_QUEST_STRING_2_SIDE3 = {type = "escort", name = "corellia_rebel_tier3_2_c"},
 	TIER3_QUEST_STRING_3 = {type = "delivery", name = "corellia_rebel_tier3_3"},
@@ -2029,24 +2040,24 @@ HavocSquadronScreenplay = ScreenPlay:new {
 	TIER3_QUEST_STRING_3_SIDE2 = {type = "space_battle", name = "corellia_rebel_tier3_3_b"},
 	TIER3_QUEST_STRING_3_SIDE3 = {type = "escort", name = "corellia_rebel_tier3_3_c"},
 	TIER3_QUEST_STRING_4 = {type = "assassinate", name = "corellia_rebel_tier3_4"},
-	TIER3_QUEST_STRING_4_SIDE1 = {type = "patrol", name = "patrol_corellia_rebel_tier3_4_a"},
+	TIER3_QUEST_STRING_4_SIDE1 = {type = "patrol", name = "corellia_rebel_tier3_4_a"},
 	TIER3_QUEST_STRING_4_SIDE2 = {type = "destroy_surpriseattack", name = "corellia_rebel_tier3_4_b"},
 	TIER3_QUEST_STRING_4_SIDE3 = {type = "space_battle", name = "corellia_rebel_tier3_4_c"},
 	TIER3_QUEST_STRING_4_SIDE4 = {type = "survival", name = "corellia_rebel_tier3_4_d"},
 
-	-- Tier 4 (Aqzow)
+	-- Tier 4 (Arkon)
 	TIER4_QUEST_STRING_1 = {type = "survival", name = "corellia_rebel_tier4_1"},
-	TIER4_QUEST_STRING_1_SIDE1 = {type = "space_battle", name = "space_battle_corellia_rebel_tier4_1_a"},
-	TIER4_QUEST_STRING_1_SIDE2 = {type = "space_battle", name = "space_battle_corellia_rebel_tier4_1_b"},
+	TIER4_QUEST_STRING_1_SIDE1 = {type = "space_battle", name = "corellia_rebel_tier4_1_a"},
+	TIER4_QUEST_STRING_1_SIDE2 = {type = "space_battle", name = "corellia_rebel_tier4_1_b"},
 	TIER4_QUEST_STRING_2 = {type = "assassinate", name = "corellia_rebel_tier4_2"},
-	TIER4_QUEST_STRING_2_SIDE1 = {type = "delivery_no_pickup", name = "delivery_no_pickup_corellia_rebel_tier4_2_a"},
-	TIER4_QUEST_STRING_2_SIDE2 = {type = "rescue", name = "rescue_corellia_rebel_tier4_2_b"},
+	TIER4_QUEST_STRING_2_SIDE1 = {type = "delivery_no_pickup", name = "corellia_rebel_tier4_2_a"},
+	TIER4_QUEST_STRING_2_SIDE2 = {type = "rescue", name = "corellia_rebel_tier4_2_b"},
 	TIER4_QUEST_STRING_3 = {type = "space_battle", name = "corellia_rebel_tier4_3"},
-	TIER4_QUEST_STRING_3_SIDE1 = {type = "space_battle", name = "space_battle_corellia_rebel_tier4_3_a"},
-	TIER4_QUEST_STRING_3_SIDE2 = {type = "survival", name = "survival_corellia_rebel_tier4_3_b"},
+	TIER4_QUEST_STRING_3_SIDE1 = {type = "space_battle", name = "corellia_rebel_tier4_3_a"},
+	TIER4_QUEST_STRING_3_SIDE2 = {type = "survival", name = "corellia_rebel_tier4_3_b"},
 	TIER4_QUEST_STRING_4 = {type = "recovery", name = "corellia_rebel_tier4_4"},
-	TIER4_QUEST_STRING_4_SIDE1 = {type = "assassinate", name = "assassinate_corellia_rebel_tier4_4_a"},
-	TIER4_QUEST_STRING_4_SIDE2 = {type = "rescue", name = "rescue_corellia_rebel_tier4_4_b"},
+	TIER4_QUEST_STRING_4_SIDE1 = {type = "assassinate", name = "corellia_rebel_tier4_4_a"},
+	TIER4_QUEST_STRING_4_SIDE2 = {type = "rescue", name = "corellia_rebel_tier4_4_b"},
 	TIER4_QUEST_STRING_4_SIDE3 = {type = "space_battle", name = "corellia_rebel_tier4_4_c"},
 	TIER4_QUEST_STRING_MASTER = {type = "destroy", name = "corellia_rebel_master"},
 	TIER4_QUEST_STRING_DUTY_1 = {type = "escort_duty", name = "corellia_rebel_tier4_1"},
@@ -2058,6 +2069,74 @@ HavocSquadronScreenplay = ScreenPlay:new {
 registerScreenPlay("HavocSquadronScreenplay", false)
 
 function HavocSquadronScreenplay:start()
+end
+
+local aqzowFinal = {
+	assassinate_corellia_rebel_tier3_4, patrol_corellia_rebel_tier3_4_a,
+	destroy_surpriseattack_corellia_rebel_tier3_4_b, space_battle_corellia_rebel_tier3_4_c,
+	survival_corellia_rebel_tier3_4_d
+}
+local arkonFirst = {
+	survival_corellia_rebel_tier4_1, space_battle_corellia_rebel_tier4_1_a, space_battle_corellia_rebel_tier4_1_b
+}
+
+local function active(pPlayer, chain)
+	for _, quest in ipairs(chain) do
+		if SpaceHelpers:isSpaceQuestActive(pPlayer, quest.questType, quest.questName) then
+			return true
+		end
+	end
+	return false
+end
+
+local function complete(pPlayer, quest)
+	return SpaceHelpers:isSpaceQuestComplete(pPlayer, quest.questType, quest.questName)
+end
+
+-- Only clear the selected, inactive attempt. A delayed handoff from a previous
+-- attempt must not reappear after a pilot restarts at the trainer.
+local function prepareRetry(pPlayer, chain)
+	for i = #chain, 1, -1 do
+		local quest = chain[i]
+		cancelEvent(quest.className, "startQuest", pPlayer)
+		cancelEvent(quest.className, "completeQuest", pPlayer)
+		cancelEvent(quest.className, "failQuest", pPlayer)
+		quest:resetQuest(pPlayer)
+		SpaceHelpers:clearSpaceQuest(pPlayer, quest.questType, quest.questName, false)
+	end
+end
+
+function HavocSquadronScreenplay:isAqzowFinalActive(pPlayer)
+	return active(pPlayer, aqzowFinal)
+end
+
+function HavocSquadronScreenplay:isAqzowFinalComplete(pPlayer)
+	return complete(pPlayer, aqzowFinal[1]) and complete(pPlayer, aqzowFinal[#aqzowFinal])
+end
+
+function HavocSquadronScreenplay:retryAqzowFinal(pPlayer, pNpc)
+	if not self:isAqzowFinalActive(pPlayer) and not self:isAqzowFinalComplete(pPlayer) then
+		prepareRetry(pPlayer, aqzowFinal)
+		aqzowFinal[1]:startQuest(pPlayer, pNpc)
+	end
+end
+
+function HavocSquadronScreenplay:isArkonFirstActive(pPlayer)
+	return active(pPlayer, arkonFirst)
+end
+
+function HavocSquadronScreenplay:isArkonFirstComplete(pPlayer)
+	-- Losing the defence objective fails the survival journal before the rescue battle.
+	return complete(pPlayer, arkonFirst[2]) or complete(pPlayer, arkonFirst[3])
+end
+
+function HavocSquadronScreenplay:startArkonFirst(pPlayer, pNpc)
+	local key = SceneObject(pPlayer):getObjectID() .. self.TIER4_QUEST_STRING_1.name .. ":attempted"
+	if getQuestStatus(key) == "1" then
+		prepareRetry(pPlayer, arkonFirst)
+	end
+	setQuestStatus(key, 1)
+	arkonFirst[1]:startQuest(pPlayer, pNpc)
 end
 
 -- Reset functions for quest clearing
@@ -2240,8 +2319,6 @@ function HavocSquadronScreenplay:resetArkonQuests(pPlayer)
 	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER.type, self.TIER4_QUEST_STRING_MASTER.name, false)
 
 	local playerID = SceneObject(pPlayer):getObjectID()
-
-	removeQuestStatus(playerID .. "HavocSquadronScreenplay:StartedAqzow")
 
 	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":attempted")
 	removeQuestStatus(playerID .. HavocSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":attempted")
