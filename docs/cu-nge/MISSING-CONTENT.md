@@ -182,3 +182,56 @@ hut deeds and city garden deeds are alternate deed paths for the same buildings.
 guessed names; only that one matched in NGE's list, so the full NGE slot names still need listing). Wearing them would
 mean adding slots to the client's slot definitions and the player slot descriptor: untested, may hit a fixed limit
 in the client program.
+
+## Review 2026-12-12 18:30: entertainer consoles, skill-mod items, Mustafar items (Claude)
+
+Owner: "Yes, look at them". 58 items, all with complete client assets in the SWG Source library. MTG has empty server
+templates for them, no behavior. Recommendations are Claude's **(suggested)**.
+
+**Entertainer consoles (25, `item/entertainer_console`).** NGE's stage set:
+
+| Item | Count | What it is | Fit |
+|---|---|---|---|
+| Holographic backdrop (`stage_generated_backdrop_01`-`10`) | 10 | furniture, storyteller backdrop art | Decor as is. |
+| Wide backdrop (`_wide_01`-`10`) | 10 | furniture, wide versions of the same | Decor; needs names (no strings in NGE). |
+| Stage controller | 1 | desk that triggers the machines in the room | Needs a new system. |
+| Fog, smoke and pyrotechnic machines; backdrop generator | 4 | generic equipment models | Needs a new system. |
+
+- In NGE, the controller triggered the machines' effects and the generator made backdrops. The machines use generic
+  equipment models. Fog and smoke particle files exist (`appearance/pt_fog*.prt`, `pt_smoke*.prt`), but nothing
+  names which effect each machine played. Only one stage effect file exists (`clienteffect/stage_controller_explosion_1.cef`).
+- **Suggested:** the 20 backdrops as decor on the decor vendor (small). The controller and machines wait for a
+  "stage effects" design: a radial on the controller that plays fog, smoke or a pyro burst at the machines in the
+  same room (C++ menu component, like the capacity items).
+
+**Skill-mod items (18, `item/skillmod`).** These are NGE's alternate house signs, from events and TCG:
+
+- Event signs, hanging and standing: Empire Day 2009, Remembrance Day 2009, Halloween, PGC, EFOL.
+- Singing Mountain clan banners and signs.
+- TCG sets 3 and 5.
+
+Using one in NGE unlocked that sign for your house, so the item itself has no stats despite the folder name. NGE
+has a real sign object for each (`object/tangible/sign/player/*`: `efol_hanging_sign_01`,
+`imperial_empire_day_2009_sign_hanging`, `wod_sm_banner_sign_01`, ...; 15 sign templates).
+
+Core3 makes a house's sign once, when the house is placed, from the house's sign settings (`BuildingObject`
+`signObject`), so the server has no way to change it later.
+
+- **Suggested:** a "house sign" item that, used inside a house you own, swaps that house's sign for the item's sign
+  (C++ menu component and a core3 rebuild, the capacity items' pattern). The TCG house signs already live as decor
+  (`nge_tcg` series 3 and 5) could use the same component.
+- Owner's call: whether the item is used up, whether the old sign can be restored, and how it is sold or dropped.
+
+**Mustafar items (15, `item/som`):**
+
+| Kind | Items | Fit |
+|---|---|---|
+| Trophies and decor | blistmok skin rug, bleached jundak skull, massive xandank jaw, ivory tulrus tusk, blistmok heart, kubaza beetle beads, mining communication console, vat of bleach, Mustafarian reward hologram, jundak medical hologram | Decor. The trophies would make rare drops from the matching Mustafar creatures; the console, vat and holograms suit the decor vendor or the Mustafar NPCs. |
+| Quest items | droid factory records, lava flea bounty document, planetary map, plate of tanray meat, Sher Kar syringe (poison gas immunity) | Only meaningful with the Mustafar quests. Leave for the quest work. |
+
+Next steps, smallest first (all **suggested**):
+
+1. Mustafar trophies as rare drops, plus the console, vat and holograms on the decor vendor.
+2. The 20 backdrops on the decor vendor.
+3. House sign swapping (C++).
+4. Stage effects (C++, design first).
