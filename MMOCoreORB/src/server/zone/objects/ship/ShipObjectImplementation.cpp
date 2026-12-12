@@ -4,6 +4,7 @@
 */
 
 #include "ComponentSlots.h"
+#include "ReactorPump.h"
 #include "ShipComponentFlag.h"
 #include "system/lang/UnicodeString.h"
 #include "server/zone/Zone.h"
@@ -735,6 +736,11 @@ void ShipObjectImplementation::notifyInsertToZone(Zone* zone) {
 }
 
 void ShipObjectImplementation::notifyRemoveFromZone() {
+	if (isPlayerShip() && containsPendingTask(ReactorPump::TaskName)) {
+		removePendingTask(ReactorPump::TaskName);
+		updateActualEngineValues(false);
+	}
+
 	timerTaskCrc = 0;
 
 	TangibleObjectImplementation::notifyRemoveFromZone();
@@ -2383,7 +2389,18 @@ bool ShipObjectImplementation::isComponentFunctional(uint32 slot) {
 }
 
 float ShipObjectImplementation::calculateActualComponentEfficiency(uint32 slot) {
-	return isComponentFunctional(slot) ? Math::clamp(0.1f, getComponentEfficiency(slot) * getComponentCondition(slot), 10.f) : 0.f;
+	if (!isComponentFunctional(slot))
+		return 0.f;
+
+	// Apply the temporary bonus after droid tuning and damage, without ever
+	// writing it to a component or saving a stale value to restore later.
+	float output = getComponentEfficiency(slot) * getComponentCondition(slot);
+	if ((slot == Components::ENGINE || slot == Components::REACTOR) &&
+			isPlayerShip() && containsPendingTask(ReactorPump::TaskName)) {
+		output *= ReactorPump::Multiplier;
+	}
+
+	return Math::clamp(0.1f, output, 10.f);
 }
 
 float ShipObjectImplementation::calculateSpeedRotationFactor() {
@@ -2678,6 +2695,8 @@ void ShipObjectImplementation::updateComponentTargetableBitfield(bool notifyClie
 }
 
 void ShipObjectImplementation::resetEfficiency() {
+	// A fresh launch never inherits the previous flight's temporary output.
+	removePendingTask(ReactorPump::TaskName);
 	auto deltaVector = getDeltaVector();
 
 	auto efficiencyMap = getComponentEfficiencyMap();
