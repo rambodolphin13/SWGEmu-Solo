@@ -169,6 +169,8 @@ Core3 = {
 		ReloadStrings = true,
 	},
 	TrePath = "/home/swgemu/tre",
+		"nge_tcg_capacity.tre", -- Solo: TCG house capacity items (DevKit/mods/nge_tcg_capacity); top: carries every row below
+		"nge_tcg_decor3.tre", -- Solo: TCG leftover decor (DevKit/mods/nge_tcg_decor3)
 		"nge_tcg_mounts2.tre", -- Solo: TCG armored tauntaun and armored varactyl mounts (DevKit/mods/nge_tcg_mounts2); top: its CRC table, strings and mount tables include every mod below it
 		"nge_tcg_items.tre", -- Solo: TCG consumables, buff items, house pets, familiars and ITVs (DevKit/mods/nge_tcg_items); top: its CRC table and strings include every mod below it
 		"nge_tcg_npcs.tre", -- Solo: TCG vendor contracts and greeters (DevKit/mods/nge_tcg_npcs); top: its CRC table and strings include every mod below it

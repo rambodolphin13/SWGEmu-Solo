@@ -1,0 +1,37 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series5_shared_combine_object_at_at_blueprint = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_combine_object_at_at_blueprint.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_combine_object_at_at_blueprint, "object/tangible/tcg/series5/shared_combine_object_at_at_blueprint.iff")
+
+object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_01, "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_01.iff")
+
+object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_02, "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_02.iff")
+
+object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_03, "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_03.iff")
+
+object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_combine_object_house_pet_scurrier_leftover_04, "object/tangible/tcg/series5/shared_combine_object_house_pet_scurrier_leftover_04.iff")
+
+object_tangible_tcg_series5_shared_combine_object_itv_atat_head = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_combine_object_itv_atat_head.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_combine_object_itv_atat_head, "object/tangible/tcg/series5/shared_combine_object_itv_atat_head.iff")

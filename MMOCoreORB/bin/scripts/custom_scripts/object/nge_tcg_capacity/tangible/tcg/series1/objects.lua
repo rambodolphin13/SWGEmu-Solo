@@ -1,0 +1,19 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series1_shared_house_capacity_beru_whitesuns_cookbook = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_house_capacity_beru_whitesuns_cookbook.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_house_capacity_beru_whitesuns_cookbook, "object/tangible/tcg/series1/shared_house_capacity_beru_whitesuns_cookbook.iff")
+
+object_tangible_tcg_series1_shared_house_capacity_housecleaning_kit = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_house_capacity_housecleaning_kit.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_house_capacity_housecleaning_kit, "object/tangible/tcg/series1/shared_house_capacity_housecleaning_kit.iff")
+
+object_tangible_tcg_series1_shared_house_capacity_organizational_datapad = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_house_capacity_organizational_datapad.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_house_capacity_organizational_datapad, "object/tangible/tcg/series1/shared_house_capacity_organizational_datapad.iff")
