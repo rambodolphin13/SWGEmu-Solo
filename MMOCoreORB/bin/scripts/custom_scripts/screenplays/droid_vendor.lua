@@ -41,6 +41,30 @@ DroidVendor.categories = {
 		{ name = "Advanced R5 Droid", template = "object/tangible/deed/pet_deed/deed_r5_advanced_basic.iff", price = 85000 },
 	} },
 
+	{ name = "NGE Droid Deeds", items = {
+		{ name = "Droideka", template = "object/tangible/deed/pet_deed/deed_droideka.iff", price = 30000 }, -- nge_pets mod (goal 7)
+		{ name = "IG-100 MagnaGuard", template = "object/tangible/deed/pet_deed/deed_magnaguard.iff", price = 30000 }, -- nge_pets mod (goal 7)
+		{ name = "B2 Super Battle Droid", template = "object/tangible/deed/pet_deed/deed_super_battle_droid.iff", price = 30000 }, -- nge_pets mod (goal 7)
+		{ name = "Dwarf Spider Droid", template = "object/tangible/deed/pet_deed/deed_dwarf_spider_droid.iff", price = 30000 }, -- nge_pets mod (goal 7)
+		{ name = "ASN-121 Assassin Droid", template = "object/tangible/deed/pet_deed/deed_asn_121.iff", price = 30000 }, -- nge_pets mod (goal 7)
+		{ name = "B1 Battle Droid", template = "object/tangible/deed/pet_deed/deed_battle_droid.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "CWW-8 Battle Droid", template = "object/tangible/deed/pet_deed/deed_cww8_droid.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "Mark IV Sentry Droid", template = "object/tangible/deed/pet_deed/deed_mark_iv_sentry_droid.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "Union Sentry Droid", template = "object/tangible/deed/pet_deed/deed_union_sentry_droid.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "Guardian Mark II Droid", template = "object/tangible/deed/pet_deed/deed_guardian_mark_ii_droid.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "INS-444 Droid", template = "object/tangible/deed/pet_deed/deed_ins_444.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "8D8 Smelting Droid", template = "object/tangible/deed/pet_deed/deed_8d8.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "Mining Droid", template = "object/tangible/deed/pet_deed/deed_mining_droid.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "LIN Demolitionmech", template = "object/tangible/deed/pet_deed/deed_lin_demolition_droid.iff", price = 25000 }, -- nge_pets mod (goal 7)
+		{ name = "Pit Droid", template = "object/tangible/deed/pet_deed/deed_pit_droid.iff", price = 15000 }, -- nge_pets mod (goal 7)
+	} },
+
+	{ name = "Companion Pets", items = {
+		{ name = "Chuba", template = "object/tangible/deed/pet_deed/chuba_deed.iff", price = 10000 }, -- nge_pets mod (goal 7)
+		{ name = "Lava Flea", template = "object/tangible/deed/pet_deed/lava_flea_generic_deed.iff", price = 10000 }, -- nge_pets mod (goal 7)
+		{ name = "Carrion Spat", template = "object/tangible/deed/pet_deed/carrion_spat_generic_deed.iff", price = 10000 }, -- nge_pets mod (goal 7)
+	} },
+
 	{ name = "Droid Supplies", items = {
 		{ name = "Droid Battery", template = "object/tangible/droid_battery/battery.iff", price = 1000 },
 		{ name = "Droid Space Memory Module 1", template = "object/tangible/droid/droid_space_memory_module_1.iff", price = 5000 },

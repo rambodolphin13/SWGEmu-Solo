@@ -30,3 +30,6 @@ includeFile("../custom_scripts/mobile/hoth/serverobjects.lua")
 includeFile("../custom_scripts/mobile/chandrila/serverobjects.lua")
 -- Nal Hutta wildlife, townsfolk, missions (docs/planets/NAL-HUTTA.md)
 includeFile("../custom_scripts/mobile/hutta/serverobjects.lua")
+
+-- nge_pets (goal 7): droid and companion pet creature templates
+includeFile("../custom_scripts/mobile/nge_pets/serverobjects.lua")
