@@ -1914,6 +1914,8 @@ function CorsecSquadronScreenplay:resetTuroldineQuests(pPlayer)
 	local playerID = SceneObject(pPlayer):getObjectID()
 
 	removeQuestStatus(playerID .. "CorsecSquadronScreenplay:StartedTuroldine")
+	removeQuestStatus(playerID .. "CorsecSquadronScreenplay:reportToBurke")
+	removeQuestStatus(playerID .. "CorsecSquadronScreenplay:reportToDeclann")
 
 	removeQuestStatus(playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":attempted")
 	removeQuestStatus(playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":attempted")

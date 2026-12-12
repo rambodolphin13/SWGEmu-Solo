@@ -255,6 +255,42 @@ function turoldineConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, s
 			return self:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		end
 
+	-- The two final replies refer the pilot to a master trainer. Only the trainer starts the Kessel missions.
+	elseif (screenID == "should_help_alliance" or screenID == "decide_assist_empire") then
+		local final = CorsecSquadronScreenplay.TIER4_QUEST_STRING_4_SIDE3
+		if (not isJtlEnabled() or not SpaceHelpers:isNeutralPilot(pPlayer) or not SpaceHelpers:isCorsecSquadron(pPlayer)
+				or ghost:getPilotTier() < 5 or SpaceHelpers:hasMasterSkill(pPlayer, "neutral")
+				or not SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 4)
+				or not SpaceHelpers:isSpaceQuestComplete(pPlayer, final.type, final.name)) then
+			return pClonedScreen
+		end
+
+		local alliance = screenID == "should_help_alliance"
+		local burke = playerID .. "CorsecSquadronScreenplay:reportToBurke"
+		local declann = playerID .. "CorsecSquadronScreenplay:reportToDeclann"
+		local referral = alliance and burke or declann
+		local other = alliance and declann or burke
+		if (getQuestStatus(referral) == "1") then
+			return pClonedScreen
+		end
+
+		-- A pilot can reconsider before accepting the other trainer's mission. Keep an existing chain reachable.
+		if (getQuestStatus(other) == "1") then
+			local firstQuest = alliance and "master_imperial_1" or "master_rebel_1"
+			if (SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", firstQuest)
+					or SpaceHelpers:isSpaceQuestComplete(pPlayer, "destroy", firstQuest)) then
+				return pClonedScreen
+			end
+			removeQuestStatus(other)
+		end
+
+		setQuestStatus(referral, 1)
+		if (alliance) then
+			SpaceHelpers:addWillhamBurkeWaypoint(pPlayer)
+		else
+			SpaceHelpers:addImperialMasterTrainerWaypoint(pPlayer)
+		end
+
 	-- Duty Missions
 	elseif (screenID == "accept_duty1") then
 		destroy_duty_corellia_privateer_tier4_1:startQuest(pPlayer, pNpc)
