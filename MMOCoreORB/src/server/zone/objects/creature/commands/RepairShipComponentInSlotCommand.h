@@ -5,7 +5,10 @@
 #ifndef REPAIRSHIPCOMPONENTINSLOTCOMMAND_H_
 #define REPAIRSHIPCOMPONENTINSLOTCOMMAND_H_
 
+#include "server/zone/objects/ship/ComponentSlots.h"
 #include "server/zone/objects/ship/ShipObject.h"
+#include "server/zone/objects/ship/ShipDeltaVector.h"
+#include "server/zone/objects/ship/ShipSlotRepair.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
 
 class RepairShipComponentInSlotCommand : public QueueCommand {
@@ -30,15 +33,15 @@ public:
 			return GENERALERROR;
 		}
 
-		StringTokenizer tokenizer(arguments.toString());
+		StringTokenizer tokenizer(arguments.toString().trim());
 
 		if (!tokenizer.hasMoreTokens())
 			return GENERALERROR;
 
 		uint64 shipID = tokenizer.getLongToken();
-		int slot = tokenizer.hasMoreTokens() ? tokenizer.getIntToken() : -1;
+		int slot = ShipSlotRepair::parseSlot(tokenizer.hasMoreTokens() ? tokenizer.getStringToken().toCharArray() : nullptr, Components::SIZE);
 
-		if (shipID == 0)
+		if (shipID == 0 || slot == ShipSlotRepair::InvalidSlot || tokenizer.hasMoreTokens())
 			return GENERALERROR;
 
 		ZoneServer* zoneServer = creature->getZoneServer();
@@ -53,27 +56,22 @@ public:
 
 		auto ship = shipSceneO->asShipObject();
 
-		if (ship == nullptr || ship->getOwner().get() != creature)
+		if (ship == nullptr)
 			return GENERALERROR;
 
 		Locker locker(ship, creature);
 
-		float totalDamage = ship->getTotalShipDamage();
+		if (ship->getOwner().get() != creature)
+			return GENERALERROR;
 
-		if (totalDamage <= 0.f)
-			return SUCCESS;
-
-		int repairCost = (int)totalDamage;
-
-		if (ghost->hasGodMode())
-			repairCost = 0;
-
-		if (repairCost > 0 && creature->getCashCredits() < repairCost) {
+		int repairCost = 0;
+		auto result = ShipSlotRepair::repair(ship, slot, creature->getCashCredits(), ghost->hasGodMode(), DeltaMapCommands::SET, repairCost);
+		if (result == ShipSlotRepair::Result::Invalid)
+			return GENERALERROR;
+		if (result == ShipSlotRepair::Result::InsufficientCash) {
 			creature->sendSystemMessage("@error_message:insufficient_funds_cash");
 			return GENERALERROR;
 		}
-
-		ship->repairShip(1.0f, false);
 
 		if (repairCost > 0) {
 			TransactionLog trx(creature, ship, TrxCode::SHIPPINGSYSTEM, repairCost, true);
