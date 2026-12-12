@@ -265,4 +265,86 @@ inside its sphere, which never counts as arriving); attackers are found by name 
 looser filter and shot down 2 Heavy Freighters (Storm run) and 2 RSF patrol ships (a Vortex run) on live; ambient
 traffic respawns.
 
-Still not tested: missions after the first patrol, tiers 2-5.
+## 10. Second assignments and CorSec trainer handoffs (2026-12-12, Testcodex)
+
+The seven `jtl/<squadron>-destroy-2` scenarios start at recruitment. They fly the first patrol, collect 100 credits,
+take the next assignment from the trainer and launch again. Crimson Phoenix's second assignment is numbered 3 in the
+journal. After checking the number of waypoints, the scenario requests one eligible NPC at a time with the GM
+command. It checks the ship's destruction, three successive remaining counts, the win message on kill four and
+the trainer's 200-credit payment. The latest version also checks each ship ID for hits and stops requesting targets
+if the preceding kill did not count. Cleanup uses only the selected ID. The pilot is invulnerable.
+
+**Scope.** The scripted encounters test mission credit and rewards. Finding enough naturally spawned targets and
+surviving combat still need player-style flights. These tests clear quest state and change pilot skills, faction,
+credits and space XP. Use a dedicated GM tester only. The generated JSON runs directly through DevKit.
+Regeneration uses `gen_destroy.py` and `gen_corsec_tiers.py` alongside the shared `gen_new_pilot.py` in
+`DevKit/scenarios/jtl`. Run those two generators from the DevKit checkout with Python.
+
+### Server changes in the checkout
+
+- `9a4416b486` moved 15 destination markers to eligible ship spawn locations in Black Epsilon, Crimson Phoenix,
+  Inquisition, Smuggler and Vortex. The eligible ship lists and spawn rates are unchanged. The Lua check went from
+  15 mismatches to 24/24 matching locations, including the Black Epsilon mission override.
+- `29294f0853` records the chosen referral and adds its waypoint when an eligible CorSec graduate finishes
+  Turoldine's conversation. The pilot can change sides until accepting a master quest. The reset clears both flags.
+  The regression test covers eligibility, repeat replies, switching, active and completed missions and reset.
+
+Run the isolated checks from the server checkout with Lua 5.3.
+
+```sh
+lua docs/jtl/tests/destroy-waypoints.lua
+lua docs/jtl/tests/corsec-master-referral.lua
+```
+
+### Verification
+
+The `codex-jtl` sandbox used a separate restore of the 09:00 backup with the seven edited Lua scripts.
+Live runs used the installed version. Times below identify the local folders in `DevKit/state/tests/20261212-*`.
+Each count applies to the version run at that time.
+
+On live, `jtl/corsec-patrol-1` passed 23/23 at 08:58:02, `jtl/inquisition-patrol-1` passed 18/18 at 09:00:37
+and `jtl/storm-patrol-1` passed 19/19 at 09:04:23. The closer chase let the Z-95 shoot down all three rogue
+droids in the Inquisition run. The CorSec and Inquisition logs also show the 100-credit payment.
+
+| Linked scenario | Where | Result |
+|---|---|---|
+| `jtl/corsec-destroy-2` | Live 09:35:09 | passed 45/45 |
+| `jtl/storm-destroy-2` | Live 09:41:13 | passed 41/41 |
+| `jtl/inquisition-destroy-2` | Sandbox 09:41:47 | passed 41/41 |
+| `jtl/smuggler-destroy-2` | Live 09:21:24 | passed 37/37 via a byte-identical copy in `state/codex-smuggler-second.json` |
+| `jtl/black-epsilon-destroy-2` | Sandbox 09:25:11 | passed 40/40, including the first starships training |
+| `jtl/crimson-phoenix-destroy-2` | Sandbox 09:32:34 | passed 41/41 |
+| `jtl/vortex-destroy-2` | Sandbox 09:37:01 | passed 41/41 |
+
+The first Vortex and Smuggler flights on live failed 31/35 and 31/36 when the client missed new ships.
+Separate cleanup checks confirmed removal by ID (8/8 and 6/6). The new lookup uses the template and time of
+creation. Smuggler and Black Epsilon ran before the additional per-ship hit checks. Their logs show hits for
+all eight ships. Across all seven passing runs, each of the 28 targets took gun hits, no `/kill` command ran,
+and the server reported both payments. DevKit commit `f874aac` includes the generated scenarios and offline tests.
+
+A restart interrupted the first live Crimson Phoenix run at 12/13 and Black Epsilon could not
+log in. The sandbox's first ground login timed out. Its first Crimson Phoenix run earned both payments but
+failed 37/38 on the initial ship lookup.
+
+A Vortex staging experiment failed 6/14 because the installed build lacked `/script journal`. The later
+live Vortex run failed 10/29 on a pilot still holding neutral prerequisites. Removing all four skill lines
+of each tier before starting on the next lower tier fixed the reset. Explicit setup and teardown checks now
+cover skills granted as prerequisites by the GM command.
+
+The trainer checks stage the corresponding skill and journal prerequisites. Tiers two through four stop on receiving
+the first mission. For tier five, `completeQuest` stages the final tier-four journal entry. Both referral flags
+must be empty before Turoldine's dialogue. The selected flag must then be set and the receiving trainer must issue
+the corresponding Kessel quest. Full mission chains at these tiers remain open.
+
+| CorSec scenario | Where | Result | Quest received |
+|---|---|---|---|
+| `jtl/corsec-tier2` | Live 09:25:55 and 09:46:06 | passed 5/5, then 15/15 with skill checks | `corellia_privateer_13a` |
+| `jtl/corsec-tier3` | Live 09:29:05 and 09:47:02 | failed 8/10, passed 10/10 after pacing replies and 26/26 with skill checks | `corellia_privateer_tier3_1` |
+| `jtl/corsec-tier4` | Live 09:27:50 and 09:40:05 | passed 9/9, then 35/35 with skill checks | `corellia_privateer_tier4_1a` |
+| `jtl/corsec-tier5-burke` | Sandbox 09:29:24 | passed 18/18 | `master_rebel_1` |
+| `jtl/corsec-tier5-declann` | Sandbox 09:30:54 | passed 20/20 | `master_imperial_1` |
+
+**Cleanup.** At 09:48:03 the live tester reset passed 5/5 after spacing out commands (initially failed 4/5).
+All three pilot novice skills were absent, squadron and tier were zero, and the tester was left vulnerable on
+Tatooine. Quest history, credits, faction and XP are test data. Checksums matched the original seven files
+on live and the two fixes in the sandbox. The temporary sandbox was stopped and removed.
