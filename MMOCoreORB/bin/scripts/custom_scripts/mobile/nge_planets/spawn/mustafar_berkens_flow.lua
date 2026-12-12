@@ -46,6 +46,15 @@ mustafar_berkens_flow = {
 			weighting = 2,
 			size = 25,
 		},
+		{
+			lairTemplateName = "must_salvage_camp", -- nge_mustafar_npcs
+			spawnLimit = -1,
+			minDifficulty = 65,
+			maxDifficulty = 80,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25,
+		},
 	}
 }
 

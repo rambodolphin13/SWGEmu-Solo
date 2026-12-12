@@ -37,6 +37,24 @@ mustafar_crystal_flats = {
 			weighting = 5,
 			size = 25,
 		},
+		{
+			lairTemplateName = "must_salvage_camp", -- nge_mustafar_npcs
+			spawnLimit = -1,
+			minDifficulty = 65,
+			maxDifficulty = 80,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25,
+		},
+		{
+			lairTemplateName = "must_mining_droids_heavy", -- nge_mustafar_npcs
+			spawnLimit = -1,
+			minDifficulty = 75,
+			maxDifficulty = 90,
+			numberToSpawn = 10,
+			weighting = 6,
+			size = 25,
+		},
 	}
 }
 

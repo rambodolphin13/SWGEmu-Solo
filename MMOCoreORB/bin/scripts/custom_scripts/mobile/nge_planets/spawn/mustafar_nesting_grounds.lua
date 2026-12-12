@@ -55,6 +55,15 @@ mustafar_nesting_grounds = {
 			weighting = 2,
 			size = 25,
 		},
+		{
+			lairTemplateName = "must_mustafarian_band", -- nge_mustafar_npcs
+			spawnLimit = -1,
+			minDifficulty = 57,
+			maxDifficulty = 72,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25,
+		},
 	}
 }
 
