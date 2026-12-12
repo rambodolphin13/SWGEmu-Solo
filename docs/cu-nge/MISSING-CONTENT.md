@@ -169,11 +169,14 @@ the still-missing decor, house, deed and wearable templates against DevKit's lib
 
 Every template in the client has a server template (the scan's own "no server Lua" count missed mod folders).
 
-**Houses really missing** (assets complete; the "missing" `initialshadinggroup.sht` is the harmless Maya leftover):
-Jabba's sail barge, Jedi and Sith meditation rooms, relaxation pool, Mustafar large house, the 4 Nightsister and
-Singing Mountain huts (`wod_*`), Imperial and Rebel city gardens. The other missing house paths (generic windowed,
-TCG Emperor's/Rebel spire, commando bunker, AT-AT, hangar, Bespin, Yoda, sandcrawler, tree house) are NGE paths for
-houses we already sell under post-14 names; worth a spot check before any work.
+**Houses: none really missing** (checked 2026-12-12 17:15 by building layout, owner: "ok check the houses"). Every
+missing NGE house path uses a `.pob` layout that a client building already uses under our own name, and each is sold:
+sail barge = `jabbas_house`, Jedi/Sith meditation rooms = `jedi_house`/`sith_house`, relaxation pool =
+`relaxation_house`, Mustafar large = `musty_house`, Nightsister/Singing Mountain huts = `ns_hut`/`sm_hut` (all on the
+structure deed vendor; the first five also as loot schematics); the generic windowed, TCG spires, bunkers, AT-AT,
+hangar, garage, Bespin, Yoda, sandcrawler, tree house and YT-1300 houses likewise. The Imperial and Rebel city
+gardens are `garden_{imperial,rebel}_01` from `nge_structures`, on the vendor's City Structures tab. The NGE `_01`
+hut deeds and city garden deeds are alternate deed paths for the same buildings.
 
 **Cybernetics**: NGE's slot list has `cybernetic_hand_l`, ours has no cybernetic slots that I found (I searched five
 guessed names; only that one matched in NGE's list, so the full NGE slot names still need listing). Wearing them would
