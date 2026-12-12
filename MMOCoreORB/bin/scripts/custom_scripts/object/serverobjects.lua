@@ -54,3 +54,6 @@ includeFile("../custom_scripts/object/nge_mounts/serverobjects.lua")
 
 -- nge_pets (swg tre finish)
 includeFile("../custom_scripts/object/nge_pets/serverobjects.lua")
+
+-- nge_tcg_rewards (swg tre finish)
+includeFile("../custom_scripts/object/nge_tcg_rewards/serverobjects.lua")
