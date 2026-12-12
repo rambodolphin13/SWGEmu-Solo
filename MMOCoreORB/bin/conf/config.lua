@@ -169,6 +169,11 @@ Core3 = {
 		ReloadStrings = true,
 	},
 	TrePath = "/home/swgemu/tre",
+		"nge_tcg_items.tre", -- Solo: TCG consumables, buff items, house pets, familiars and ITVs (DevKit/mods/nge_tcg_items); top: its CRC table and strings include every mod below it
+		"nge_tcg_npcs.tre", -- Solo: TCG vendor contracts and greeters (DevKit/mods/nge_tcg_npcs); top: its CRC table and strings include every mod below it
+		"nge_tcg_decor2.tre", -- Solo: TCG statues, dioramas and props (DevKit/mods/nge_tcg_decor2); top: its CRC table and strings include every mod below it
+		"nge_deeds.tre", -- Solo: elite harvesters, geothermal generator, camps and mines (DevKit/mods/nge_deeds); top: its CRC table and strings include every mod below it
+		"nge_ships_pob.tre", -- Solo: NGE multi-crew ships and the V-wing deed (DevKit/mods/nge_ships_pob); top: its CRC table and strings include every mod below it
 		"space_kashyyyk.tre", -- Solo: space Kashyyyk (DevKit/mods/space_kashyyyk); shares no file with any other mod, so its place does not matter
 	TreFiles = {
 		"planets_registry_hutta.tre", "hutta.tre", -- Solo: Nal Hutta (DevKit/mods/hutta, planets_registry_hutta); above the phase-3 TREs (docs/planets/DEPLOY-PLANETS.md, phase 4)

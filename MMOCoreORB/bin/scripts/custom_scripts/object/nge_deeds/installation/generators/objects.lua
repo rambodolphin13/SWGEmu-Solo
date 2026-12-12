@@ -1,0 +1,7 @@
+-- Client templates (swg tre finish)
+
+object_installation_generators_shared_power_generator_geothermal_style_1 = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/installation/generators/shared_power_generator_geothermal_style_1.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_installation_generators_shared_power_generator_geothermal_style_1, "object/installation/generators/shared_power_generator_geothermal_style_1.iff")

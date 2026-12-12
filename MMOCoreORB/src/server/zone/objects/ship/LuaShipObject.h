@@ -37,6 +37,8 @@ public:
 	int hasLowerTurret(lua_State* L);
 	int isUpperTurretFunctional(lua_State* L);
 	int isLowerTurretFunctional(lua_State* L);
+	int hasTurret(lua_State* L); // Solo: any weapon index (multi-crew ships with 3+ gunners)
+	int isTurretFunctional(lua_State* L);
 	int getShipName(lua_State* L);
 	int setHyperspacing(lua_State* L);
 	int getShipFactionString(lua_State* L);

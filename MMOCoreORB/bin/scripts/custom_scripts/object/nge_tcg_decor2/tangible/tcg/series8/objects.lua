@@ -1,0 +1,31 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series8_shared_combine_decorative_bespin_lamp_off = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series8/shared_combine_decorative_bespin_lamp_off.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series8_shared_combine_decorative_bespin_lamp_off, "object/tangible/tcg/series8/shared_combine_decorative_bespin_lamp_off.iff")
+
+object_tangible_tcg_series8_shared_combine_decorative_bespin_lamp_on = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series8/shared_combine_decorative_bespin_lamp_on.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series8_shared_combine_decorative_bespin_lamp_on, "object/tangible/tcg/series8/shared_combine_decorative_bespin_lamp_on.iff")
+
+object_tangible_tcg_series8_shared_combine_decorative_bespin_shelves = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series8/shared_combine_decorative_bespin_shelves.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series8_shared_combine_decorative_bespin_shelves, "object/tangible/tcg/series8/shared_combine_decorative_bespin_shelves.iff")
+
+object_tangible_tcg_series8_shared_combine_decorative_glowly_sculpture = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series8/shared_combine_decorative_glowly_sculpture.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series8_shared_combine_decorative_glowly_sculpture, "object/tangible/tcg/series8/shared_combine_decorative_glowly_sculpture.iff")
+
+object_tangible_tcg_series8_shared_combine_decorative_torture_table = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series8/shared_combine_decorative_torture_table.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series8_shared_combine_decorative_torture_table, "object/tangible/tcg/series8/shared_combine_decorative_torture_table.iff")

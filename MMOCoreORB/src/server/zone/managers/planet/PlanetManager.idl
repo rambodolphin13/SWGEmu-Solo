@@ -397,6 +397,12 @@ class PlanetManager extends ManagedService implements Logger {
 	 * @param pointName The name of the point to check for.
 	 * @return Returns true if the point exists.
 	 */
+	// Solo (goal 7, nge_tcg_items): the Slave I ITV lists this planet's shuttleports and starports
+	@local
+	public PlanetTravelPointList getPlanetTravelPointList() {
+		return planetTravelPointList;
+	}
+
 	public boolean isExistingPlanetTravelPoint(final string pointName) {
 		return planetTravelPointList.contains(pointName);
 	}

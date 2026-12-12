@@ -26,6 +26,8 @@ Luna<LuaShipObject>::RegType LuaShipObject::Register[] = {
 	{ "hasLowerTurret", &LuaShipObject::hasLowerTurret },
 	{ "isUpperTurretFunctional", &LuaShipObject::isUpperTurretFunctional },
 	{ "isLowerTurretFunctional", &LuaShipObject::isLowerTurretFunctional },
+	{ "hasTurret", &LuaShipObject::hasTurret },
+	{ "isTurretFunctional", &LuaShipObject::isTurretFunctional },
 	{ "getShipName", &LuaShipObject::getShipName },
 	{ "setHyperspacing", &LuaShipObject::setHyperspacing },
 	{ "getShipFactionString", &LuaShipObject::getShipFactionString },
@@ -323,6 +325,23 @@ int LuaShipObject::isLowerTurretFunctional(lua_State* L) {
 	bool isLowerTurretFunctional = realObject->isComponentFunctional(Components::WEAPON_START + 1);
 
 	lua_pushboolean(L, isLowerTurretFunctional);
+
+	return 1;
+}
+
+// Solo: weapon index 0-7 (gunner seat N fires weapon N), for multi-crew ships with more than two turrets.
+int LuaShipObject::hasTurret(lua_State* L) {
+	int index = lua_tointeger(L, -1);
+
+	lua_pushboolean(L, index >= 0 && index < 8 && realObject->isComponentInstalled(Components::WEAPON_START + index));
+
+	return 1;
+}
+
+int LuaShipObject::isTurretFunctional(lua_State* L) {
+	int index = lua_tointeger(L, -1);
+
+	lua_pushboolean(L, index >= 0 && index < 8 && realObject->isComponentFunctional(Components::WEAPON_START + index));
 
 	return 1;
 }

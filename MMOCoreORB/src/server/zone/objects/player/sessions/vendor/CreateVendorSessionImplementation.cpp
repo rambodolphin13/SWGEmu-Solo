@@ -63,6 +63,22 @@ int CreateVendorSessionImplementation::initializeSession() {
 		}
 	}
 
+	// Solo (goal 7): a TCG vendor contract skips the look menu and goes straight to the name
+	if (!presetTemplate.isEmpty()) {
+		templatePath = presetTemplate;
+		player->addActiveSession(SessionFacadeType::CREATEVENDOR, _this.getReferenceUnsafeStaticCast());
+
+		SuiInputBox* input = new SuiInputBox(player, SuiWindowType::STRUCTURE_NAME_VENDOR);
+		input->setCallback(new NameVendorSuiCallback(player->getZoneServer()));
+		input->setCancelButton(true, "@cancel");
+		input->setPromptTitle("@player_structure:name_t");
+		input->setPromptText("@player_structure:name_d");
+
+		player->sendMessage(input->generateMessage());
+		player->getPlayerObject()->addSuiBox(input);
+		return 0;
+	}
+
 	currentNode = VendorManager::instance()->getRootNode();
 	templatePath = "";
 
@@ -249,5 +265,17 @@ void CreateVendorSessionImplementation::createVendor(String& name) {
 	player->getPlayerObject()->addVendor(vendor);
 
 	player->sendSystemMessage("@player_structure:create_success");
+
+	// Solo (goal 7): use up the TCG vendor contract, if it is still in the player's inventory
+	if (contractID != 0) {
+		ManagedReference<SceneObject*> contract = zoneServer->getObject(contractID);
+
+		if (contract != nullptr && contract->getParent().get() == inventory) {
+			Locker contractLocker(contract, player);
+			contract->destroyObjectFromWorld(true);
+			contract->destroyObjectFromDatabase(true);
+		}
+	}
+
 	cancelSession();
 }

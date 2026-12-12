@@ -391,5 +391,13 @@ chassisData = {
 	{"player_tieinterceptor_imperial_guard", "player_tieinterceptor_imperial_guard", "object/ship/player/player_tieinterceptor_imperial_guard.iff"}, -- Solo (goal 7, nge_ships mod)
 	{"player_twing", "player_twing", "object/ship/player/player_twing.iff"}, -- Solo (goal 7, nge_ships mod)
 	{"player_vwing", "player_vwing", "object/ship/player/player_vwing.iff"}, -- Solo (goal 7, nge_ships mod)
+	{"player_yt2400", "player_yt2400", "object/ship/player/player_yt2400.iff"}, -- Solo (goal 7, nge_ships_pob mod)
+	{"player_y8_mining_ship", "player_y8_mining_ship", "object/ship/player/player_y8_mining_ship.iff"}, -- Solo (goal 7, nge_ships_pob mod)
+	{"player_gunship_rebel", "player_gunship_rebel", "object/ship/player/player_gunship_rebel.iff"}, -- Solo (goal 7, nge_ships_pob mod)
+	{"player_gunship_imperial", "player_gunship_imperial", "object/ship/player/player_gunship_imperial.iff"}, -- Solo (goal 7, nge_ships_pob mod)
+	{"player_gunship_neutral", "player_gunship_neutral", "object/ship/player/player_gunship_neutral.iff"}, -- Solo (goal 7, nge_ships_pob mod)
+	{"player_lambda", "player_lambda", "object/ship/player/player_lambda.iff"}, -- Solo (goal 7, nge_ships_pob mod)
+	{"player_corellian_corvette", "player_corellian_corvette", "object/ship/player/player_corellian_corvette.iff"}, -- Solo (goal 7, nge_ships_pob mod)
+	{"player_star_destroyer", "player_star_destroyer", "object/ship/player/player_star_destroyer.iff"}, -- Solo (goal 7, nge_ships_pob mod)
 	{"player_z95", "player_z95", "object/ship/player/player_z95.iff"},
 }

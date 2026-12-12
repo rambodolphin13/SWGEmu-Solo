@@ -1,0 +1,13 @@
+-- Client templates (swg tre finish)
+
+object_installation_mining_liquid_shared_mining_liquid_harvester_style_4 = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/installation/mining_liquid/shared_mining_liquid_harvester_style_4.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_installation_mining_liquid_shared_mining_liquid_harvester_style_4, "object/installation/mining_liquid/shared_mining_liquid_harvester_style_4.iff")
+
+object_installation_mining_liquid_shared_mining_liquid_moisture_harvester_elite = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/installation/mining_liquid/shared_mining_liquid_moisture_harvester_elite.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_installation_mining_liquid_shared_mining_liquid_moisture_harvester_elite, "object/installation/mining_liquid/shared_mining_liquid_moisture_harvester_elite.iff")

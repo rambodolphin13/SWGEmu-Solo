@@ -23,6 +23,10 @@ class CreateVendorSession extends Facade {
 	protected SuiInputBox suiNameVendor;
 
 	private string templatePath;
+
+	// Solo (goal 7): a TCG vendor contract presets the vendor's look and is used up when the vendor is made
+	private string presetTemplate;
+	private unsigned long contractID;
 		
 	public CreateVendorSession(CreatureObject play) {
 		Logger.setLoggingName("CreateVendorSession");
@@ -30,6 +34,13 @@ class CreateVendorSession extends Facade {
 
 		player = play;
 		suiNameVendor = null;
+		presetTemplate = "";
+		contractID = 0;
+	}
+
+	public void setContract(final string templ, unsigned long contract) {
+		presetTemplate = templ;
+		contractID = contract;
 	}
 
 	// Session

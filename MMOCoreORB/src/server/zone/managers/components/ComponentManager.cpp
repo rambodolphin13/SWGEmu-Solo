@@ -166,6 +166,9 @@
 #include "server/zone/objects/tangible/components/PobShipObjectMenuComponent.h"
 #include "server/zone/objects/tangible/components/StarshipPaintKitObjectMenuComponent.h"
 #include "server/zone/objects/tangible/components/StarshipTextureKitObjectMenuComponent.h"
+#include "server/zone/objects/tangible/components/SoloTcgContractMenuComponent.h"
+#include "server/zone/objects/tangible/components/SoloGreeterZoneComponent.h"
+#include "server/zone/objects/tangible/components/SoloTcgItemMenuComponent.h"
 
 ComponentManager::ComponentManager() {
 	components.put("ContainerComponent", new ContainerComponent());
@@ -384,4 +387,9 @@ ComponentManager::ComponentManager() {
 	components.put("PobShipObjectMenuComponent", new PobShipObjectMenuComponent());
 	components.put("StarshipPaintKitObjectMenuComponent", new StarshipPaintKitObjectMenuComponent());
 	components.put("StarshipTextureKitObjectMenuComponent", new StarshipTextureKitObjectMenuComponent());
+
+	// Solo: TCG vendor contracts and greeters (goal 7, nge_tcg_npcs)
+	components.put("SoloTcgContractMenuComponent", new SoloTcgContractMenuComponent());
+	components.put("SoloGreeterZoneComponent", new SoloGreeterZoneComponent());
+	components.put("SoloTcgItemMenuComponent", new SoloTcgItemMenuComponent()); // goal 7, nge_tcg_items
 }

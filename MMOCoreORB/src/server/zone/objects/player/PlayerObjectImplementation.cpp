@@ -2168,6 +2168,12 @@ void PlayerObjectImplementation::increaseFactionStanding(const String& factionNa
 	if (player == nullptr)
 		return;
 
+	// Solo (goal 7, nge_tcg_items): the TCG faction buff (HH-15 Torpedo Warhead, Rocket Launcher)
+	int factionBonus = player->getSkillModFromBuffs("solo_faction_increase");
+
+	if (factionBonus > 0)
+		amount *= 1.f + factionBonus / 100.f;
+
 	uint32 factionHash = factionName.hashCode();
 	uint32 factionCRC = 0;
 	bool playerIsFaction = player->getFaction() == factionHash;

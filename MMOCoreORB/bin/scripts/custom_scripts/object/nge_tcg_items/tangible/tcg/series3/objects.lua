@@ -1,0 +1,31 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series3_shared_consumable_general_grievous_gutsack = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_consumable_general_grievous_gutsack.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_consumable_general_grievous_gutsack, "object/tangible/tcg/series3/shared_consumable_general_grievous_gutsack.iff")
+
+object_tangible_tcg_series3_shared_consumable_hh_15_torpedo_warhead = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_consumable_hh_15_torpedo_warhead.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_consumable_hh_15_torpedo_warhead, "object/tangible/tcg/series3/shared_consumable_hh_15_torpedo_warhead.iff")
+
+object_tangible_tcg_series3_shared_consumable_wookiee_ceremonial_pipe = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_consumable_wookiee_ceremonial_pipe.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_consumable_wookiee_ceremonial_pipe, "object/tangible/tcg/series3/shared_consumable_wookiee_ceremonial_pipe.iff")
+
+object_tangible_tcg_series3_shared_creature_pet_deed_mastiff = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_creature_pet_deed_mastiff.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_creature_pet_deed_mastiff, "object/tangible/tcg/series3/shared_creature_pet_deed_mastiff.iff")
+
+object_tangible_tcg_series3_shared_reuseable_buff_gargans_hands_of_seduction = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_reuseable_buff_gargans_hands_of_seduction.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_reuseable_buff_gargans_hands_of_seduction, "object/tangible/tcg/series3/shared_reuseable_buff_gargans_hands_of_seduction.iff")

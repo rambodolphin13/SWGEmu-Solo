@@ -437,10 +437,10 @@ void SceneObjectImplementation::notifyLoadFromDatabase() {
 						obj->setContainmentType(PlayerArrangement::SHIP_PILOT_POB);
 					} else if (isOperationsChair()) {
 						obj->setContainmentType(PlayerArrangement::SHIP_OPERATIONS_POB);
-					} else if (isShipTurret() && slotKey == "ship_gunner0_pob") {
-						obj->setContainmentType(PlayerArrangement::SHIP_GUNNER0_POB);
-					} else if (isShipTurret() && slotKey == "ship_gunner1_pob") {
-						obj->setContainmentType(PlayerArrangement::SHIP_GUNNER1_POB);
+					} else if (isShipTurret() && slotKey.beginsWith("ship_gunner") && slotKey.endsWith("_pob") && slotKey.length() == 16
+							&& slotKey.charAt(11) >= '0' && slotKey.charAt(11) <= '7') {
+						// Solo: all eight gunner seats (stock mapped only 0 and 1); ship_gunnerN_pob -> SHIP_GUNNERN_POB
+						obj->setContainmentType(PlayerArrangement::SHIP_GUNNER0_POB + (slotKey.charAt(11) - '0'));
 					} else if (isCellObject()) {
 						obj->setContainmentType(-1);
 					} else if (isMultiPassengerShip() && slotKey == "ship_gunner1") {

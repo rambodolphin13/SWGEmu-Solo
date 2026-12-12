@@ -33,3 +33,5 @@ includeFile("../custom_scripts/mobile/hutta/serverobjects.lua")
 
 -- nge_pets (goal 7): droid and companion pet creature templates
 includeFile("../custom_scripts/mobile/nge_pets/serverobjects.lua")
+includeFile("../custom_scripts/mobile/solo_greeters.lua") -- Solo (goal 7, nge_tcg_npcs mod)
+includeFile("../custom_scripts/mobile/solo_tcg_creatures.lua") -- Solo (goal 7, nge_tcg_items mod)

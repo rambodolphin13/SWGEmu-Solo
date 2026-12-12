@@ -149,6 +149,11 @@ StructureDeedVendor.categories = {
 		{ name = "Harvester Ore Heavy", template = "object/tangible/deed/harvester_deed/harvester_ore_heavy_deed.iff" },
 		{ name = "Harvester Ore S1", template = "object/tangible/deed/harvester_deed/harvester_ore_s1_deed.iff" },
 		{ name = "Harvester Ore S2", template = "object/tangible/deed/harvester_deed/harvester_ore_s2_deed.iff" },
+		{ name = "Harvester Flora Elite", template = "object/tangible/deed/harvester_deed/harvester_flora_deed_elite.iff", price = 75000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Harvester Gas Elite", template = "object/tangible/deed/harvester_deed/harvester_gas_deed_elite.iff", price = 75000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Harvester Liquid Elite", template = "object/tangible/deed/harvester_deed/harvester_liquid_deed_elite.iff", price = 75000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Harvester Moisture Elite", template = "object/tangible/deed/harvester_deed/harvester_moisture_deed_elite.iff", price = 75000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Harvester Ore Elite", template = "object/tangible/deed/harvester_deed/harvester_ore_deed_elite.iff", price = 75000 }, -- Solo (goal 7, nge_deeds mod)
 	}},
 
 	{ name = "Generators", deeds = {
@@ -156,6 +161,16 @@ StructureDeedVendor.categories = {
 		{ name = "Generator Photo Bio", template = "object/tangible/deed/generator_deed/generator_photo_bio_deed.iff" },
 		{ name = "Generator Solar", template = "object/tangible/deed/generator_deed/generator_solar_deed.iff" },
 		{ name = "Generator Wind", template = "object/tangible/deed/generator_deed/generator_wind_deed.iff" },
+		{ name = "Generator Geothermal", template = "object/tangible/deed/generator_deed/generator_geothermal_deed.iff" }, -- Solo (goal 7, nge_deeds mod)
+	}},
+
+	{ name = "Camps", deeds = { -- Solo (goal 7, nge_deeds mod)
+		{ name = "Basic Camp", template = "object/tangible/deed/camp_deed/camp_basic_deed.iff", price = 1000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Improved Camp", template = "object/tangible/deed/camp_deed/camp_improved_deed.iff", price = 2000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Quality Camp", template = "object/tangible/deed/camp_deed/camp_quality_deed.iff", price = 3000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Advanced Camp", template = "object/tangible/deed/camp_deed/camp_advanced_deed.iff", price = 1500 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Elite Camp", template = "object/tangible/deed/camp_deed/camp_elite_deed.iff", price = 5000 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Luxury Camp", template = "object/tangible/deed/camp_deed/camp_luxury_deed.iff", price = 6000 }, -- Solo (goal 7, nge_deeds mod)
 	}},
 
 	{ name = "Guild Halls", deeds = {
@@ -186,6 +201,9 @@ StructureDeedVendor.categories = {
 		{ name = "Dish Lg", template = "object/tangible/deed/faction_perk/turret/dish_lg_deed.iff" },
 		{ name = "Dish Sm", template = "object/tangible/deed/faction_perk/turret/dish_sm_deed.iff" },
 		{ name = "Field 1x1", template = "object/tangible/deed/faction_perk/minefield/field_1x1_deed.iff" },
+		{ name = "Mine DRX-55", template = "object/tangible/deed/faction_perk/minefield/mine_drx55.iff", price = 2500 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Mine SR-88 Cryo", template = "object/tangible/deed/faction_perk/minefield/mine_sr88.iff", price = 2500 }, -- Solo (goal 7, nge_deeds mod)
+		{ name = "Mine XG", template = "object/tangible/deed/faction_perk/minefield/mine_xg.iff", price = 2500 }, -- Solo (goal 7, nge_deeds mod)
 		{ name = "Tower Lg", template = "object/tangible/deed/faction_perk/turret/tower_lg_deed.iff" },
 		{ name = "Tower Medium", template = "object/tangible/deed/faction_perk/turret/tower_med_deed.iff" },
 		{ name = "Tower Sm", template = "object/tangible/deed/faction_perk/turret/tower_sm_deed.iff" },

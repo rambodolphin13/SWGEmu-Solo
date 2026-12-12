@@ -1,0 +1,25 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series6_shared_combine_object_battle_droid_statuette = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series6/shared_combine_object_battle_droid_statuette.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series6_shared_combine_object_battle_droid_statuette, "object/tangible/tcg/series6/shared_combine_object_battle_droid_statuette.iff")
+
+object_tangible_tcg_series6_shared_combine_object_hk47_mustafar_diorama = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series6/shared_combine_object_hk47_mustafar_diorama.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series6_shared_combine_object_hk47_mustafar_diorama, "object/tangible/tcg/series6/shared_combine_object_hk47_mustafar_diorama.iff")
+
+object_tangible_tcg_series6_shared_combine_object_hk47_statuette = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series6/shared_combine_object_hk47_statuette.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series6_shared_combine_object_hk47_statuette, "object/tangible/tcg/series6/shared_combine_object_hk47_statuette.iff")
+
+object_tangible_tcg_series6_shared_combine_object_hk_droids_poster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series6/shared_combine_object_hk_droids_poster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series6_shared_combine_object_hk_droids_poster, "object/tangible/tcg/series6/shared_combine_object_hk_droids_poster.iff")

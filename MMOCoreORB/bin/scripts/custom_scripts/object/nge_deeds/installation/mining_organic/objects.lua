@@ -1,0 +1,7 @@
+-- Client templates (swg tre finish)
+
+object_installation_mining_organic_shared_mining_organic_flora_farm_elite = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/installation/mining_organic/shared_mining_organic_flora_farm_elite.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_installation_mining_organic_shared_mining_organic_flora_farm_elite, "object/installation/mining_organic/shared_mining_organic_flora_farm_elite.iff")

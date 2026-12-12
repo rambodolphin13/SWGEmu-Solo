@@ -25,6 +25,15 @@ StarshipVendor.categories = {
 		{ name = "TIE Defender Deed", template = "object/tangible/ship/crafted/chassis/tiedefender_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
 		{ name = "TIE Interceptor (Imperial Guard) Deed", template = "object/tangible/ship/crafted/chassis/tieinterceptor_imperial_guard_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
 		{ name = "T-Wing Deed", template = "object/tangible/ship/crafted/chassis/twing_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships mod)
+		{ name = "V-Wing Deed", template = "object/tangible/ship/crafted/chassis/vwing_reward_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "YT-2400 Light Freighter Deed", template = "object/tangible/ship/crafted/chassis/yt2400_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "Y-8 Mining Ship Deed", template = "object/tangible/ship/crafted/chassis/y8_mining_ship_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "Rebel Gunship Deed", template = "object/tangible/ship/crafted/chassis/gunship_rebel_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "Imperial Gunship Deed", template = "object/tangible/ship/crafted/chassis/gunship_imperial_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "Black Sun Gunship Deed", template = "object/tangible/ship/crafted/chassis/gunship_neutral_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "Lambda-class Shuttle Deed", template = "object/tangible/ship/crafted/chassis/lambda_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "Corellian Corvette Deed", template = "object/tangible/ship/crafted/chassis/corellian_corvette_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
+		{ name = "Imperial Star Destroyer Deed", template = "object/tangible/ship/crafted/chassis/star_destroyer_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
 		{ name = "KSE Firespray Deed", template = "object/tangible/ship/crafted/chassis/firespray_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 1", template = "object/tangible/ship/crafted/chassis/blacksun_light_s01_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 2", template = "object/tangible/ship/crafted/chassis/blacksun_light_s02_deed.iff", price = 100000 },

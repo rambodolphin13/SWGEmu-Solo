@@ -57,3 +57,18 @@ includeFile("../custom_scripts/object/nge_pets/serverobjects.lua")
 
 -- nge_tcg_rewards (swg tre finish)
 includeFile("../custom_scripts/object/nge_tcg_rewards/serverobjects.lua")
+
+-- nge_ships_pob (swg tre finish)
+includeFile("../custom_scripts/object/nge_ships_pob/serverobjects.lua")
+
+-- nge_deeds (swg tre finish)
+includeFile("../custom_scripts/object/nge_deeds/serverobjects.lua")
+
+-- nge_tcg_decor2 (swg tre finish)
+includeFile("../custom_scripts/object/nge_tcg_decor2/serverobjects.lua")
+
+-- nge_tcg_npcs (swg tre finish)
+includeFile("../custom_scripts/object/nge_tcg_npcs/serverobjects.lua")
+
+-- nge_tcg_items (swg tre finish)
+includeFile("../custom_scripts/object/nge_tcg_items/serverobjects.lua")

@@ -1,0 +1,31 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series3_shared_combine_object_boba_fett_statue = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_combine_object_boba_fett_statue.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_combine_object_boba_fett_statue, "object/tangible/tcg/series3/shared_combine_object_boba_fett_statue.iff")
+
+object_tangible_tcg_series3_shared_combine_object_jango_fett_memorial_statue = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_combine_object_jango_fett_memorial_statue.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_combine_object_jango_fett_memorial_statue, "object/tangible/tcg/series3/shared_combine_object_jango_fett_memorial_statue.iff")
+
+object_tangible_tcg_series3_shared_combine_object_mandalorian_skull_banner = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_combine_object_mandalorian_skull_banner.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_combine_object_mandalorian_skull_banner, "object/tangible/tcg/series3/shared_combine_object_mandalorian_skull_banner.iff")
+
+object_tangible_tcg_series3_shared_decorative_darth_vader_obi_wan_diorama = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_decorative_darth_vader_obi_wan_diorama.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_decorative_darth_vader_obi_wan_diorama, "object/tangible/tcg/series3/shared_decorative_darth_vader_obi_wan_diorama.iff")
+
+object_tangible_tcg_series3_shared_decorative_merr_sonn_jt12_jetpack_blueprints = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series3/shared_decorative_merr_sonn_jt12_jetpack_blueprints.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series3_shared_decorative_merr_sonn_jt12_jetpack_blueprints, "object/tangible/tcg/series3/shared_decorative_merr_sonn_jt12_jetpack_blueprints.iff")

@@ -1,0 +1,7 @@
+-- Written by swg tre finish (nge_tcg_decor2); body from empty (no MTG or like template)
+
+object_tangible_tcg_series8_combine_decorative_bespin_lamp_off = object_tangible_tcg_series8_shared_combine_decorative_bespin_lamp_off:new {
+
+}
+
+ObjectTemplates:addTemplate(object_tangible_tcg_series8_combine_decorative_bespin_lamp_off, "object/tangible/tcg/series8/combine_decorative_bespin_lamp_off.iff")

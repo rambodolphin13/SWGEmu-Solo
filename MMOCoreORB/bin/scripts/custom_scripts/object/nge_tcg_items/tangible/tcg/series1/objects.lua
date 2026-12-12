@@ -1,0 +1,67 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series1_shared_consumable_hans_hydrospanner = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_consumable_hans_hydrospanner.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_consumable_hans_hydrospanner, "object/tangible/tcg/series1/shared_consumable_hans_hydrospanner.iff")
+
+object_tangible_tcg_series1_shared_consumable_keelkana_tooth = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_consumable_keelkana_tooth.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_consumable_keelkana_tooth, "object/tangible/tcg/series1/shared_consumable_keelkana_tooth.iff")
+
+object_tangible_tcg_series1_shared_consumable_lepese_dictionary = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_consumable_lepese_dictionary.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_consumable_lepese_dictionary, "object/tangible/tcg/series1/shared_consumable_lepese_dictionary.iff")
+
+object_tangible_tcg_series1_shared_consumable_mandalorian_strongbox = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_consumable_mandalorian_strongbox.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_consumable_mandalorian_strongbox, "object/tangible/tcg/series1/shared_consumable_mandalorian_strongbox.iff")
+
+object_tangible_tcg_series1_shared_consumable_nuna_ball_advertisement = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_consumable_nuna_ball_advertisement.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_consumable_nuna_ball_advertisement, "object/tangible/tcg/series1/shared_consumable_nuna_ball_advertisement.iff")
+
+object_tangible_tcg_series1_shared_consumable_radtrooper_badge = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_consumable_radtrooper_badge.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_consumable_radtrooper_badge, "object/tangible/tcg/series1/shared_consumable_radtrooper_badge.iff")
+
+object_tangible_tcg_series1_shared_consumable_versafunction88_datapad = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_consumable_versafunction88_datapad.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_consumable_versafunction88_datapad, "object/tangible/tcg/series1/shared_consumable_versafunction88_datapad.iff")
+
+object_tangible_tcg_series1_shared_reuseable_buff_item_gorax_ear = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_reuseable_buff_item_gorax_ear.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_reuseable_buff_item_gorax_ear, "object/tangible/tcg/series1/shared_reuseable_buff_item_gorax_ear.iff")
+
+object_tangible_tcg_series1_shared_reuseable_buff_item_morgukai_shadow_scroll = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_reuseable_buff_item_morgukai_shadow_scroll.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_reuseable_buff_item_morgukai_shadow_scroll, "object/tangible/tcg/series1/shared_reuseable_buff_item_morgukai_shadow_scroll.iff")
+
+object_tangible_tcg_series1_shared_reuseable_buff_item_sanyassan_skull = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_reuseable_buff_item_sanyassan_skull.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_reuseable_buff_item_sanyassan_skull, "object/tangible/tcg/series1/shared_reuseable_buff_item_sanyassan_skull.iff")
+
+object_tangible_tcg_series1_shared_reuseable_buff_item_tusken_talisman = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_reuseable_buff_item_tusken_talisman.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_reuseable_buff_item_tusken_talisman, "object/tangible/tcg/series1/shared_reuseable_buff_item_tusken_talisman.iff")

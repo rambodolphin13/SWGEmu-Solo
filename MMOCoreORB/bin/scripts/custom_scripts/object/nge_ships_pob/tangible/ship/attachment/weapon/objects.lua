@@ -1,0 +1,55 @@
+-- Client templates (swg tre finish)
+
+object_tangible_ship_attachment_weapon_shared_blacksun_gunboat_turret_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_blacksun_gunboat_turret_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_blacksun_gunboat_turret_s01, "object/tangible/ship/attachment/weapon/shared_blacksun_gunboat_turret_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_blacksun_transport_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_blacksun_transport_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_blacksun_transport_weapon_s01, "object/tangible/ship/attachment/weapon/shared_blacksun_transport_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_blacksun_transport_weapon_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_blacksun_transport_weapon_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_blacksun_transport_weapon_s02, "object/tangible/ship/attachment/weapon/shared_blacksun_transport_weapon_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_gunship_imperial_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_gunship_imperial_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_gunship_imperial_weapon_s01, "object/tangible/ship/attachment/weapon/shared_gunship_imperial_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_gunship_imperial_weapon_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_gunship_imperial_weapon_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_gunship_imperial_weapon_s02, "object/tangible/ship/attachment/weapon/shared_gunship_imperial_weapon_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_gunship_rebel_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_gunship_rebel_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_gunship_rebel_weapon_s01, "object/tangible/ship/attachment/weapon/shared_gunship_rebel_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_gunship_rebel_weapon_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_gunship_rebel_weapon_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_gunship_rebel_weapon_s02, "object/tangible/ship/attachment/weapon/shared_gunship_rebel_weapon_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_y8_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_y8_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_y8_weapon_s01, "object/tangible/ship/attachment/weapon/shared_y8_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_yt2400_turret_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_yt2400_turret_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_yt2400_turret_s02, "object/tangible/ship/attachment/weapon/shared_yt2400_turret_s02.iff")
