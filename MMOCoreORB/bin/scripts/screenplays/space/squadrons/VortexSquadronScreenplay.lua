@@ -79,9 +79,9 @@ destroy_naboo_rebel_2 = SpaceDestroyScreenplay:new {
 	killsRequired = 4,
 
 	shipLocations = {
-		{patrolPointName = "vortex_imperial_patrol_1", x = 590, z = -3500, y = -6000},
-		{patrolPointName = "vortex_imperial_patrol_2", x = -2500, z = 4000, y = 3500},
-		{patrolPointName = "vortex_imperial_patrol_3", x = -3800, z = 2500, y = 5000},
+		{patrolPointName = "imperial_generic_1", x = 1036, z = -506, y = -1295},
+		{patrolPointName = "naboo_imperial_2", x = -1915, z = -2006, y = -1455},
+		{patrolPointName = "naboo_imperial_4", x = -3738, z = 2869, y = -2174},
 	},
 
 	shipTypes = {

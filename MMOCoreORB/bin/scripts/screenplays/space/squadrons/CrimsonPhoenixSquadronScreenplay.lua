@@ -79,9 +79,9 @@ destroy_tatooine_rebel_3 = SpaceDestroyScreenplay:new {
 	killsRequired = 4,
 
 	shipLocations = {
-		{patrolPointName = "crimson_phoenix_imperial_patrol_1", x = 590, z = -3500, y = -6000},
-		{patrolPointName = "crimson_phoenix_imperial_patrol_2", x = -2500, z = 4000, y = 3500},
-		{patrolPointName = "crimson_phoenix_imperial_patrol_3", x = -3800, z = 2500, y = 5000},
+		{patrolPointName = "reb_recon_threat_2", x = -2203, z = -2389, y = 518},
+		{patrolPointName = "anchorhead_supply_threat_1", x = -982, z = -104, y = -1281},
+		{patrolPointName = "anchorhead_supply_threat_2", x = -3194, z = -425, y = -1769},
 	},
 
 	shipTypes = {

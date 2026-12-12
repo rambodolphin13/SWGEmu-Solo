@@ -79,9 +79,9 @@ destroy_tatooine_privateer_2 = SpaceDestroyScreenplay:new {
 	killsRequired = 4,
 
 	shipLocations = {
-		{patrolPointName = "smuggler_imperial_patrol_1", x = 590, z = -3500, y = -6000},
-		{patrolPointName = "smuggler_imperial_patrol_2", x = -2500, z = 4000, y = 3500},
-		{patrolPointName = "smuggler_imperial_patrol_3", x = -3800, z = 2500, y = 5000},
+		{patrolPointName = "blacksun_threat_2", x = 1098, z = 767, y = -2978},
+		{patrolPointName = "blacksun_pirates", x = -2024, z = 1619, y = -2219},
+		{patrolPointName = "blacksun_n_stuff_1", x = 5588, z = 1002, y = 6147},
 	},
 
 	shipTypes = {

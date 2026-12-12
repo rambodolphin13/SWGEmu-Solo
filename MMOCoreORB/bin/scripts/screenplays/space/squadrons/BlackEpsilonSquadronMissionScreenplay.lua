@@ -43,7 +43,11 @@ blackEpsilonMission("destroy_corellia_imperial_2", SpaceDestroyScreenplay, chain
 	questName = "corellia_imperial_2", questType = "destroy", questZone = corellia, creditReward = 200,
 	killsRequired = 4,
 	shipTypes = {"reb_z95_tier1", "reb_xwing_tier1", "reb_xwing_cadet_tier1", "reb_ywing_tier1", "reb_awing_tier1"},
-	shipLocations = {{x = 4300, z = 600, y = -3700}, {x = 1700, z = -500, y = -500}, {x = -2400, z = 800, y = 3200}},
+	shipLocations = {
+		{patrolPointName = "rebel_fighter_seven_spawner", x = 4213, z = -937, y = -2413},
+		{patrolPointName = "rebel_spacestation_spawner", x = -959, z = -5, y = -1328},
+		{patrolPointName = "rebel_asteroid_raider_spawner", x = -1899, z = 1466, y = 1141},
+	},
 }))
 
 blackEpsilonMission("escort_corellia_imperial_3", SpaceEscortScreenplay, chain({
