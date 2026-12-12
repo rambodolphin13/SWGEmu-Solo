@@ -84,3 +84,6 @@ includeFile("../custom_scripts/object/nge_tcg_capacity/serverobjects.lua")
 
 -- nge_creature_loot (swg tre finish)
 includeFile("../custom_scripts/object/nge_creature_loot/serverobjects.lua")
+
+-- nge_creatures2 (swg tre finish)
+includeFile("../custom_scripts/object/nge_creatures2/serverobjects.lua")

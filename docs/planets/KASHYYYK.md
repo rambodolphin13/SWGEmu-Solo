@@ -44,6 +44,9 @@ terrains and snapshots are in the mod, but only `kashyyyk_main` is set up on the
   | webweaver | 45 | spider |
   | katarn | 50 | cat_predatory |
 
+  nge_creatures2 (12-12, `DevKit/mods/nge_creatures2`) adds fern bicker 20, pug jumper 22, ro-roo 25, jyykle vulture 28,
+  sathog 35, varactyl 40, uwari beetle 42 and bolotaur 48 to the same spawn group (NGE client templates).
+
   - Each has a lair (thicket or dead log) and a herd (no building). Lairs spawn at level -5 to +10.
   - Stats are copied from stock creatures of the same level. Names are `customName`s, because the stock
     `mob/creature_names.stf` does not have them.
