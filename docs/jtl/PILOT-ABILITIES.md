@@ -73,6 +73,34 @@ seconds. These flights used a staged Z-95 and an invulnerable pilot. Fire counts
 are client attempts, and damage packets do not identify the shooter. The sample
 does not justify changing AI health or recharge rates.
 
+## Ace certification checks
+
+On December 13, 2026, ten connected headless runs on the disposable
+`codex-jtl-five` server passed 706 checks. DevKit c442e7f stages the Kessel
+battle outcomes. The pilot claims mastery through the trainer. A server probe
+checks the master skill, seven hull permissions, both final ordnance grants
+and the level 6 droid grant before the claim, after it and after surrender.
+The sampled permissions cleared on surrender and all badges persisted.
+These checks do not exercise actual hull launches, the title UI or Kessel combat.
+
+| Squadron | Run (Eastern) | Passed | Badge | Observation |
+|---|---|---:|---:|---|
+| Vortex | 04:20:17 | 60 | 130 | Retained |
+| Havoc | 04:33:40 | 159 | 131 | New |
+| Crimson Phoenix | 04:26:59 | 64 | 132 | New |
+| Inquisition | 04:25:17 | 62 | 133 | New |
+| Black Epsilon | 04:23:36 | 62 | 134 | New |
+| Storm | 04:16:38 | 62 | 135 | New |
+| RSF | 04:28:43 | 59 | 136 | New |
+| CorSec via Declann | 04:30:20 | 60 | 137 | Retained |
+| CorSec via Burke | 04:32:02 | 57 | 137 | Retained |
+| Smuggler | 04:21:57 | 61 | 138 | New |
+
+The first Vortex run at 04:18:26 recorded the new 130 badge but failed two
+assertions because an old XP comment had transposed Naboo and Corellia.
+The corrected expectations follow the badge table. CorSec already had 137
+before this series, so neither branch independently proves a first award.
+
 ## Squadron lesson verification
 
 December 12, 2026, Testcodex on the isolated `codex-lessons` restore. The nine final runs

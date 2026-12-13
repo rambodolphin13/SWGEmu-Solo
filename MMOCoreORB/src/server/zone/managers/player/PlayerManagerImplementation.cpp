@@ -2394,18 +2394,8 @@ void PlayerManagerImplementation::disseminateSpaceExperience(ShipAiAgent* destru
 			} else {
 				float aceMultiplier = 0.0f;
 
-				/*	130 = "pilot_rebel_navy_corellia"	"...has become a Arkon's Havoc Squadron Ace Pilot."
-					131 = "pilot_rebel_navy_naboo"	"...has become a Vortex Ace Pilot."
-					132 = "pilot_rebel_navy_tatooine"	"...has become a Crimson Phoenix Ace Pilot."
-
-					133 = "pilot_imperial_navy_corellia"	"...has become a Black Epsilon Ace Pilot."
-					134 = "pilot_imperial_navy_naboo"	"...has become an Imperial Inquisition Ace Pilot."
-					135 = "pilot_imperial_navy_tatooine"	"...has become a Storm Squadron Ace Pilot."
-
-					136 = "pilot_neutral_corellia"	"...has become a Corellian Security Forces Ace Pilot."
-					137 = "pilot_neutral_naboo"	"...has become a Royal Security Forces Ace Pilot."
-					138 = "pilot_neutral_tatooine"	"...has become a Smugglers Alliance Ace Pilot."		*/
-
+				// One XP bonus per faction (Rebel, Imperial, neutral). Within
+				// each group badge_map orders Naboo, Corellia, then Tatooine.
 				Vector<Vector<uint32>> aceBadges = {{130, 131, 132}, {133, 134, 135}, {136, 137, 138}};
 
 				for (int i = 0; i < aceBadges.size(); i++) {
