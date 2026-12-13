@@ -975,6 +975,14 @@ function SpaceRecoveryScreenplay:notifyRecoveryShipDisabled(pShipAgent, pPlayer)
 		print(self.className .. ":notifyRecoveryShipDisabled -- Called for Disabled ShipAgent Object: " .. ShipObject(pShipAgent):getShipName() .. " Mission Owner: " .. SceneObject(pPlayer):getDisplayedName())
 	end
 
+	if (readData(missionOwnerID .. self.className .. ":recoveryShip:") ~= SceneObject(pShipAgent):getObjectID()
+			or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+			or SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 1)) then
+		return 1
+	end
+
+	-- Boarding starts later. Tell the pilot to stop shooting immediately.
+	CreatureObject(pPlayer):sendSystemMessage("Recovery target disabled. Cease fire while the boarding team takes control.")
 	local tauntString = "@spacequest/" .. self.questType .. "/" .. self.questName .. ":angry_disable"
 
 	ShipAiAgent(pShipAgent):tauntPlayer(pPlayer, tauntString)

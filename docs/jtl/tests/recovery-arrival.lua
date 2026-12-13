@@ -42,3 +42,29 @@ check(q, 42)
 assert(traveled and #updates == 1 and updates[1] == "@spacequest/recovery/probe:arrival_phase_1")
 assert(#events == 2 and events[2] == "spawnRecoveryShip")
 assert(q:enteredZone(42, nil, "corellia") == 1 and events[3] == "failQuest")
+
+local disabled = false
+function SceneObject(id)
+    return {getObjectID=function() return id end, isShipAiAgent=function() return id ~= 42 end,
+            isPlayerCreature=function() return id == 42 end}
+end
+function ShipAiAgent()
+    return {getMissionOwnerID=function() return 42 end, tauntPlayer=function(_, owner) assert(owner == 42) end}
+end
+function getSceneObject(id) return id end
+function readData(key) assert(key == "42" .. q.className .. ":recoveryShip:") return 77 end
+function SpaceHelpers:isSpaceQuestTaskComplete(_, _, _, task) assert(task == 1) return disabled end
+function SpaceHelpers:completeSpaceQuestTask(owner, _, _, task) assert(owner == 42 and task == 1) disabled = true end
+function SpaceHelpers:activateSpaceQuestTask(_, _, _, task) assert(task == 2) end
+function createEvent(delay, _, method, ship)
+    assert(delay == q.recoveryDelay * 1000 and method == "startRecovery" and ship == 77)
+    table.insert(events, method)
+end
+q:notifyRecoveryShipDisabled(76, 42)
+active = false
+q:notifyRecoveryShipDisabled(77, 42)
+assert(not disabled and #updates == 1 and #events == 3)
+active = true
+q:notifyRecoveryShipDisabled(77, 99)
+q:notifyRecoveryShipDisabled(77, 42)
+assert(disabled and #updates == 2 and updates[2]:find("Recovery target disabled", 1, true) and #events == 4)
