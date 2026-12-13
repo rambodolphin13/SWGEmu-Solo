@@ -70,11 +70,8 @@ KESSEL_CORVETTE_TRIGGER_RANGE = 1500          -- spawn as the pilot approaches t
 --[[
 	KesselCorvetteEncounter -- Stage 2 base.
 
-	Extends SpaceDestroyScreenplay so completion reuses the proven, live-faithful gate:
-	  * player must be IN the quest zone (Kessel) when the target is destroyed, and
-	  * the destroyed ship must match the faction corvette agent (shipTypes).
-	On zone entry it additionally spawns the corvette + 2 tier-5 gunboat escorts at the
-	documented exit point.
+	Require the current private corvette at the Kessel rendezvous. Ordinary
+	convoys can share its ship type and generate group kill notifications.
 ]]
 KesselCorvetteEncounter = SpaceDestroyScreenplay:new {
 	className = "KesselCorvetteEncounter",
@@ -504,6 +501,36 @@ function KesselCorvetteEncounter:grantPilotMastery(pPlayer)
 	end
 end
 
+-- Group kill notifications can reach pilots who have already left Kessel.
+local function kesselKill(self, pPlayer, pShipAgent)
+	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+		return 1
+	end
+
+	if (SceneObject(pPlayer):getZoneName() ~= self.questZone or
+			not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return 0
+	end
+
+	return SpaceDestroyScreenplay.notifyDestroyedShip(self, pPlayer, pShipAgent)
+end
+
+function KesselCorvetteEncounter:notifyDestroyedShip(pPlayer, pShipAgent)
+	if (pPlayer == nil or pShipAgent == nil) then
+		return 0
+	end
+
+	local playerID = SceneObject(pPlayer):getObjectID()
+	local shipID = SceneObject(pShipAgent):getObjectID()
+	if (readData(playerID .. ":" .. self.className .. ":corvetteID") ~= shipID or
+			readData(shipID .. ":QuestOwner") ~= playerID or
+			readData(shipID .. ":kesselMasterCorvette") ~= 1) then
+		return 0
+	end
+
+	return kesselKill(self, pPlayer, pShipAgent)
+end
+
 function KesselCorvetteEncounter:completeQuest(pPlayer, notifyClient)
 	self:clearEncounterState(pPlayer)
 	SpaceDestroyScreenplay.completeQuest(self, pPlayer, notifyClient)
@@ -526,9 +553,31 @@ end
 	(must be in zone; destroy required number of matching ships).
 ==================================================================== ]]
 
+-- The admirals pay only the corvette reward. Pay the sweep on the journal
+-- transition so returning for the next briefing cannot pay it twice.
+local function finishSweep(self, pPlayer, notifyClient)
+	if (pPlayer == nil or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return
+	end
+
+	SpaceDestroyScreenplay.completeQuest(self, pPlayer, notifyClient)
+	if (not SpaceHelpers:isSpaceQuestComplete(pPlayer, self.questType, self.questName)) then
+		return
+	end
+
+	self:rewardPlayer(pPlayer)
+	if (self.questName == "master_imperial_1") then
+		CreatureObject(pPlayer):sendSystemMessage("Return to Grand Admiral Nial Declann on Naboo for further orders.")
+	else
+		CreatureObject(pPlayer):sendSystemMessage("Return to Admiral Willham Burke on Corellia for further orders.")
+	end
+end
+
 -- Imperial pilots: weaken the Rebel battlegroup -- destroy 30 Rebel fighters/gunboats.
 destroy_master_imperial_1 = SpaceDestroyScreenplay:new {
 	className = "destroy_master_imperial_1",
+	notifyDestroyedShip = kesselKill,
+	completeQuest = finishSweep,
 
 	questName = "master_imperial_1",
 	questType = "destroy",
@@ -550,14 +599,6 @@ destroy_master_imperial_1 = SpaceDestroyScreenplay:new {
 		"reb_gunboat_tier4", "reb_gunboat_tier5",
 	},
 }
-
-function destroy_master_imperial_1:completeQuest(pPlayer, notifyClient)
-	SpaceDestroyScreenplay.completeQuest(self, pPlayer, notifyClient)
-
-	if (pPlayer ~= nil) then
-		CreatureObject(pPlayer):sendSystemMessage("Return to Grand Admiral Nial Declann on Naboo for further orders.")
-	end
-end
 
 function KesselCorvetteEncounter:ensureRendezvousWaypoint(pPlayer)
 	if (pPlayer == nil) then
@@ -656,6 +697,8 @@ registerScreenPlay("destroy_master_imperial_1", true)
 -- Rebel / Freelancer-rebel pilots: weaken the Imperial battlegroup -- 30 TIEs/gunboats.
 destroy_master_rebel_1 = SpaceDestroyScreenplay:new {
 	className = "destroy_master_rebel_1",
+	notifyDestroyedShip = kesselKill,
+	completeQuest = finishSweep,
 
 	questName = "master_rebel_1",
 	questType = "destroy",
