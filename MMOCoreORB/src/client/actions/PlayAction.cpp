@@ -11,7 +11,8 @@
  *   say      {"text": "hello"}
  *   wait     {"ms": 1000}
  *   expect   {"match": "regex", "kind": "system"|["system","combat"], "from": "speaker regex", "timeout": 5000, "not": false, "since": "last"|"start"|"mark",
- *             "optional": false, "var": "name"}   (optional: a probe that never fails; var: set to 1 when it matched)
+ *             "optional": false, "var": "name", "capture": "name"}   (optional: a probe that never fails; var: set to 1
+ *             when it matched; capture: set to the regex's first group in the matching text)
  *   target   {"oid": 123} | {"crc": 123, "name": "regex", "radius": 64, "timeout": 3000, "label": "..."}   (nearest
  *             match; with a label it is a check: finding nothing counts as a failure)
  *   move     {"x": 0, "y": 0, "z": 5, "speed": 5, "label": "..."}   (walks there in short hops; fails, and counts,
@@ -26,6 +27,7 @@
  *             "timeout": 5000}   any known object (inventory, datapad, space), newest first; sets {var} for later steps
  *   use      {"target": ..., "radial": 20}   radial menu pick (ObjectMenuSelect; 20 = use)
  *   sui      {"pick": "regex" | "index": n, "button": 0, "timeout": 8000}   answer the newest SUI list window
+ *            {"input": "text", ...}   answer an input box with this text instead of a row
  *   ship     {"timeout": 15000}   wait until we sit in a ship; sets {ship}
  *   fly      {"forward": 300 | "x","z","y" | "toward": "target", "stop": 150, "speed": 60, "maxMs": 60000}
  *   fire     {"weapon": 0, "count": 10, "intervalMs": 400, "component": 255, "chase": 0, "speed": 80}   shoot at the
@@ -344,6 +346,14 @@ private:
 		std::string label = s(step, "label", (negate ? "no " : "") + pattern);
 		std::string var = s(step, "var");
 		if (!var.empty()) events.setVar(var, ok ? "1" : "");
+		// "capture": store the match's first group (or the whole match) in {capture}, e.g. a resource's name.
+		std::string capture = s(step, "capture");
+		if (!capture.empty() && hit >= 0 && !negate) {
+			std::smatch m;
+			std::string text = events.get(hit).value("text", std::string());
+			if (std::regex_search(text, m, re))
+				events.setVar(capture, m.size() > 1 ? m[1].str() : m[0].str());
+		}
 		if (step.contains("optional") && step["optional"].get<bool>()) {   // a probe: remembered in {var}, never a failure
 			report(step, true, std::string(ok ? "yes: " : "no: ") + label, extra);
 			return;
@@ -495,7 +505,7 @@ private:
 		uint64 in = 0;
 		if (step.contains("in")) {
 			std::string v = s(step, "in");
-			in = v == "self" ? events.self : v == "ship" ? events.containerOf(events.self) : std::stoull(v);
+			in = v == "self" ? events.self : v == "ship" ? shipOrContainer() : std::stoull(v);
 		}
 		int timeout = (int) num(step, "timeout", 5000);
 		auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout);
@@ -591,7 +601,10 @@ private:
 			return;
 		}
 		JSONSerializationType page = events.get(hit);
-		int index = (int) num(step, "index", -1);
+		// "input": answer an input box (the text is the only return value).
+		bool hasInput = step.contains("input");
+		std::string input = s(step, "input");
+		int index = (int) num(step, "index", hasInput ? 0 : -1);
 		std::string pick = s(step, "pick");
 		if (!pick.empty()) {
 			std::regex re(pick, std::regex::ECMAScript | std::regex::icase);
@@ -614,8 +627,12 @@ private:
 		msg->insertInt(button);
 		msg->insertInt(1);
 		msg->insertInt(1);
-		msg->insertUnicode(UnicodeString(std::to_string(index).c_str()));
+		msg->insertUnicode(UnicodeString((hasInput ? input : std::to_string(index)).c_str()));
 		core.zone->getZoneClient()->sendMessage(msg);
+		if (hasInput) {
+			report(step, true, "SUI " + std::to_string(page["page"].get<int>()) + " input \"" + input + "\"");
+			return;
+		}
 		std::string row = index < (int) page["rows"].size() ? page["rows"][index].get<std::string>() : "";
 		report(step, true, "SUI " + std::to_string(page["page"].get<int>()) + " picked " + std::to_string(index) + " " + row);
 	}
@@ -627,10 +644,11 @@ private:
 		int timeout = (int) num(step, "timeout", 15000);
 		auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout);
 		while (true) {
-			uint64 ship = events.containerOf(events.self);
 			PlayObject o;
-			bool inSpace = events.planet.find("space_") != std::string::npos;
-			if (inSpace && ship != 0 && events.position(ship, o) && o.shipId >= 0) {
+			uint64 ship = pilotedShip(o);
+			// "atmo": true accepts a ship over a ground zone (atmospheric flight)
+			bool inSpace = events.planet.find("space_") != std::string::npos || isAtmo(step);
+			if (inSpace && ship != 0) {
 				events.setVar("ship", std::to_string(ship));
 				report(step, true, "piloting ship " + std::to_string(ship) + " id " + std::to_string(o.shipId) + " at "
 						+ std::to_string((int) o.x) + " " + std::to_string((int) o.z) + " " + std::to_string((int) o.y),
@@ -671,15 +689,39 @@ private:
 		core.zone->getZoneClient()->sendMessage(msg);
 	}
 
+	static bool isAtmo(const JSONSerializationType& step) {
+		return step.contains("atmo") && step["atmo"].is_boolean() && step["atmo"].get<bool>();
+	}
+
+	uint64 shipOrContainer() {
+		PlayObject o;
+		uint64 ship = pilotedShip(o);
+		return ship != 0 ? ship : PlayEvents::instance().containerOf(PlayEvents::instance().self);
+	}
+
+	bool atmoFlight = false;   // set by a "ship" or "fly" step with "atmo": true
+
 	bool myShip(PlayObject& ship) {
 		PlayEvents& events = PlayEvents::instance();
-		if (events.planet.find("space_") == std::string::npos) return false;   // a ground scene: no ship, whatever we last knew
+		if (!atmoFlight && events.planet.find("space_") == std::string::npos) return false;   // a ground scene: no ship, whatever we last knew
+		return pilotedShip(ship) != 0;
+	}
+
+	// The ship we fly: our container for a fighter; for a ship with an interior (POB) we sit in its pilot station,
+	// which is in a cell of the ship, so walk up the containers to the first object with a ship id.
+	uint64 pilotedShip(PlayObject& ship) {
+		PlayEvents& events = PlayEvents::instance();
 		uint64 oid = events.containerOf(events.self);
-		return oid != 0 && events.position(oid, ship) && ship.shipId >= 0;
+		for (int depth = 0; oid != 0 && depth < 4; ++depth) {
+			if (events.position(oid, ship) && ship.shipId >= 0) return oid;
+			oid = events.containerOf(oid);
+		}
+		return 0;
 	}
 
 	void doFly(ClientCore& core, const JSONSerializationType& step) {
 		PlayEvents& events = PlayEvents::instance();
+		atmoFlight = isAtmo(step);
 		PlayObject ship;
 		if (!myShip(ship)) {
 			++failed; failures.push_back("fly: not in a ship");
