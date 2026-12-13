@@ -1,3 +1,5 @@
+-- Solo (goal 7): extra loot rolls by faction/name, before any mobile loads
+includeFile("../custom_scripts/mobile/solo_extra_rolls.lua")
 -- Conversations
 includeFile("conversations.lua")
 

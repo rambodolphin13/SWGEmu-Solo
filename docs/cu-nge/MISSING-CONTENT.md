@@ -63,6 +63,10 @@ custom deeds cover them.
 
 ## Vehicles: the biggest gap
 
+> **Out of date (note 2026-12-13, Claude):** this section is the 12-07 scan. Since then the vehicles, pets,
+> mounts, armor, weapons, wearables, decor, TCG and camp/harvester deed batches went live (GOALS.md goal 7). For what
+> is really missing, read the **Re-scan 2026-12-12** section below.
+
 We have 6 vehicles: speeder bike, swoop, Flash speeder, X-31, X-34, AV-21, plus the jetpack (the XP-38 has a
 mobile template but no control device). NGE had about 57 vehicle mobiles. Missing, grouped:
 
@@ -89,6 +93,10 @@ What each vehicle needs on our side:
 Codex already wrote a BARC pilot spec (`research/BARC-PORT-SPEC.md`).
 
 ## Items
+
+> **Out of date (note 2026-12-13, Claude):** this section is the 12-07 scan. Since then the vehicles, pets,
+> mounts, armor, weapons, wearables, decor, TCG and camp/harvester deed batches went live (GOALS.md goal 7). For what
+> is really missing, read the **Re-scan 2026-12-12** section below.
 
 All counts are missing items whose assets are complete in SWG Source.
 
@@ -122,6 +130,10 @@ Larger families outside this pass's scope, with counts in the CSV:
   were missing from MTG; SWG Source may have them).
 
 ## Suggested order
+
+> **Out of date (note 2026-12-13, Claude):** this section is the 12-07 scan. Since then the vehicles, pets,
+> mounts, armor, weapons, wearables, decor, TCG and camp/harvester deed batches went live (GOALS.md goal 7). For what
+> is really missing, read the **Re-scan 2026-12-12** section below.
 
 1. ~~Teach DevKit to read SWG Source~~ done 2026-12-07: `harvest`, `deps`, `find --view library` use it.
 2. ~~DTLA 0008 down-conversion in `finish`~~ done 2026-12-07: a relabel to 0007 ([evidence](DTLA-0008.md)); in-game check comes with the first pilot.
@@ -256,3 +268,12 @@ collection window) and Core3 has none, so NGE collections can't work as collecti
 plain rare drops: `DevKit/mods/nge_tusken_relics` (11 relics at 3% on every Tusken, the Tusken King's rifle as a 25%
 trophy). Built, sandbox 18/18, not installed. NGE collection items use object type 8235, which Core3 doesn't know:
 any later collection batch needs gameObjectType 8211 in its server templates.
+
+## Collection pieces, batch 1 (2026-12-13 06:50, Claude)
+
+Owner: "yes start on the collection pieces". `DevKit/mods/nge_collections1`: 102 pieces as rare drops (GCW statuettes
+from Imperial/Rebel NPCs 1%, Force relics from Dark Jedi and dark side NPCs 5%, treasure from syndicate NPCs 2%). Built,
+sandbox 114/114, not installed. The drop rolls come from `custom_scripts/mobile/solo_extra_rolls.lua`, a load-time
+wrapper that adds rolls by faction or template name, so mobile files stay stock. Next batches: the 149 rare-weapon
+trophies; Aurebesh tiles; decor sets (plants, flowers, hanging lights, stones). Assembled sets (Meatlump, IG-88,
+deathtrooper research) and rare fish need more thought.
