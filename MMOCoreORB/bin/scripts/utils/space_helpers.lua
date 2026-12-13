@@ -1320,7 +1320,7 @@ function SpaceHelpers:activateSpaceQuest(pPlayer, pNpc, questType, questName, no
 			if (not hasDuty) then
 				local pObject = SceneObject(pDatapad):getContainerObject(j - 1)
 
-				if (pObject ~= nil and SceneObject(pObject):isMissionObject() and MissionObject(pObject):isSpaceDutyMission()) then
+				if (pObject ~= nil and SceneObject(pObject):isMissionObject() and LuaMissionObject(pObject):isSpaceDutyMission()) then
 					hasDuty = true
 				end
 			end

@@ -3,7 +3,6 @@ local pilot, _, reset, routes = assert(loadfile("docs/jtl/tests/tier-three-hando
 local root = "MMOCoreORB/bin/scripts/screenplays/"
 local registered, seen, counts = {}, {}, {story=0, duty=0, side=0}
 local create = giveItem
-MissionObject = function(object) return object end
 function giveItem(pad, path)
     local item = create(pad, path)
     function item:setSpaceDutyMission() pad.duty = true end
@@ -29,7 +28,13 @@ local function check(row, category)
     if category ~= "side" then
         reset()
         pilot.planet, pilot.starts, pilot.observer = "tatooine", 0, nil
-        pilot.datapad, pilot.quests, pilot.waypoints = {getContainerObjectsSize=function() return 0 end}, {}, {}
+        -- Existing story missions must not block a player's first duty.
+        local story = {isMissionObject=function() return true end,
+                       isSpaceDutyMission=function() return false end}
+        pilot.datapad, pilot.quests, pilot.waypoints = {
+            getContainerObjectsSize=function() return 1 end,
+            getContainerObject=function() return story end
+        }, {}, {}
         q:startQuest(pilot, nil)
         assert(pilot:isJournalQuestActive("spacequest/" .. row.type .. "/" .. row.name), name)
         assert(pilot.starts == 1 and pilot.observer == q.className, name .. ": missing travel observer")
