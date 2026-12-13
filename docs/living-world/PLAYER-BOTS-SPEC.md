@@ -1,12 +1,57 @@
 # Living World: player bots (spec)
 
-Status: draft, 2026-12-07. Owner's direction, given after walking through layer 1: residents
-"look like normal NPCs". The owner wants bots that **play like players**: hunting, crafting,
-gathering, grouping, and buying and selling.
+## Direction and verified scope, 2026-12-13
 
-Layer 1 (`LAYER-1-SPEC.md`) stays in place. Its NPC residents fill the cantina and starport as
-background. Player bots are a separate system that reuses the roster idea, the schedules and the
-chat corpus.
+The owner retired the scheduled NPC residents. The director is disabled on live. Keep stock NPCs,
+companions and businesses independent. Do not fill gaps with proxy actors or award levels for time.
+
+### Lirava pilot
+
+Lirava is a normal, level-zero account on the codex-stage restore. The Windows controller talks to a
+private headless client. Build it from DevKit with the existing WSL client objects, then run a set
+on a ready restore. Add `--inquire` to visit the trainer even when short on XP. No changes to the live executable or live accounts are needed.
+
+```powershell
+$env:SWG_ACTOR='codex'
+wsl.exe -d Debian -u root --exec python3 -B /mnt/c/Users/natex/Desktop/SWGEmu/DevKit/qa_client/build.py /opt/swgemu-solo/source/MMOCoreORB --living
+python -m swgkit.careers
+python -m swgkit.playerbots --sandbox codex-stage --pulses 12
+```
+
+On login the client reads skills, cash, bank and XP from the character and player baselines. The
+controller uses the server skill table and checks the local trainer's offered choices. A paid lesson
+requires matching skill, price and server confirmation. The first purchase was Dancing I at 1,000 XP
+and 1,000 credits. On relog the server confirmed the skill, the new balance and the saved position.
+The private client walks the front entrance, both foyers and the main floor using the cantina's
+transform and connected cells. The route is specific to Mos Eisley. Incoming movement corrections
+can stop a session. The return trip passed 9/9 in codex-stage, including Dancing II in the trainer menu.
+
+Each set runs 1 to 36 dance cycles (default 3), with a short extension for a qualified performer
+to serve a patron. She chooses an unlocked dance and checks XP receipts after flourishes. A nearby
+player can say `Lirava buff`. The first requester gets her attention for this set. She explains the
+skill limit until she earns Novice Dancer. Watching for at least 60 seconds, being targeted or grouped,
+a suitable venue and positive dance Mind strength are required for an actual buff.
+
+Run `swg test run living_world/request-lirava --sandbox codex-stage --as codex` near the start of
+a 12-cycle set. The observer travels by GM command. Lirava walks. A separate paired fixture,
+`living_world/qualified-dancer`, grants Novice Dancer to the **QA tester only** and checks the
+activation message on an ordinary patron. This fixture must never be used to advance Lirava.
+
+Progress evidence lives under DevKit/state/tests. The local practice journal tracks awarded XP,
+including XP subsequently spent. The server is authoritative. Keep the sandbox and its local key
+together. There is no live daemon. The remaining architecture and milestones below are proposals.
+
+| Career goal | What will prove it in play |
+|---|---|
+| Master one or two combat professions | Select viable targets, recover, loot, pay for training and switch to the second specialization when appropriate. |
+| Master dancer or musician | Earn performance and healing XP, train, walk into a cantina, respond to patrons and verify a real buff on a second character. |
+| Doctor | Train through Medic, replenish supplies, treat patients and verify both the buff and consumed medicine. |
+| Resource seller | Survey, sample, choose what to keep, list surplus and reconcile sales, fees and unsold stock. |
+| Gear crafter | Compare materials against schematic weights and prior results, source better inputs, experiment, compare finished stats and sell usable results. |
+
+Next prove healing XP with wounded patrons and the specialist trainer route in the
+theater. Novice Dancer requires Dancing IV and Entertainer Healing IV plus 50,000 dance XP. Lirava
+has no skill-grant path. A target confirmation alone cannot establish that a Mind buff activated.
 
 ## 1. The idea in one paragraph
 
@@ -33,9 +78,7 @@ what a player does) and into the brain (it has to want to do it in a believable 
 | DevKit | `swg bots list/start/stop/status/log/make`, a **Bots** card on the Living World tab | owner controls; logs; "where is everyone". |
 
 Bot accounts are normal accounts with **admin level 0**, so they carry no GM tag and can't use GM
-commands. One-time setup a bot can't do itself (a new character's starting skills, a catch-up skill
-grant) goes through a server-side Lua hook keyed on the bot roster. It never goes through the bot
-holding GM rights.
+commands. Character creation supplies the same starting skills and items as for human players.
 
 ## 3. What the client can do today, and what it is missing
 
@@ -78,8 +121,7 @@ Rules that make it read as a player and not a bot:
 - **Talks like layer 1 residents** (same corpus and memory of you), plus activity talk: "anyone
   want to group for tuskens?", "selling bone fragments cheap", "lol died to a rill".
 - **Levels for real.** XP comes from what it actually does. Skill boxes are bought from the real
-  trainers when it has the XP. A catch-up grant exists only so a new bot does not start at 0 on a
-  server that has been running a while.
+  trainers when it has the XP, credits and skill points.
 - **Never in the player's way.** It doesn't steal your kills (it leaves a target that is already
   tapped), doesn't follow you, and doesn't spam chat. Every bot can be stopped from the DevKit.
 
@@ -119,5 +161,3 @@ selling loot to a junk dealer, banking. Several bots on different schedules.
 1. How many bots at once, at most? (A guess until M1 measures cost.)
 2. Should bots be in `/who` and in the galaxy's player count? (They will be, unless we hide them.)
 3. Can bots die and lose items like you do, or should they be spared the item decay?
-4. Should one roster name serve both a layer 1 NPC resident and a player bot (same person, two
-   ways of showing up), or keep them apart?

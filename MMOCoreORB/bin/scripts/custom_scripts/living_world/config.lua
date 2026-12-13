@@ -1,7 +1,7 @@
 -- Living World settings (docs/living-world/LAYER-1-SPEC.md, section 11). Changes need a restart.
 
 LivingWorldConfig = {
-	enabled = true,
+	enabled = false, -- Retired scheduled residents. Player characters log in independently.
 	cities = { "mos_eisley" },
 
 	scheduleMode = "clock",   -- clock (the server's local time), off (everyone online)
