@@ -330,6 +330,9 @@ float SpaceCollisionManager::getComponentHardpointCollision(ShipObject* target, 
 			auto volumeType = hardpoint.getVolumeType();
 
 			switch (volumeType) {
+				// Hardpoints without an attachment mesh use the chassis table's
+				// hit range. ShipCollisionData already built their local sphere.
+				case ShipCollisionData::CollisionVolumeType::RADIUS:
 				case ShipCollisionData::CollisionVolumeType::SPHERE: {
 					intersection = getSphereIntersection(localStart, localEnd, hardpoint.getSphere(), rayRadius, rayDistance);
 					break;
