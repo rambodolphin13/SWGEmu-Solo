@@ -19,6 +19,55 @@
 #include "templates/params/creature/PlayerArrangement.h"
 #include "server/zone/managers/planet/PlanetManager.h"
 #include "server/zone/managers/stringid/StringIdManager.h"
+#include "server/zone/objects/ship/ComponentSlots.h"
+#include "conf/ConfigManager.h"
+
+// Solo: atmospheric flight (Core3.JTL.AtmosphericFlight). Launch from the datapad while outdoors on a planet, fly
+// over the ground zone, land wherever you are. POB ships stay space-only (their interiors crash in ground zones).
+namespace {
+	const byte ATMO_LAUNCH = RadialOptions::SERVER_ITEM_OPTIONS;
+	const byte ATMO_LAND = RadialOptions::SERVER_SURVEY_TOOL_RANGE;
+	const float ATMO_LAUNCH_HEIGHT = 30.f;
+
+	bool atmoAvailable(ShipObject* ship, CreatureObject* player) {
+		if (ship == nullptr || player == nullptr || ship->isPobShip() || !ConfigManager::instance()->isAtmosphericFlightEnabled())
+			return false;
+
+		Zone* zone = player->getZone();
+
+		return zone != nullptr && !zone->isSpaceZone();
+	}
+
+	// player is locked
+	bool atmoCanLaunch(ShipObject* ship, CreatureObject* player) {
+		if (ship->getOwner().get() != player) {
+			player->sendSystemMessage("Only the owner can fly this ship.");
+			return false;
+		}
+
+		if (!ship->canBePilotedBy(player)) {
+			player->sendSystemMessage("@space/space_interaction:no_ship_certification"); // You are not certified to pilot this ship.
+			return false;
+		}
+
+		if (ship->getComponentObject(Components::ENGINE) == nullptr) {
+			player->sendSystemMessage("This ship has no engine installed.");
+			return false;
+		}
+
+		if (player->getParent().get() != nullptr) {
+			player->sendSystemMessage("You must be outdoors and on foot to call your ship.");
+			return false;
+		}
+
+		if (player->isInCombat() || player->isDead() || player->isIncapacitated()) {
+			player->sendSystemMessage("You cannot call your ship right now.");
+			return false;
+		}
+
+		return true;
+	}
+}
 
 
 ShipObject* ShipControlDeviceImplementation::launchShip(CreatureObject* player, const String& zoneName, const Vector3& position) {
@@ -98,6 +147,15 @@ void ShipControlDeviceImplementation::fillObjectMenuResponse(ObjectMenuResponse*
 		return;
 	}
 
+	// Solo: atmospheric flight
+	if (atmoAvailable(ship, player)) {
+		if (!isShipLaunched()) {
+			menuResponse->addRadialMenuItem(ATMO_LAUNCH, 3, "Fly From Here");
+		} else if (root == ship && ship->getZone() == player->getZone()) {
+			menuResponse->addRadialMenuItem(ATMO_LAND, 3, "Land Here");
+		}
+	}
+
 	// Launch and Land from datapad
 	auto ghost = player->getPlayerObject();
 
@@ -157,6 +215,16 @@ int ShipControlDeviceImplementation::handleObjectMenuSelect(CreatureObject* play
 		}
 
 		shipManager->reDeedShip(player, _this.getReferenceUnsafeStaticCast());
+	}
+
+	if ((selectedID == ATMO_LAUNCH || selectedID == ATMO_LAND) && atmoAvailable(ship, player)) {
+		if (selectedID == ATMO_LAUNCH && !isShipLaunched())
+			return launchIntoAtmosphere(player) ? 0 : 1;
+
+		if (selectedID == ATMO_LAND && isShipLaunched())
+			return landFromAtmosphere(player) ? 0 : 1;
+
+		return 1;
 	}
 
 	auto ghost = player->getPlayerObject();
@@ -348,4 +416,64 @@ bool ShipControlDeviceImplementation::isShipLaunched() {
 		return false;
 
 	return ship->isShipLaunched();
+}
+
+// Solo: atmospheric flight. player is locked.
+bool ShipControlDeviceImplementation::launchIntoAtmosphere(CreatureObject* player) {
+	auto ship = controlledObject.get().castTo<ShipObject*>();
+
+	if (ship == nullptr || player == nullptr || !atmoCanLaunch(ship, player))
+		return false;
+
+	Zone* zone = player->getZone();
+
+	if (zone == nullptr)
+		return false;
+
+	Vector3 takeoff = player->getWorldPosition();
+	float ground = CollisionManager::getWorldFloorCollision(takeoff.getX(), takeoff.getY(), zone, true);
+	Vector3 airborne(takeoff.getX(), takeoff.getY(), Math::max(ground, takeoff.getZ()) + ATMO_LAUNCH_HEIGHT);
+
+	player->sendSystemMessage("Your ship comes down to pick you up.");
+
+	LaunchShipTask* task = new LaunchShipTask(player, _this.getReferenceUnsafeStaticCast(), zone->getZoneName(), airborne, takeoff);
+	task->schedule(1000);
+
+	return true;
+}
+
+// Solo: atmospheric flight. Sets you down on the ground under the ship and stores it. player is locked.
+bool ShipControlDeviceImplementation::landFromAtmosphere(CreatureObject* player) {
+	auto ship = controlledObject.get().castTo<ShipObject*>();
+
+	if (ship == nullptr || player == nullptr)
+		return false;
+
+	Zone* zone = ship->getZone();
+
+	if (zone == nullptr || zone->isSpaceZone() || player->getRootParent() != ship)
+		return false;
+
+	const Vector3& shipPos = ship->getPosition();
+	float ground = CollisionManager::getWorldFloorCollision(shipPos.getX(), shipPos.getY(), zone, true);
+	Vector3 landing(shipPos.getX(), shipPos.getY(), ground);
+	String zoneName = zone->getZoneName();
+
+	auto ghost = player->getPlayerObject();
+
+	if (ghost != nullptr) {
+		ghost->setSpaceLaunchLocation(landing);
+		ghost->setSpaceLaunchZone(zoneName);
+	}
+
+	{
+		Locker shipLock(ship, player);
+		ship->setSpaceLaunchLocation(landing);
+		ship->setSpaceLaunchZone(zoneName);
+	}
+
+	StoreShipTask* task = new StoreShipTask(player, _this.getReferenceUnsafeStaticCast(), zoneName, landing);
+	task->execute();
+
+	return true;
 }

@@ -857,6 +857,20 @@ namespace conf {
 
 			return cachedLaunchFromDevice;
 		}
+
+		// Solo: fly your ship over a planet (launch and land from the datapad while outdoors on a ground zone)
+		inline bool isAtmosphericFlightEnabled() {
+			static uint32 cachedVersion = 0;
+			static bool cachedAtmosphericFlight;
+
+			if (configVersion.get() > cachedVersion) {
+				Locker guard(&mutex);
+				cachedAtmosphericFlight = getBool("Core3.JTL.AtmosphericFlight", false);
+				cachedVersion = configVersion.get();
+			}
+
+			return cachedAtmosphericFlight;
+		}
 	};
 }
 

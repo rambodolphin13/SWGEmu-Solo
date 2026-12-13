@@ -41,6 +41,11 @@ class ShipControlDevice extends ControlDevice {
 	@preLocked
 	public native ShipObject launchShip(CreatureObject player, @dereferenced final string zoneName, @dereferenced final Vector3 position);
 
+	// Solo: atmospheric flight (Core3.JTL.AtmosphericFlight)
+	public native boolean launchIntoAtmosphere(CreatureObject player);
+
+	public native boolean landFromAtmosphere(CreatureObject player);
+
 	@preLocked
 	@arg1preLocked
 	public native int handleObjectMenuSelect(CreatureObject player, byte selectedID);

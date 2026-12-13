@@ -388,8 +388,12 @@ void PlayerObjectImplementation::unload() {
 	if (zone != nullptr) {
 		String zoneName = zone->getZoneName();
 
+		// Solo: or flying a ship over a planet (atmospheric flight): the launch location is where they took off
+		ManagedReference<SceneObject*> creoRoot = creature->getRootParent();
+		bool flyingOverPlanet = creoRoot != nullptr && creoRoot->isShipObject();
+
 		// Player is in a ship in space, send them back to their launch location
-		if (zone->isSpaceZone()) {
+		if (zone->isSpaceZone() || flyingOverPlanet) {
 			zoneName = launchPoint.getGoundZoneName();
 			Vector3 launchLoc = launchPoint.getLocation();
 

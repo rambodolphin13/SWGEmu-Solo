@@ -661,7 +661,10 @@ namespace {
 
 			// Launched into space: they come aboard once you are in your seat. (The loading-screen and
 			// teleporting flags only clear when you move on foot, which a pilot never does.)
-			if (arrived != nullptr && arrived->isSpaceZone()) {
+			// Atmospheric flight: a ship over a ground zone takes them aboard the same way.
+			ManagedReference<SceneObject*> flying = owner->getRootParent();
+
+			if (arrived != nullptr && (arrived->isSpaceZone() || (flying != nullptr && flying->isShipObject()))) {
 				ManagedReference<SceneObject*> root = owner->getRootParent();
 
 				if (root == nullptr || !root->isShipObject()) {

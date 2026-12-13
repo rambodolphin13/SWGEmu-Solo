@@ -20,7 +20,17 @@ class LaunchShipTask : public Task, public Logger {
 	Vector<uint64> groupMembers;
 	String chosenZone;
 
+	// Solo: atmospheric flight launches into a ground zone at a fixed spot
+	bool atmospheric = false;
+	Vector3 atmoPosition;
+	Vector3 atmoTakeoff;
+
 public:
+	LaunchShipTask(CreatureObject* creo, ShipControlDevice* controlDevice, const String& groundZone, const Vector3& position, const Vector3& takeoff)
+		: play(creo), shipDev(controlDevice), chosenZone(groundZone), atmospheric(true), atmoPosition(position), atmoTakeoff(takeoff) {
+		setLoggingName("LaunchShipTask");
+	}
+
 	LaunchShipTask(CreatureObject* creo, ShipControlDevice* controlDevice, Vector<uint64> group) : play(creo), shipDev(controlDevice), groupMembers(group) {
 		setLoggingName("LaunchShipTask");
 	}
@@ -60,11 +70,15 @@ public:
 
 		Vector3 launchPosition = planetManager->getJtlLaunchLocations();
 
-		float randomX = Math::clamp(-7680.f, ((System::random(1500.f) - 750.f) + launchPosition.getX()), 7680.f);
-		float randomY = Math::clamp(-7680.f, ((System::random(1500.f) - 750.f) + launchPosition.getY()), 7680.f);
-		float randomZ = Math::clamp(-7680.f, ((System::random(1500.f) - 750.f) + launchPosition.getZ()), 7680.f);
+		if (atmospheric) {
+			launchPosition = atmoPosition;
+		} else {
+			float randomX = Math::clamp(-7680.f, ((System::random(1500.f) - 750.f) + launchPosition.getX()), 7680.f);
+			float randomY = Math::clamp(-7680.f, ((System::random(1500.f) - 750.f) + launchPosition.getY()), 7680.f);
+			float randomZ = Math::clamp(-7680.f, ((System::random(1500.f) - 750.f) + launchPosition.getZ()), 7680.f);
 
-		launchPosition = Vector3(randomX, randomY, randomZ);
+			launchPosition = Vector3(randomX, randomY, randomZ);
+		}
 
 		// Lock the control device
 		Locker deviceLock(shipControlDevice);
@@ -81,6 +95,20 @@ public:
 		Locker pilotLock(player, shipControlDevice);
 
 		shipControlDevice->setStoredLocationData(player);
+
+		// Atmospheric flight: a logout, crash or failed landing puts you back where you took off
+		if (atmospheric) {
+			auto ghost = player->getPlayerObject();
+
+			if (ghost != nullptr) {
+				ghost->setSpaceLaunchLocation(atmoTakeoff);
+				ghost->setSpaceLaunchZone(jtlZoneName);
+			}
+
+			Locker shipLock(ship, player);
+			ship->setSpaceLaunchLocation(atmoTakeoff);
+			ship->setSpaceLaunchZone(jtlZoneName);
+		}
 
 		pilotLock.release();
 

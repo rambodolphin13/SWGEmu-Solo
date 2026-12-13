@@ -166,6 +166,12 @@
 #include "server/zone/objects/tangible/components/PobShipObjectMenuComponent.h"
 #include "server/zone/objects/tangible/components/StarshipPaintKitObjectMenuComponent.h"
 #include "server/zone/objects/tangible/components/StarshipTextureKitObjectMenuComponent.h"
+#include "server/zone/objects/structure/depot/ResourceDepotDataComponent.h"
+#include "server/zone/objects/structure/depot/DepotLinkDataComponent.h"
+#include "server/zone/objects/structure/depot/ResourceDepotZoneComponent.h"
+#include "server/zone/objects/structure/depot/DepotLinkMenuComponent.h"
+#include "server/zone/objects/tangible/business/BusinessDataComponent.h"
+#include "server/zone/objects/tangible/business/BusinessTerminalMenuComponent.h"
 #include "server/zone/objects/tangible/components/SoloTcgContractMenuComponent.h"
 #include "server/zone/objects/tangible/components/SoloGreeterZoneComponent.h"
 #include "server/zone/objects/tangible/components/SoloTcgItemMenuComponent.h"
@@ -391,6 +397,15 @@ ComponentManager::ComponentManager() {
 	components.put("StarshipPaintKitObjectMenuComponent", new StarshipPaintKitObjectMenuComponent());
 	components.put("StarshipTextureKitObjectMenuComponent", new StarshipTextureKitObjectMenuComponent());
 
+	// Solo: Resource Depot (goal 24)
+	components.put("ResourceDepotZoneComponent", new ResourceDepotZoneComponent());
+	components.put("DepotLinkMenuComponent", new DepotLinkMenuComponent());
+	dataObjectFactory.registerObject<ResourceDepotDataComponent>("ResourceDepotDataComponent");
+	dataObjectFactory.registerObject<DepotLinkDataComponent>("DepotLinkDataComponent");
+
+	// Solo: businesses (goal 5)
+	components.put("BusinessTerminalMenuComponent", new BusinessTerminalMenuComponent());
+
 	// Solo: TCG vendor contracts and greeters (goal 7, nge_tcg_npcs)
 	components.put("SoloTcgContractMenuComponent", new SoloTcgContractMenuComponent());
 	components.put("SoloGreeterZoneComponent", new SoloGreeterZoneComponent());
@@ -398,4 +413,6 @@ ComponentManager::ComponentManager() {
 	components.put("SoloHouseCapacityMenuComponent", new SoloHouseCapacityMenuComponent()); // goal 7, nge_tcg_capacity
 	components.put("SoloHouseSignMenuComponent", new SoloHouseSignMenuComponent()); // goal 7, nge_house_signs
 	components.put("SoloStageControllerMenuComponent", new SoloStageControllerMenuComponent()); // goal 7, nge_stage
+	components.put("BusinessLicenseMenuComponent", new BusinessLicenseMenuComponent());
+	dataObjectFactory.registerObject<BusinessDataComponent>("BusinessDataComponent");
 }

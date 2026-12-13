@@ -17,6 +17,7 @@
 #include "server/zone/packets/scene/LightUpdateTransformWithParentMessage.h"
 #include "templates/building/SharedBuildingObjectTemplate.h"
 #include "server/zone/objects/intangible/TheaterObject.h"
+#include "server/zone/objects/creature/CreatureObject.h"
 
 void GroundZoneComponent::notifyInsertToZone(SceneObject* sceneObject, Zone* newZone) const {
 	debug("inserting to zone");
@@ -287,7 +288,10 @@ void GroundZoneComponent::switchZone(SceneObject* sceneObject, const String& new
 	if (newParent != nullptr && newParent->getZone() == nullptr)
 		return;
 
-	if (newParent != nullptr && !newParent->isCellObject())
+	// Solo: atmospheric flight seats the pilot in a ship flying over a ground zone
+	bool shipParent = newParent != nullptr && newParent->isShipObject();
+
+	if (newParent != nullptr && !newParent->isCellObject() && !shipParent)
 		newParent = nullptr;
 
 	if (newPositionZ == 0 && newParent == nullptr) {
@@ -309,7 +313,28 @@ void GroundZoneComponent::switchZone(SceneObject* sceneObject, const String& new
 	sceneObject->initializePosition(newPostionX, newPositionZ, newPositionY);
 	sceneObject->incrementMovementCounter();
 
-	if (newParent != nullptr) {
+	if (shipParent) {
+		// Same order as a launch into space: scene first, then the objects, once the client has started the scene
+		if (newParent->transferObject(sceneObject, playerArrangement, false, false, false)) {
+			CreatureObject* player = sceneObject->isPlayerCreature() ? sceneObject->asCreatureObject() : nullptr;
+
+			if (player != nullptr) {
+				player->sendSceneResetToOwner();
+
+				Reference<CreatureObject*> playerRef = player;
+
+				Core::getTaskManager()->scheduleTask([playerRef] () {
+					if (playerRef == nullptr)
+						return;
+
+					Locker lock(playerRef);
+					playerRef->sendObjectsToOwner(true);
+				}, "AtmoSendObjectsToOwner", 200);
+			} else {
+				sceneObject->sendToOwner(true);
+			}
+		}
+	} else if (newParent != nullptr) {
 		if (zone == newZone) {
 			if (newParent->transferObject(sceneObject, -1, false)) {
 				sceneObject->sendToOwner(true);

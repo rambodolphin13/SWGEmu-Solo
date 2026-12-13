@@ -78,6 +78,10 @@ public:
 			player->setDirection(*ship->getDirection());
 
 			player->switchZone(zone->getZoneName(), ship->getPositionX(), ship->getPositionZ(), ship->getPositionY(), ship->getObjectID(), false, PlayerArrangement::SHIP_PILOT);
+
+			// Solo: atmospheric flight. The ground zone switch clears space states, so set it again once seated.
+			if (!zone->isSpaceZone())
+				player->setState(CreatureState::PILOTINGSHIP);
 		}
 
 		ship->addPlayerOnBoard(player);

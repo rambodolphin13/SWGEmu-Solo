@@ -11,6 +11,7 @@
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/scene/SceneObject.h"
 #include "server/zone/Zone.h"
+#include "server/zone/ZoneServer.h"
 #include "server/zone/SpaceZone.h"
 #include "server/zone/TreeEntry.h"
 #include "server/zone/objects/creature/buffs/ConcealBuff.h"
@@ -138,7 +139,10 @@ void PlayerZoneComponent::switchZone(SceneObject* sceneObject, const String& new
 					travellingCompanions.add(aboard.get(i));
 			}
 
-			ghost->unloadSpawnedChildren();
+			// Solo: atmospheric flight seats the pilot in a ship over a ground zone; keep that ship out
+			ManagedReference<SceneObject*> newParent = parentID != 0 ? sceneObject->getZoneServer()->getObject(parentID) : nullptr;
+
+			ghost->unloadSpawnedChildren(newParent != nullptr && newParent->isShipObject());
 		}
 
 		player->notifyObservers(ObserverEventType::ZONESWITCHED, nullptr, newTerrainName.hashCode());
@@ -167,6 +171,11 @@ void PlayerZoneComponent::teleport(SceneObject* sceneObject, float newPositionX,
 	}
 
 	GroundZoneComponent::teleport(sceneObject, newPositionX, newPositionZ, newPositionY, parentID);
+
+	// Solo: a pilot seated in a ship over a ground zone (atmospheric flight). The ground teleport sends nothing for a
+	// ship parent, so the client has nothing to acknowledge: flagging a teleport here would drop every ship update.
+	if (par != nullptr && par->isShipObject() && parentID == par->getObjectID())
+		return;
 
 	if (player != nullptr) {
 		PlayerObject* ghost = player->getPlayerObject();
