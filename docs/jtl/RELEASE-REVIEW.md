@@ -2,7 +2,7 @@
 
 **Status — private testing, pending owner approval for live work.**
 
-[RELEASE-FILES.tsv](RELEASE-FILES.tsv) lists 65 candidate source files from 23 JTL commits through `ca89b4ecf1`. Each row records the path, Git blob and result of the read-only DevKit comparison. At review, all 59 existing server files matched `5d18cf840e` after line ending normalization. Six new C++ headers were absent. Each candidate matched the local commit. Other changes in the shared checkout are outside this list.
+[RELEASE-FILES.tsv](RELEASE-FILES.tsv) lists 65 candidate source files from 24 JTL implementation commits through `5974a184a0`. Each row records the path, Git blob and result of the read-only DevKit comparison. At initial review, all 59 existing server files matched `5d18cf840e` after line ending normalization. Six new C++ headers were absent. The updated `space_helpers.lua` blob includes the subsequent duty binding fix. Other changes in the shared checkout are outside this list.
 
 ## Before deployment
 
