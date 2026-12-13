@@ -12,6 +12,20 @@ below come from the diffs, not from commit titles. Paths are relative to the rep
 **Status: not reviewed.** The owner has not yet said which of these items are approved rules. Until then, treat
 every line as "intended by the commit that made it", not as a protected rule.
 
+**Guards (Claude, 2026-12-13):**
+- `DevKit/tests/test_baseline.py`: a static check of 59 values from sections 1-6, 8-10 and 12 (XP and group
+  multipliers, XP cap x10, all four skill-point copies, starting money, veteran milestones, creation cooldown default,
+  buffs, camp and trap XP, FRS costs, village phase, loot chances and rolls, area-loot range, mission limit,
+  experimentation and factory speed, lots, city values, GCW, stored and active pet limits, mounts, vehicle call delay,
+  travel times, bazaar price cap). No server needed: `python -m unittest tests.test_baseline -v` in DevKit after any
+  merge; `SOLO_BASELINE_ROOT=/opt/swgemu-solo/source` checks live's source (both pass 2026-12-13).
+- Scenarios `baseline/xp-multiplier` (x7), `baseline/squadleader-solo` (ungrouped /rally) and `baseline/area-loot`
+  (alone and with a companion out). All pass in a sandbox on a build with 6f37f52db0; on live's core3 the companion half
+  of area-loot fails (triage item 3: the fix is committed but not deployed).
+- Not covered in game yet: sketches C (XP cap), D (4 companions out), E (mission limit), F (crafting speed), H (medic
+  self-heal XP); I (vehicle call delay) can't be tested with a GM tester (privileged players skip the delay), so only
+  the static check guards it.
+
 The "Test" column names a DevKit scenario (`DevKit/scenarios/<name>.json`) that exercises the change, or "none".
 "partial" means the scenario touches the feature but does not check the number.
 
@@ -272,3 +286,156 @@ The "Test" column names a DevKit scenario (`DevKit/scenarios/<name>.json`) that 
 10. `repairShipComponentInSlot` reads a slot argument but repairs the whole ship. 00db87072b.
 11. AI buffer detection falls back to hard-coded NPC names (Vessa Talorin, Roxy McDances, Rinna Valen, Mira Sol). `PlayerManagerImplementation.cpp`, 6a01dc0ee1.
 12. `Core3.CharacterCreationCooldown` and `Core3.AccountCompanions.TaskRewardScale` are not in `config.lua`; only code defaults apply. d76e745edf.
+
+---
+
+## Triage of bugs and unclear items (Claude, 2026-12-09)
+
+Read-only pass over the checkout (branch `solo-sandbox-edits`, HEAD `72f1f8122a`), its git history, the 64-bit
+client source in `ClientBuild/swg-ninja-client` (for what the client sends) and `swg server compare` (live server: the
+only differences are the simulated bazaar ledger, the Galactic Guide include and the server-written
+`resource_manager_spawns.lua`; none touch these items). No code was changed.
+
+**Verdicts:** 2 real bugs still open (3, 10) plus 1 already fixed (1); 6 intentional or harmless (2, 4, 6, 8, 11,
+12); 3 need an owner answer (5, 7, 9).
+
+### Per item
+
+1. **Skill points in several places: real bug, already fixed.** All four copies now agree: `skillPoints = 11250`
+   (`bin/scripts/managers/player_creation_manager.lua:10`), `SkillManager.cpp:427` and `:633`,
+   `CreatureObjectImplementation.cpp:2456`. The live server's C++ matches the checkout for these files. Still a trap
+   for upstream merges: `server/skill-points-setup` + `server/skill-points-relog` cover it.
+
+2. **Pet limits hard-coded: intentional.** 559d6d0fe0's message says so ("Raise active creature pet, faction pet, and
+   droid limits"; "Increase Creature Handler tame and control limits ... while preserving the AT-ST one-active
+   limit"), and the diff changed the non-Creature-Handler defaults (`maxPets` 1 -> 10, `maxLevelofPets` 10 -> 1000)
+   on purpose, not by accident. Side effects worth knowing:
+   - The `if (ch)` branch in `PetControlDeviceImplementation.cpp:236-239` now sets the same values, so Creature
+     Handler boxes add nothing to taming or calling (`keep_creature` is unused; `tame_level` still limits only pet
+     transfers to another player, `:897-902`, where a non-Creature-Handler stays at stock level 10). Taming still needs
+     `outdoors_creaturehandler_novice` (`CreatureManagerImplementation.cpp`).
+   - Droids also went 1 -> 10 (stock droids used the default `maxPets = 1`); the inventory row in section 9 omits
+     this.
+   - Account companions are `FACTIONPET`s (`AccountCompanionManager.cpp:174`), so the faction-pet cap of 10 is also
+     the cap on companions out at once. Reverting faction pets to stock 3 would cap companions at 3.
+
+3. **`/loot all` is area loot: real bug when grouped.** The change itself is intentional (b7e4a65475: "Adds /loot all
+   and /loot area"), and the corpse radial "Loot All" (`AiAgentImplementation.cpp:1793`, menu id 36) sends "all", so
+   it is area loot too. The bug: `LootCommand.h:213` only accepts corpses whose loot owner is the player's own object
+   id. A called companion joins (or starts) the owner's group (`AccountCompanionManager.cpp:1102`), and a group's
+   kills are owned by the group id (`CreatureManagerImplementation.cpp:636`). So whenever a companion is out,
+   `/loot all` and the radial "Loot All" say "No lootable corpses found nearby." even on the corpse you clicked (stock
+   ran the group loot task with loot-all). The companion's own loot code already handles this
+   (`CompanionSupportTask.h:552`, `isOwnersKill`). Normal "Loot" (open the corpse) still works.
+   Minimal fix at `LootCommand.h:213`:
+   `uint64 ownerID = permissions->getOwnerID(); if (ownerID != creature->getObjectID() && !(creature->isGrouped() && ownerID == creature->getGroupID())) continue;`
+   (on a solo server the only group members are companions; if real players ever group, limit this to groups with no
+   other player members so lottery/master-looter rules still apply). Covering scenario: see sketch A below.
+
+4. **Two `jawa_market_spawner.lua` files: harmless leftover.** `custom_scripts/screenplays/events/jawa_market_spawner.lua`
+   (added in 69604eb4e3, table-driven version with `print` debug lines) is not included anywhere; only
+   `custom_scripts/screenplays/jawa_market_spawner.lua` is (`screenplays.lua:49`). Both define and register
+   `JawaMarketSpawner`, so including the second one by mistake would spawn the 11 vendors twice. Cleanup proposal
+   (owner's call): delete the unused copy and the repeated comment at `screenplays.lua:46`.
+
+5. **595 "P-" plus 484 ordinary resources: unclear, but explained.** The file is server-written: every resource shift
+   calls `dumpResources()` (`ResourceSpawner.cpp:376`), which rewrites `resource_manager_spawns.lua` with the whole
+   resource map (also why DevKit/AGENTS.md says never to copy it). 60c2e3f309 committed exactly 595 P- resources;
+   ef013aac83 (a day later) is a dump of a server that had imported those 595 and then spawned 484 ordinary ones, so
+   the 484 are a by-product, not a design. In play: the file is only read when the resource database is empty
+   (`buildInitialResourcesFromScript = 1`), and every imported entry is set despawned at once
+   (`ResourceSpawner.cpp:281`, stock), so none can be surveyed. P- resources are reachable through resource deeds
+   (the deed list includes historical spawns); the ordinary 484 would feed the simulated bazaar on a fresh database
+   (it skips P- names, `ResourceManagerImplementation.cpp:287`). Today's live server is unaffected.
+   **Owner question:** after a database wipe, should the starting resources be only the 595 P- resources (restore
+   60c2e3f309's file)? yes/no.
+
+6. **FRS rank cap -1, then 100: intentional, and the 100 is a fix.** `getAvailableRankSlots` returns
+   `playerCap - playersInRank` (`FrsManagerImplementation.cpp:1804`); with -1 every rank had negative open seats, so
+   a vote winner could never accept a promotion (`:1631`, `availSlots <= 0` -> "last seat taken"). 69604eb4e3's "100
+   points in every rank" means 100 seats. Side effect: with 3+ open seats, challenges are refused as unnecessary
+   (`:3821`), so promotion is by petition and vote only (alts on the same account may vote, since
+   `sameAccountEnclaveRestrictions = 0`). The rank 0 value is not used for seats.
+
+7. **Factory "75% faster" comment: unclear.** `FactoryObjectImplementation.cpp:569`:
+   `timer = complexity / 2; //75% faster` (stock `complexity * 8`). That is 16x faster (about 94% less time per
+   item); 75% less time would be `complexity * 2`. The commit message (7b3b959444) only says "Reduce factory
+   production timing". Low-complexity schematics (2-3) now take 1 s per item.
+   **Owner question:** keep factories at the current speed (16x stock, `complexity / 2`)? yes/no (no = `complexity * 2`).
+
+8. **Black market "TEST VALUE: 120 seconds" comment: intentional.** The comment's own last line says "After testing,
+   change this to 10800 for 3 hours", and `rotationSeconds = 10800` is that value
+   (`jawa_black_market_vendor.lua:5-8`). Only the comment is stale.
+
+9. **Doctor droid "Show my spawn location": unclear (dev aid left in).** `doctor_droid_conv.lua:17` offers it to
+   every player; `doctor_droid_conv_handler.lua:41-52` prints a spawn-table line. Since 5605b32a65 the GM-only
+   `/server markd`/`markm` do this job for entertainers. The printed line hard-codes `planet = "tatooine"`, so it is
+   wrong for mayor-recruited doctor droids on other planets (they use the same conversation, `case 33` in
+   `RecruitSkillTrainerSuiCallback.h:158`). No gameplay harm.
+   **Owner question:** remove the "Show my spawn location" option from the doctor droid? yes/no.
+
+10. **`repairShipComponentInSlot` ignores the slot: real bug (minor).** The client sends one command per Repair
+    button: `"<ship id> <slot>"` for a component, and the chassis slot number for "Repair chassis"
+    (`ClientBuild/swg-ninja-client/src/client/swgUserInterface/space/SwgCuiShipComponentManagement.cpp:372-410`).
+    The server reads `slot` (`RepairShipComponentInSlotCommand.h:39`) and never uses it: any Repair button repairs
+    the whole ship and charges the whole ship's damage (`:61-76`). In play: clicking Repair on one cheap component
+    takes the price of everything; with less cash than the total you can't repair even one part ("insufficient
+    funds"). Also: it uses `repairShip(1.0, false)` (no max-efficiency decay) at the same 1 cr per point as space
+    station repair (`spacestation.lua:100-149`, which decays), so stations are never worth using; and there is no
+    location check, so the command typed in space repairs a ship mid-fight.
+    Minimal fix: if `slot` is a component slot in the ship's component map, repair only that slot's armor and
+    hitpoints and charge that slot's damage; if it is the chassis value, repair only the chassis; otherwise keep the
+    current whole-ship path. Optionally refuse when the player is in a space zone. (00db87072b is a cherry-pick of an
+    upstream-bound commit; check upstream before changing it here.)
+
+11. **AI buffer name fallback: intentional and load-bearing.** The screenplay spawns set `AIServiceEntertainer`
+    (`dancer_buffer_spawns.lua:40`, `musician_buffer_spawns.lua:39`), but mayor-recruited dancer and musician
+    buffers (`RecruitSkillTrainerSuiCallback.h:161-164`) are spawned without that state, so the name check
+    ("Vessa Talorin", "Rinna Valen", from the `customName` of `dancer_buffer.lua`/`musician_buffer.lua`) is what
+    lets players /watch and /listen to them (`PlayerManagerImplementation.cpp:3446-3448, 3537-3539, 3628-3630,
+    3762-3764`). "Roxy McDances" and "Mira Sol" exist nowhere else in the scripts (dead names, harmless). Removing
+    the fallback would need the recruit callback to set the state first.
+
+12. **`Core3.CharacterCreationCooldown` and `Core3.AccountCompanions.TaskRewardScale` not in `config.lua`:
+    intentional.** The code defaults are the solo values (cooldown 0 = off, `PlayerCreationManager.cpp:453` and
+    `:629`; reward scale 1.0, `AccountCompanionManager.cpp:2829`). Nothing else (Solo Manager, DevKit) reads or sets
+    them. Suggestion: add both as commented lines in `bin/conf/config.lua` so they can be found.
+
+### Regression scenario sketches (not written)
+
+Changes most likely to be lost in an upstream merge (they live in busy upstream files) or a careless edit, with no
+covering scenario. Format as in `DevKit/scenarios/` (command/expect/find/use/sui steps; `setup/tatooine-open` for open
+ground). Where a number is random, the sketch checks only what is deterministic.
+
+- **A. `loot/area-loot`** (LootCommand.h; item 3). `createCreature` 2 banthas, attack and kill both (by combat, not
+  `/kill`, so the corpses get a loot owner), `command loot all` -> expect system "Area looted 2 corpses". Second half:
+  call a companion (as `companion/summon`), repeat -> same expect. The second half fails today.
+- **B. `progression/xp-multiplier`** (`globalExpMultiplier` 7, player_manager.lua; often conflicts in merges).
+  `setExperience <tester> combat_general 100` -> expect `prose_grant_xp` with DI=700 (check that `setExperience`
+  applies the global multiplier first; if not, kill a bantha and compare with its base XP x7).
+- **C. `progression/xp-cap-x10`** (`SkillManager.cpp:810`, `getXpCap() * 10`). Grant a novice box, award XP worth
+  2x the stock cap for that type -> expect no `prose_hit_xp_cap`; award past 10x -> expect it.
+- **D. `pets/active-limits`** (PetControlDeviceImplementation.cpp, CreatureManagerImplementation.cpp; item 2).
+  Without Creature Handler skills, call 4 companions (faction pets, stock cap 3) -> expect no `@pet/pet_menu:at_max`;
+  optionally call a creature pet above level 10 -> expect no `control_exceeded`.
+- **E. `missions/limit-10`** (MissionManagerImplementation.cpp:269). At a mission terminal accept 3 destroy missions
+  -> expect no `too_many_missions` (stock refuses the third).
+- **F. `crafting/solo-speed`** (CraftingSessionImplementation.cpp). With a known artisan level, craft a simple
+  schematic; expect the experimentation SUI to offer skill/2 points and the prototype in the inventory within ~2 s
+  (stock: complexity x2 seconds).
+- **G. `squadleader/solo`** (SquadLeaderCommand.h and the five commands). Ungrouped (no companion out), grant
+  `outdoors_squadleader_novice`, `/rally` -> expect success, not "you must be in a group", and the 150 Squad Leader XP
+  line.
+- **H. `medic/self-heal-xp`** (HealDamage/Tend/... commands, 9f7b04ba2c). Grant medic novice, take damage (fight a
+  bantha), `/tendDamage` self -> expect a medical XP grant line (stock: none for self).
+- **I. `vehicles/call-delay`** (VehicleControlDeviceImplementation.cpp, 3 s). Create a speeder deed, generate the
+  device, call it -> `find` the vehicle within 5 s (stock 15 s).
+- **J. `account/creation-cooldown-off`** (PlayerCreationManager.cpp:453, :629; upstream touches this file often).
+  If the test client can create characters: create two on a tester account back to back -> both succeed and no
+  "PLEASE NOTE ... one character per hour" box. If it can't, a static check that `Core3.CharacterCreationCooldown`
+  still defaults to 0.
+
+**(suggested)** Most section 1-13 rows are plain Lua constants (`player_manager.lua`, `loot_manager.lua`,
+`city_manager.lua`, `frs_manager.lua`, `planet_manager.lua`, `pet_manager.lua`, `gcw_manager.lua`). One cheap
+`swg` check that reads those files and compares them with the values in this inventory would guard all of them at
+once after a merge, without a running server.
