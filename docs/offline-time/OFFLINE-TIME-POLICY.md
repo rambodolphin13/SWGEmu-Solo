@@ -83,4 +83,5 @@ rule 8 only needs the listing-age part.
   the change start counting from their first update after it (the deploy restart itself is still charged). Up to
   one minute per stop (between the last heartbeat and the stop) also goes uncharged. GM check: `/server downtime
   [oid]`. Tests: `DowntimeClockTest`, scenarios `offline/maintenance-before` and `-after`.
-- Everything else: not built yet.
+- Rules 2, 3, 4, 6, 8 and 9, and Codex's two clock fixes, built 2026-12-12 night (43f8b0ce35, not deployed). What
+  each does and the deploy checklist: `docs/reviews/claude-fixes-2026-12-12.md`. Rules 7 and 10 need nothing.
