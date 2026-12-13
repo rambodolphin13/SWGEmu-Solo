@@ -169,6 +169,8 @@ Core3 = {
 		ReloadStrings = true,
 	},
 	TrePath = "/home/swgemu/tre",
+		"nge_house_signs.tre", -- Solo: NGE event house signs (DevKit/mods/nge_house_signs)
+		"nge_som_decor.tre", -- Solo: NGE stage backdrops, Mustafar decor and trophies (DevKit/mods/nge_som_decor)
 		"nge_tusken_loot.tre", -- Solo: NGE Tusken junk drops (DevKit/mods/nge_tusken_loot)
 		"nge_kashyyyk_npcs.tre", -- Solo: Kashyyyk Wookiee/Trandoshan NPCs (DevKit/mods/nge_kashyyyk_npcs)
 		"nge_mustafar_npcs.tre", -- Solo: Mustafarians, salvage bandits, mining droids (DevKit/mods/nge_mustafar_npcs)
