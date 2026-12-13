@@ -679,6 +679,29 @@ function SpaceDutyDestroyScreenplay:notifyEnteredQuestArea(pActiveArea, pShip)
 	return 1
 end
 
+-- Shared by fighter and boss waves. Stale callbacks must not advance a new
+-- wave, destroy its area, or award the same round again.
+local function removeWaveMember(self, ownerID, agentID)
+	local key = ownerID .. self.className .. ":attackShips:"
+	local ids = readStringVectorSharedMemory(key)
+	local remaining = {}
+	for _, id in ipairs(ids) do
+		if (tonumber(id) ~= agentID) then
+			remaining[#remaining + 1] = id
+		end
+	end
+
+	if (#remaining == #ids) then
+		return nil
+	end
+
+	deleteStringVectorSharedMemory(key)
+	if (#remaining > 0) then
+		writeStringVectorSharedMemory(key, remaining)
+	end
+	return remaining
+end
+
 function SpaceDutyDestroyScreenplay:notifyBossShipDestroyed(pBossShip, pKillerShip)
 	if (pBossShip == nil) then
 		return 1
@@ -696,6 +719,10 @@ function SpaceDutyDestroyScreenplay:notifyBossShipDestroyed(pBossShip, pKillerSh
 	end
 
 	local agentID = SceneObject(pBossShip):getObjectID()
+	local newIDs = removeWaveMember(self, missionOwnerID, agentID)
+	if (newIDs == nil) then
+		return 1
+	end
 
 	-- Remove as Mission Object
 	CreatureObject(pPlayer):removeSpaceMissionObject(agentID, true)
@@ -714,23 +741,7 @@ function SpaceDutyDestroyScreenplay:notifyBossShipDestroyed(pBossShip, pKillerSh
 		SceneObject(pQuestArea):destroyObjectFromWorld()
 	end
 
-	-- Remove from Attack Ships Vector
-	local shipIDs = readStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
-	local newIDs = {}
-
-	deleteStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
-
-	for i = 1, #shipIDs, 1 do
-		local shipID = tonumber(shipIDs[i])
-
-		if (agentID ~= shipID) then
-			newIDs[#newIDs + 1] = shipID
-		end
-	end
-
 	if (#newIDs > 0) then
-		-- Store the Spawned Attack Ships
-		writeStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:", newIDs)
 
 		local messageString = LuaStringIdChatParameter("@space/quest:destroy_duty_targets_remaining")
 		messageString:setDI(#newIDs)
@@ -832,23 +843,13 @@ function SpaceDutyDestroyScreenplay:notifyAttackShipDestroyed(pShipAgent, pKille
 	end
 
 	local agentID = SceneObject(pShipAgent):getObjectID()
+	local newIDs = removeWaveMember(self, missionOwnerID, agentID)
+	if (newIDs == nil) then
+		return 1
+	end
 
 	-- Remove as Mission Objects
 	CreatureObject(pPlayer):removeSpaceMissionObject(agentID, true)
-
-	-- Remove from Attack Ships Vector
-	local shipIDs = readStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
-	local newIDs = {}
-
-	deleteStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
-
-	for i = 1, #shipIDs, 1 do
-		local shipID = tonumber(shipIDs[i])
-
-		if (agentID ~= shipID) then
-			newIDs[#newIDs + 1] = shipID
-		end
-	end
 
 	-- Increase kill count
 	local totalKills = readData(missionOwnerID .. ":" .. self.className .. ":DestroyKillCount:")
@@ -857,8 +858,6 @@ function SpaceDutyDestroyScreenplay:notifyAttackShipDestroyed(pShipAgent, pKille
 	totalKills = totalKills + 1
 
 	if (#newIDs > 0) then
-		-- Store the Spawned Attack Ships
-		writeStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:", newIDs)
 
 		local messageString = LuaStringIdChatParameter("@space/quest:destroy_duty_targets_remaining")
 		messageString:setDI(#newIDs)
@@ -927,7 +926,7 @@ function SpaceDutyDestroyScreenplay:notifyAttackShipDestroyed(pShipAgent, pKille
 			SpaceHelpers:clearQuestWaypoint(pPlayer, self.className)
 
 			-- All of the rounds are complete, spawn boss
-			if (currentRound > self.totalRounds) then
+			if (currentRound >= self.totalRounds) then
 				if (self.DEBUG_SPACE_DUTY_DESTROY) then
 					print(self.className .. ":notifyAttackShipDestroyed - Round has ended, spawning boss for end of level.")
 				end
