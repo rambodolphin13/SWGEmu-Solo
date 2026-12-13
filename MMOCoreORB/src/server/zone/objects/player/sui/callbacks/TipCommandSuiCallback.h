@@ -12,6 +12,7 @@
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/chat/ChatManager.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
+#include "server/zone/objects/tangible/banking/BankingManager.h"
 
 class TipCommandSuiCallback: public SuiCallback {
 private:
@@ -34,7 +35,8 @@ public:
 
 		// Player must have sufficient funds including surcharge
 		int cash = player->getBankCredits();
-		int surcharge = amount < 21 ? 1 : round(amount * 0.05); // minimum surcharge is 1c as per Live.
+		// Solo: the fee follows the sender's account tier (goal 22); Standard is stock: 5%, at least 1c.
+		int surcharge = BankingManager::instance()->getTransferFee(player, amount);
 
 		TransactionLog trxFee(player, TrxCode::TIPSURCHARGE, surcharge, false);
 
@@ -65,6 +67,9 @@ public:
 
 		player->subtractBankCredits(amount + surcharge);
 		targetPlayer->addBankCredits(amount, true);
+
+		BankingManager::instance()->addLogEntry(player, "Sent " + BankingManager::formatCredits(amount) + " to " + targetPlayer->getFirstName() + (surcharge > 0 ? " (fee " + BankingManager::formatCredits(surcharge) + ")" : String("")));
+		BankingManager::instance()->addLogEntry(targetPlayer, "Received " + BankingManager::formatCredits(amount) + " from " + player->getFirstName());
 
 		// Duly notify parties involved
 		if (targetPlayer->isOnline()) {

@@ -12,6 +12,7 @@
 #include "server/zone/objects/player/sui/messagebox/SuiMessageBox.h"
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/managers/player/PlayerManager.h"
+#include "server/zone/objects/tangible/banking/BankingManager.h"
 
 class TipCommand: public QueueCommand {
 private:
@@ -99,7 +100,10 @@ private:
 				new TipCommandSuiCallback(server->getZoneServer(),
 						targetPlayer, amount));
 
-		String promptText = "@base_player:tip_wire_prompt"; // A surcharge of 5% will be added to your requested bank-to-bank transfer amount. Would you like to continue?
+		// Solo: the surcharge follows the account tier (goal 22).
+		int surcharge = BankingManager::instance()->getTransferFee(player, amount);
+		String promptText = surcharge > 0 ? "A surcharge of " + BankingManager::formatCredits(surcharge) + " credits will be added to your requested bank-to-bank transfer amount. Would you like to continue?"
+			: String("Your bank account has no transfer fee. Would you like to continue?");
 
 		if (ConfigManager::instance()->getBool("Core3.SameAccountTipsAreFree", false)) {
 			auto dstGhost = targetPlayer->getPlayerObject();

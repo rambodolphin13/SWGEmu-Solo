@@ -16,9 +16,23 @@ class HarvesterObject extends InstallationObject {
 
 	protected boolean selfPowered;
 
+	// Solo: the Resource Depot this harvester empties into (0 = none). See docs/resource-depot.
+	protected unsigned long linkedDepotID;
+
 	public HarvesterObject() {
 		Logger.setLoggingName("HarvesterObject");
 		selfPowered = false;
+		linkedDepotID = 0;
+	}
+
+	@preLocked
+	public void setLinkedDepotID(unsigned long id) {
+		linkedDepotID = id;
+	}
+
+	@read
+	public unsigned long getLinkedDepotID() {
+		return linkedDepotID;
 	}
 
 	@preLocked

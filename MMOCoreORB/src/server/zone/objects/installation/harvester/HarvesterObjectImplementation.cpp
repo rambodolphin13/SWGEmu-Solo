@@ -10,6 +10,7 @@
 #include "server/zone/objects/resource/ResourceContainer.h"
 #include "server/zone/packets/object/ObjectMenuResponse.h"
 #include "server/zone/packets/harvester/ResourceHarvesterActivatePageMessage.h"
+#include "server/zone/objects/structure/depot/ResourceDepot.h"
 
 void HarvesterObjectImplementation::fillObjectMenuResponse(ObjectMenuResponse* menuResponse, CreatureObject* player) {
 	if (!isOnAdminList(player))
@@ -18,6 +19,9 @@ void HarvesterObjectImplementation::fillObjectMenuResponse(ObjectMenuResponse* m
 	InstallationObjectImplementation::fillObjectMenuResponse(menuResponse, player);
 
 	menuResponse->addRadialMenuItemToRadialID(118, 78, 3, "@harvester:manage"); //Operate Machinery
+
+	// Solo: link to / unlink from a Resource Depot (goal 24)
+	ResourceDepot::fillHarvesterMenu(_this.getReferenceUnsafeStaticCast(), menuResponse, player);
 }
 
 void HarvesterObjectImplementation::synchronizedUIListen(CreatureObject* player, int value) {
@@ -68,6 +72,11 @@ int HarvesterObjectImplementation::handleObjectMenuSelect(CreatureObject* player
 	}
 	case 77:
 		handleStructureAddEnergy(player);
+		break;
+
+	case ResourceDepot::MENU_LINK_HARVESTER:
+	case ResourceDepot::MENU_UNLINK_HARVESTER:
+		ResourceDepot::handleHarvesterMenu(_this.getReferenceUnsafeStaticCast(), player, selectedID);
 		break;
 
 	default:

@@ -18,6 +18,7 @@
 #include "server/chat/StringIdChatParameter.h"
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/managers/creature/PetManager.h"
+#include "server/zone/objects/structure/depot/ResourceDepot.h"
 
 void StructureTerminalMenuComponent::fillObjectMenuResponse(SceneObject* sceneObject, ObjectMenuResponse* menuResponse, CreatureObject* creature) const {
 
@@ -60,6 +61,10 @@ void StructureTerminalMenuComponent::fillObjectMenuResponse(SceneObject* sceneOb
 
 		return;
 	}
+
+	// Solo: Resource Depot items (goal 24)
+	if (ResourceDepot::isDepot(structureObject))
+		ResourceDepot::fillTerminalMenu(structureObject, menuResponse, creature);
 
 	if (structureObject->isOnAdminList(creature)) {
 		menuResponse->addRadialMenuItem(118, 3, "@player_structure:management"); //Structure Management
@@ -148,6 +153,10 @@ int StructureTerminalMenuComponent::handleObjectMenuSelect(SceneObject* sceneObj
 
 	if (zone == nullptr)
 		return 1;
+
+	// Solo: Resource Depot items (goal 24)
+	if (ResourceDepot::isDepot(structureObject) && ResourceDepot::handleTerminalMenu(structureObject, sceneObject, creature, selectedID))
+		return 0;
 
 	if (structureObject->isCivicStructure()) {
 		if (structureObject->isOnAdminList(creature)) {

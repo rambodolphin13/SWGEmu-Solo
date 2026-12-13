@@ -15,6 +15,7 @@
 #include "server/zone/objects/building/BuildingObject.h"
 #include "server/zone/packets/object/PlayClientEffectObjectMessage.h"
 #include "server/zone/packets/scene/PlayClientEffectLocMessage.h"
+#include "server/zone/objects/structure/depot/ResourceDepot.h"
 
 class DestroyStructureTask : public Task {
 protected:
@@ -121,6 +122,10 @@ public:
 					playerObject->removeWaypoint(waypointID, true, true);
 			}
 		}
+
+		// Solo: a Resource Depot takes its Depot Link and its harvester and business links with it.
+		if (ResourceDepot::isDepot(structureObject))
+			ResourceDepot::notifyDepotDestroyed(structureObject);
 
 		structureObject->destroyObjectFromWorld(true);
 		structureObject->notifyObservers(ObserverEventType::OBJECTDESTRUCTION, structureObject, 0);

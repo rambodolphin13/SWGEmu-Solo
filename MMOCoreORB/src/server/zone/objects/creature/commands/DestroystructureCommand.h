@@ -11,6 +11,8 @@
 #include "server/zone/objects/tangible/terminal/Terminal.h"
 #include "server/zone/managers/gcw/GCWManager.h"
 #include "server/zone/objects/tangible/components/CampTerminalMenuComponent.h"
+#include "server/zone/objects/structure/depot/ResourceDepot.h"
+#include "server/zone/objects/structure/depot/ResourceDepotDataComponent.h"
 
 class DestroystructureCommand : public QueueCommand {
 public:
@@ -78,6 +80,16 @@ public:
 
 		if (structure->isCampStructure())
 			return disbandCamp(creature, structure);
+
+		// Solo: a Resource Depot can't be destroyed while it holds resources (goal 24: nothing is ever lost).
+		if (ResourceDepot::isDepot(structure)) {
+			ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(structure);
+
+			if (depotData != nullptr && !depotData->isEmpty()) {
+				creature->sendSystemMessage("Withdraw everything from the Resource Depot before destroying it.");
+				return INVALIDTARGET;
+			}
+		}
 
 		String message = structure->getRedeedMessage();
 		if(!message.isEmpty()) {

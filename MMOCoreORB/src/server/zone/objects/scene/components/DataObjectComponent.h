@@ -141,6 +141,18 @@ public:
 		return false;
 	}
 
+	virtual bool isResourceDepotData() {
+		return false;
+	}
+
+	virtual bool isDepotLinkData() {
+		return false;
+	}
+
+	virtual bool isBusinessData() {
+		return false;
+	}
+
 };
 
 #endif /* DATAOBJECTCOMPONENT_H_ */
