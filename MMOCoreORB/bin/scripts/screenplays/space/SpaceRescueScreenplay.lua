@@ -97,6 +97,10 @@ function SpaceRescueScreenplay:startQuest(pPlayer, pNpc)
 
 	-- Activate the Journal Quest
 	SpaceHelpers:activateSpaceQuest(pPlayer, pNpc, self.questType, self.questName, false)
+	-- The datapad can reject a second duty. Only track an active journal.
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return
+	end
 
 	local spaceQuestHash = getHashCode(self.questZone)
 	local zoneName = SceneObject(pPlayer):getZoneName()
