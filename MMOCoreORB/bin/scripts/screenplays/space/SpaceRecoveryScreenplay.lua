@@ -899,42 +899,28 @@ function SpaceRecoveryScreenplay:enteredZone(pPlayer, nill, zoneNameHash)
 		return 1
 	end
 
-	local pGhost = CreatureObject(pPlayer):getPlayerObject()
-
-	if (pGhost == nil) then
-		return 0
-	end
-
-	if (SpaceHelpers:isInYacht(pPlayer)) then
-		return 0
-	end
-
-	local playerID = SceneObject(pPlayer):getObjectID()
-	local spaceQuestHash = getHashCode(self.questZone)
-
-	if (self.DEBUG_SPACE_RECOVERY) then
-		print(self.className .. ":enteredZone called -- QuestType: " .. self.questType .. " Quest Name: " .. self.questName .. " Player Zone Hash: " .. zoneNameHash .. " questZone hash: " .. spaceQuestHash)
-	end
-
-	-- Player is in the correct zone
-	if (zoneNameHash == spaceQuestHash and not SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 0)) then
-		-- Complete the quest task 0
-		SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 0, false)
-
-		-- Activate quest task 1
-		SpaceHelpers:activateSpaceQuestTask(pPlayer, self.questType, self.questName, 1, true)
-
-		-- Spawn recovery ships for the player
-		createEvent(4000, self.className, "setupRecover", pPlayer, "")
-
-		return 0
-	elseif (zoneNameHash ~= spaceQuestHash and SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 0)) then
+	-- Launch can notify before the pilot has a ship parent. At that point
+	-- isInYacht also returns true for a fighter. Check after the transfer.
+	if (zoneNameHash == getHashCode(self.questZone)) then
+		createEvent(4000, self.className, "checkRecoveryArrival", pPlayer, "")
+	elseif (SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 0)) then
 		createEvent(2000, self.className, "failQuest", pPlayer, "true")
-
 		return 1
 	end
 
 	return 0
+end
+
+function SpaceRecoveryScreenplay:checkRecoveryArrival(pPlayer)
+	if (pPlayer == nil or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+			or SceneObject(pPlayer):getZoneName() ~= self.questZone or SpaceHelpers:isInYacht(pPlayer)
+			or SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 0)) then
+		return
+	end
+
+	SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 0, false)
+	SpaceHelpers:activateSpaceQuestTask(pPlayer, self.questType, self.questName, 1, true)
+	self:setupRecover(pPlayer)
 end
 
 function SpaceRecoveryScreenplay:notifyRecoveryShipDestroyed(pShipAgent, pKillerShip)
