@@ -8,7 +8,9 @@
 
 The Black Epsilon pilot accepted, started and ended the same duty twice. The Kessel sweep recorded 30 distinct fighter destructions, 10,000 credits and the Corvette assignment with staged contacts and invulnerability. Two clients completed a seated jump, a standing return jump, shared combat XP and recovered the same ship after full logout. Graphical controls, individual disconnects and ordinary progression without staging still need coverage.
 
-The Corvette test staged the prior sweep and used close-range projectiles. Before the collision fix the reactor stayed at full health and the disabled ship self-destructed five minutes later. Afterward, the pilot damaged the reactor and bridge and destroyed the assigned ship. The journal win followed 400 ms later. Declann paid 25,000 credits once, and the pilot gained Imperial mastery and its sampled certifications. Surrender cleared those certifications and retained the existing badge. Check other capital ships during graphical acceptance because all radius-only component hardpoints share the corrected collision path.
+Before the collision fix the Corvette reactor stayed at full health and the disabled ship self-destructed five minutes later. Afterward two assisted flights destroyed the assigned ship through reactor and bridge damage. The first staged close-range projectiles. The second fired from the pilot's ship. Both staged the prior sweep, used invulnerability and confirmed the journal win about 400 ms after destruction. Declann paid 25,000 credits once per flight, and the pilot gained Imperial mastery, the necklace and the sampled certifications. Surrender cleared those certifications and retained the existing badge. Check manual aiming and other capital ships during graphical acceptance because all radius-only component hardpoints share the corrected collision path.
+
+Fa'Zoll paid 5,000 credits for the second Inquisition Tier 2 mission after a five-minute Dantooine defense. The Vortex Tier 4 Endor defense advanced through five waves and opened the success assignment. Both tests staged prerequisites and used invulnerability.
 
 ## Before deployment
 
