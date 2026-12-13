@@ -5,7 +5,12 @@ local registered, seen, counts = {}, {}, {story=0, duty=0, side=0}
 local create = giveItem
 function giveItem(pad, path)
     local item = create(pad, path)
+    pad.created = (pad.created or 0) + 1
+    function item:isMissionObject() return true end
+    function item:isSpaceDutyMission() return pad.duty end
+    function item:getQuestCRC() return getHashCode("spacequest/" .. pad.kind .. "/" .. pad.name) end
     function item:setSpaceDutyMission() pad.duty = true end
+    pad.entry = item
     return item
 end
 function registerScreenPlay(name)
@@ -40,9 +45,20 @@ local function check(row, category)
         assert(pilot.starts == 1 and pilot.observer == q.className, name .. ": missing travel observer")
         assert((pilot.datapad.duty or false)==(category=="duty"), name .. ": duty flag")
         if category=="duty" then
+            local entry = pilot.datapad.entry
+            pilot.datapad.getContainerObject = function() return entry end
+            -- A running duty must not be accepted twice.
+            SpaceHelpers:activateSpaceQuest(pilot, nil, row.type, row.name, true)
+            assert(pilot.datapad.created == 1 and pilot.starts == 1, name)
+            -- Clearing the journal alone leaves the same item in the datapad.
+            pilot.quests, pilot.starts, pilot.observer = {}, 0, nil
+            q:startQuest(pilot, nil)
+            assert(pilot.starts == 1 and pilot.observer == q.className, name .. ": failed to recover duty")
+            assert(pilot.datapad.created == 1 and pilot.datapad.entry == entry, name .. ": duplicate duty")
             -- A different assignment already occupies the duty slot.
             pilot.quests, pilot.starts, pilot.observer = {}, 0, nil
             local occupied = {isMissionObject=function() return true end,
+                              getQuestCRC=function() return "another duty" end,
                               isSpaceDutyMission=function() return true end}
             pilot.datapad = {getContainerObjectsSize=function() return 1 end,
                              getContainerObject=function() return occupied end}

@@ -1312,28 +1312,28 @@ function SpaceHelpers:activateSpaceQuest(pPlayer, pNpc, questType, questName, no
 	-- for the Kashyyyk station set (ep3_kash_station_*_duty_*). Check both, or the
 	-- one-duty-at-a-time rule and setSpaceDutyMission() below never fire.
 	local isDutyMission = string.find(questType, "_duty") or string.find(questName, "_duty")
+	local pMission = nil
 
 	if (isDutyMission) then
-		local hasDuty = false
-
 		for j = 1, SceneObject(pDatapad):getContainerObjectsSize(), 1 do
-			if (not hasDuty) then
-				local pObject = SceneObject(pDatapad):getContainerObject(j - 1)
+			local pObject = SceneObject(pDatapad):getContainerObject(j - 1)
 
-				if (pObject ~= nil and SceneObject(pObject):isMissionObject() and LuaMissionObject(pObject):isSpaceDutyMission()) then
-					hasDuty = true
+			if (pObject ~= nil and SceneObject(pObject):isMissionObject() and LuaMissionObject(pObject):isSpaceDutyMission()) then
+				-- A journal reset can leave the matching datapad entry behind.
+				-- The active quest check above already excluded a running copy.
+				if (pMission ~= nil or LuaMissionObject(pObject):getQuestCRC() ~= questCRC) then
+					CreatureObject(pPlayer):sendSystemMessage("@space/quest:duty_already")
+					return
 				end
-			end
-		end
 
-		if (hasDuty) then
-			CreatureObject(pPlayer):sendSystemMessage("@space/quest:duty_already")
-			return
+				pMission = pObject
+			end
 		end
 	end
 
-	-- Create datapad mission object
-	local pMission = giveItem(pDatapad, "object/mission/mission_object.iff", -1)
+	if (pMission == nil) then
+		pMission = giveItem(pDatapad, "object/mission/mission_object.iff", -1)
+	end
 
 	if (pMission == nil) then
 		Logger:log("ERROR: Failed to create Space Mission Object for Player: " .. SceneObject(pPlayer):getDisplayedName() .. " ID: " .. SceneObject(pPlayer):getObjectID(), LT_ERROR)
