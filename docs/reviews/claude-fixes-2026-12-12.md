@@ -70,3 +70,19 @@ One rebuild for all three. `StructureObject.idl` changes (from `80d8c0f3f6`), so
    the tester's credits.
 6. In game (owner): a fighter droid from a new deed attacks and guards and hits for ~80-118; an old fighter droid
    called after the deploy hits for that too; the Jawa vendor shows the same stock after a restart.
+
+## Sandbox results (2026-12-12, 21:50–22:20, sandbox `claude-review`, test build from ~/biz-build)
+
+| Scenario | Result | Notes |
+|---|---|---|
+| business/credit-cap | PASS 11/11 | withdraw and close refused at the credit cap, treasury kept |
+| business/basic, upgrades, cantina-income, tier-up | PASS (8, 14, 12, 19) | |
+| business/depot-harvest, manufacturing | 16/17 | The one "missing step result" is the runner: the expected message is in events.jsonl both times ("You founded Harvest Test Mining", "You have no factory that isn't already working"). |
+| offline/maintenance-before + harvester-before | PASS | pools 1,999 and 996 after paying |
+| stop 4.5 min, start | log: "maintenance clock moved forward 264 s", "6000 listings moved forward 264 s" | rules 1, 3, 8 |
+| paid house and harvester after the stop | chargedFor=58 s (time since start), pools 1,998 and 995 | the stop was not billed |
+| pets deed_droideka, deed_battle_droid, chuba_deed | PASS | these only check the deed appears; droid damage and attack are **not** runtime-checked |
+
+Not runtime-checked: factory transfer, two depots claimed at once, HQ re-check, vendor upkeep (rule 2), hopper
+48 h cap (rule 4, needs a stop over 48 h), veteran days (rule 6), Jawa rotation across a restart (rule 9; the script
+loads without errors). Scenario fixes: DevKit 2fb60e4, a76af3c (revive and stand first; cell find inside the house).
