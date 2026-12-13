@@ -6,6 +6,7 @@
 #define DOCK_H_
 
 #include "SpaceQueueCommand.h"
+#include "server/zone/managers/director/DirectorManager.h"
 #include "server/zone/objects/ship/events/ShipDockingTask.h"
 
 class DockCommand : public SpaceQueueCommand {
@@ -50,6 +51,11 @@ public:
 			return GENERALERROR;
 		}
 
+		Locker tLock(targetShip, creature);
+		if (ship->getPilot() != creature || targetShip == ship || ship->getZone() != targetShip->getZone()) {
+			return GENERALERROR;
+		}
+
 		if (targetShip->getOptionsBitmask() & OptionBitmask::DOCKING) {
 			creature->sendSystemMessage("@space/cargo:dock_target_already");
 			return GENERALERROR;
@@ -65,7 +71,6 @@ public:
 			return GENERALERROR;
 		}
 
-		Locker tLock(targetShip, creature);
 		auto task = new ShipDockingTask(ship, targetShip);
 
 		if (task != nullptr) {
@@ -78,7 +83,7 @@ public:
 
 private:
 	bool getDockingPermission(ShipObject* ship, ShipObject* target) const {
-		if (!ShipDockingTask::isShipValid(ship) || !ShipDockingTask::isTargetValid(target)) {
+		if (!ShipDockingTask::isShipValid(ship)) {
 			return false;
 		}
 
@@ -90,11 +95,21 @@ private:
 
 		auto ghost = pilot->getPlayerObject();
 
-		if (ghost != nullptr && ghost->hasGodMode()) { // for testing
-			return true;
+		if (ghost == nullptr) {
+			return false;
 		}
 
-		return false; // target->getDockingPermission(ship);
+		// An inspection authorizes only the scanned AI while cargo recovery is active.
+		if (target->isShipAiAgent() && ShipDockingTask::isShipValid(target)) {
+			String key = String::valueOf(pilot->getObjectID()) + ":inspectDock:" + String::valueOf(target->getObjectID());
+			uint32 quest = DirectorManager::instance()->readSharedMemory(key);
+			if (quest != 0 && ghost->isJournalQuestActive(quest) && ghost->isJournalQuestTaskActive(quest, 2)) {
+				target->setCurrentSpeed(0.f);
+				return true;
+			}
+		}
+
+		return ghost->hasGodMode() && ShipDockingTask::isTargetValid(target);
 	}
 
 	void setDocking(ShipObject* ship, ShipObject* target) const {

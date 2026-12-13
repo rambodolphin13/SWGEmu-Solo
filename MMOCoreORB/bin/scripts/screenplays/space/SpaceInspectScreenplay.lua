@@ -54,6 +54,7 @@ function SpaceInspectScreenplay:startQuest(pPlayer, pNpc)
 
 	-- startQuest is only called for a new attempt. Always clear the previous
 	-- journal entry so no completed travel or inspection task survives a retry.
+	self:clearInspectionDock(pPlayer)
 	SpaceHelpers:clearSpaceQuest(pPlayer, self.questType, self.questName, false)
 
 	-- Activate the Journal Quest
@@ -189,12 +190,27 @@ function SpaceInspectScreenplay:resetQuest(pPlayer)
 	self:cleanUpQuestData(pPlayer)
 end
 
+-- Keep shared patrols separate from inspectTargetID, which is despawned.
+function SpaceInspectScreenplay:clearInspectionDock(pPlayer)
+	local playerID = SceneObject(pPlayer):getObjectID()
+	local key = playerID .. ":" .. self.className .. ":dockTarget"
+	local targetID = readData(key)
+	if (targetID ~= 0) then
+		local permission = playerID .. ":inspectDock:" .. targetID
+		if (readData(permission) == getHashCode("spacequest/" .. self.questType .. "/" .. self.questName)) then
+			deleteData(permission)
+		end
+		deleteData(key)
+	end
+end
+
 function SpaceInspectScreenplay:cleanUpQuestData(pPlayer)
 	if (pPlayer == nil) then
 		return
 	end
 
 	local playerID = SceneObject(pPlayer):getObjectID()
+	self:clearInspectionDock(pPlayer)
 	local targetID = readData(playerID .. ":" .. self.className .. ":inspectTargetID")
 	local pTarget = getSceneObject(targetID)
 	local escortIDs = readStringVectorSharedMemory(playerID .. ":" .. self.className .. ":inspectEscortShips:")
@@ -490,7 +506,12 @@ function SpaceInspectScreenplay:inspectedShip(pPlayer, pTargetShip, cargoHash)
 		print(self.className .. ":inspectedShip called -- QuestType: " .. self.questType .. " Quest Name: " .. self.questName)
 	end
 
-	if (not self:veryifyShipTargetAndCargo(pTargetShip, cargoHash)) then
+	local playerID = SceneObject(pPlayer):getObjectID()
+	local targetID = SceneObject(pTargetShip):getObjectID()
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+			or SceneObject(pTargetShip):getZoneName() ~= self.questZone
+			or (self.spawnInspectTarget and readData(playerID .. ":" .. self.className .. ":inspectTargetID") ~= targetID)
+			or not self:veryifyShipTargetAndCargo(pTargetShip, cargoHash)) then
 		return 0
 	end
 
@@ -499,6 +520,9 @@ function SpaceInspectScreenplay:inspectedShip(pPlayer, pTargetShip, cargoHash)
 
 	-- Activate the quest task 2
 	SpaceHelpers:activateSpaceQuestTask(pPlayer, self.questType, self.questName, 2, true)
+	self:clearInspectionDock(pPlayer)
+	writeData(playerID .. ":" .. self.className .. ":dockTarget", targetID)
+	writeData(playerID .. ":inspectDock:" .. targetID, getHashCode("spacequest/" .. self.questType .. "/" .. self.questName))
 
 	SpaceHelpers:sendQuestUpdate(pPlayer, "@space/quest:inspect_found_cargo") -- "\\#00ff00 This is the cargo you're looking for. Use the '/dock' command to retrieve it! \\#pcontrast3"
 
@@ -515,16 +539,20 @@ function SpaceInspectScreenplay:dockedShip(pPlayer, pTargetShip, cargoHash)
 		return 1
 	end
 
-	local targetShipName = SceneObject(pTargetShip):getObjectName()
+	local playerID = SceneObject(pPlayer):getObjectID()
 
 	if (self.DEBUG_SPACE_INSPECT) then
 		print(self.className .. ":inspectedShip called -- QuestType: " .. self.questType .. " Quest Name: " .. self.questName)
 	end
 
-	if (not self:veryifyShipTargetAndCargo(pTargetShip, cargoHash)) then
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+			or SceneObject(pTargetShip):getZoneName() ~= self.questZone
+			or readData(playerID .. ":" .. self.className .. ":dockTarget") ~= SceneObject(pTargetShip):getObjectID()
+			or not self:veryifyShipTargetAndCargo(pTargetShip, cargoHash)) then
 		return 0
 	end
 
+	self:clearInspectionDock(pPlayer)
 	-- Complete task 2
 	SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 2, false)
 

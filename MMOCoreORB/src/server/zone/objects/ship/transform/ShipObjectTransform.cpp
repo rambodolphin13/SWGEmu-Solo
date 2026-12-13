@@ -104,6 +104,18 @@ void ShipObjectTransform::updateTransform(ShipObject* ship, bool lightUpdate, bo
 
 	Locker lock(&mutex);
 
+	// Hold a cooperating patrol in place for the interlock. Keep its next
+	// waypoint so normal movement resumes on either completion or abort.
+	if (ship->isShipAiAgent() && ship->isShipDocking()) {
+		bool stopping = currentTransform.getSpeed() > 0.f;
+		updateCurrentTransform(ship);
+		setDeltaTime();
+		if (stopping && notifyClient) {
+			broadcastTransform(ship);
+		}
+		return;
+	}
+
 	updateCurrentTransform(ship);
 	setDeltaTime();
 
