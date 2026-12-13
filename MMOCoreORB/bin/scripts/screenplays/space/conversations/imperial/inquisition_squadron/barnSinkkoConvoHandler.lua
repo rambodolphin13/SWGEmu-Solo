@@ -70,6 +70,12 @@ function barnSinkkoConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	end
 
 	if (isInquisitionPilot and ghost:getPilotTier() == 2 and not isFaZoll) then
+		-- The fourth lesson already advanced the pilot. Offer the original trainer's directions once.
+		if (SceneObject(pNpc):getTemplateObjectPath() == "object/mobile/dressed_imperial_trainer_space_03.iff"
+			and SpaceHelpers:hasCompletedPilotTier(pPlayer, "imperial_navy", 1)
+			and getQuestStatus(CreatureObject(pPlayer):getObjectID() .. "InquisitionSquadronScreenplay:sinkko_finished") ~= "1") then
+			return convoTemplate:getScreen("completed_sinkko")
+		end
 		return convoTemplate:getScreen("go_to_next")
 	elseif (isFaZoll and isInquisitionPilot and ghost:getPilotTier() >= 3) then
 		-- Repeat Fa'Zoll's proper Tier 2 completion handoff instead of falling back

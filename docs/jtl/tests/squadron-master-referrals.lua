@@ -167,6 +167,10 @@ local function accept(t, from, target)
     end
 end
 
+if ... == "fixture" then
+    return player, trainer, function() flags = {} return flags end
+end
+
 local declann = trainer("nial_declann", "imperial/nial_declann")
 local burke = trainer("willham_burke", "rebel/willham_burke")
 dofile(space .. "conversations/imperial/storm_squadron/akalColzetConvoHandler.lua")

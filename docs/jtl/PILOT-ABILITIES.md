@@ -124,6 +124,32 @@ At 17:41:39 Eastern the same pilot and sandbox passed all 43 required checks in
 repair, 40 for reload and 140 for combined service. The wallet matched the three
 payments and one cancellation. Redistribution conserved total component health.
 
+## Two-client dogfight (December 12, 2026)
+
+Testcodex and Testpcodex flew Z-95s on disposable restores of `codex-dogfight`.
+The private fixture supplied launchers and opposing overt factions. Ordinary
+client commands controlled flight, gunfire, emergency shields and missiles.
+The probe recorded server outcomes without prescribing hits.
+
+| Eastern time | Range | Chaff fired | Outcome |
+| --- | ---: | ---: | --- |
+| 19:25 | 86 m | 4 | Countered |
+| 19:36 | 95 m | 4 | Hit |
+| 19:36 | 95 m | 0 | Hit |
+
+The expanded run passed 22 required checks. On the approach from 339 m the
+attacker's capacitor rose from 44 to 124. Both ships landed one shot each,
+then repeated the exchange with emergency shields active on the first ship.
+Combined shields fell from 400 each to 203 and 201 respectively. The first
+missile left the second ship with 6 combined shields. The first ship still
+had 135 reactor and 150 generator health. A prior longer volley prevented
+emergency power activation. A short approach also produced a missed opening
+shot, so the scenario now allows 14 seconds to charge before firing.
+
+These are close-range observations with partially depleted shield facings.
+They do not establish hit rates, chaff effectiveness or survival time under
+sustained fire. No balance parameters changed.
+
 ## Paired missile and PvP checks
 
 On December 12, 2026 at 18:02:54 Eastern, Testcodex and Testpcodex passed

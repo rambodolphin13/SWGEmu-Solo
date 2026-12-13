@@ -181,6 +181,12 @@ function rheaConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, select
 		return pClonedScreen
 	end
 
+	-- Rhea sends the new Tier 2 pilot to the next room. Reopening her
+	-- directions should not create duplicate waypoints.
+	if (screenID == "completed_rhea" and ghost:getPilotTier() == 2 and PlayerObject(pGhost):getWaypointAt(-273, -4733, "corellia") == nil) then
+		SpaceHelpers:addCorsecRikkhWaypoint(pPlayer)
+	end
+
 	-- Handle additional training
 	if (screenID == "more_training") then
 		local skillManager = LuaSkillManager()

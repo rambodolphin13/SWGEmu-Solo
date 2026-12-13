@@ -697,3 +697,26 @@ runs from enlistment. Inquisition reached 3/16, Black Epsilon 2/18 and Storm
 2/16. The next connected flights start with the earlier missions and extend
 through Inquisition's fourth assignment or the other squadrons' third.
 Earlier successful staged tests are separate evidence.
+
+## Tier 1 final assignments and transfers (2026-12-12)
+
+Run `lua5.3 docs/jtl/tests/tier-one.lua` from the Solo repository. The fixture
+starts after two paid assignments with enough XP for lessons. It loads the actual
+conversation templates, mission scripts and trainer handlers. Engine services,
+ship movement, kills and journal storage are simulated. For each squadron it
+follows the patrol split or direct escort, checks each escort destination, earns
+500 credits, accepts the last assignment, then destroys the assigned group in
+two orders (primary first and primary last). Both runs require a further 1,000
+credits, four Tier 1 skills, Tier 2 and one trainer waypoint after a repeat visit.
+
+The last lesson already advances an Imperial pilot. Sireen and Sinkko now offer
+directions to Prisk Kith Vys and Fa Zoll at that point. Rhea's conversation
+registers the screen her options reference and gives directions to Rikkh.
+V3-FX checks for Vrovel's existing waypoint before creating another.
+
+The separate DevKit flight `jtl/inquisition-final` passed 33 required checks on
+`codex-tier` at 19:21 Eastern. Testcodex started with mission three paid and
+invulnerability enabled. The client accepted the fourth mission from Sinkko,
+verified ownership of the primary and four escorts, destroyed all five, landed
+and collected 1,000 credits. This checkpoint run leaves the continuous campaign
+count unchanged. The other eight fourth missions still need client flights.

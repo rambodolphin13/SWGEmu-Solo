@@ -750,11 +750,13 @@ function v3fxConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, select
 		setQuestStatus(playerID .. VortexSquadronScreenplay.QUEST_STRING_4.name .. ":attempted", 1)
 		VortexSquadronScreenplay:prepareMissionChainAttempt(pPlayer, {assassinate_naboo_rebel_4}, {{type="assassinate", name="naboo_rebel_4"}})
 		assassinate_naboo_rebel_4:startQuest(pPlayer, pNpc)
-	-- Finished: completed all Tier 1 skills, reassigned to Under Inquisitor Fa'Zoll (next trainer)
+	-- Tier 1 training complete. Refer the pilot to Vrovel.
 	elseif (screenID == "directions_to_next" or screenID == "report_to_fazoll") then
 		local playerID = CreatureObject(pPlayer):getObjectID()
 		setQuestStatus(playerID .. "VortexSquadronScreenplay:v3fx_finished", 1)
-		SpaceHelpers:addVortexNextWaypoint(pPlayer)
+		if (PlayerObject(pGhost):getWaypointAt(-6799, 5479, "dantooine") == nil) then
+			SpaceHelpers:addVortexNextWaypoint(pPlayer)
+		end
 
 	-- Tier 2 Training
 	elseif (screenID == "tier2_training_menu") then

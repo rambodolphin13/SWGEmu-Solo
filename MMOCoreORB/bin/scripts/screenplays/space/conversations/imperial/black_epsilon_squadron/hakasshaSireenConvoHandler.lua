@@ -61,6 +61,12 @@ function hakasshaSireenConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplat
 	-- repeat their handoff after the player has advanced.
 	if (SpaceHelpers:isBlackEpsilonSquadron(pPlayer)) then
 		local pilotTier = ghost:getPilotTier()
+		-- The fourth lesson already advanced the pilot. Offer the original trainer's directions once.
+		if (pilotTier == 2 and npcTemplate == "object/mobile/dressed_imperial_trainer_space_02.iff"
+			and SpaceHelpers:hasCompletedPilotTier(pPlayer, "imperial_navy", 1)
+			and getQuestStatus(CreatureObject(pPlayer):getObjectID() .. "BlackEpsilonSquadronScreenplay:sireen_finished") ~= "1") then
+			return convoTemplate:getScreen("completed_sinkko")
+		end
 		if (isHaymir and pilotTier >= 4) then
 			SpaceHelpers:addBlackEpsilonInsurgentWaypoint(pPlayer)
 			return convoTemplate:getScreen("tier3_completed")
