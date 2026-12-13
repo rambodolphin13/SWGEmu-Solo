@@ -28,7 +28,7 @@ for _, name in ipairs({"Corsec", "Storm", "BlackEpsilon", "BlackEpsilonSquadronM
     loadData("squadrons/" .. file .. "Screenplay")
 end
 local zones = {}
-for _, zone in ipairs({"Corellia", "Naboo", "Tatooine"}) do
+for _, zone in ipairs({"Corellia", "Naboo", "Tatooine", "Lok"}) do
     loadData("spawning/space_" .. zone:lower() .. "_spawner")
     local spawner = assert(env["Space" .. zone .. "Spawner"])
     zones[spawner.spaceZone] = spawner.shipSpawns
@@ -43,7 +43,10 @@ local journalTargets = {
     tatooine_rebel_3 = {"imp_tie_fighter_tier1", "imp_tie_fighter_tier1_tatooine"},
 }
 for _, name in ipairs({"corellia_privateer_2", "tatooine_imperial_2", "corellia_imperial_2",
-                       "naboo_imperial_2", "naboo_rebel_2", "tatooine_privateer_2", "tatooine_rebel_3"}) do
+                       "naboo_imperial_2", "naboo_rebel_2", "tatooine_privateer_2", "tatooine_rebel_3",
+                       "corellia_privateer_13a"}) do
+    -- DevKit consumes only Tier 1 routes in this export.
+    local emit = export and name ~= "corellia_privateer_13a"
     local quest = assert(env["destroy_" .. name])
     local targets, seen = {}, {}
     for _, agent in ipairs(quest.shipTypes) do targets[agent] = true end
@@ -54,7 +57,7 @@ for _, name in ipairs({"corellia_privateer_2", "tatooine_imperial_2", "corellia_
         assert(not targets.rogue_droid_fighter_tier1_naboo, "patrol droids do not count as X-wing cadets")
     end
     assert(#quest.shipLocations > 0, name)
-    if export then
+    if emit then
         local list = {}
         for agent in pairs(targets) do list[#list+1] = agent end
         table.sort(list)
@@ -67,6 +70,11 @@ for _, name in ipairs({"corellia_privateer_2", "tatooine_imperial_2", "corellia_
                 and spawn.spawnType == env.SHIP_SPAWN_SINGLE and spawn.totalSpawns > 0 then
                 assert(spawn.minRespawn >= 0 and spawn.maxRespawn >= spawn.minRespawn,
                        "invalid respawn delay at " .. spawn.spawnName)
+                if name == "corellia_privateer_13a" then
+                    for _, agent in ipairs(spawn.shipSpawns) do
+                        assert(targets[agent], "ineligible Lok target " .. agent .. " at " .. spawn.spawnName)
+                    end
+                end
                 if name == "tatooine_privateer_2" or name == "corellia_privateer_2" then
                     for _, agent in ipairs(spawn.shipSpawns) do
                         if agent:match("^blacksun_") then
@@ -85,7 +93,7 @@ for _, name in ipairs({"corellia_privateer_2", "tatooine_imperial_2", "corellia_
                     if targets[agent] then
                         assert(not seen[spawn.spawnName], "duplicate location in " .. name)
                         seen[spawn.spawnName] = true
-                        if export then
+                        if emit then
                             local eligible = 0
                             for _, candidate in ipairs(spawn.shipSpawns) do
                                 if targets[candidate] then eligible = eligible + 1 end
@@ -136,10 +144,10 @@ local function exercise(name, agents, excluded)
         assert(class == quest.className and method == "completeQuest" and p == player)
         wins = wins + 1
     end
-    for i = 1, 4 do
+    for i = 1, quest.killsRequired do
         assert(notify(quest, player, ship(excluded)) == 0 and count == i - 1 and wins == 0, name)
         local result = notify(quest, player, ship(agents[(i-1) % #agents + 1]))
-        if i < 4 then assert(result == 0 and count == i and wins == 0, name)
+        if i < quest.killsRequired then assert(result == 0 and count == i and wins == 0, name)
         else assert(result == 1 and count == 0 and wins == 1, name) end
     end
 end
@@ -148,4 +156,6 @@ exercise("naboo_rebel_2", journalTargets.naboo_rebel_2, "imp_tie_bomber_tier1_na
 exercise("tatooine_rebel_3", journalTargets.tatooine_rebel_3, "imp_tie_bomber_tier1_tatooine")
 exercise("tatooine_privateer_2", {"blacksun_marauder_tier1", "blacksun_bomber_s01_tier1",
     "blacksun_fighter_s03_tier1", "blacksun_ace_s04_tier1"}, "bestine_pirate_tier1")
-print("PASS four destroy observers, positive and negative targets and completion")
+assert(env.destroy_corellia_privateer_13a.killsRequired == 5)
+exercise("corellia_privateer_13a", {"nym_enforcer_tier2", "nym_bomber_tier2"}, "nym_lieutenant_tier2")
+print("PASS five destroy observers, positive and negative targets and completion")

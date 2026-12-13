@@ -309,7 +309,13 @@ destroy_corellia_privateer_13a = SpaceDestroyScreenplay:new {
 
 	killsRequired = 5,
 
-	shipLocations = {},
+	-- Each Lok patrol below spawns only ships that count toward Rikkh's five kills.
+	shipLocations = {
+		{patrolPointName = "nym_mining_freighters_1", x = 2153, z = -3725, y = -1491},
+		{patrolPointName = "nym_corsair_attack_1", x = 65, z = -86, y = -2637},
+		{patrolPointName = "nym_static_beacon_2", x = -77, z = -2347, y = -1573},
+		{patrolPointName = "nym_static_beacon_1", x = 2560, z = -4878, y = -4120},
+	},
 
 	shipTypes = {
 		"nym_blastboat_tier2", "nym_blastboat_tier3", "nym_blastboat_tier3", "nym_blastboat_tier4", "nym_blastboat_tier5",
