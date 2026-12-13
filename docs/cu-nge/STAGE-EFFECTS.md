@@ -1,6 +1,10 @@
 # Stage effects: design (suggested)
 
-Claude, 2026-12-12. Owner: "Yes, write it". Status: **design only, waiting for the owner's OK.** Nothing is built.
+Claude, 2026-12-12. Owner: "Yes, write it". Status: owner approved the defaults ("yes build it with those defaults"). **Built and sandbox-tested 12-12 21:04, not
+installed**: `DevKit/mods/nge_stage/README.md`. Differences from this design: no outdoor mode, and picking up the
+generator leaves its hologram until "Backdrop off", "Stop all" or a restart. NGE's own scripts for these items aren't
+in the TREs or the Reference Library (MTG has only an empty draft schematic and collection templates), so the behavior
+is ours.
 Background: `MISSING-CONTENT.md`, "Review 2026-12-12 18:30" (entertainer consoles).
 
 ## What NGE had

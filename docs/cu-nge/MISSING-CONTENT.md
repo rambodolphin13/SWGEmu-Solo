@@ -235,7 +235,7 @@ Next steps, smallest first (all **suggested**):
 1. ~~Mustafar trophies as rare drops, plus the console, vat and holograms on the decor vendor.~~ Live 2026-12-12 19:05 (`DevKit/mods/nge_som_decor`).
 2. ~~The 20 backdrops on the decor vendor.~~ Live 2026-12-12 19:05 (same mod).
 3. ~~House sign swapping (C++).~~ Live 2026-12-12 19:05 (`DevKit/mods/nge_house_signs`); the sign items have no vendor or drop yet.
-4. Stage effects (C++, design first): design written 2026-12-12, `STAGE-EFFECTS.md`, waiting for the owner.
+4. Stage effects (C++, design first): built 2026-12-12 as `DevKit/mods/nge_stage` (sandbox 24/24), not installed.
 
 ## Cybernetics: first server test (2026-12-12 20:12, Claude)
 

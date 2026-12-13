@@ -837,6 +837,14 @@ DecorVendor.categories = {
 		{ name = "Witches of Dathomir Banner Style 2 (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_banner_s02_sign.iff", price = 10000 },
 		{ name = "Witches of Dathomir Banner Style 3 (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_banner_s03_sign.iff", price = 10000 },
 	}},
+	-- Solo (goal 7, nge_stage mod): the stage controller works the machines in its room.
+	{ name = "NGE Stage Equipment", items = {
+		{ name = "Stage Controller", template = "object/tangible/item/entertainer_console/stage_controller.iff", price = 25000 },
+		{ name = "Fog Machine", template = "object/tangible/item/entertainer_console/stage_fog_machine.iff", price = 10000 },
+		{ name = "Stage Smoke Machine", template = "object/tangible/item/entertainer_console/stage_smoke_machine.iff", price = 10000 },
+		{ name = "Stage Pyrotechnic Machine", template = "object/tangible/item/entertainer_console/stage_pyro_machine.iff", price = 10000 },
+		{ name = "Backdrop Generator", template = "object/tangible/item/entertainer_console/stage_backdrop_generator.iff", price = 10000 },
+	}},
 	-- Solo (goal 7, nge_som_decor mod): NGE stage backdrops and Mustafar decor. Prices are Claude's.
 	{ name = "NGE Stage Backdrops and Mustafar", items = {
 		{ name = "Holographic Backdrop 01", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_01.iff", price = 5000 },
