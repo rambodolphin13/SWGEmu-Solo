@@ -2,7 +2,11 @@
 
 **Status — private testing, pending owner approval for live work.**
 
-[RELEASE-FILES.tsv](RELEASE-FILES.tsv) lists 65 candidate source files from 24 JTL implementation commits through `5974a184a0`. Each row records the path, Git blob and result of the read-only DevKit comparison. At initial review, all 59 existing server files matched `5d18cf840e` after line ending normalization. Six new C++ headers were absent. The updated `space_helpers.lua` blob includes the subsequent duty binding fix. Other changes in the shared checkout are outside this list.
+[RELEASE-FILES.tsv](RELEASE-FILES.tsv) lists 65 candidate source files from 25 JTL implementation commits through `512b263baa`. Each row records the path, Git blob and result of the read-only DevKit comparison. At initial review, all 59 existing server files matched `5d18cf840e` after line ending normalization. Six new C++ headers were absent. The updated `space_helpers.lua` blob includes both the duty binding fix and recovery of an inactive matching assignment. Other changes in the shared checkout are outside this list.
+
+## Private flight evidence
+
+The Black Epsilon pilot accepted, started and ended the same duty twice. The Kessel sweep recorded 30 distinct fighter destructions, 10,000 credits and the Corvette assignment with staged contacts and invulnerability. Corvette destruction and the resulting mastery claim remain unverified. Two clients completed a seated jump, a standing return jump, shared combat XP and recovered the same ship after full logout. Graphical controls, individual disconnects and ordinary progression without staging still need coverage.
 
 ## Before deployment
 
