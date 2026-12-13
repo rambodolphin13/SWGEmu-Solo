@@ -1,3 +1,4 @@
+#include "server/zone/objects/creature/ai/SoloVendorDroid.h"
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/objects/intangible/PetControlObserver.h"
 #include "server/zone/objects/intangible/tasks/EnqueuePetCommand.h"
@@ -502,6 +503,10 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 		droid->removePendingTask( "droid_power" );
 		droid->removePendingTask( "droid_skill_mod" );
 		droid->initDroidModules();
+
+		// Solo (nge_pets): fix vendor droids made before the damage fix (no-op for every other droid).
+		SoloVendorDroid::applyTemplateDamage(droid);
+
 		droid->onCall();
 		droid->loadSkillMods(player);
 		// Submit new power task

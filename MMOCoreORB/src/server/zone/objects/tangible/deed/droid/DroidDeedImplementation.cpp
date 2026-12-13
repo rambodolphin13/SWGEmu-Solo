@@ -5,6 +5,7 @@
  *      Author: Klivian
  */
 
+#include "server/zone/objects/creature/ai/SoloVendorDroid.h"
 #include "server/zone/objects/tangible/deed/droid/DroidDeed.h"
 #include "server/zone/ZoneServer.h"
 #include "server/zone/packets/object/ObjectMenuResponse.h"
@@ -461,6 +462,9 @@ int DroidDeedImplementation::handleObjectMenuSelect(CreatureObject* player, byte
 		// Create our transient modules based on the stored physical components
 		droid->initDroidModules();
 		droid->initDroidWeapons();
+
+		// Solo (nge_pets): vendor droids with no combat module fight with their template's damage, not 1-1.
+		SoloVendorDroid::applyTemplateDamage(droid);
 
 		// Copy color customization from deed to droid
 		CustomizationVariables* customVars = getCustomizationVariables();
