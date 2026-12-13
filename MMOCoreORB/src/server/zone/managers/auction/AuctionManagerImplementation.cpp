@@ -28,6 +28,30 @@
 #include "server/zone/ZoneServer.h"
 #include "server/chat/ChatManager.h"
 #include "CheckAuctionsTask.h"
+#include "server/zone/managers/offline/DowntimeClock.h"
+
+namespace {
+	// Solo (goal 11, rules 3 and 8): server downtime doesn't count for listings. Expiry (and the deletion date of an
+	// expired item) moves forward by the stop, and so does the listing's age, which the simulated buyer uses.
+	// Caller holds the item's lock.
+	bool shiftListingForDowntime(AuctionItem* item, uint64 seconds) {
+		if (item == nullptr || seconds == 0)
+			return false;
+
+		int status = item->getStatus();
+
+		if (status != AuctionItem::FORSALE && status != AuctionItem::OFFERED && status != AuctionItem::EXPIRED)
+			return false;
+
+		if (item->getExpireTime() > 0)
+			item->setExpireTime(item->getExpireTime() + seconds);
+
+		if (item->getListingCreatedTime() > 0)
+			item->setListingCreatedTime(item->getListingCreatedTime() + seconds);
+
+		return true;
+	}
+}
 #include "SimulatedBazaarPool.h"
 #include "SimulatedMarketLedger.h"
 #include "server/zone/managers/director/DirectorManager.h"
@@ -82,6 +106,12 @@ void AuctionManagerImplementation::initialize() {
 	ManagedReference<SceneObject*> defaultBazaar = nullptr;
 	ManagedReference<PlayerManager*> playerManager = zoneServer->getPlayerManager();
 
+	uint64 listingDowntime = DowntimeClock::instance()->takeDowntime(DowntimeClock::KEY_LISTINGS);
+	int countShifted = 0;
+
+	if (listingDowntime > 0)
+		info(true) << "server downtime: listing expiry and age move forward " << listingDowntime << " s";
+
 	while (iterator.getNextKey(objectID)) {
 		countDatabaseItems++;
 		Reference<AuctionItem*> auctionItem = Core::getObjectBroker()->lookUp(objectID).castTo<AuctionItem*>();
@@ -93,6 +123,9 @@ void AuctionManagerImplementation::initialize() {
 		}
 
 		Locker lock(auctionItem);
+
+		if (listingDowntime > 0 && shiftListingForDowntime(auctionItem, listingDowntime))
+			++countShifted;
 
 		if (progressTime.miliDifference() > 5000) {
 			progressTime.updateToCurrentTime();
@@ -303,6 +336,9 @@ void AuctionManagerImplementation::initialize() {
 		<< "in " << elapsed << " second(s), (" << ps << "/s), "
 		<< "skipped " << skipped << " (" << countDuplicates << " duplicate listings), "
 		<< "loaded " << auctionMap->getTotalItemCount() << " object(s) into auctionsMap.";
+
+	if (listingDowntime > 0)
+		info(true) << "server downtime: " << countShifted << " listings moved forward " << listingDowntime << " s";
 }
 
 void AuctionManagerImplementation::checkVendorItems(bool startupTask) {
@@ -335,6 +371,51 @@ void AuctionManagerImplementation::checkAuctions(bool startupTask) {
 
 	Reference<CheckAuctionsTask*> task = new CheckAuctionsTask(_this.getReferenceUnsafeStaticCast());
 	task->schedule(CHECKEVERY * 60 * 1000);
+
+	// Solo (goal 11, rules 3, 8 and 11): a forward clock jump over the limit while running counts as a stop.
+	uint64 jumpDowntime = DowntimeClock::instance()->takeDowntime(DowntimeClock::KEY_LISTINGS);
+
+	if (jumpDowntime > 0) {
+		int shifted = 0;
+		TerminalListVector all = auctionMap->getVendorTerminalData("", "", 0);
+		TerminalListVector bazaars = auctionMap->getBazaarTerminalData("", "", 0);
+
+		for (int b = 0; b < bazaars.size(); ++b)
+			all.add(bazaars.get(b));
+
+		for (int i = 0; i < all.size(); ++i) {
+			Reference<TerminalItemList*>& terminalList = all.get(i);
+
+			if (terminalList == nullptr)
+				continue;
+
+			Reference<TerminalItemList*> list = new TerminalItemList(*terminalList);
+
+			for (int j = 0; j < list->size(); ++j) {
+				ManagedReference<AuctionItem*> item = list->get(j);
+
+				if (item == nullptr)
+					continue;
+
+				Locker locker(item);
+
+				if (!shiftListingForDowntime(item, jumpDowntime))
+					continue;
+
+				++shifted;
+
+				if (item->isAuction() && auctionEvents.contains(item->getAuctionedItemObjectID())) {
+					Reference<Task*> event = auctionEvents.get(item->getAuctionedItemObjectID());
+					int64 delay = (int64)item->getExpireTime() - (int64)time(0);
+
+					if (event != nullptr)
+						event->reschedule((delay > 0 ? delay : 1) * 1000);
+				}
+			}
+		}
+
+		info(true) << "server downtime (clock jump): " << shifted << " listings moved forward " << jumpDowntime << " s";
+	}
 
     Timer timer(Time::MONOTONIC_TIME);
 	timer.start();

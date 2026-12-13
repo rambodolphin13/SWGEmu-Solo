@@ -30,6 +30,8 @@
 #include "server/zone/managers/companion/AccountCompanionManager.h"
 // Solo: businesses join the operations registry when their owner logs in (goal 5)
 #include "server/zone/objects/tangible/business/BusinessManager.h"
+// Solo: veteran rewards count days played (goal 11, rule 6)
+#include "server/zone/managers/offline/DaysPlayed.h"
 
 // #define DEBUG_SELECT_CHAR_CALLBACK
 
@@ -378,6 +380,14 @@ public:
 
 		// Solo: the owner's businesses join the operations registry (v1 businesses predate it).
 		BusinessManager::instance()->registerOwnedBusinesses(player);
+
+		// Solo (goal 11, rule 6): today counts as a day played for veteran rewards.
+		{
+			ManagedReference<Account*> account = ghost->getAccount();
+
+			if (account != nullptr)
+				DaysPlayed::instance()->notePlaying(account->getAccountID(), account->getAgeInDays());
+		}
 
 		auto chatManager = zoneServer->getChatManager();
 

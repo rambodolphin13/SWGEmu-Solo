@@ -13,17 +13,18 @@
 #define DOWNTIMECLOCK_H_
 
 #include "engine/engine.h"
+#include "DowntimeMath.h"
 
 class DowntimeClock : public Singleton<DowntimeClock>, public Logger, public Object {
 	Mutex mutex;
 	bool started = false;
-	uint64 lastRunning = 0;
-	uint64 totalDowntime = 0;
+	DowntimeMath::Running running;
 	LocalDatabase* database = nullptr;
 
 	void startLocked();
 	uint64 readValue(uint64 key);
 	void writeValues();
+	void writeValue(uint64 key, uint64 value);
 	void scheduleBeat();
 
 public:
@@ -32,14 +33,21 @@ public:
 
 	DowntimeClock();
 
+	// Keys for whole systems that absorb downtime at once (takeDowntime).
+	static const uint64 KEY_LISTINGS = 100;   // bazaar and vendor listings (rules 3 and 8)
+
 	// Seconds the server has been stopped in total. The first call (during startup) measures this stop.
 	uint64 getTotalDowntime();
+
+	// For a whole system (all listings, say) rather than one object: the downtime it has not absorbed yet, which is
+	// then marked absorbed (saved under `key`). The first call for a key only syncs and returns 0.
+	uint64 takeDowntime(uint64 key);
 
 	void beat();
 
 	uint64 getLastRunning() {
 		Locker locker(&mutex);
-		return lastRunning;
+		return running.lastRunning;
 	}
 };
 

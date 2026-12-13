@@ -36,6 +36,7 @@
 #include "server/zone/packets/player/LogoutMessage.h"
 #include "server/zone/objects/player/sessions/TradeSession.h"
 #include "server/zone/objects/player/sessions/ProposeUnitySession.h"
+#include "server/zone/managers/offline/DaysPlayed.h"
 #include "server/zone/objects/player/sessions/VeteranRewardSession.h"
 #include "templates/params/OptionBitmask.h"
 #include "server/zone/managers/player/JukeboxSong.h"
@@ -6021,7 +6022,7 @@ void PlayerManagerImplementation::claimVeteranRewards(CreatureObject* player) {
 	// Send message with current account age
 	StringIdChatParameter timeActiveMsg;
 	timeActiveMsg.setStringId("veteran", "self_time_active"); // You have %DI days logged for veteran rewards.
-	timeActiveMsg.setDI( account->getAgeInDays() );
+	timeActiveMsg.setDI( DaysPlayed::instance()->notePlaying(account->getAccountID(), account->getAgeInDays()) );   // Solo: days played (goal 11, rule 6)
 	player->sendSystemMessage(timeActiveMsg );
 
 	// Verify player is eligible for a reward
@@ -6234,7 +6235,7 @@ int PlayerManagerImplementation::getEligibleMilestone(PlayerObject *ghost, Accou
 	if (account == nullptr || ghost == nullptr )
 		return -1;
 
-	int accountAge = account->getAgeInDays();
+	int accountAge = DaysPlayed::instance()->notePlaying(account->getAccountID(), account->getAgeInDays());   // Solo: days played (goal 11, rule 6)
 	int milestone = -1;
 
 	// Return -1 if account age is less than the first milestone
@@ -6270,7 +6271,7 @@ int PlayerManagerImplementation::getFirstIneligibleMilestone(PlayerObject *playe
 	if (account == nullptr || playerGhost == nullptr )
 		return -1;
 
-	int accountAge = account->getAgeInDays();
+	int accountAge = DaysPlayed::instance()->notePlaying(account->getAccountID(), account->getAgeInDays());   // Solo: days played (goal 11, rule 6)
 	int milestone = -1;
 
 	// Return the first milestone the player has not already claimed

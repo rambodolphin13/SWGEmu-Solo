@@ -63,3 +63,64 @@ TEST(DowntimeClock, AlreadySyncedOrAheadMovesNothing) {
 	EXPECT_EQ(s.seconds, 0u);
 	EXPECT_EQ(s.applied, 7200u);
 }
+
+// Review 2026-12-12, case 1: a clock behind the last billed time bills nothing, and the kept timestamp means the
+// time is billed once when the clock catches up. Two updates at -1 h, back to the start, then +1 h.
+TEST(DowntimeClock, BackwardsClockBillsNothingAndNeverTwice) {
+	int64_t billedAt = (int64_t)T;      // last billed
+	uint64_t billed = 0;
+
+	const int64_t steps[] = { (int64_t)T - 3600, (int64_t)T - 3600, (int64_t)T, (int64_t)T + 3600 };
+
+	for (int64_t now : steps) {
+		uint64_t s = billable(billedAt, now);
+		billed += s;
+
+		if (s > 0)
+			billedAt = now;               // callers move the timestamp only when they bill
+	}
+
+	EXPECT_EQ(billed, 3600u);
+	EXPECT_EQ(billable((int64_t)T, (int64_t)T - 1), 0u);
+	EXPECT_EQ(billable((int64_t)T, (int64_t)T + 60), 60u);
+}
+
+// Review 2026-12-12, case 2: an 8-day jump while running. One structure updates before the next heartbeat, another
+// after it: both absorb the same downtime, and the total only grows once.
+TEST(DowntimeClock, JumpCountsOnceWhetherReadBeforeOrAfterTheBeat) {
+	Running clock;
+	clock.lastRunning = T;
+	clock.total = 1000;
+
+	const uint64_t now = T + 8 * 86400;
+
+	// Structure A reads the clock before the heartbeat.
+	EXPECT_TRUE(clock.sample(now, JUMP, false));
+	uint64_t totalA = clock.total;
+	Shift a = shiftFor(T - 60, now, 1000, totalA);
+
+	// The heartbeat a moment later adds nothing more.
+	clock.sample(now + 30, JUMP, true);
+	EXPECT_EQ(clock.total, totalA);
+
+	// Structure B reads after the beat.
+	EXPECT_FALSE(clock.sample(now + 31, JUMP, false));
+	Shift b = shiftFor(T - 60, now + 31, 1000, clock.total);
+
+	EXPECT_EQ(totalA, 1000 + 8 * 86400u);
+	EXPECT_EQ(a.seconds, 8 * 86400u);
+	EXPECT_EQ(b.seconds, 8 * 86400u);
+}
+
+TEST(DowntimeClock, ReaderLeavesOrdinaryGapsToTheBeat) {
+	Running clock;
+	clock.lastRunning = T;
+
+	EXPECT_FALSE(clock.sample(T + 45, JUMP, false));
+	EXPECT_EQ(clock.lastRunning, T);
+	EXPECT_EQ(clock.total, 0u);
+
+	EXPECT_TRUE(clock.sample(T + 60, JUMP, true));
+	EXPECT_EQ(clock.lastRunning, T + 60);
+	EXPECT_EQ(clock.total, 0u);
+}

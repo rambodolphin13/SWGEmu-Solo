@@ -36,7 +36,7 @@ uint64 DowntimeClock::readValue(uint64 key) {
 
 void DowntimeClock::writeValues() {
 	uint64 keys[2] = { KEY_LAST_RUNNING, KEY_TOTAL_DOWNTIME };
-	uint64 values[2] = { lastRunning, totalDowntime };
+	uint64 values[2] = { running.lastRunning, running.total };
 
 	for (int i = 0; i < 2; ++i) {
 		ObjectOutputStream* key = new ObjectOutputStream();
@@ -49,6 +49,34 @@ void DowntimeClock::writeValues() {
 	}
 
 	ObjectDatabaseManager::instance()->commitLocalTransaction();
+}
+
+void DowntimeClock::writeValue(uint64 key, uint64 value) {
+	ObjectOutputStream* keyStream = new ObjectOutputStream();
+	TypeInfo<uint64>::toBinaryStream(&key, keyStream);
+
+	ObjectOutputStream* data = new ObjectOutputStream();
+	TypeInfo<uint64>::toBinaryStream(&value, data);
+
+	database->putData(keyStream, data);
+	ObjectDatabaseManager::instance()->commitLocalTransaction();
+}
+
+uint64 DowntimeClock::takeDowntime(uint64 key) {
+	uint64 total = getTotalDowntime();   // counts a pending forward jump first
+
+	Locker locker(&mutex);
+
+	if (database == nullptr)
+		return 0;
+
+	uint64 stored = readValue(key);      // absorbed + 1; 0 = never synced
+	uint64 owed = stored == 0 ? 0 : (total + 1 > stored ? total + 1 - stored : 0);
+
+	if (stored != total + 1)
+		writeValue(key, total + 1);
+
+	return owed;
 }
 
 void DowntimeClock::startLocked() {
@@ -65,7 +93,7 @@ void DowntimeClock::startLocked() {
 
 	uint64 now = time(0);
 	uint64 last = readValue(KEY_LAST_RUNNING);
-	totalDowntime = readValue(KEY_TOTAL_DOWNTIME);
+	running.total = readValue(KEY_TOTAL_DOWNTIME);
 
 	DowntimeMath::Boot boot = DowntimeMath::onBoot(last, now);
 
@@ -74,12 +102,12 @@ void DowntimeClock::startLocked() {
 	} else if (boot.clockCase == DowntimeMath::BACK) {
 		warning() << "the clock is " << formatSeconds(last - now) << " behind the last time the server ran: counting no downtime";
 	} else {
-		totalDowntime += boot.down;
+		running.total += boot.down;
 		info(true) << "the server was stopped " << formatSeconds(boot.down) << "; maintenance is not charged for it (total stopped time "
-			<< formatSeconds(totalDowntime) << ")";
+			<< formatSeconds(running.total) << ")";
 	}
 
-	lastRunning = now;
+	running.lastRunning = now;
 	writeValues();
 	scheduleBeat();
 }
@@ -87,7 +115,21 @@ void DowntimeClock::startLocked() {
 uint64 DowntimeClock::getTotalDowntime() {
 	Locker locker(&mutex);
 	startLocked();
-	return totalDowntime;
+
+	if (database == nullptr)
+		return running.total;
+
+	// Review 2026-12-12: count a forward jump the moment anything reads the clock, not at the next heartbeat, so the
+	// structure that updates first is not billed the whole jump and every caller sees the same total.
+	uint64 totalBefore = running.total;
+
+	if (running.sample(time(0), JUMP_SECONDS, false)) {
+		warning() << "the clock jumped forward " << formatSeconds(running.total - totalBefore) << " while running: treated as a stop (total stopped time "
+			<< formatSeconds(running.total) << ")";
+		writeValues();
+	}
+
+	return running.total;
 }
 
 void DowntimeClock::scheduleBeat() {
@@ -103,20 +145,18 @@ void DowntimeClock::beat() {
 		return;
 
 	uint64 now = time(0);
+	uint64 totalBefore = running.total;
 
-	if (now < lastRunning) {
-		warning() << "the clock moved back " << formatSeconds(lastRunning - now) << " while running";
-	} else {
-		uint64 jump = DowntimeMath::onBeat(lastRunning, now, JUMP_SECONDS);
+	if (now < running.lastRunning)
+		warning() << "the clock moved back " << formatSeconds(running.lastRunning - now) << " while running";
 
-		if (jump > 0) {
-			totalDowntime += jump;
-			warning() << "the clock jumped forward " << formatSeconds(jump) << " while running: treated as a stop (total stopped time "
-				<< formatSeconds(totalDowntime) << ")";
-		}
+	running.sample(now, JUMP_SECONDS, true);
+
+	if (running.total > totalBefore) {
+		warning() << "the clock jumped forward " << formatSeconds(running.total - totalBefore) << " while running: treated as a stop (total stopped time "
+			<< formatSeconds(running.total) << ")";
 	}
 
-	lastRunning = now;
 	writeValues();
 	scheduleBeat();
 }

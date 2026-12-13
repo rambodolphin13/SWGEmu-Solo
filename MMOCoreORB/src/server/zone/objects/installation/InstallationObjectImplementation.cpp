@@ -32,6 +32,10 @@
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/managers/creature/PetManager.h"
 
+namespace {
+	const uint32 HOPPER_DOWNTIME_CATCHUP = 48 * 3600;   // owner, 2026-12-10 (OFFLINE-TIME-POLICY.md rule 4)
+}
+
 void InstallationObjectImplementation::loadTemplateData(SharedObjectTemplate* templateData) {
 	StructureObjectImplementation::loadTemplateData(templateData);
 
@@ -272,7 +276,23 @@ void InstallationObjectImplementation::updateInstallationWork() {
 bool InstallationObjectImplementation::updateMaintenance(Time& workingTime) {
 
 	// Solo (goal 11): a stopped server charges no maintenance or power.
+	uint32 maintenanceBefore = lastMaintenanceTime.getTime();
 	applyServerDowntime();
+	uint32 downtimeSkipped = lastMaintenanceTime.getTime() > maintenanceBefore ? lastMaintenanceTime.getTime() - maintenanceBefore : 0;
+
+	// Solo (goal 11, rule 4, owner 2026-12-10): a harvester or generator still fills its hopper for a stop, but at
+	// most 48 hours of it. Move the hopper's clock past the rest (never past now).
+	if (downtimeSkipped > HOPPER_DOWNTIME_CATCHUP && isActive()) {
+		uint32 skip = downtimeSkipped - HOPPER_DOWNTIME_CATCHUP;
+		uint32 nowSeconds = time(0);
+		uint32 hopperTime = resourceHopperTimestamp.getTime();
+		uint32 moved = hopperTime + skip > nowSeconds ? (nowSeconds > hopperTime ? nowSeconds - hopperTime : 0) : skip;
+
+		if (moved > 0) {
+			resourceHopperTimestamp.addMiliTime((uint64)moved * 1000);
+			info() << "server downtime: hopper catch-up capped at 48 h (" << moved << " s skipped)";
+		}
+	}
 
 	Time now;
 
@@ -280,6 +300,13 @@ bool InstallationObjectImplementation::updateMaintenance(Time& workingTime) {
 	int lastTime = lastMaintenanceTime.getTime();
 
 	int elapsedTime = currentTime - lastTime;
+
+	// Solo (goal 11 review, 2026-12-12): a clock behind the last billed time bills nothing. The negative charge used to
+	// add maintenance and power, and the timestamp moved back so the same time was billed again once the clock caught
+	// up. Keep the timestamp; the hopper keeps its own (see updateHopper).
+	if (elapsedTime < 0)
+		return false;   // workingTime stays "now", so the hopper sees the same backwards clock and skips too
+
 	int workTimePermitted = elapsedTime;
 
 	float payAmount = ((float)elapsedTime / 3600.0f) * getMaintenanceRate();
@@ -389,6 +416,11 @@ void InstallationObjectImplementation::updateHopper(Time& workingTime, bool shut
 	// if (t1 < t2) return 1 - if spawnTime is sooner currentTime, use spawnTime, else use spawn time
 	uint32 harvestUntil = (spawnExpireTimestamp.compareTo(currentTime) > 0) ? spawnExpireTimestamp.getTime() : currentTime.getTime();
 	uint32 lastHopperUpdate = resourceHopperTimestamp.getTime();
+
+	// Solo (goal 11 review, 2026-12-12): the clock is behind the hopper's last update. Harvest nothing and keep the
+	// timestamp, so the same time is not harvested again when the clock catches up.
+	if (harvestUntil < lastHopperUpdate)
+		return;
 
 	int elapsedTime = (harvestUntil - lastHopperUpdate);
 

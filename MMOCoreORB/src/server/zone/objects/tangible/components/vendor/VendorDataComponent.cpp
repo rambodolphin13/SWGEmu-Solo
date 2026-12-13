@@ -20,6 +20,7 @@
 #include "server/zone/objects/transaction/TransactionLog.h"
 #include "server/zone/CloseObjectsVector.h"
 #include "server/zone/Zone.h"
+#include "server/zone/managers/offline/DowntimeClock.h"
 
 VendorDataComponent::VendorDataComponent() : AuctionTerminalDataComponent(), adBarkingMutex() {
 	ownerId = 0;
@@ -30,6 +31,7 @@ VendorDataComponent::VendorDataComponent() : AuctionTerminalDataComponent(), adB
 	registered = false;
 	maintAmount = 0;
 	awardUsageXP = 0;
+	downtimeAbsorbed = 0;
 	adBarking = false;
 	mail1Sent = false;
 	barkMessage = "";
@@ -49,6 +51,7 @@ void VendorDataComponent::addSerializableVariables() {
 	addSerializableVariable("lastXpAward", &lastXpAward);
 	addSerializableVariable("awardUsageXP", &awardUsageXP);
 	addSerializableVariable("lastSuccessfulUpdate", &lastSuccessfulUpdate);
+	addSerializableVariable("downtimeAbsorbed", &downtimeAbsorbed);
 	addSerializableVariable("adBarking", &adBarking);
 	addSerializableVariable("mail1Sent", &mail1Sent);
 	addSerializableVariable("emptyTimer", &emptyTimer);
@@ -334,9 +337,16 @@ void VendorDataComponent::runVendorUpdate() {
 
 	removeAllVendorBarks();
 
+	// Solo (goal 11, rule 2): a stopped server charges no vendor maintenance and pays no merchant XP.
+	applyServerDowntime();
+
 	int now = time(0);
 	int last = lastSuccessfulUpdate.getTime();
-	float hoursSinceLastUpdate = now - last;
+
+	// Solo (goal 11, clock guard): a clock behind the last update counts nothing (it used to add maintenance and
+	// take XP); the timestamp is kept below so that time is not counted again when the clock catches up.
+	bool clockBehind = now < last;
+	float hoursSinceLastUpdate = clockBehind ? 0.f : (float)(now - last);
 	hoursSinceLastUpdate /= 3600.f;
 
 	if (maintAmount > 0)
@@ -423,7 +433,33 @@ void VendorDataComponent::runVendorUpdate() {
 	}
 
 	awardUsageXP = 0;
-	lastSuccessfulUpdate.updateToCurrentTime();
+
+	if (!clockBehind)
+		lastSuccessfulUpdate.updateToCurrentTime();
+}
+
+void VendorDataComponent::applyServerDowntime() {
+	uint64 total = DowntimeClock::instance()->getTotalDowntime();
+	uint64 applied = downtimeAbsorbed == 0 ? DowntimeMath::UNSYNCED : downtimeAbsorbed - 1;
+	uint64 now = time(0);
+
+	DowntimeMath::Shift shift = DowntimeMath::shiftFor(lastSuccessfulUpdate.getTime(), now, applied, total);
+	downtimeAbsorbed = shift.applied + 1;
+
+	if (shift.seconds == 0)
+		return;
+
+	lastSuccessfulUpdate.addMiliTime(shift.seconds * 1000);
+
+	// The 28-day empty and 100-day strike clocks pause too (never past now).
+	SerializableTime* timers[2] = { &emptyTimer, &inactiveTimer };
+
+	for (auto timer : timers) {
+		timer->addMiliTime(shift.seconds * 1000);
+
+		if ((uint64)timer->getTime() > now)
+			timer->updateToCurrentTime();
+	}
 }
 
 float VendorDataComponent::getMaintenanceRate() {

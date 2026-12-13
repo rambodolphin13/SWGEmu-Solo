@@ -5,6 +5,8 @@
 #ifndef GETVETERANREWARDTIMECOMMAND_H_
 #define GETVETERANREWARDTIMECOMMAND_H_
 
+#include "server/zone/managers/offline/DaysPlayed.h"
+
 class GetVeteranRewardTimeCommand : public QueueCommand {
 public:
 	GetVeteranRewardTimeCommand(const String& name, ZoneProcessServer* server) : QueueCommand(name, server) {
@@ -46,7 +48,7 @@ public:
 		// Send message with current account age
 		StringIdChatParameter timeActiveMsg;
 		timeActiveMsg.setStringId("veteran", "self_time_active"); // You have %DI days logged for veteran rewards.
-		timeActiveMsg.setDI(account->getAgeInDays());
+		timeActiveMsg.setDI(DaysPlayed::instance()->notePlaying(account->getAccountID(), account->getAgeInDays()));   // Solo: days played (goal 11, rule 6)
 		player->sendSystemMessage(timeActiveMsg);
 
 		StringBuffer buff;
@@ -71,7 +73,7 @@ public:
 			// Check next milestone
 			int nextMilestone = playerManager->getFirstIneligibleMilestone(ghost, account);
 			buff << "You will be eligible for the " << String::valueOf(nextMilestone) << "-day reward in ";
-			buff << String::valueOf(nextMilestone - account->getAgeInDays()) << " days";
+			buff << String::valueOf(nextMilestone - (int)DaysPlayed::instance()->notePlaying(account->getAccountID(), account->getAgeInDays())) << " days";
 			player->sendSystemMessage(buff.toString());
 		}
 

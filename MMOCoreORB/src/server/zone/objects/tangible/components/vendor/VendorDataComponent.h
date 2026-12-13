@@ -35,6 +35,9 @@ protected:
 	SerializableTime emptyTimer;
 	SerializableTime inactiveTimer;
 
+	// Solo (goal 11, rule 2): server downtime (DowntimeClock total) this vendor has absorbed, plus 1; 0 = not synced.
+	uint64 downtimeAbsorbed;
+
 	bool mail1Sent;
 
 	Vector<uint64> vendorBarks;
@@ -91,6 +94,9 @@ public:
 	}
 
 	void runVendorUpdate();
+
+	// Solo (goal 11, rule 2): moves the vendor's maintenance, merchant XP, empty and strike clocks past server downtime.
+	void applyServerDowntime();
 
 	void writeJSON(nlohmann::json& j) const;
 

@@ -44,6 +44,41 @@ namespace DowntimeMath {
 		return gap > jumpSeconds ? gap : 0;
 	}
 
+	// The running clock: last time it was seen running and the total stopped time so far. sample() is called by the
+	// heartbeat and by every reader before it hands out the total, so a forward jump over jumpSeconds counts the
+	// moment anything looks at the clock, once, and every structure sees the same total (review 2026-12-12: a jump
+	// used to wait for the next heartbeat, so a structure updating first was billed the whole jump).
+	struct Running {
+		uint64_t lastRunning = 0;
+		uint64_t total = 0;
+
+		// Returns true when the state changed and should be saved. `beat` also moves lastRunning on ordinary gaps
+		// (and back, if the clock moved back); a reader only moves it when it consumes a jump.
+		bool sample(uint64_t now, uint64_t jumpSeconds, bool beat) {
+			uint64_t jump = onBeat(lastRunning, now, jumpSeconds);
+
+			if (jump > 0) {
+				total += jump;
+				lastRunning = now;
+				return true;
+			}
+
+			if (beat) {
+				lastRunning = now;
+				return true;
+			}
+
+			return false;
+		}
+	};
+
+	// Seconds of maintenance or power to bill between the last billed time and now. A clock that is behind the last
+	// billed time bills nothing (it used to bill a negative amount, which added credits); the caller then keeps its
+	// timestamp, so time already billed is not billed again when the clock catches up.
+	inline uint64_t billable(int64_t lastBilled, int64_t now) {
+		return now > lastBilled ? (uint64_t)(now - lastBilled) : 0;
+	}
+
 	const uint64_t UNSYNCED = ~(uint64_t)0;
 
 	struct Shift {

@@ -559,6 +559,11 @@ void StructureObjectImplementation::updateStructureStatus() {
 	applyServerDowntime();
 
 	float timeDiff = ((float) lastMaintenanceTime.miliDifference()) / 1000.0f;
+
+	// Solo (goal 11 review, 2026-12-12): a clock behind the last billed time bills nothing. A negative charge used to
+	// be subtracted, which added credits to the balance; the timestamp is kept, so that time is not billed twice.
+	if (timeDiff < 0.0f)
+		timeDiff = 0.0f;
 	float maintenanceDue = (getMaintenanceRate() / 3600.0f) * timeDiff;
 	float cityTaxDue = 0.0f;
 

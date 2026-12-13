@@ -258,6 +258,7 @@ function JawaBlackMarketVendor:buySlotItem(pPlayer, slot)
 
 	remaining = remaining - 1
 	writeData(self:getSlotKey(slot, "remaining"), remaining)
+	self:saveSnapshot()
 
 	local itemLabel = item.name
 
@@ -309,9 +310,67 @@ function JawaBlackMarketVendor:getContainerObjectById(pContainer, objectID)
 	return nil
 end
 
+-- Solo (goal 11, OFFLINE-TIME-POLICY.md rule 9): readData/writeData are wiped at every restart, so a restart used to
+-- make a fresh rotation with full stock. The rotation (its start time and each slot's item and stock) is also saved
+-- with setQuestStatus, which is kept in the database, and restored the first time the vendor is used after a start.
+function JawaBlackMarketVendor:saveSnapshot()
+	local parts = { tostring(readData(self:getKey("lastRotation"))) }
+
+	for slot = 1, self.itemsPerRotation, 1 do
+		table.insert(parts, readData(self:getSlotKey(slot, "poolIndex")) .. "," .. readData(self:getSlotKey(slot, "remaining")))
+	end
+
+	setQuestStatus(self:getKey("snapshot"), table.concat(parts, ";"))
+end
+
+function JawaBlackMarketVendor:restoreSnapshot()
+	local saved = getQuestStatus(self:getKey("snapshot"))
+
+	if (saved == nil or saved == "") then
+		return false
+	end
+
+	local fields = {}
+
+	for field in string.gmatch(saved, "[^;]+") do
+		table.insert(fields, field)
+	end
+
+	local lastRotation = tonumber(fields[1])
+
+	if (lastRotation == nil or lastRotation <= 0 or #fields ~= self.itemsPerRotation + 1) then
+		return false
+	end
+
+	local poolSize = #self.itemPool
+
+	for slot = 1, self.itemsPerRotation, 1 do
+		local poolIndex, remaining = string.match(fields[slot + 1], "^(%d+),(%-?%d+)$")
+		poolIndex = tonumber(poolIndex)
+		remaining = tonumber(remaining)
+
+		-- The item pool changed since the save: make a new rotation instead.
+		if (poolIndex == nil or remaining == nil or poolIndex < 1 or poolIndex > poolSize) then
+			return false
+		end
+
+		writeData(self:getSlotKey(slot, "poolIndex"), poolIndex)
+		writeData(self:getSlotKey(slot, "remaining"), remaining)
+	end
+
+	writeData(self:getKey("lastRotation"), lastRotation)
+	writeData(self:getKey("rotationID"), lastRotation)
+
+	return true
+end
+
 function JawaBlackMarketVendor:checkRotation()
 	local now = self:getNow()
 	local lastRotation = readData(self:getKey("lastRotation"))
+
+	if ((lastRotation == nil or lastRotation == 0) and self:restoreSnapshot()) then
+		lastRotation = readData(self:getKey("lastRotation"))
+	end
 
 	if (lastRotation == nil or lastRotation == 0) then
 		self:generateRotation(now)
@@ -350,6 +409,7 @@ function JawaBlackMarketVendor:generateRotation(now)
 
 	writeData(self:getKey("lastRotation"), now)
 	writeData(self:getKey("rotationID"), now)
+	self:saveSnapshot()
 end
 
 function JawaBlackMarketVendor:getRandomUnusedPoolIndex(used, poolSize)
