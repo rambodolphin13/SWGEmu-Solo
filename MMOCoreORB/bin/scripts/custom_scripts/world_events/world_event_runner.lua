@@ -25,6 +25,9 @@
 WorldEventRunner = ScreenPlay:new {
 	numberOfActs = 1,
 	enabled = true,
+	-- Lowercase first names. Keep in sync with DevKit/swgkit/playerbots.py
+	-- before enabling another pilot. The retired NPC rosters are unrelated.
+	botNames = { lirava = true },
 
 	tickMs = 2000,
 	dir = "world_events/",
@@ -408,6 +411,10 @@ function WorldEventRunner:saveRun(run)
 end
 
 -- Called every tick for a running event. Returns true if something changed.
+local function isBotPlayer(pPlayer)
+	return WorldEventRunner.botNames[string.lower(CreatureObject(pPlayer):getFirstName())] == true
+end
+
 function WorldEventRunner:updateRun(run)
 	if run.state ~= "running" then
 		return false
@@ -417,18 +424,23 @@ function WorldEventRunner:updateRun(run)
 	local now = os.time()
 	local changed = false
 
-	-- who is taking part
-	local pArea = getSceneObject(run.areaOid)
-	if pArea ~= nil then
-		local players = SceneObject(pArea):getPlayersInRange(def.range)
-		if players ~= nil then
-			for i = 1, #players do
-				local oid = SceneObject(players[i]):getObjectID()
-				if run.participants[tostring(oid)] == nil then
-					run.participants[tostring(oid)] = CreatureObject(players[i]):getFirstName()
-					changed = true
-				end
-			end
+	-- Resolve groups from this tick's nearby humans before admitting any bots.
+	-- Group ID zero means ungrouped and must never match another solo player.
+	local players = self:playersNear(run)
+	local humanGroups, bots = {}, {}
+	for i = 1, #players do
+		bots[i] = isBotPlayer(players[i])
+		if not bots[i] then
+			local group = CreatureObject(players[i]):getGroupID()
+			if group ~= 0 then humanGroups[group] = true end
+		end
+	end
+	for i = 1, #players do
+		local oid = tostring(SceneObject(players[i]):getObjectID())
+		if run.participants[oid] == nil and
+			(not bots[i] or humanGroups[CreatureObject(players[i]):getGroupID()]) then
+			run.participants[oid] = CreatureObject(players[i]):getFirstName()
+			changed = true
 		end
 	end
 
@@ -631,7 +643,8 @@ function WorldEventRunner:giveRewards(run)
 
 	for oid, name in pairs(run.participants) do
 		local pPlayer = getSceneObject(tonumber(oid))
-		if pPlayer ~= nil and SceneObject(pPlayer):isPlayerCreature() then
+		-- Recheck even for participants recorded before the roster filter.
+		if pPlayer ~= nil and SceneObject(pPlayer):isPlayerCreature() and not isBotPlayer(pPlayer) then
 			given.players = given.players + 1
 			if (rw.credits or 0) > 0 then
 				CreatureObject(pPlayer):addCashCredits(rw.credits, true)
@@ -734,7 +747,10 @@ function WorldEventRunner:playerNearSpot(def, range)
 	end
 	local players = SceneObject(pProbe):getPlayersInRange(range) or {}
 	SceneObject(pProbe):destroyObjectFromWorld()
-	return #players > 0
+	for i = 1, #players do
+		if not isBotPlayer(players[i]) then return true end
+	end
+	return false
 end
 
 -- One check. force: start the named listed event now, ignoring enabled, chance, hours, gap and cooldowns (tests);
