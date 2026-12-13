@@ -235,3 +235,15 @@ Next steps, smallest first (all **suggested**):
 2. ~~The 20 backdrops on the decor vendor.~~ Live 2026-12-12 19:05 (same mod).
 3. ~~House sign swapping (C++).~~ Live 2026-12-12 19:05 (`DevKit/mods/nge_house_signs`); the sign items have no vendor or drop yet.
 4. Stage effects (C++, design first).
+
+## Cybernetics: first server test (2026-12-12 20:12, Claude)
+
+Codex's client review: `ClientBuild/Cybernetics-client-review-2026-12-12.md`. Server side of its first test, run in a
+sandbox (`DevKit/scenarios/cyber/cyborg-arm.json`, every find matched; equip is `transferItemArmor` to the player,
+taking off is `transferItemMisc` to the inventory):
+
+- The pre-CU right and left cyborg arms (`object/tangible/wearables/cyborg/arm_*_s01.iff`) equip and come off.
+- An arm and a right bracer are worn together (bicep_r vs bracer slots).
+- An arm put on over a long-sleeve jacket (both use bicep_r) is kept and the jacket comes off.
+- Not checked: how the arm looks (needs the real client: does it replace the bare arm, how sleeves look), relog,
+  other species, the forearm and hand pieces (Codex: the hand slot is missing from both slot tables).
