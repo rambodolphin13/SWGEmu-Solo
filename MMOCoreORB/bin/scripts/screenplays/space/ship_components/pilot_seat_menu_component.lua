@@ -103,16 +103,7 @@ function PilotSeatMenuComponent:handleObjectMenuSelect(pPilotChair, pPlayer, sel
 			return 0
 		end
 
-		player:storePets()
-
-		-- Add in their piloting state
-		player:setState(PILOTINGPOBSHIP)
-
-		SceneObject(pPlayer):setPosition(0, 0.5, 0)
-
-		SceneObject(pPilotChair):transferObject(pPlayer, SHIP_PILOT_POB, 1)
-
-		player:clearState(SHIPINTERIOR)
+		SpaceHelpers:enterShipStation(pPlayer, pPilotChair, PILOTINGPOBSHIP, SHIP_PILOT_POB)
 	end
 
 	return 0

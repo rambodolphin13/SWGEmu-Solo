@@ -107,14 +107,7 @@ function ShipTurretMenuComponent:handleObjectMenuSelect(pTurret, pPlayer, select
 			return 0
 		end
 
-		CreatureObject(pPlayer):storePets()
-
-		-- Add players ship operatios state
-		CreatureObject(pPlayer):setState(SHIPGUNNER)
-
-		SceneObject(pPlayer):setPosition(0, 0.5, 0)
-
-		SceneObject(pTurret):transferObject(pPlayer, SHIP_GUNNER0_POB, 1)
+		SpaceHelpers:enterShipStation(pPlayer, pTurret, SHIPGUNNER, SHIP_GUNNER0_POB)
 	elseif (selectedID == 121) then
 		-- Check if occupied
 		if (SceneObject(pTurret):getSlottedObject("ship_gunner1_pob") ~= nil) then
@@ -130,17 +123,8 @@ function ShipTurretMenuComponent:handleObjectMenuSelect(pTurret, pPlayer, select
 			return 0
 		end
 
-		CreatureObject(pPlayer):storePets()
-
-		-- Add players ship operatios state
-		CreatureObject(pPlayer):setState(SHIPGUNNER)
-
-		SceneObject(pPlayer):setPosition(0, 0.5, 0)
-
-		SceneObject(pTurret):transferObject(pPlayer, SHIP_GUNNER1_POB, 1)
+		SpaceHelpers:enterShipStation(pPlayer, pTurret, SHIPGUNNER, SHIP_GUNNER1_POB)
 	end
-
-	CreatureObject(pPlayer):clearState(SHIPINTERIOR)
 
 	return 0
 end

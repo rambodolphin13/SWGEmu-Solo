@@ -116,16 +116,7 @@ function ShipOperationsMenuComponent:handleObjectMenuSelect(pOpsChair, pPlayer, 
 			return 0
 		end
 
-		player:storePets()
-
-		-- Add in their ship operatios state
-		player:setState(SHIPOPERATIONS)
-
-		SceneObject(pPlayer):setPosition(0, 0.5, 0)
-
-		SceneObject(pOpsChair):transferObject(pPlayer, SHIP_OPERATIONS_POB, 1)
-
-		player:clearState(SHIPINTERIOR)
+		SpaceHelpers:enterShipStation(pPlayer, pOpsChair, SHIPOPERATIONS, SHIP_OPERATIONS_POB)
 	end
 
 	return 0
