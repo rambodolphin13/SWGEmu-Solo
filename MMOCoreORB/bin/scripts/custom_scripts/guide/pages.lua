@@ -55,6 +55,9 @@ GalacticGuidePages = {
 			.. "Vehicle Dealer: speeders, bikes, walkers and novelty vehicles.\n"
 			.. "Starship Dealer: ship deeds (including NGE-era fighters), ship components, repair and customization kits.\n"
 			.. "Droid Dealer, Crafting Supplier, Supply Dealer, Furniture Dealer and Veteran Dealer.\n"
+			-- ships with nge_collections3 + nge_collections4 (Claude 2026-12-13): remove if they are not installed
+			.. "The Furniture Dealer also has NGE-era decor: Aurebesh letter tiles, hanging lamps, posed IG-88 and "
+			.. "stormtrooper statues and creature figures.\n"
 			.. "Jawa Black Market Dealer: rare goods; its stock changes.\n"
 			.. "Jawa Buyer: buys almost anything you carry (cheaply). Resource crates pay 1 credit per unit.",
 		waypoints = {
@@ -173,6 +176,41 @@ GalacticGuidePages = {
 		text = "Type /stat to see where every number on your character comes from.\n\n"
 			.. "The window lists each skill modifier and its parts: skills, worn gear, buffs, buildings, your city "
 			.. "and droids. It also shows your health, action and mind pools, your resists and your caps.",
+	},
+	-- ships with nge_tusken_relics + nge_collections1 + nge_collections2 (Claude 2026-12-13): live only once those are
+	{
+		id = "rare_finds",
+		title = "Rare finds: relics, statuettes and trophies",
+		sources = { "DevKit/mods/nge_tusken_relics/README.md", "DevKit/mods/nge_collections1/README.md", "DevKit/mods/nge_collections2/README.md" },
+		text = "Some enemies carry rare keepsakes. Place them in your house as decor, or sell them to a junk dealer.\n\n"
+			.. "Tusken Raiders: tribal relics such as a spirit mask, a talisman and a bantha braid sling. The Tusken "
+			.. "King sometimes carries his rifle as a trophy.\n"
+			.. "Imperial and Rebel troops: statuettes of troopers, officers and pilots. Vader, Luke, Han and the other "
+			.. "heroes are the rarest.\n"
+			.. "Dark Jedi and other dark side Force users, Lord Nyax's cult and the Sith Shadows: holocrons, crystal "
+			.. "shards, broken lightsaber hilts and Count Dooku's data disks.\n"
+			.. "Pirates and Jabba's, the Valarian and the Borvo gangs: gems, masks and antique weapons.\n"
+			.. "Tougher opponents, level 30 and up: now and then a rare weapon trophy, a display piece named after a "
+			.. "famous weapon (you can't fight with it). The tougher the foe, the better the chance.",
+	},
+	-- ships with nge_stage (Claude 2026-12-13): live only once it is
+	{
+		id = "stage",
+		title = "Stage equipment",
+		sources = { "DevKit/mods/nge_stage/README.md", "docs/cu-nge/STAGE-EFFECTS.md", "src/server/zone/objects/tangible/components/SoloStageControllerMenuComponent.h" },
+		text = "The Furniture Dealer sells stage equipment (NGE Stage Equipment): a Stage Controller (25,000) and fog, "
+			.. "smoke and pyrotechnic machines and a backdrop generator (10,000 each).\n\n"
+			.. "Place the controller and the machines in the same room of a structure you own or are an admin of. "
+			.. "The controller's menu works every machine of that kind in the room (up to 8):\n"
+			.. "Fog: start or stop. The fog keeps rolling until you stop it, at most 10 minutes.\n"
+			.. "Smoke: small, medium or large burst.\n"
+			.. "Pyrotechnics: small, medium or large fire jets, or the finale.\n"
+			.. "Backdrop: the generator shows one of 20 holographic backdrops; next, previous or off.\n"
+			.. "Stop all stage effects ends everything.\n\n"
+			.. "The effects are for show only. The machines need a few seconds to recharge between bursts.",
+		waypoints = {
+			{ planet = "tatooine", x = 3496, y = -4945, label = "Jawa market (Galactic Guide)" },
+		},
 	},
 	{
 		id = "holidays",
