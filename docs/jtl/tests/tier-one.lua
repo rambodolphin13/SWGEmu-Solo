@@ -6,7 +6,7 @@ local function noop() end
 player.increaseFactionStanding, player.doAnimation, player.playEffect = noop, noop, noop
 ConvoScreen.setDialogTextStringId = function(self,value) self.leftDialog=value end
 -- Run the actual mission callbacks with deterministic engine events and ships.
-for _,kind in ipairs({"Patrol","Escort","Assassinate"}) do
+for _,kind in ipairs({"Patrol","Escort","Assassinate","Inspect","Recovery","SurpriseAttack"}) do
     dofile(root.."Space"..kind.."Screenplay.lua")
 end
 Logger={log=noop}
@@ -108,7 +108,10 @@ local routes = {
     {"Corsec", "neutral/corsec_squadron/rhea", "corellia"},
     {"Smuggler", "neutral/smuggler_squadron/dravis", "tatooine"},
 }
+function player:getExperience() return self.xp end
+function player:getFactionStanding() return 1000 end
 local function check(route,primaryLast)
+    player.xp=1000000
     local name,path,planet=table.unpack(route)
     local faction,team,npc=path:match("([^/]+)/([^/]+)/(.+)")
     local tree="pilot_" .. (faction=="neutral" and faction or faction.."_navy")
@@ -151,6 +154,7 @@ local function check(route,primaryLast)
     local function pick(screen, key)
         for i,o in ipairs(screen.options) do
             if key==o[2] or key==i then
+                if trace and not primaryLast then print("OPTION",name,player.tier,screen.id,i-1,o[1]) end
                 local result=t.handler:runScreenHandlers(t.template,player,t.npc,i-1,t.template:getScreen(o[2]))
                 log(i-1,result)
                 return result
@@ -202,10 +206,43 @@ local function check(route,primaryLast)
     assert(#player.waypoints==1 and player.waypoints[1].name=="@npc_spawner_n:"..nextNpc[name],"wrong waypoint")
     open()
     assert(player.credits==1500 and player.tier==2 and #player.waypoints==1,"duplicate on revisit")
-    if primaryLast then print(name,"tier 2",nextNpc[name]) end
+    local second=nextNpc[name]
+    local secondPath={Corsec="rikkh",Rsf="kaydine",Havoc="viopa",Smuggler="talon_karrde_pilot"}
+    t=trainer(second,secondPath[name] and faction.."/"..team.."/"..secondPath[name] or path)
+    t.npc.doAnimation=noop
+    player.planet=player.waypoints[1].planet
+    local fifth=assert(squad.TIER2_QUEST_STRING_1)
+    local key="spacequest/"..fifth.type.."/"..fifth.name
+    -- The payout journal can be the final leg of a chain.
+    local firstLeg={
+        Rsf="spacequest/assassinate/naboo_privateer_tier2_1a",
+        Vortex="spacequest/escort/vortex_mission_1",
+        Smuggler="spacequest/patrol/tat_priv_quest_trans",
+    }
+    key=firstLeg[name] or key
+    local starts=player.starts
+    player.xp=(name=="Storm" or name=="Corsec" or name=="Havoc") and 60000 or 0
+    s=open()
+    -- Some trainers teach one skill before offering the story. Others
+    -- close the introduction and expect the pilot to speak to them again.
+    for i=1,16 do
+        if player:isJournalQuestActive(key) then break end
+        if #s.options==0 then
+            player.xp=0
+            s=open()
+        else
+            s=pick(s,1)
+        end
+    end
+    assert(player:isJournalQuestActive(key) and player.starts==starts+1,key)
+    if name=="Storm" or name=="Corsec" or name=="Havoc" then
+        assert(player:hasSkill(tree.."_starships_02"),"missing first Tier 2 lesson")
+    end
+    assert(player.credits==1500 and player.tier==2)
+    if primaryLast then print(name,second,key) end
 end
 for _,route in ipairs(routes) do
     check(route,false)
     check(route,true)
 end
-print("PASS 9 squadrons, primary first and last, payouts, four skills, referrals and replay")
+print("PASS 9 squadrons, both kill orders, rewards, lessons, referrals and Tier 2 assignments")

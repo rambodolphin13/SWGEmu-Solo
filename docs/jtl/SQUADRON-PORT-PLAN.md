@@ -719,4 +719,63 @@ The separate DevKit flight `jtl/inquisition-final` passed 33 required checks on
 invulnerability enabled. The client accepted the fourth mission from Sinkko,
 verified ownership of the primary and four escorts, destroyed all five, landed
 and collected 1,000 credits. This checkpoint run leaves the continuous campaign
-count unchanged. The other eight fourth missions still need client flights.
+count unchanged. The follow-up client results appear below.
+
+## Tier 1 client finals (December 12, 2026)
+
+Testcodex accepted the fourth assignment in conversation and earned 1,000
+credits on each route. These checkpoint runs stage mission three and any
+required prior skills. Invulnerability is enabled. The assigned ship IDs
+matched the firing, hit and destruction records for all 33 ships across the
+nine runs. The test does not issue a kill command or stage the fourth result.
+
+| DevKit scenario under jtl/ | Sandbox | Start Eastern | Ships | Required checks passed |
+| --- | --- | --- | ---: | ---: |
+| inquisition-final | codex-tier | 19:21 | 5 | 33 |
+| storm-final | codex-advance | 20:21 | 2 | 25 |
+| black-epsilon-final | codex-finals | 20:08 | 2 | 24 |
+| havoc-final | codex-finals | 20:15 | 5 | 34 |
+| vortex-final | codex-advance | 20:12 | 5 | 34 |
+| crimson-phoenix-final | codex-advance | 20:09 | 4 | 31 |
+| rsf-final | codex-finals | 20:25 | 3 | 27 |
+| corsec-final | codex-finals | 20:12 | 4 | 29 |
+| smuggler-final | codex-advance | 20:16 | 3 | 25 |
+
+Storm earned payment on the first run but lost a cleanup step record. The
+rerun passed after allowing time for reward messages before restoring
+faction. RSF initially approached to zero distance. A 300 m offset fixed
+the approach. A nearby patrol then matched the escort model, so the owner
+check blocked the shots. The passing run used the sandbox-only roster
+overlay from `DevKit/tests/jtl_fixture/roster.py` to read the mission's IDs.
+The ship selection, owner check, firing and return to Dinge all passed.
+
+## Tier 2 openings (December 12, 2026)
+
+The Lua test now continues from each earned referral through the next
+trainer's first assignment, verifies exactly one new journal entry and
+checks the Starships II lesson for Storm, Havoc and CorSec. Both target
+orders pass for all nine squadrons. Lua supplies engine events and XP.
+
+In separate sandbox client runs, Testcodex began with the prior referral,
+four Tier 1 skills and Tier 2 staged. All nine trainers issued the expected
+journal entry through conversation. Run `jtl/<squadron>-tier2-start` to
+repeat. Counts below are required checks. Times are Eastern.
+
+| Squadron | Trainer | First journal | Start | Checks |
+| --- | --- | --- | --- | ---: |
+| Inquisition | Fa Zoll | inspect/naboo_imperial_tier2_1 | 20:14 | 10 |
+| Storm | Oberhaur | inspect/imperial_ss_1 | 20:15 | 12 |
+| Black Epsilon | Prisk Kith Vys | recovery/corellia_imperial_16 | 20:20 | 10 |
+| Havoc | Viopa | inspect/viopa_rebel_1 | 20:22 | 14 |
+| Vortex | Vrovel | escort/vortex_mission_1 | 20:19 | 8 |
+| Crimson Phoenix | Eker | escort/yavin_rebel_13 | 20:21 | 8 |
+| RSF | Kaydine | assassinate/naboo_privateer_tier2_1a | 20:23 | 12 |
+| CorSec | Rikkh | destroy/corellia_privateer_13a | 20:18 | 7 |
+| Smuggler | Talon Karrde | patrol/tat_priv_quest_trans | 20:22 | 8 |
+
+The Havoc run used `codex-finals` and the others used `codex-tier2`.
+Viopa offered a second skill after the first test requested 60,000 XP and
+the server reported 440,999. The passing test clears the remaining XP
+after confirming the lesson. RSF, Vortex and Smuggler have distinct
+opening and payout journals. These runs establish acceptance only. They
+do not count as mission completions or extend the connected campaign.

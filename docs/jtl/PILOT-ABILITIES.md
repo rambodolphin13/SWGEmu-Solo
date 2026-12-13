@@ -150,6 +150,26 @@ These are close-range observations with partially depleted shield facings.
 They do not establish hit rates, chaff effectiveness or survival time under
 sustained fire. No balance parameters changed.
 
+### Repeated free flights
+
+Four fresh `codex-repeat` restores on December 12 used the same Z-95 pair
+and the same sequence of shots. Three runs passed all 22 required checks.
+The 20:08 run missed the first gunshot at 94 m before either missile could
+launch. A 14-second pause after closing range does not guarantee a hit.
+
+| Eastern | Range | With four chaff | Target shields before and after | Without chaff |
+| --- | ---: | --- | ---: | --- |
+| 20:01 | 93 m | Countered | 201 to 204 | Hit |
+| 20:04 | 96 m | Hit | 200 to 4 | Hit |
+| 20:11 | 99 m | Countered | 200 to 203 | Hit |
+
+The source reactor and generator stayed at 135 and 150 through all three
+gun exchanges. Small shield increases reflect recharge between readings.
+Including the complete pair from 19:36, two of four shots met with chaff
+were countered. All four control shots hit. The control always followed
+the chaff trial at close range. This sample cannot separate effects of
+range, firing order, shield facing or pilot movement. No tuning applied.
+
 ## Paired missile and PvP checks
 
 On December 12, 2026 at 18:02:54 Eastern, Testcodex and Testpcodex passed
