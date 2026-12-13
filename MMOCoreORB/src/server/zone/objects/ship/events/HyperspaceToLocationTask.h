@@ -18,6 +18,7 @@ class HyperspaceToLocationTask : public Task {
 	String zoneName;
 	Vector3 location;
 	int iteration;
+	bool changedSector = false;
 
 public:
 	HyperspaceToLocationTask(CreatureObject* pl, ShipObject* ship, const String& zoneName, const Vector3& location) : Task() {
@@ -139,7 +140,10 @@ public:
 
 			// Switch the ships zone - passengers in cells travel with the ship automatically.
 			// notifyInsert repopulates passenger COVs with new zone objects.
+			auto origin = shipObject->getZone();
 			shipObject->switchZone(zoneName, location.getX(), location.getZ(), location.getY());
+			auto destination = shipObject->getZone();
+			changedSector = destination != nullptr && origin != destination && destination->getZoneName() == zoneName;
 
 			// Phase 1: Send scene reset to all passengers.
 			// The SWG client needs time to process CmdStartScene (scene reset / terrain load)
@@ -181,6 +185,12 @@ public:
 					Locker memberLock(shipMember, shipObject);
 
 					shipMember->sendObjectsToOwner(true);
+
+					// Occupants travel with the ship, bypassing PlayerSpaceZoneComponent::switchZone.
+					// Attach their mission observers once the destination scene is available.
+					if (changedSector && shipMember->getRootParent() == shipObject) {
+						shipMember->notifyObservers(ObserverEventType::ZONESWITCHED, nullptr, zoneName.hashCode());
+					}
 				} catch (...) {
 					shipMember->error() << "Failed to send scene objects during hyperspace - ShipID: " << shipObject->getObjectID() << " Ship Member ID: " << shipMember->getObjectID();
 				}
