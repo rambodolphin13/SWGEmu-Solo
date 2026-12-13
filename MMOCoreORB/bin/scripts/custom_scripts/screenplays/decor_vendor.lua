@@ -1270,7 +1270,9 @@ function DecorVendor:handleItemGroupSelection(pPlayer, pSui, eventIndex, args)
 		return
 	end
 
-	local startIndex = selectedStart + 1
+	-- Solo fix (Claude 12-12): args is the clicked row (0, 1, 2...), not the row's stored value; page r starts at
+	-- item r * 20 + 1. Before, page 2 showed items 2-21 and page 3 items 3-22.
+	local startIndex = selectedStart * 20 + 1
 	local endIndex = startIndex + 19
 
 	if (endIndex > #self.categories[categoryIndex].items) then
@@ -1301,6 +1303,7 @@ function DecorVendor:openItemMenu(pPlayer, categoryIndex, startIndex, endIndex)
 	end
 
 	writeData(SceneObject(pPlayer):getObjectID() .. ":decorVendorCategory", categoryIndex)
+	writeData(SceneObject(pPlayer):getObjectID() .. ":decorVendorStart", startIndex) -- Solo fix: rows are relative to the page
 
 	local sui = SuiListBox.new("DecorVendor", "handleItemSelection")
 	sui.setTitle(category.name)
@@ -1334,7 +1337,15 @@ function DecorVendor:handleItemSelection(pPlayer, pSui, eventIndex, args)
 		return
 	end
 
-	local itemIndex = selectedIndex + 1
+	local pageStart = readData(SceneObject(pPlayer):getObjectID() .. ":decorVendorStart")
+	deleteData(SceneObject(pPlayer):getObjectID() .. ":decorVendorStart")
+
+	if (pageStart == nil or pageStart < 1) then
+		pageStart = 1
+	end
+
+	-- Solo fix (Claude 12-12): args is the row on the shown page, so add the page start.
+	local itemIndex = pageStart + selectedIndex
 	local category = self.categories[categoryIndex]
 
 	if (category.items[itemIndex] == nil) then
