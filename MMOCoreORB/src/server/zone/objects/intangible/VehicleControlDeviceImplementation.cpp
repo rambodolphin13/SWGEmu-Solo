@@ -155,6 +155,13 @@ void VehicleControlDeviceImplementation::spawnObject(CreatureObject* player) {
 		vehicle = cast<CreatureObject*>(controlledObject.get());
 		vehicle->setCreatureLink(player);
 		vehicle->setControlDevice(_this.getReferenceUnsafeStaticCast());
+
+		// A stored vehicle keeps the direction it had when it was put away, pitch and roll
+		// included, so it could come back tilted. Spawn it level, facing the rider's
+		// heading. (Fix from SWG Ghosts.)
+		const Quaternion* dir = player->getDirection();
+		float heading = atan2f(2.f * (dir->getW() * dir->getY() + dir->getX() * dir->getZ()), 1.f - 2.f * (dir->getX() * dir->getX() + dir->getY() * dir->getY()));
+		vehicle->setDirection(Math::cos(heading / 2.f), 0.f, Math::sin(heading / 2.f), 0.f);
 	}
 
 	zone->transferObject(controlledObject, -1, true);

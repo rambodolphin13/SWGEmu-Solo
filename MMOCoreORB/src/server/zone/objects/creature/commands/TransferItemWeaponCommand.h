@@ -108,15 +108,33 @@ public:
 				int arrangementSize = objectToTransfer->getArrangementDescriptorSize();
 
 				if (arrangementSize > 0) {
-					const String& childArrangement = objectToTransfer->getArrangementDescriptor(0)->get(0);
+					// A two-handed weapon claims hold_r and hold_l. Stock only emptied the
+					// first slot (and passed a null object on when that one was empty but
+					// the left hand was not), so the swap failed. Empty every slot the
+					// weapon claims and put the items back if it still cannot go in.
+					// (Fix from SWG Ghosts.)
+					const Vector<String>* slots = objectToTransfer->getArrangementDescriptor(0);
+					Vector<ManagedReference<SceneObject*>> movedOut;
+					bool blocked = false;
 
-					ManagedReference<SceneObject*> objectToRemove = destinationObject->getSlottedObject(childArrangement);
+					for (int i = 0; slots != nullptr && i < slots->size(); ++i) {
+						ManagedReference<SceneObject*> occupant = destinationObject->getSlottedObject(slots->get(i));
 
-					if (!objectController->transferObject(objectToRemove, parent, -1, true, true))
-						return GENERALERROR;
+						if (occupant == nullptr || occupant == objectToTransfer || movedOut.contains(occupant))
+							continue;
 
-					if (!objectController->transferObject(objectToTransfer, destinationObject, transferType, true)) {
-						objectController->transferObject(objectToRemove, destinationObject, transferType, true);
+						if (!objectController->transferObject(occupant, parent, -1, true, true)) {
+							blocked = true;
+							break;
+						}
+
+						movedOut.add(occupant);
+					}
+
+					if (blocked || !objectController->transferObject(objectToTransfer, destinationObject, transferType, true)) {
+						for (int i = 0; i < movedOut.size(); ++i)
+							objectController->transferObject(movedOut.get(i), destinationObject, transferType, true);
+
 						return GENERALERROR;
 					}
 				}

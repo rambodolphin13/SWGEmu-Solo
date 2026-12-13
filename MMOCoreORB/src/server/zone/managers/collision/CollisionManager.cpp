@@ -629,6 +629,11 @@ bool CollisionManager::checkLineOfSight(SceneObject* object1, SceneObject* objec
 			if (scno == object2)
 				continue;
 
+			// A lair's nest/camp mesh is where its own creatures stand, so it must not
+			// block a shot at them ("You lost sight of your target"). (Fix from SWG Ghosts.)
+			if (scno != nullptr && scno->isLairObject())
+				continue;
+
 			try {
 				app = getCollisionAppearance(scno, 255);
 

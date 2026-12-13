@@ -3518,6 +3518,39 @@ float AiAgentImplementation::getMaxDistance() {
 	return 5.f;
 }
 
+// A pet that loses its follow target (store/call, peace after combat, a target that
+// leaves range) used to path back to homeLocation, which for a pet is the spot it was
+// called at, so it walked off across the map. Send it back to its owner instead,
+// unless the owner told it to stay, patrol or guard: then homeLocation is the spot the
+// owner chose and pathing home is right. (Idea from SWG Ghosts, narrowed for Stay.)
+static bool sendPetToOwner(AiAgentImplementation* agent) {
+	if (agent == nullptr || !agent->isPet() || agent->isRetreating())
+		return false;
+
+	ManagedReference<PetControlDevice*> pcd = agent->getControlDevice().get().castTo<PetControlDevice*>();
+
+	if (pcd != nullptr) {
+		unsigned int lastCommand = pcd->getLastCommand();
+
+		if (lastCommand == PetManager::STAY || lastCommand == PetManager::PATROL || lastCommand == PetManager::GUARD)
+			return false;
+	}
+
+	ManagedReference<CreatureObject*> owner = agent->getLinkedCreature().get();
+
+	if (owner == nullptr || owner->getZoneUnsafe() == nullptr || owner->getZoneUnsafe() != agent->getZoneUnsafe())
+		return false;
+
+	if (owner->isInvisible() || owner->isDead())
+		return false;
+
+	agent->setFollowObject(owner);
+	agent->storeFollowObject();
+	agent->setMovementState(AiAgent::FOLLOWING);
+
+	return true;
+}
+
 int AiAgentImplementation::setDestination() {
 	//info("setDestination start", true);
 
@@ -3554,6 +3587,9 @@ int AiAgentImplementation::setDestination() {
 		}
 		case AiAgent::LEASHING:
 			clearPatrolPoints();
+
+			if (sendPetToOwner(this))
+				break;
 
 			if (!homeLocation.isInRange(asAiAgent(), 4.0f)) {
 				homeLocation.setReached(false);
@@ -3606,7 +3642,8 @@ int AiAgentImplementation::setDestination() {
 			clearPatrolPoints();
 
 			if (followCopy == nullptr) {
-				setMovementState(AiAgent::PATHING_HOME);
+				if (!sendPetToOwner(this))
+					setMovementState(AiAgent::PATHING_HOME);
 				break;
 			}
 
@@ -4797,14 +4834,9 @@ void AiAgentImplementation::restoreFollowObject() {
 	Locker locker(&targetMutex);
 	ManagedReference<SceneObject*> obj = followStore.get();
 	locker.release();
-	if (obj == nullptr) {
-		setMovementState(AiAgent::PATHING_HOME);
-		return;
-	} else if (getCloseObjects() != nullptr && !getCloseObjects()->contains(obj.get())) {
-		setMovementState(AiAgent::PATHING_HOME);
-		return;
-	} else if (obj->isCreatureObject() && obj->asCreatureObject()->isInvisible()) {
-		setMovementState(AiAgent::PATHING_HOME);
+	if (obj == nullptr || (getCloseObjects() != nullptr && !getCloseObjects()->contains(obj.get())) || (obj->isCreatureObject() && obj->asCreatureObject()->isInvisible())) {
+		if (!sendPetToOwner(this))
+			setMovementState(AiAgent::PATHING_HOME);
 		return;
 	} else {
 		setFollowObject(obj);

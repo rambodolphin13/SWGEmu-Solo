@@ -123,10 +123,18 @@ Vector3 DestroyMissionObjectiveImplementation::findValidSpawnPosition(Zone* zone
 		}
 	}
 
-	if (tries == 128) {
-		//Failed to find a spawn point for the lair, fail mission.
-		getPlayerOwner()->sendSystemMessage("@mission/mission_generic:failed");
-		fail();
+	// Stock checked tries == 128 while the loop runs to 256: a spot found on exactly the
+	// 128th try failed the mission, and after 256 misses the lair went to the last
+	// *rejected* spot (inside rock or a building). Fall back to the mission area centre,
+	// which was checked when the mission was made. (Fix from SWG Ghosts.)
+	if (tries >= 256) {
+		newX = spawnActiveArea->getPositionX();
+		newY = spawnActiveArea->getPositionY();
+		height = zone->isWithinBoundaries(Vector3(newX, newY, 0)) ? zone->getHeight(newX, newY) : 0;
+
+		position.set(newX, height, newY);
+
+		info() << "Destroy mission " << mission->getObjectID() << ": no clear lair spot after " << tries << " tries, using the area centre";
 	}
 
 	//info("found with tries " + String::valueOf(tries), true);

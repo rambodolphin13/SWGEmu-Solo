@@ -256,6 +256,13 @@ public:
 			vehicle->setCurrentSpeed(0.f);
 			vehicle->incrementMovementCounter();
 
+			// The mounted transform carries the slope's pitch and roll onto the vehicle, so a
+			// speeder parked on a hill stood on its nose. Keep the heading, level the body.
+			// (Fix from SWG Ghosts; heading taken from the full quaternion, not just w/y.)
+			const Quaternion* dir = vehicle->getDirection();
+			float heading = atan2f(2.f * (dir->getW() * dir->getY() + dir->getX() * dir->getZ()), 1.f - 2.f * (dir->getX() * dir->getX() + dir->getY() * dir->getY()));
+			vehicle->setDirection(Math::cos(heading / 2.f), 0.f, Math::sin(heading / 2.f), 0.f);
+
 			auto data = new DataTransform(vehicle);
 
 			if (data != nullptr) {
