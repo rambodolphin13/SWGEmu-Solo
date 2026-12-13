@@ -2,11 +2,13 @@
 
 **Status — private testing, pending owner approval for live work.**
 
-[RELEASE-FILES.tsv](RELEASE-FILES.tsv) lists 65 candidate source files from 25 JTL implementation commits through `512b263baa`. Each row records the path, Git blob and result of the read-only DevKit comparison. At initial review, all 59 existing server files matched `5d18cf840e` after line ending normalization. Six new C++ headers were absent. The updated `space_helpers.lua` blob includes both the duty binding fix and recovery of an inactive matching assignment. Other changes in the shared checkout are outside this list.
+[RELEASE-FILES.tsv](RELEASE-FILES.tsv) lists 66 candidate source files from 26 JTL implementation commits through `45e4e4b248`. Each row records the path, Git blob and result of the read-only comparison. The original 59 existing server files and the subsequently reviewed SpaceCollisionManager.cpp matched `5d18cf840e` after line ending normalization. Six new C++ headers were absent. Other changes in the shared checkout are outside this list.
 
 ## Private flight evidence
 
-The Black Epsilon pilot accepted, started and ended the same duty twice. The Kessel sweep recorded 30 distinct fighter destructions, 10,000 credits and the Corvette assignment with staged contacts and invulnerability. Corvette destruction and the resulting mastery claim remain unverified. Two clients completed a seated jump, a standing return jump, shared combat XP and recovered the same ship after full logout. Graphical controls, individual disconnects and ordinary progression without staging still need coverage.
+The Black Epsilon pilot accepted, started and ended the same duty twice. The Kessel sweep recorded 30 distinct fighter destructions, 10,000 credits and the Corvette assignment with staged contacts and invulnerability. Two clients completed a seated jump, a standing return jump, shared combat XP and recovered the same ship after full logout. Graphical controls, individual disconnects and ordinary progression without staging still need coverage.
+
+The Corvette test staged the prior sweep and used close-range projectiles. Before the collision fix the reactor stayed at full health and the disabled ship self-destructed five minutes later. Afterward, the pilot damaged the reactor and bridge and destroyed the assigned ship. The journal win followed 400 ms later. Declann paid 25,000 credits once, and the pilot gained Imperial mastery and its sampled certifications. Surrender cleared those certifications and retained the existing badge. Check other capital ships during graphical acceptance because all radius-only component hardpoints share the corrected collision path.
 
 ## Before deployment
 

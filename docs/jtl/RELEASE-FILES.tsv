@@ -26,6 +26,7 @@ MMOCoreORB/bin/scripts/screenplays/space/squadrons/KesselMasterEncounterScreenpl
 MMOCoreORB/bin/scripts/screenplays/space/squadrons/VortexSquadronScreenplay.lua	cc0eb95447966c2812b3e9c4c4bc19bcec2e354d	different
 MMOCoreORB/bin/scripts/utils/space_helpers.lua	f6f99bffbc7083e17c9fe15ee65ea2ba0f7cb543	different
 MMOCoreORB/src/server/zone/managers/ship/ShipManager.cpp	979a5dbb8d98b84761364f881bbc8ddc69238c48	different
+MMOCoreORB/src/server/zone/managers/spacecollision/SpaceCollisionManager.cpp	985b44a230d7ddb9d42dd7951ce24b509b30255d	different
 MMOCoreORB/src/server/zone/managers/spacecombat/SpaceCombatManager.cpp	debe90a7f0eac8101948efd90fe97a9917e22a87	different
 MMOCoreORB/src/server/zone/managers/spacecombat/projectile/ShipProjectileMap.h	4447240f49622cdd1cd9c4a6b5a2237a2171d17c	different
 MMOCoreORB/src/server/zone/objects/creature/commands/Bstrike1Command.h	775bda9cd3bcea9c4c1ef590efcb02ddc098a351	different
