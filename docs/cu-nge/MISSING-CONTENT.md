@@ -286,10 +286,11 @@ deathtrooper research) and rare fish need more thought.
 Owner: "Go ahead and start on 1-3 now".
 
 - **Kashyyyk loot (94) and creature parts (70):** the 12-12 re-scan predates `nge_creature_loot` (live 12-12):
-  all 94 Kashyyyk pieces and 21 creature parts are in. Of the other 49: 33 are NGE heroic-instance junk (Echo Base
-  AT-AT/snowspeeder/wampa, Exar Kun, Star Destroyer) with no source here (our Hoth has no wampas), about 14 are
-  creature parts with no name in NGE, plus Mara Jade's com-number and Wedge's autograph. Nothing built.
-- **GCW armor display pieces (57):** each uses the worn armor model we already sell (stormtrooper, scout, shock,
+  all 94 Kashyyyk pieces and 21 creature parts are in. Of the other 49: 27 are NGE heroic-instance junk (Echo Base
+  AT-AT/snowspeeder/wampa/tauntaun, Exar Kun, Star Destroyer) with no source here (our Hoth has no wampas), 14 are
+  creature parts with no name in NGE, 6 are named parts (humanoid skull, two arm bones, lizard scale, mantis arm, a
+  horn named "Hide") not yet given a source, plus Mara Jade's com-number and Wedge's autograph. Nothing built.
+- **GCW armor display pieces (57):** each uses a worn armor model already in our client (stormtrooper, scout, shock,
   Rebel assault/battle, marine). Left out. **Deathtrooper outbreak pieces (60):** stock props under story names;
   no deathtrooper NPCs here. Left out (a future deathtrooper event could drop them). **Trader collections:** the
   assembled Posed IG-88 and Posed Stormtrooper statues have new models: on the decor vendor in `nge_collections4`;
