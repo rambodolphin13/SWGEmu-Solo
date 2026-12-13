@@ -260,11 +260,20 @@ local function check(route)
             local tracking = name == "Rsf" and "MASTER_QUEST_STRING" or "TIER4_QUEST_STRING_MASTER"
             local tracked = squad[tracking .. (stage == 1 and "" or "_2")]
             assert(tracked.type == "destroy" and tracked.name == key, "wrong trainer quest " .. tracked.name)
+            local routesShown = 0
+            local previous = player.sendSystemMessage
+            function player:sendSystemMessage(message)
+                if type(message) == "string" and message:find("/hyperspace kessel", 1, true) then
+                    routesShown = routesShown + 1
+                end
+            end
             if stage == 1 then
                 accept(master, "briefing", "accept_master_mission")
             else
                 accept(master, "second_assignment_intro", "accept_second_master_mission")
             end
+            player.sendSystemMessage = previous
+            assert(routesShown == 1, "missing or repeated Kessel directions for " .. key)
             local active = "spacequest/destroy/" .. key
             assert(player.starts == stage and player:isJournalQuestActive(active))
             assert(player.datapad.kind == "destroy" and player.datapad.name == key)

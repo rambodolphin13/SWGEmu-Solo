@@ -45,7 +45,7 @@ local SpaceHelpers = require("utils.space_helpers")
 	  space_light1 IS this build's Kessel sector (kessel lootship patrol points live
 	  in ship_mobile/patrol_points/space_light1.lua; zone enabled in bin/conf/config.lua).
 	  The Stage 2 master encounter runs there, at the documented Kessel exit geometry.
-	  Stage 1 (master_*_1) stays in each chain's existing questZone.
+	  Both stages use the same Kessel hyperspace destination.
 
 ]]
 
@@ -73,7 +73,16 @@ KESSEL_CORVETTE_TRIGGER_RANGE = 1500          -- spawn as the pilot approaches t
 	Require the current private corvette at the Kessel rendezvous. Ordinary
 	convoys can share its ship type and generate group kill notifications.
 ]]
+local function startKesselQuest(self, pPlayer, pNpc)
+	SpaceDestroyScreenplay.startQuest(self, pPlayer, pNpc)
+	if (pPlayer ~= nil and SceneObject(pPlayer):getZoneName() ~= self.questZone
+			and SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		CreatureObject(pPlayer):sendSystemMessage("To reach Kessel, launch in a ship with a hyperdrive and type /hyperspace kessel")
+	end
+end
+
 KesselCorvetteEncounter = SpaceDestroyScreenplay:new {
+	startQuest = startKesselQuest,
 	className = "KesselCorvetteEncounter",
 
 	questName = "",
@@ -575,6 +584,7 @@ end
 
 -- Imperial pilots: weaken the Rebel battlegroup -- destroy 30 Rebel fighters/gunboats.
 destroy_master_imperial_1 = SpaceDestroyScreenplay:new {
+	startQuest = startKesselQuest,
 	className = "destroy_master_imperial_1",
 	notifyDestroyedShip = kesselKill,
 	completeQuest = finishSweep,
@@ -696,6 +706,7 @@ registerScreenPlay("destroy_master_imperial_1", true)
 
 -- Rebel / Freelancer-rebel pilots: weaken the Imperial battlegroup -- 30 TIEs/gunboats.
 destroy_master_rebel_1 = SpaceDestroyScreenplay:new {
+	startQuest = startKesselQuest,
 	className = "destroy_master_rebel_1",
 	notifyDestroyedShip = kesselKill,
 	completeQuest = finishSweep,

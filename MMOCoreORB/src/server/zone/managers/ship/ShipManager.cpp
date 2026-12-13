@@ -120,6 +120,13 @@ void ShipManager::loadHyperspaceLocations() {
 		hyperspaceZones.put(name, zone);
 	}
 	delete iffStream;
+
+	// The stock map omits Kessel. Give pilots a text destination through
+	// the normal hyperspace command, clear of the outer patrol spawns.
+	if (!hyperspaceLocationExists("kessel")) {
+		hyperspaceLocations.put("kessel", Vector3(0, 0, 0));
+		hyperspaceZones.put("kessel", "space_light1");
+	}
 }
 
 void ShipManager::loadShipComponentData() {
