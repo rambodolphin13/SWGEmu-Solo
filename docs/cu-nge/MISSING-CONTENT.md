@@ -248,3 +248,11 @@ taking off is `transferItemMisc` to the inventory):
 - An arm put on over a long-sleeve jacket (both use bicep_r) is kept and the jacket comes off.
 - Not checked: how the arm looks (needs the real client: does it replace the bare arm, how sleeves look), relog,
   other species, the forearm and hand pieces (Codex: the hand slot is missing from both slot tables).
+
+## Tusken collection pieces (2026-12-12 21:55, Claude)
+
+Owner: "go ahead and do 1 and 2". The pre-CU client has no collection system (no `datatables/collection`, no
+collection window) and Core3 has none, so NGE collections can't work as collections here. NGE's Tusken pieces became
+plain rare drops: `DevKit/mods/nge_tusken_relics` (11 relics at 3% on every Tusken, the Tusken King's rifle as a 25%
+trophy). Built, sandbox 18/18, not installed. NGE collection items use object type 8235, which Core3 doesn't know:
+any later collection batch needs gameObjectType 8211 in its server templates.

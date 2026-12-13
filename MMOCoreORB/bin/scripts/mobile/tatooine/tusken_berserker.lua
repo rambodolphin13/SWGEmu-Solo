@@ -38,6 +38,12 @@ tusken_berserker = Creature:new {
 				{group = "nge_tusken_junk", chance = 10000000}
 			},
 			lootChance = 1000000 -- Solo (goal 7, nge_tusken_loot)
+		},
+		{
+			groups = {
+				{group = "nge_tusken_relics", chance = 10000000}
+			},
+			lootChance = 300000 -- Solo (goal 7, nge_tusken_relics)
 		}
 	},
 
