@@ -23,7 +23,6 @@ GalacticGuidePages = {
 			.. "- Your other characters on this account travel with you as companions.\n"
 			.. "- The Jawa market outside the Mos Eisley starport sells deeds, gear, vehicles, ships and decor.\n"
 			.. "- Dancer and musician buffers work in the cantinas.\n"
-			.. "- The Mos Eisley cantina and starport are full of residents who remember you.\n"
 			.. "- You can found a business, store resources in a Resource Depot and open a better bank account.\n"
 			.. "- Starfighters can fly over planets as well as in space.\n\n"
 			.. "Pick a topic for the details. Most pages can put a waypoint in your datapad.",
@@ -78,14 +77,10 @@ GalacticGuidePages = {
 	},
 	{
 		id = "living_world",
-		title = "Living World residents",
-		sources = { "docs/living-world/LAYER-1-SPEC.md", "custom_scripts/living_world/" },
-		text = "The Mos Eisley cantina and starport have regulars: about thirty residents with their own names, "
-			.. "trades and daily routines. They come and go with the time of day, sit at tables, dance, play "
-			.. "music and wait for shuttles.\n\n"
-			.. "Say hello when you're near one. They answer, and they remember you: the next time you meet, "
-			.. "they greet you by name. Some chat among themselves while you're around.\n\n"
-			.. "More cities and more things for them to do (crafting, trading, hunting) are planned.",
+		title = "Living World",
+		sources = { "docs/living-world/PLAYER-BOTS-SPEC.md", "custom_scripts/living_world/config.lua" },
+		text = "The scheduled residents have left the Mos Eisley cantina and starport. "
+			.. "You can still visit the cantina for dancer and musician buffs.",
 		waypoints = {
 			{ planet = "tatooine", cell = 1082877, label = "Mos Eisley cantina (Galactic Guide)" },
 		},
