@@ -246,7 +246,9 @@ function kaydineConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, sel
 
 	-- Mission Rewards
 	elseif (screenID == "fourth_mission_success") then
-		setQuestStatus(playerID .. RsfSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward", 1)
+		if (not SpaceHelpers:claimPilotMissionReward(pPlayer, RsfSquadronScreenplay.TIER2_QUEST_STRING_4)) then
+			return pClonedScreen
+		end
 		escort_naboo_privateer_15:rewardPlayer(pPlayer)
 	elseif (screenID == "turnover_intelligence") then
 		setQuestStatus(playerID .. RsfSquadronScreenplay.TIER2_QUEST_STRING_3.name .. ":reward", 1)

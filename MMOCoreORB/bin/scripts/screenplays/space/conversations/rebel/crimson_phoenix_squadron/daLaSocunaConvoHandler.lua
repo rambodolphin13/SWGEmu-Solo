@@ -844,7 +844,7 @@ function daLaSocunaConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 			end
 		end
 
-		if (SpaceHelpers:hasCompletedPilotTier(pPlayer, "rebel_navy", 2) and ghost:getPilotTier() == 2) then
+		if (ghost:getPilotTier() == 2 and SpaceHelpers:canPromoteAfterTierTwoLesson(pPlayer, "rebel_navy", CrimsonPhoenixSquadronScreenplay.TIER2_QUEST_STRING_4)) then
 			-- Increment pilot to Tier 3!
 			ghost:incrementPilotTier()
 		end

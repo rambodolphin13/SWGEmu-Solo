@@ -723,7 +723,7 @@ function akalColzetConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 			end
 		end
 
-		if (ghost:getPilotTier() <= 2 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "imperial_navy", 2)) then
+		if (ghost:getPilotTier() == 2 and SpaceHelpers:canPromoteAfterTierTwoLesson(pPlayer, "imperial_navy", StormSquadronScreenplay.TIER2_QUEST_STRING_3)) then
 			-- Increment pilot to Tier 3!
 			ghost:incrementPilotTier()
 		end
@@ -735,9 +735,9 @@ function akalColzetConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 		return pClonedScreen
 	-- Tier 2 mission rewards
 	elseif (screenID == "tier2_third_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. StormSquadronScreenplay.TIER2_QUEST_STRING_3.name .. ":reward", 1)
+		if (not SpaceHelpers:claimPilotMissionReward(pPlayer, StormSquadronScreenplay.TIER2_QUEST_STRING_3)) then
+			return pClonedScreen
+		end
 		SpaceHelpers:clearSpaceQuest(pPlayer, StormSquadronScreenplay.TIER2_QUEST_STRING_3.type, StormSquadronScreenplay.TIER2_QUEST_STRING_3.name, false)
 		StormSquadronScreenplay:clearTier2DutyQuests(pPlayer)
 

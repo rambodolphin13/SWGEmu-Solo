@@ -882,7 +882,9 @@ function dravisConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, sele
 	-- Tier 2 Mission Rewards
 	elseif (screenID == "tier2_fourth_mission_success") then
 		local playerID = CreatureObject(pPlayer):getObjectID()
-		setQuestStatus(playerID .. SmugglerSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward", 1)
+		if (not SpaceHelpers:claimPilotMissionReward(pPlayer, SmugglerSquadronScreenplay.TIER2_QUEST_STRING_4)) then
+			return pClonedScreen
+		end
 		assassinate_tatooine_privateer_tier2_2a:rewardPlayer(pPlayer)
 		setQuestStatus(playerID .. "SmugglerSquadronScreenplay:shamdon_finished", 1)
 

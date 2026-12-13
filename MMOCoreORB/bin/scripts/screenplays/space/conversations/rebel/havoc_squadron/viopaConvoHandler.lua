@@ -105,12 +105,15 @@ function viopaConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		return convoTemplate:getScreen("has_mission")
 
 	-- Check if players have all the tier2 skill boxes and finished the last mission, then send them to next trainer
-	elseif (questFourComplete and completedTier2) then
+	elseif (questFourComplete and completedTier2 and getQuestStatus(playerID .. HavocSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward") == "1") then
 		-- Player has all the skill boxes, they should be tier 3. Increment if not proper
 		if (ghost:getPilotTier() <= 2) then
 			ghost:incrementPilotTier()
 		end
 
+		if (ghost:getPilotTier() == 3) then
+			SpaceHelpers:addAqzowWaypoint(pPlayer)
+		end
 		return convoTemplate:getScreen("completed_viopa")
 
 	-- Reward Checks
@@ -285,7 +288,7 @@ function viopaConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 			end
 		end
 
-		if (SpaceHelpers:hasCompletedPilotTier(pPlayer, "rebel_navy", 2) and ghost:getPilotTier() <= 2) then
+		if (ghost:getPilotTier() == 2 and SpaceHelpers:canPromoteAfterTierTwoLesson(pPlayer, "rebel_navy", HavocSquadronScreenplay.TIER2_QUEST_STRING_4)) then
 			ghost:incrementPilotTier()
 		end
 
@@ -407,7 +410,7 @@ function viopaConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 
 	elseif (screenID == "go_to_arkon_charm" or screenID == "go_to_arkon_miss") then
 		-- Increment tier if needed when completing Viopa
-		if (SpaceHelpers:hasCompletedPilotTier(pPlayer, "rebel_navy", 2) and ghost:getPilotTier() <= 2) then
+		if (ghost:getPilotTier() == 2 and SpaceHelpers:canPromoteAfterTierTwoLesson(pPlayer, "rebel_navy", HavocSquadronScreenplay.TIER2_QUEST_STRING_4)) then
 			ghost:incrementPilotTier()
 		end
 	end

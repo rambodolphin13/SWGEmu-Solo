@@ -916,7 +916,7 @@ end
 function SpaceHelpers:addAqzowWaypoint(pPlayer)
 	if (pPlayer == nil) then return end
 	local pGhost = CreatureObject(pPlayer):getPlayerObject()
-	if (pGhost ~= nil) then
+	if (pGhost ~= nil and PlayerObject(pGhost):getWaypointAt(-6925, -5707, "yavin4") == nil) then
 		PlayerObject(pGhost):addWaypoint("yavin4", "@npc_spawner_n:aqzow", "@npc_spawner_n:aqzow", -6925, 0, -5707, -- Solo: stock Aqzow, Yavin 4 Labor Outpost
 			 WAYPOINT_BLUE, true, true, 0)
 	end
@@ -953,8 +953,24 @@ end
 function SpaceHelpers:addCorsecRamnaWaypoint(pPlayer)
 	if (pPlayer == nil) then return end
 	local pGhost = CreatureObject(pPlayer):getPlayerObject()
-	if (pGhost ~= nil) then
+	if (pGhost ~= nil and PlayerObject(pGhost):getWaypointAt(475, 4779, "lok") == nil) then
 		PlayerObject(pGhost):addWaypoint("lok", "@npc_spawner_n:ramna", "@npc_spawner_n:ramna", 475, 0, 4779, WAYPOINT_BLUE, true, true, 0)
+	end
+end
+
+function SpaceHelpers:addVyrkeWaypoint(pPlayer)
+	if (pPlayer == nil) then return end
+	local pGhost = CreatureObject(pPlayer):getPlayerObject()
+	-- Vyrke is indoors. Use the Emperor's Retreat building containing his
+	-- spawn cell from emperors_retreat.lua, not its local room coordinates.
+	local pCell = getSceneObject(1418875)
+	if (pGhost == nil or pCell == nil) then return end
+	local pBuilding = SceneObject(pCell):getParent()
+	if (pBuilding == nil) then return end
+	local x = math.floor(SceneObject(pBuilding):getWorldPositionX())
+	local y = math.floor(SceneObject(pBuilding):getWorldPositionY())
+	if (PlayerObject(pGhost):getWaypointAt(x, y, "naboo") == nil) then
+		PlayerObject(pGhost):addWaypoint("naboo", "@npc_spawner_n:vyrke", "@npc_spawner_n:vyrke", x, 0, y, WAYPOINT_BLUE, true, true, 0)
 	end
 end
 
@@ -1208,6 +1224,23 @@ function SpaceHelpers:hasCompletedPilotTier(pPlayer, factionString, tierNumber)
 
 	return CreatureObject(pPlayer):hasSkill("pilot_" .. factionString .. skillsTable[1] .. tierString) and CreatureObject(pPlayer):hasSkill("pilot_" .. factionString .. skillsTable[2] .. tierString) and
 			CreatureObject(pPlayer):hasSkill("pilot_" .. factionString .. skillsTable[3] .. tierString) and CreatureObject(pPlayer):hasSkill("pilot_" .. factionString .. skillsTable[4] .. tierString)
+end
+
+-- A fourth lesson can be earned on duty before the final story assignment.
+-- Use the receipt because Storm clears the journal at turn-in.
+function SpaceHelpers:canPromoteAfterTierTwoLesson(pPlayer, faction, final)
+	return self:hasCompletedPilotTier(pPlayer, faction, 2)
+		and getQuestStatus(CreatureObject(pPlayer):getObjectID() .. final.name .. ":reward") == "1"
+end
+
+-- Claim before applying rewards so a repeated reply cannot pay twice.
+function SpaceHelpers:claimPilotMissionReward(pPlayer, quest)
+	local key = CreatureObject(pPlayer):getObjectID() .. quest.name .. ":reward"
+	if (getQuestStatus(key) == "1" or not self:isSpaceQuestComplete(pPlayer, quest.type, quest.name)) then
+		return false
+	end
+	setQuestStatus(key, 1)
+	return true
 end
 
 -- @param pPlayer - pointer to check for skills

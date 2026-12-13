@@ -779,3 +779,42 @@ the server reported 440,999. The passing test clears the remaining XP
 after confirming the lesson. RSF, Vortex and Smuggler have distinct
 opening and payout journals. These runs establish acceptance only. They
 do not count as mission completions or extend the connected campaign.
+
+### Tier 2 turn-ins and Tier 3 assignments, December 13
+
+On the private `codex-jtl-five` restore, 12 headless runs passed 264 required
+checks. The nine standard tests staged the final combat outcome and prior
+skills. Trainers issued the receipt and referral, the pilot accepted the
+first Tier 3 assignment, and reopening the conversation showed the active
+mission. Times are Eastern. The four cash checks follow the configured
+5,000-credit awards. The other five scenarios check the receipt only.
+
+| Squadron | Start | Checks | Cash check | Extra lesson run |
+|---|---|---:|---|---|
+| Storm | 05:56:55 | 16 | Yes | |
+| Black Epsilon | 05:57:48 | 20 | | |
+| Inquisition | 05:58:44 | 15 | | 06:05:24, 23 checks |
+| Crimson Phoenix | 05:59:36 | 27 | Yes | |
+| Vortex | 06:00:39 | 14 | | |
+| Havoc | 06:01:28 | 21 | | 06:07:29, 39 checks |
+| CorSec | 06:02:25 | 19 | | 06:06:26, 26 checks |
+| RSF | 06:03:18 | 16 | Yes | |
+| Smuggler | 06:04:08 | 28 | Yes | |
+
+Three extra runs started one lesson earlier with staged XP and the prior
+mission result. The pilot learned Droid II, accepted the last Tier 2 mission
+and then used the same staged combat result. Viopa also sent the pilot to
+confront Vrak in Tyrena before offering the last assignment. The client
+used GM travel between trainers. No flight or graphical map check is implied.
+
+DevKit 1186b01 generates these private tests. From the DevKit root, run
+`python -B scenarios/jtl/gen_tier23.py` and optionally repeat with
+`--lessons`. Use `swg test run state/jtl-tier23/storm.json --as codex --sandbox NAME`
+on a disposable restore. Lesson files are under `state/jtl-tier23-lessons`.
+
+The offline Lua test reproduced early promotion from the last skill reply
+in Storm, Inquisition, Crimson Phoenix, Vortex, Havoc and CorSec. It also
+reproduced repeated payment in Storm, RSF and Smuggler. It now checks both
+lesson orders, the active mission gate, replayed replies, and replacement
+of deleted referral waypoints for Aqzow, Ramna and Vyrke. The Vyrke test
+uses a mock building for the Emperor's Retreat cell.

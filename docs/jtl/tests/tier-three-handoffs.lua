@@ -39,6 +39,7 @@ deleteStringData,writeData=noop,noop
 function readStringData() return "" end
 SpaceHelpers.completeSpaceQuestTask,SpaceHelpers.activateSpaceQuestTask=noop,noop
 function player:isJournalQuestTaskComplete() return false end
+if ... == "fixture" then return player,trainer,reset,routes end
 local function check(name,path,npc,planet)
     local faction,team=path:match("([^/]+)/([^/]+)/")
     local tree="pilot_"..(faction=="neutral" and faction or faction.."_navy")

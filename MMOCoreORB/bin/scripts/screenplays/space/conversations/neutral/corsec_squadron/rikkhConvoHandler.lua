@@ -80,13 +80,14 @@ function rikkhConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		return convoTemplate:getScreen("on_mission")
 
 	-- Check if players have all the tier2 skill boxes and finished the last mission, then send them to next trainer.
-	elseif (questFourComplete and completedTier2) then
+	elseif (questFourComplete and completedTier2 and getQuestStatus(playerID .. CorsecSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward") == "1") then
 		-- Players has all the skill boxes, they should be a tier 3. Increment if not proper
 		if (ghost:getPilotTier() <= 2) then
-			-- Increment pilot to Tier 2!
+			-- Increment pilot to Tier 3.
 			ghost:incrementPilotTier()
 		end
 
+		SpaceHelpers:addCorsecRamnaWaypoint(pPlayer)
 		return convoTemplate:getScreen("completed_rikkh")
 	-- Reward Checks
 	elseif (questFourComplete and getQuestStatus(playerID .. CorsecSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward") ~= "1") then
@@ -219,7 +220,7 @@ function rikkhConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 			end
 		end
 
-		if (ghost:getPilotTier() <= 2 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 2)) then
+		if (ghost:getPilotTier() == 2 and SpaceHelpers:canPromoteAfterTierTwoLesson(pPlayer, "neutral", CorsecSquadronScreenplay.TIER2_QUEST_STRING_4)) then
 			-- If player has all of the Tier 2 skills, increment their pilot tier
 			ghost:incrementPilotTier()
 		end
@@ -241,7 +242,9 @@ function rikkhConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selec
 	-- Mission Rewards
 	elseif (screenID == "fourth_mission_success") then
 		-- Give player the reward and update that they received it
-		setQuestStatus(playerID .. CorsecSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward", 1)
+		if (not SpaceHelpers:claimPilotMissionReward(pPlayer, CorsecSquadronScreenplay.TIER2_QUEST_STRING_4)) then
+			return pClonedScreen
+		end
 
 		-- Grant Reward
 		assassinate_corellia_privateer_tier2_4a:rewardPlayer(pPlayer)

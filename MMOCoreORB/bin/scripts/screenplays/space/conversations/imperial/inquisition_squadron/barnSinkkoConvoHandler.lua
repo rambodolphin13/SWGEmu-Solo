@@ -80,6 +80,9 @@ function barnSinkkoConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	elseif (isFaZoll and isInquisitionPilot and ghost:getPilotTier() >= 3) then
 		-- Repeat Fa'Zoll's proper Tier 2 completion handoff instead of falling back
 		-- to Sinkko's referral text, which incorrectly directs the pilot to Fa'Zoll.
+		if (ghost:getPilotTier() == 3) then
+			SpaceHelpers:addVyrkeWaypoint(pPlayer)
+		end
 		return convoTemplate:getScreen("tier2_completed")
 	elseif (isFaZoll and (not isInquisitionPilot or ghost:getPilotTier() < 2)) then
 		return convoTemplate:getScreen("go_to_next")
@@ -411,12 +414,13 @@ function barnSinkkoConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			return convoTemplate:getScreen("tier2_on_mission")
 
 		-- Player finished the final tier 2 mission and has all the tier 2 skill boxes
-		elseif (t2QuestFourComplete and completedTier2) then
+		elseif (t2QuestFourComplete and completedTier2 and getQuestStatus(playerID .. InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward") == "1") then
 			if (ghost:getPilotTier() <= 2) then
 				-- Increment pilot to Tier 3!
 				ghost:incrementPilotTier()
 			end
 
+			SpaceHelpers:addVyrkeWaypoint(pPlayer)
 			return convoTemplate:getScreen("tier2_completed")
 
 		-- Reward Checks
@@ -693,7 +697,7 @@ function barnSinkkoConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 			end
 		end
 
-		if (ghost:getPilotTier() <= 2 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "imperial_navy", 2)) then
+		if (ghost:getPilotTier() == 2 and SpaceHelpers:canPromoteAfterTierTwoLesson(pPlayer, "imperial_navy", InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4)) then
 			-- Increment pilot to Tier 3!
 			ghost:incrementPilotTier()
 		end
@@ -705,9 +709,9 @@ function barnSinkkoConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 		return pClonedScreen
 	-- Tier 2 mission rewards
 	elseif (screenID == "tier2_fourth_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward", 1)
+		if (not SpaceHelpers:claimPilotMissionReward(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4)) then
+			return pClonedScreen
+		end
 
 		assassinate_naboo_imperial_tier2_4:rewardPlayer(pPlayer)
 	elseif (screenID == "tier2_third_mission_success") then
