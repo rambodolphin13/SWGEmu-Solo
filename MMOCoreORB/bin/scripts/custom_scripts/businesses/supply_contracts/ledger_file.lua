@@ -1,0 +1,128 @@
+-- Solo: supply contracts v1, the ledger file (docs/businesses/SUPPLY-CONTRACTS-V1.md, "Persistence").
+--
+-- The ledger is one Lua data file (`return { ... }`), replaced atomically: write <path>.tmp, then rename over
+-- <path>. A crash leaves either the old or the new ledger, never half of one. A leftover .tmp is ignored.
+-- Plain data only (numbers, strings, booleans, tables). Keys are written sorted so diffs stay readable.
+
+SupplyContractsFileStore = {} -- global: core3 includeFile drops return values
+SupplyContractsFileStore.__index = SupplyContractsFileStore
+
+local function serialize(v, indent)
+	local t = type(v)
+	if t == "number" then
+		if v == math.floor(v) and v >= -2^53 and v <= 2^53 then
+			return string.format("%d", v)
+		end
+		return string.format("%.17g", v)
+	elseif t == "boolean" then
+		return tostring(v)
+	elseif t == "string" then
+		return string.format("%q", v)
+	elseif t == "table" then
+		local keys = {}
+		for k in pairs(v) do
+			table.insert(keys, k)
+		end
+		table.sort(keys, function(a, b)
+			local ta, tb = type(a), type(b)
+			if ta ~= tb then
+				return ta == "number"
+			end
+			return a < b
+		end)
+		local pad = indent .. "\t"
+		local parts = {}
+		for _, k in ipairs(keys) do
+			local key
+			if type(k) == "number" then
+				key = "[" .. string.format("%d", k) .. "]"
+			else
+				key = "[" .. string.format("%q", k) .. "]"
+			end
+			table.insert(parts, pad .. key .. " = " .. serialize(v[k], pad))
+		end
+		if #parts == 0 then
+			return "{}"
+		end
+		return "{\n" .. table.concat(parts, ",\n") .. "\n" .. indent .. "}"
+	end
+	error("ledger: cannot store a " .. t)
+end
+SupplyContractsFileStore.serialize = function(v) return serialize(v, "") end
+
+local function parse(text, name)
+	local chunk, err
+	if setfenv ~= nil then -- Lua 5.1
+		chunk, err = loadstring(text, name)
+		if chunk then
+			setfenv(chunk, {})
+		end
+	else
+		chunk, err = load(text, name, "t", {})
+	end
+	if chunk == nil then
+		return nil, err
+	end
+	local ok, data = pcall(chunk)
+	if not ok or type(data) ~= "table" then
+		return nil, "ledger did not return a table: " .. tostring(data)
+	end
+	return data
+end
+SupplyContractsFileStore.parse = parse
+
+function SupplyContractsFileStore.new(path)
+	local self = setmetatable({}, SupplyContractsFileStore)
+	self.path = path
+	return self
+end
+
+-- Returns the ledger, or nil when there is none yet. A file that exists but cannot be read is an error: the
+-- worker must stop rather than start a fresh ledger over real orders.
+function SupplyContractsFileStore:load()
+	local f = io.open(self.path, "r")
+	if f == nil then
+		return nil
+	end
+	local text = f:read("*a")
+	f:close()
+	local data, err = parse(text, "@" .. self.path)
+	if data == nil then
+		error("supply contracts ledger unreadable (" .. self.path .. "): " .. tostring(err), 0)
+	end
+	return data
+end
+
+function SupplyContractsFileStore:save(ledger)
+	local ok, text = pcall(serialize, ledger, "")
+	if not ok then
+		return false, text
+	end
+	local tmp = self.path .. ".tmp"
+	local f, err = io.open(tmp, "w")
+	if f == nil then
+		return false, err
+	end
+	local wrote, werr = f:write("-- Supply contracts ledger. Written by the server; do not edit while it runs.\nreturn ", text, "\n")
+	if not wrote then
+		f:close()
+		return false, werr
+	end
+	f:flush()
+	f:close()
+	local renamed, rerr = os.rename(tmp, self.path)
+	if not renamed then
+		return false, rerr
+	end
+	return true
+end
+
+-- The adapter shape core.lua expects ({ load = fn, save = fn }).
+function SupplyContractsFileStore:adapter()
+	return {
+		load = function() return self:load() end,
+		save = function(l) return self:save(l) end,
+	}
+end
+
+return SupplyContractsFileStore
