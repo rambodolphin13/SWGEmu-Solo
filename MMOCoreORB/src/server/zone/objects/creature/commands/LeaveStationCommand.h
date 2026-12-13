@@ -37,13 +37,11 @@ public:
 			return GENERALERROR;
 		}
 
-		// Clear Station State
-		creature->clearSpaceStates();
-
-		// Set Ship Interior State
-		creature->setState(CreatureState::SHIPINTERIOR);
-
-		if (parent->isPilotChair() || parent->isOperationsChair()) {
+		// Seated coordinates are local to the station. Returning them as cell
+		// coordinates puts the gunner at the room origin, away from the ladder.
+		const auto seatedPosition = creature->getPosition();
+		const auto movementCounter = creature->getMovementCounter();
+		if (parent->isPilotChair() || parent->isOperationsChair() || parent->isShipTurret()) {
 			creature->setPosition(parent->getPositionX(), parent->getPositionZ(), parent->getPositionY());
 		}
 
@@ -51,9 +49,13 @@ public:
 		creature->setMovementCounter(0);
 
 		if (!cell->transferObject(creature, -1, true)) {
+			creature->setPosition(seatedPosition.getX(), seatedPosition.getZ(), seatedPosition.getY());
+			creature->setMovementCounter(movementCounter);
 			return GENERALERROR;
 		}
 
+		creature->clearSpaceStates();
+		creature->setState(CreatureState::SHIPINTERIOR);
 		return SUCCESS;
 	}
 };
