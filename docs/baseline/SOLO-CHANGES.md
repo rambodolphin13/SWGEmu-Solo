@@ -13,7 +13,7 @@ below come from the diffs, not from commit titles. Paths are relative to the rep
 every line as "intended by the commit that made it", not as a protected rule.
 
 **Guards (Claude, 2026-12-13):**
-- `DevKit/tests/test_baseline.py`: a static check of 59 values from sections 1-6, 8-10 and 12 (XP and group
+- `DevKit/tests/test_baseline.py`: a static check of 60 values (plus the 8 mount rows) from sections 1-6, 8-10 and 12 (XP and group
   multipliers, XP cap x10, all four skill-point copies, starting money, veteran milestones, creation cooldown default,
   buffs, camp and trap XP, FRS costs, village phase, loot chances and rolls, area-loot range, mission limit,
   experimentation and factory speed, lots, city values, GCW, stored and active pet limits, mounts, vehicle call delay,
