@@ -24,6 +24,7 @@ SpaceInspectScreenplay = SpaceQuestLogic:new {
 
 	targetLocation = {},
 	spawnInspectTarget = false,
+	inspectOnly = false,
 	targetArrivalRadius = 500,
 }
 
@@ -517,6 +518,14 @@ function SpaceInspectScreenplay:inspectedShip(pPlayer, pTargetShip, cargoHash)
 
 	-- Complete task 1
 	SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 1, false)
+
+	-- A trap is identified by scanning the assigned ship. Never authorize docking.
+	if (self.inspectOnly) then
+		SpaceHelpers:activateSpaceQuestTask(pPlayer, self.questType, self.questName, 2, false)
+		SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 2, false)
+		createEvent(1000, self.className, "completeQuest", pPlayer, "true")
+		return 1
+	end
 
 	-- Activate the quest task 2
 	SpaceHelpers:activateSpaceQuestTask(pPlayer, self.questType, self.questName, 2, true)

@@ -355,21 +355,8 @@ inspect_vortex_mission_1 = SpaceInspectScreenplay:new {
 
 	targetLocation = {x = -3745, z = -3124, y = -658},
 	spawnInspectTarget = true,
+	inspectOnly = true, -- The client warns the pilot not to dock with this trap.
 }
-
-function inspect_vortex_mission_1:inspectedShip(pPlayer, pTargetShip, cargoHash)
-	if (pPlayer == nil or pTargetShip == nil or not self:veryifyShipTargetAndCargo(pTargetShip, cargoHash)) then
-		return 0
-	end
-
-	-- The original client task explicitly warns the pilot not to dock with the trap.
-	SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 1, false)
-	SpaceHelpers:activateSpaceQuestTask(pPlayer, self.questType, self.questName, 2, false)
-	SpaceHelpers:completeSpaceQuestTask(pPlayer, self.questType, self.questName, 2, false)
-	createEvent(1000, self.className, "completeQuest", pPlayer, "true")
-
-	return 1
-end
 
 registerScreenPlay("inspect_vortex_mission_1", true)
 

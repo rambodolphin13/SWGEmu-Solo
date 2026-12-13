@@ -51,3 +51,14 @@ assert(q:inspectedShip(1, 4, 12) == 0)
 assert(q:inspectedShip(1, 3, 12) == 1)
 assert(q:dockedShip(1, 3, 12) == 1 and data[key] == nil)
 assert(q:dockedShip(1, 3, 12) == 0 and completions == 1)
+
+-- The Vortex trap must match the pilot's active assignment just like a cargo scan.
+q.inspectOnly = true
+active = false
+assert(q:inspectedShip(1, 3, 12) == 0)
+active = true
+assert(q:inspectedShip(2, 3, 12) == 0)
+assert(q:inspectedShip(1, 4, 12) == 0)
+assert(q:inspectedShip(1, 3, 13) == 0 and completions == 1)
+assert(q:inspectedShip(1, 3, 12) == 1 and completions == 2)
+assert(data[key] == nil and q:dockedShip(1, 3, 12) == 0)
