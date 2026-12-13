@@ -631,3 +631,69 @@ offline with symbolic IDs. The flight client did not inspect the badge list.
 **Remaining flight coverage.** Fly Havoc story missions 2–4, the four duty missions and the two
 Kessel stages without staging journal results. The trainer runs cover the final lesson or
 handoff through the master award. Earlier missions across the nine squadrons still have gaps.
+
+## Connected squadron flights
+
+December 12, 2026, Testcodex in disposable sandboxes. These runs reset the test pilot,
+provide a Z-95 and invulnerability, and use ground teleports. The trainers enlisted the
+pilot and assigned the missions. The pilot flew to the waypoints, fired on actual
+ships, returned to the trainer and collected payment. These scenarios do not create
+combat targets, script kills, grant completed quests or set reward flags.
+
+| Start (Eastern) | Sandbox | Scenario | Required matches | Payment |
+|---|---|---|---:|---|
+| 18:11:37 | codex-patrol | `jtl/rsf-chain-1` | 19/19 | 100 |
+| 18:14:11 | codex-patrol | `jtl/havoc-chain-1` | 21/21 | 100 |
+| 18:18:32 | codex-flight | `jtl/inquisition-chain-3` | 68/68 | 100, 200, 500 |
+| 18:20:56 | codex-routes | `jtl/havoc-chain-2` | 46/46 | 100, 200 |
+| 19:00:17 | codex-routes | `jtl/rsf-chain-2` | 48/48 | 100, 200 |
+
+**Inquisition.** The first run found only one cadet. The route now allows up to
+three passes if the first circuit is sparse. A second run completed the escort
+but stopped at the report prompt, leaving two payment checks unmet. The final run
+answered Sinkko, reached the reward screen and received the 500 credits. The pilot
+had already earned both earlier rewards, killed four ambient cadets and accepted
+the third assignment in the same conversation as the second payout. The third
+patrol led to a random rendezvous at point four. The test matched the assigned
+freighter ID and verified the owner before firing on attackers. The escort journal
+reported a win. The full three-mission run took just under 18 minutes.
+
+**Havoc.** The old second-mission markers were over 6 km from the closest spawn
+centres offering eligible fighters. One led directly to a Black Sun spawn. Server
+commit `0830a032bf` points all three to existing Imperial patrols with eligible
+TIE fighters. Mission criteria, population and rewards are unchanged. The test
+made three circuits and earned four credits toward the objective on the third
+pass. The targets can move away from the spawn centres.
+
+**RSF.** A generic Black Sun search mistook a passing Marauder for an ambusher.
+A later search found an unassigned fighter of the correct model. The pilot now
+flies clear of the nearby ambient patrol during the delayed ambush and verifies
+each target's mission owner. At 18:35:40 the second payment arrived but the
+test failed four checks because two ships needed another engagement. The same
+two IDs were destroyed after 145 plus 47 and 145 plus 6 shots. The revised test
+first allowed 340 shots. One subsequent run found only two ships, and another
+needed 502 shots over two attempts against one Black Sun Advanced. A previous
+payment flag also survived journal cleanup. The final test clears that flag
+before and after the run, prioritizes lighter ships, visits additional patrols
+and allows 720 shots on tougher targets. The final flight needed only the
+lighter ships, so the higher limit was not exercised. The first-patrol runs
+predate the additional RSF ownership checks. Havoc's two-mission flight
+predates the extra payment flag cleanup. DevKit revisions are f0867e8,
+b7bdb12 and 088ad3a. All 35 offline JTL tests passed.
+
+### Measuring coverage
+
+From DevKit, run `python -B scenarios/jtl/chain_report.py`. The report reads
+numbered story entries from the nine squadron scripts, including their individual
+ordering. It pairs receipts and rewards from a single passing sandbox flight
+per squadron. It never joins separate runs to extend a chain. It excludes
+staged lesson scenarios and counts neither duty missions nor Kessel mastery.
+This is a journal coverage index. It cannot establish that every side branch
+works or that unaided play is balanced.
+
+The December 12 report shows 19 of 145 numbered story entries in continuous
+runs from enlistment. Inquisition reached 3/16, Black Epsilon 2/18 and Storm
+2/15. CorSec, Crimson Phoenix, Havoc, RSF, Smuggler and Vortex each reached
+2/16. The next connected flights start with the earlier missions and extend
+through Inquisition's fourth assignment or the other squadrons' third.
+Earlier successful staged tests are separate evidence.
