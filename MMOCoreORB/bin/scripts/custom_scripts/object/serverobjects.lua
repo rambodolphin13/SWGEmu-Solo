@@ -96,3 +96,9 @@ includeFile("../custom_scripts/object/nge_kashyyyk_npcs/serverobjects.lua")
 
 -- nge_tusken_loot (swg tre finish)
 includeFile("../custom_scripts/object/nge_tusken_loot/serverobjects.lua")
+
+-- nge_som_decor (swg tre finish)
+includeFile("../custom_scripts/object/nge_som_decor/serverobjects.lua")
+
+-- nge_house_signs (swg tre finish)
+includeFile("../custom_scripts/object/nge_house_signs/serverobjects.lua")

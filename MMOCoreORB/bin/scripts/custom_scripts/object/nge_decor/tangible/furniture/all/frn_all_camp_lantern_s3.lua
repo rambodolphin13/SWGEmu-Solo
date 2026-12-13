@@ -1,0 +1,7 @@
+-- Written by swg tre finish (nge_decor); body from empty (no MTG or like template)
+
+object_tangible_furniture_all_frn_all_camp_lantern_s3 = object_tangible_furniture_all_shared_frn_all_camp_lantern_s3:new {
+
+}
+
+ObjectTemplates:addTemplate(object_tangible_furniture_all_frn_all_camp_lantern_s3, "object/tangible/furniture/all/frn_all_camp_lantern_s3.iff")

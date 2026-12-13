@@ -1,0 +1,139 @@
+-- Client templates (swg tre finish)
+
+object_tangible_wearables_backpack_shared_back_gmf_wings = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_back_gmf_wings.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_back_gmf_wings, "object/tangible/wearables/backpack/shared_back_gmf_wings.iff")
+
+object_tangible_wearables_backpack_shared_back_love_day_10_blue_wings = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_back_love_day_10_blue_wings.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_back_love_day_10_blue_wings, "object/tangible/wearables/backpack/shared_back_love_day_10_blue_wings.iff")
+
+object_tangible_wearables_backpack_shared_back_love_day_10_golden_wings = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_back_love_day_10_golden_wings.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_back_love_day_10_golden_wings, "object/tangible/wearables/backpack/shared_back_love_day_10_golden_wings.iff")
+
+object_tangible_wearables_backpack_shared_back_love_day_10_pink_wings = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_back_love_day_10_pink_wings.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_back_love_day_10_pink_wings, "object/tangible/wearables/backpack/shared_back_love_day_10_pink_wings.iff")
+
+object_tangible_wearables_backpack_shared_back_love_day_11_hue_wings = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_back_love_day_11_hue_wings.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_back_love_day_11_hue_wings, "object/tangible/wearables/backpack/shared_back_love_day_11_hue_wings.iff")
+
+object_tangible_wearables_backpack_shared_back_love_day_wings = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_back_love_day_wings.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_back_love_day_wings, "object/tangible/wearables/backpack/shared_back_love_day_wings.iff")
+
+object_tangible_wearables_backpack_shared_backpack_galactic_marine = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_galactic_marine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_galactic_marine, "object/tangible/wearables/backpack/shared_backpack_galactic_marine.iff")
+
+object_tangible_wearables_backpack_shared_backpack_gmf_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_gmf_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_gmf_01, "object/tangible/wearables/backpack/shared_backpack_gmf_01.iff")
+
+object_tangible_wearables_backpack_shared_backpack_krayt_skull = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_krayt_skull.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_krayt_skull, "object/tangible/wearables/backpack/shared_backpack_krayt_skull.iff")
+
+object_tangible_wearables_backpack_shared_backpack_rebel_snow_soldier = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_rebel_snow_soldier.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_rebel_snow_soldier, "object/tangible/wearables/backpack/shared_backpack_rebel_snow_soldier.iff")
+
+object_tangible_wearables_backpack_shared_backpack_s01_treasure_map = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_s01_treasure_map.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_s01_treasure_map, "object/tangible/wearables/backpack/shared_backpack_s01_treasure_map.iff")
+
+object_tangible_wearables_backpack_shared_backpack_s06_treasure_map = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_s06_treasure_map.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_s06_treasure_map, "object/tangible/wearables/backpack/shared_backpack_s06_treasure_map.iff")
+
+object_tangible_wearables_backpack_shared_backpack_s07 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_s07.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_s07, "object/tangible/wearables/backpack/shared_backpack_s07.iff")
+
+object_tangible_wearables_backpack_shared_backpack_s08 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_s08.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_s08, "object/tangible/wearables/backpack/shared_backpack_s08.iff")
+
+object_tangible_wearables_backpack_shared_backpack_s09 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_s09.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_s09, "object/tangible/wearables/backpack/shared_backpack_s09.iff")
+
+object_tangible_wearables_backpack_shared_backpack_snowtrooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_snowtrooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_snowtrooper, "object/tangible/wearables/backpack/shared_backpack_snowtrooper.iff")
+
+object_tangible_wearables_backpack_shared_backpack_tauntaun_skull = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_backpack_tauntaun_skull.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_backpack_tauntaun_skull, "object/tangible/wearables/backpack/shared_backpack_tauntaun_skull.iff")
+
+object_tangible_wearables_backpack_shared_empireday_rebel_endor_backpack = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_empireday_rebel_endor_backpack.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_empireday_rebel_endor_backpack, "object/tangible/wearables/backpack/shared_empireday_rebel_endor_backpack.iff")
+
+object_tangible_wearables_backpack_shared_empireday_sandtrooper_backpack = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_empireday_sandtrooper_backpack.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_empireday_sandtrooper_backpack, "object/tangible/wearables/backpack/shared_empireday_sandtrooper_backpack.iff")
+
+object_tangible_wearables_backpack_shared_ep3_chiss_poacher_backpack = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_ep3_chiss_poacher_backpack.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_ep3_chiss_poacher_backpack, "object/tangible/wearables/backpack/shared_ep3_chiss_poacher_backpack.iff")
+
+object_tangible_wearables_backpack_shared_ep3_chiss_poacher_player_backpack = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_ep3_chiss_poacher_player_backpack.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_ep3_chiss_poacher_player_backpack, "object/tangible/wearables/backpack/shared_ep3_chiss_poacher_player_backpack.iff")
+
+object_tangible_wearables_backpack_shared_fannypack_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_fannypack_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_fannypack_s01, "object/tangible/wearables/backpack/shared_fannypack_s01.iff")
+
+object_tangible_wearables_backpack_shared_padawan_pouch = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/backpack/shared_padawan_pouch.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_backpack_shared_padawan_pouch, "object/tangible/wearables/backpack/shared_padawan_pouch.iff")

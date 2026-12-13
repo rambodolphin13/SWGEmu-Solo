@@ -1,0 +1,7 @@
+-- Written by swg tre finish (nge_tcg); body from empty (no MTG or like template)
+
+object_tangible_tcg_series7_painting_commando = object_tangible_tcg_series7_shared_painting_commando:new {
+
+}
+
+ObjectTemplates:addTemplate(object_tangible_tcg_series7_painting_commando, "object/tangible/tcg/series7/painting_commando.iff")

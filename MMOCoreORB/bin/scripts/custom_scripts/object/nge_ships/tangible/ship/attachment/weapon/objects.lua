@@ -1,0 +1,265 @@
+-- Client templates (swg tre finish)
+
+object_tangible_ship_attachment_weapon_shared_arc170_turret_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_turret_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_turret_s01, "object/tangible/ship/attachment/weapon/shared_arc170_turret_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_arc170_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_weapon_s01, "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_arc170_weapon_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_weapon_s02, "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_arc170_weapon_s03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_weapon_s03, "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s03.iff")
+
+object_tangible_ship_attachment_weapon_shared_arc170_weapon_s04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_weapon_s04, "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s04.iff")
+
+object_tangible_ship_attachment_weapon_shared_arc170_weapon_s05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_weapon_s05, "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s05.iff")
+
+object_tangible_ship_attachment_weapon_shared_arc170_weapon_s06 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s06.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_weapon_s06, "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s06.iff")
+
+object_tangible_ship_attachment_weapon_shared_arc170_weapon_s07 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s07.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_arc170_weapon_s07, "object/tangible/ship/attachment/weapon/shared_arc170_weapon_s07.iff")
+
+object_tangible_ship_attachment_weapon_shared_defender_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_defender_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_defender_weapon_s01, "object/tangible/ship/attachment/weapon/shared_defender_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_defender_weapon_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_defender_weapon_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_defender_weapon_s02, "object/tangible/ship/attachment/weapon/shared_defender_weapon_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_defender_weapon_s03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_defender_weapon_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_defender_weapon_s03, "object/tangible/ship/attachment/weapon/shared_defender_weapon_s03.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s01, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s02, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s04, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s04.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s05, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s05.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s06 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s06.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon1_s06, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon1_s06.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s01, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s02, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s03, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s03.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s04, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s04.iff")
+
+object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_grievous_starship_weapon2_s05, "object/tangible/ship/attachment/weapon/shared_grievous_starship_weapon2_s05.iff")
+
+object_tangible_ship_attachment_weapon_shared_havoc_turret_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_havoc_turret_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_havoc_turret_s02, "object/tangible/ship/attachment/weapon/shared_havoc_turret_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_havoc_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_havoc_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_havoc_weapon_s01, "object/tangible/ship/attachment/weapon/shared_havoc_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_havoc_weapon_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_havoc_weapon_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_havoc_weapon_s02, "object/tangible/ship/attachment/weapon/shared_havoc_weapon_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s01, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s02, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s03, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s03.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s04, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s04.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s05, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s05.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s06 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s06.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s06, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s06.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s07 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s07.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon1_s07, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon1_s07.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s01, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s02, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s02.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s03, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s03.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s04, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s04.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s05, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s05.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s06 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s06.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s06, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s06.iff")
+
+object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s07 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s07.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_jedifighter_weapon2_s07, "object/tangible/ship/attachment/weapon/shared_jedifighter_weapon2_s07.iff")
+
+object_tangible_ship_attachment_weapon_shared_naboo_n1_weapon_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_naboo_n1_weapon_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_naboo_n1_weapon_s01, "object/tangible/ship/attachment/weapon/shared_naboo_n1_weapon_s01.iff")
+
+object_tangible_ship_attachment_weapon_shared_vwing_weapon_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_vwing_weapon_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_vwing_weapon_01, "object/tangible/ship/attachment/weapon/shared_vwing_weapon_01.iff")
+
+object_tangible_ship_attachment_weapon_shared_vwing_weapon_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_vwing_weapon_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_vwing_weapon_02, "object/tangible/ship/attachment/weapon/shared_vwing_weapon_02.iff")
+
+object_tangible_ship_attachment_weapon_shared_xwing_weapon1_neg_s07_0 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_xwing_weapon1_neg_s07_0.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_xwing_weapon1_neg_s07_0, "object/tangible/ship/attachment/weapon/shared_xwing_weapon1_neg_s07_0.iff")
+
+object_tangible_ship_attachment_weapon_shared_xwing_weapon1_pos_s07_0 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_xwing_weapon1_pos_s07_0.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_xwing_weapon1_pos_s07_0, "object/tangible/ship/attachment/weapon/shared_xwing_weapon1_pos_s07_0.iff")
+
+object_tangible_ship_attachment_weapon_shared_xwing_weapon2_pos_s07_1 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/weapon/shared_xwing_weapon2_pos_s07_1.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_weapon_shared_xwing_weapon2_pos_s07_1, "object/tangible/ship/attachment/weapon/shared_xwing_weapon2_pos_s07_1.iff")

@@ -15,6 +15,7 @@
 #include "server/zone/Zone.h"
 #include "server/zone/objects/region/CityRegion.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
+#include "server/zone/objects/tangible/banking/BankingManager.h"
 
 void BankTerminalMenuComponent::fillObjectMenuResponse(SceneObject* sceneObject, ObjectMenuResponse* menuResponse, CreatureObject* creature) const {
 	if (creature == nullptr)
@@ -33,6 +34,9 @@ void BankTerminalMenuComponent::fillObjectMenuResponse(SceneObject* sceneObject,
 	menuResponse->addRadialMenuItemToRadialID(20, 71, 3, "@sui:bank_join");
 	// Quit Bank - no checks here since there are error message stfs
 	menuResponse->addRadialMenuItemToRadialID(20, 72, 3, "@sui:bank_quit");
+
+	// Solo: Banking menu (goal 22, docs/banking/BANKING-V1.md).
+	BankingManager::instance()->fillTerminalMenu(sceneObject, menuResponse, creature);
 
 	TangibleObjectMenuComponent::fillObjectMenuResponse(sceneObject, menuResponse, creature);
 }
@@ -62,6 +66,12 @@ int BankTerminalMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, 
 		creature->sendSystemMessage("@city/city:youre_city_banned"); // you are banned from this city and may not use any of its public services and structures
 		return 0;
 	}
+
+	// Solo: Banking menu; also renews or lapses a paid account tier at every bank use.
+	if (BankingManager::instance()->handleTerminalMenu(sceneObject, creature, selectedID) == 0)
+		return 0;
+
+	BankingManager::instance()->checkRenewal(creature);
 
 	if (selectedID == WITHDRAW || selectedID == 20) {
 		ManagedReference<SuiBankTransferBox*> sui = new SuiBankTransferBox(sceneObject, creature, SuiWindowType::BANK_TRANSFER);
@@ -119,7 +129,8 @@ int BankTerminalMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, 
 		return 0;
 
 	} else if (selectedID == DEPOSIT) {
-		if (planet == playerZone->getZoneName() || GLOBALSAFETYDEPOSIT) {
+		// Solo: Gold and Platinum accounts open item storage at any bank (once you have joined one).
+		if (planet == playerZone->getZoneName() || GLOBALSAFETYDEPOSIT || (planet != "" && BankingManager::instance()->hasGlobalStorage(creature))) {
 			ManagedReference<SceneObject*> bank = creature->getSlottedObject("bank");
 			bank->openContainerTo(creature);
 		} else {

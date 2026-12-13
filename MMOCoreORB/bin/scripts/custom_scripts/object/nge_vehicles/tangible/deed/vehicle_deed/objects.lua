@@ -1,0 +1,97 @@
+-- Client templates (swg tre finish)
+
+object_tangible_deed_vehicle_deed_shared_basilisk_war_droid = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_basilisk_war_droid.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_basilisk_war_droid, "object/tangible/deed/vehicle_deed/shared_basilisk_war_droid.iff")
+
+object_tangible_deed_vehicle_deed_shared_grievous_wheel_bike_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_grievous_wheel_bike_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_grievous_wheel_bike_deed, "object/tangible/deed/vehicle_deed/shared_grievous_wheel_bike_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_hover_chair_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_hover_chair_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_hover_chair_deed, "object/tangible/deed/vehicle_deed/shared_hover_chair_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_landspeeder_desert_skiff_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_landspeeder_desert_skiff_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_landspeeder_desert_skiff_deed, "object/tangible/deed/vehicle_deed/shared_landspeeder_desert_skiff_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_landspeeder_lava_skiff_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_landspeeder_lava_skiff_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_landspeeder_lava_skiff_deed, "object/tangible/deed/vehicle_deed/shared_landspeeder_lava_skiff_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_landspeeder_tantive4_adv_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_landspeeder_tantive4_adv_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_landspeeder_tantive4_adv_deed, "object/tangible/deed/vehicle_deed/shared_landspeeder_tantive4_adv_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_mustafar_panning_droid = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_mustafar_panning_droid.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_mustafar_panning_droid, "object/tangible/deed/vehicle_deed/shared_mustafar_panning_droid.iff")
+
+object_tangible_deed_vehicle_deed_shared_pod_racer_one_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_pod_racer_one_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_pod_racer_one_deed, "object/tangible/deed/vehicle_deed/shared_pod_racer_one_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_pod_racer_two_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_pod_racer_two_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_pod_racer_two_deed, "object/tangible/deed/vehicle_deed/shared_pod_racer_two_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_podracer_anakin_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_podracer_anakin_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_podracer_anakin_deed, "object/tangible/deed/vehicle_deed/shared_podracer_anakin_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_snowspeeder_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_snowspeeder_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_snowspeeder_deed, "object/tangible/deed/vehicle_deed/shared_snowspeeder_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_tcg_at_pt_walker = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_tcg_at_pt_walker.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_tcg_at_pt_walker, "object/tangible/deed/vehicle_deed/shared_tcg_at_pt_walker.iff")
+
+object_tangible_deed_vehicle_deed_shared_tcg_military_transport_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_tcg_military_transport_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_tcg_military_transport_deed, "object/tangible/deed/vehicle_deed/shared_tcg_military_transport_deed.iff")
+
+object_tangible_deed_vehicle_deed_shared_vehicle_deed_mechno_chair = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_vehicle_deed_mechno_chair.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_vehicle_deed_mechno_chair, "object/tangible/deed/vehicle_deed/shared_vehicle_deed_mechno_chair.iff")
+
+object_tangible_deed_vehicle_deed_shared_vehicle_deed_organa_speeder = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_vehicle_deed_organa_speeder.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_vehicle_deed_organa_speeder, "object/tangible/deed/vehicle_deed/shared_vehicle_deed_organa_speeder.iff")
+
+object_tangible_deed_vehicle_deed_shared_walker_at_xt = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/vehicle_deed/shared_walker_at_xt.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_vehicle_deed_shared_walker_at_xt, "object/tangible/deed/vehicle_deed/shared_walker_at_xt.iff")

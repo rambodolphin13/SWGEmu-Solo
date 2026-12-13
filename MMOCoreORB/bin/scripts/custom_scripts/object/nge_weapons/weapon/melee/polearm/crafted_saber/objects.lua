@@ -1,0 +1,25 @@
+-- Client templates (swg tre finish)
+
+object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_gen4_heroic = SharedWeaponObjectTemplate:new {
+	clientTemplateFileName = "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_gen4_heroic.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_gen4_heroic, "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_gen4_heroic.iff")
+
+object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_gen4_heroic_s02 = SharedWeaponObjectTemplate:new {
+	clientTemplateFileName = "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_gen4_heroic_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_gen4_heroic_s02, "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_gen4_heroic_s02.iff")
+
+object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_pvp_bf = SharedWeaponObjectTemplate:new {
+	clientTemplateFileName = "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_pvp_bf.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_pvp_bf, "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_pvp_bf.iff")
+
+object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_pvp_bf_gen5 = SharedWeaponObjectTemplate:new {
+	clientTemplateFileName = "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_pvp_bf_gen5.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_weapon_melee_polearm_crafted_saber_shared_sword_lightsaber_polearm_pvp_bf_gen5, "object/weapon/melee/polearm/crafted_saber/shared_sword_lightsaber_polearm_pvp_bf_gen5.iff")

@@ -1,0 +1,79 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series5_shared_decorative_deathstar_hologram = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_deathstar_hologram.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_deathstar_hologram, "object/tangible/tcg/series5/shared_decorative_deathstar_hologram.iff")
+
+object_tangible_tcg_series5_shared_decorative_galactic_hunters_poster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_galactic_hunters_poster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_galactic_hunters_poster, "object/tangible/tcg/series5/shared_decorative_galactic_hunters_poster.iff")
+
+object_tangible_tcg_series5_shared_decorative_jedi_forms_painting = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_jedi_forms_painting.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_jedi_forms_painting, "object/tangible/tcg/series5/shared_decorative_jedi_forms_painting.iff")
+
+object_tangible_tcg_series5_shared_decorative_lcd_screen = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_lcd_screen.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_lcd_screen, "object/tangible/tcg/series5/shared_decorative_lcd_screen.iff")
+
+object_tangible_tcg_series5_shared_decorative_mustafar_diorama = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_mustafar_diorama.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_mustafar_diorama, "object/tangible/tcg/series5/shared_decorative_mustafar_diorama.iff")
+
+object_tangible_tcg_series5_shared_decorative_skywalker_statuette = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_skywalker_statuette.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_skywalker_statuette, "object/tangible/tcg/series5/shared_decorative_skywalker_statuette.iff")
+
+object_tangible_tcg_series5_shared_decorative_theater_poster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_theater_poster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_theater_poster, "object/tangible/tcg/series5/shared_decorative_theater_poster.iff")
+
+object_tangible_tcg_series5_shared_decorative_trench_run_diorama = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_decorative_trench_run_diorama.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_decorative_trench_run_diorama, "object/tangible/tcg/series5/shared_decorative_trench_run_diorama.iff")
+
+object_tangible_tcg_series5_shared_food_station_jabbas_roasting_spit = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_food_station_jabbas_roasting_spit.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_food_station_jabbas_roasting_spit, "object/tangible/tcg/series5/shared_food_station_jabbas_roasting_spit.iff")
+
+object_tangible_tcg_series5_shared_furniture_tie_fighter_chair = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_furniture_tie_fighter_chair.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_furniture_tie_fighter_chair, "object/tangible/tcg/series5/shared_furniture_tie_fighter_chair.iff")
+
+object_tangible_tcg_series5_shared_house_sign_tcg_hanging = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_house_sign_tcg_hanging.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_house_sign_tcg_hanging, "object/tangible/tcg/series5/shared_house_sign_tcg_hanging.iff")
+
+object_tangible_tcg_series5_shared_house_sign_tcg_standing = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_house_sign_tcg_standing.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_house_sign_tcg_standing, "object/tangible/tcg/series5/shared_house_sign_tcg_standing.iff")
+
+object_tangible_tcg_series5_shared_varactyl_armor_statue = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series5/shared_varactyl_armor_statue.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series5_shared_varactyl_armor_statue, "object/tangible/tcg/series5/shared_varactyl_armor_statue.iff")

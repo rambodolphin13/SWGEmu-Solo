@@ -1,0 +1,19 @@
+-- Client templates (swg tre finish)
+
+object_tangible_wearables_armor_kashyyykian_hunting_shared_armor_kashyyykian_hunting_bicep_l = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/armor/kashyyykian_hunting/shared_armor_kashyyykian_hunting_bicep_l.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_armor_kashyyykian_hunting_shared_armor_kashyyykian_hunting_bicep_l, "object/tangible/wearables/armor/kashyyykian_hunting/shared_armor_kashyyykian_hunting_bicep_l.iff")
+
+object_tangible_wearables_armor_kashyyykian_hunting_shared_armor_kashyyykian_hunting_bicep_r = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/armor/kashyyykian_hunting/shared_armor_kashyyykian_hunting_bicep_r.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_armor_kashyyykian_hunting_shared_armor_kashyyykian_hunting_bicep_r, "object/tangible/wearables/armor/kashyyykian_hunting/shared_armor_kashyyykian_hunting_bicep_r.iff")
+
+object_tangible_wearables_armor_kashyyykian_hunting_shared_armor_kashyyykian_hunting_chestplate = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/wearables/armor/kashyyykian_hunting/shared_armor_kashyyykian_hunting_chestplate.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_wearables_armor_kashyyykian_hunting_shared_armor_kashyyykian_hunting_chestplate, "object/tangible/wearables/armor/kashyyykian_hunting/shared_armor_kashyyykian_hunting_chestplate.iff")

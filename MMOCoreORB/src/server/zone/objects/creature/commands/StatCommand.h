@@ -5,6 +5,10 @@
 #ifndef STATCOMMAND_H_
 #define STATCOMMAND_H_
 
+#include "server/zone/managers/skill/StatBreakdown.h"
+
+// Solo: "/stat [word]" opens the stat breakdown window (StatBreakdown.h): every stat and where each part comes
+// from. A word narrows the list (e.g. "/stat rifle", "/stat medical", "/stat armour").
 class StatCommand : public QueueCommand {
 public:
 
@@ -20,6 +24,13 @@ public:
 
 		if (!checkInvalidLocomotions(creature))
 			return INVALIDLOCOMOTION;
+
+		if (!creature->isPlayerCreature())
+			return GENERALERROR;
+
+		String filter = arguments.toString().trim();
+
+		StatBreakdown::sendMainWindow(creature, filter);
 
 		return SUCCESS;
 	}

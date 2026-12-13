@@ -1,0 +1,49 @@
+-- Client templates (swg tre finish)
+
+object_tangible_ship_attachment_booster_shared_arc170_booster_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_arc170_booster_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_arc170_booster_s01, "object/tangible/ship/attachment/booster/shared_arc170_booster_s01.iff")
+
+object_tangible_ship_attachment_booster_shared_arc170_booster_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_arc170_booster_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_arc170_booster_s02, "object/tangible/ship/attachment/booster/shared_arc170_booster_s02.iff")
+
+object_tangible_ship_attachment_booster_shared_grievous_starship_booster_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_grievous_starship_booster_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_grievous_starship_booster_s01, "object/tangible/ship/attachment/booster/shared_grievous_starship_booster_s01.iff")
+
+object_tangible_ship_attachment_booster_shared_grievous_starship_booster_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_grievous_starship_booster_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_grievous_starship_booster_s02, "object/tangible/ship/attachment/booster/shared_grievous_starship_booster_s02.iff")
+
+object_tangible_ship_attachment_booster_shared_jedifighter_booster_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_jedifighter_booster_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_jedifighter_booster_s01, "object/tangible/ship/attachment/booster/shared_jedifighter_booster_s01.iff")
+
+object_tangible_ship_attachment_booster_shared_jedifighter_booster_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_jedifighter_booster_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_jedifighter_booster_s02, "object/tangible/ship/attachment/booster/shared_jedifighter_booster_s02.iff")
+
+object_tangible_ship_attachment_booster_shared_naboo_n1_booster_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_naboo_n1_booster_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_naboo_n1_booster_s01, "object/tangible/ship/attachment/booster/shared_naboo_n1_booster_s01.iff")
+
+object_tangible_ship_attachment_booster_shared_vwing_booster_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/ship/attachment/booster/shared_vwing_booster_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_ship_attachment_booster_shared_vwing_booster_01, "object/tangible/ship/attachment/booster/shared_vwing_booster_01.iff")

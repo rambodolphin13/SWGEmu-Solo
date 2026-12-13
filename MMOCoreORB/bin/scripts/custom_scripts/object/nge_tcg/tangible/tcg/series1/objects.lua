@@ -1,0 +1,139 @@
+-- Client templates (swg tre finish)
+
+object_tangible_tcg_series1_shared_decorative_bas_relief = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_bas_relief.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_bas_relief, "object/tangible/tcg/series1/shared_decorative_bas_relief.iff")
+
+object_tangible_tcg_series1_shared_decorative_chon_bust = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_chon_bust.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_chon_bust, "object/tangible/tcg/series1/shared_decorative_chon_bust.iff")
+
+object_tangible_tcg_series1_shared_decorative_computer_console_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_computer_console_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_computer_console_01, "object/tangible/tcg/series1/shared_decorative_computer_console_01.iff")
+
+object_tangible_tcg_series1_shared_decorative_computer_console_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_computer_console_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_computer_console_02, "object/tangible/tcg/series1/shared_decorative_computer_console_02.iff")
+
+object_tangible_tcg_series1_shared_decorative_display_case_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_display_case_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_display_case_01, "object/tangible/tcg/series1/shared_decorative_display_case_01.iff")
+
+object_tangible_tcg_series1_shared_decorative_display_case_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_display_case_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_display_case_02, "object/tangible/tcg/series1/shared_decorative_display_case_02.iff")
+
+object_tangible_tcg_series1_shared_decorative_dooku_bust = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_dooku_bust.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_dooku_bust, "object/tangible/tcg/series1/shared_decorative_dooku_bust.iff")
+
+object_tangible_tcg_series1_shared_decorative_drink_dispenser = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_drink_dispenser.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_drink_dispenser, "object/tangible/tcg/series1/shared_decorative_drink_dispenser.iff")
+
+object_tangible_tcg_series1_shared_decorative_fish_tank = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_fish_tank.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_fish_tank, "object/tangible/tcg/series1/shared_decorative_fish_tank.iff")
+
+object_tangible_tcg_series1_shared_decorative_indoor_fountain_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_indoor_fountain_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_indoor_fountain_01, "object/tangible/tcg/series1/shared_decorative_indoor_fountain_01.iff")
+
+object_tangible_tcg_series1_shared_decorative_indoor_fountain_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_indoor_fountain_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_indoor_fountain_02, "object/tangible/tcg/series1/shared_decorative_indoor_fountain_02.iff")
+
+object_tangible_tcg_series1_shared_decorative_indoor_garden_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_indoor_garden_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_indoor_garden_01, "object/tangible/tcg/series1/shared_decorative_indoor_garden_01.iff")
+
+object_tangible_tcg_series1_shared_decorative_indoor_garden_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_indoor_garden_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_indoor_garden_02, "object/tangible/tcg/series1/shared_decorative_indoor_garden_02.iff")
+
+object_tangible_tcg_series1_shared_decorative_jedi_library_bookshelf = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_jedi_library_bookshelf.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_jedi_library_bookshelf, "object/tangible/tcg/series1/shared_decorative_jedi_library_bookshelf.iff")
+
+object_tangible_tcg_series1_shared_decorative_painting_alliance_propaganda = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_painting_alliance_propaganda.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_painting_alliance_propaganda, "object/tangible/tcg/series1/shared_decorative_painting_alliance_propaganda.iff")
+
+object_tangible_tcg_series1_shared_decorative_painting_darth_vader = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_painting_darth_vader.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_painting_darth_vader, "object/tangible/tcg/series1/shared_decorative_painting_darth_vader.iff")
+
+object_tangible_tcg_series1_shared_decorative_painting_imperial_propaganda = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_painting_imperial_propaganda.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_painting_imperial_propaganda, "object/tangible/tcg/series1/shared_decorative_painting_imperial_propaganda.iff")
+
+object_tangible_tcg_series1_shared_decorative_painting_jedi_crest = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_painting_jedi_crest.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_painting_jedi_crest, "object/tangible/tcg/series1/shared_decorative_painting_jedi_crest.iff")
+
+object_tangible_tcg_series1_shared_decorative_painting_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_painting_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_painting_trooper, "object/tangible/tcg/series1/shared_decorative_painting_trooper.iff")
+
+object_tangible_tcg_series1_shared_decorative_statuette_darth_vader = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_statuette_darth_vader.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_statuette_darth_vader, "object/tangible/tcg/series1/shared_decorative_statuette_darth_vader.iff")
+
+object_tangible_tcg_series1_shared_decorative_statuette_princess_leia = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_decorative_statuette_princess_leia.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_decorative_statuette_princess_leia, "object/tangible/tcg/series1/shared_decorative_statuette_princess_leia.iff")
+
+object_tangible_tcg_series1_shared_target_creature_acklay_display = SharedStaticObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_target_creature_acklay_display.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_target_creature_acklay_display, "object/tangible/tcg/series1/shared_target_creature_acklay_display.iff")
+
+object_tangible_tcg_series1_shared_video_game_table = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/tcg/series1/shared_video_game_table.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_tcg_series1_shared_video_game_table, "object/tangible/tcg/series1/shared_video_game_table.iff")
