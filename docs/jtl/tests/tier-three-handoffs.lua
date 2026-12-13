@@ -32,7 +32,8 @@ function player:getFactionStanding() return 1000 end
 function ConvoScreen:setDialogTextStringId(value) self.leftDialog=value end
 cancelEvent,player.getRootParent,player.removeQuestMission=noop,noop,noop
 function getSceneObject(id) if id==42 then return player end end
-function player:getExperience() return (self.tier==3 or self.training) and 1000000 or 0 end
+-- Tier 3 lessons are mission rewards. Only Turoldine's Tier 4 lesson needs XP.
+function player:getExperience() return self.training and 1000000 or 0 end
 Logger={log=noop}
 deleteStringData,writeData=noop,noop
 function readStringData() return "" end
@@ -79,6 +80,8 @@ local function check(name,path,npc,planet)
     assert(player.tier==4 and player.skills[tree.."_droid_03"])
     -- The fourth mission may award items only. Reopening must never pay again.
     local paid=player.credits
+    t.handler:runScreenHandlers(t.template,player,t.npc,0,nextScreen)
+    assert(player.tier==4 and player.credits==paid,name.." repeated final lesson")
     open()
     assert(player.tier==4 and player.credits==paid)
     local mobile,convo,zone=table.unpack(fourth[name])
