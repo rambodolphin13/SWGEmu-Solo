@@ -3,6 +3,8 @@
 */
 
 #include "AccountCompanionManager.h"
+#include "NamedCompanionParty.h"
+#include "server/zone/objects/group/GroupObject.h"
 
 #include "conf/ConfigManager.h"
 #include "server/db/ServerDatabase.h"
@@ -1015,6 +1017,15 @@ bool AccountCompanionManager::prepareStandIn(CreatureObject* owner, PetControlDe
 	if (!canCallCompanion(owner, device))
 		return false;
 
+	// A friend can take the last slot during the outdoor call delay.
+	if (owner->containsPendingTask("party_recall")) {
+		auto group = owner->getGroup();
+		if (group != nullptr && !NamedCompanionParty::roomForCall(group->getGroupSize())) {
+			owner->sendSystemMessage("Could not complete the companion call: group is full.");
+			return false;
+		}
+	}
+
 	Reference<CreatureObject*> character = getCompanionCharacter(device);
 
 	if (character == nullptr)
@@ -1572,6 +1583,202 @@ void AccountCompanionManager::handleSuiClosed(CreatureObject* owner, uint64 devi
 		showPanel(owner, device);
 }
 
+// Only a live datapad device and an account roster entry can authorize a call.
+// Saved names are for display only. In particular, never substitute a reused name.
+class AccountCompanionManager::PartyRecall : public Task {
+	ManagedReference<CreatureObject*> owner;
+	NamedCompanionParty party;
+	String zone;
+	size_t index = 0;
+	int waiting = 0;
+
+	bool restore(AccountCompanionManager* manager, PetControlDevice* device, CreatureObject* character, const CompanionSettings& s) {
+		auto pet = device->getControlledObject();
+		if (pet == nullptr || pet->getZone() == nullptr || !pet->isAiAgent())
+			return false;
+
+		Locker lock(character, owner);
+		auto ghost = character->getPlayerObject();
+		if (ghost == nullptr || character->getZone() != nullptr || ghost->getAccountID() != owner->getPlayerObject()->getAccountID())
+			return false;
+
+		ghost->setScreenPlayData(TASK_SCREENPLAY, "set_fight", CompanionSettings::getFightKey(s.fight));
+		ghost->setScreenPlayData(TASK_SCREENPLAY, "set_leash", String::valueOf(s.leash));
+		auto toggle = [&](const String& key, bool value) {
+			ghost->setScreenPlayData(TASK_SCREENPLAY, key, value ? "on" : "off");
+		};
+		toggle("set_tank", s.tank);
+		toggle("set_specials", s.specials);
+		toggle("set_heal", s.heal);
+		toggle("set_rest", s.rest);
+		toggle("set_loot", s.loot);
+		toggle("set_gather", s.gather);
+		manager->cacheSettings(pet->getObjectID(), s);
+		owner->sendSystemMessage("Restored " + character->getFirstName() + ": " + CompanionSettings::getFightName(s.fight)
+			+ ", tank " + onOff(s.tank) + ", heal " + onOff(s.heal) + ".");
+		return true;
+	}
+
+public:
+	PartyRecall(CreatureObject* player, const NamedCompanionParty& saved)
+		: owner(player), party(saved), zone(player->getZone()->getZoneName()) {}
+
+	void run() override {
+		Locker lock(owner);
+		owner->removePendingTask("party_recall");
+		auto ghost = owner->getPlayerObject();
+		if (ghost == nullptr || !ghost->isOnline() || owner->getZone() == nullptr || owner->getZone()->getZoneName() != zone)
+			return;
+
+		auto manager = AccountCompanionManager::instance();
+		if (!manager->isEnabled())
+			return;
+
+		// Avoid querying the account database on every tick of a delayed call.
+		if (waiting && owner->containsPendingTask("call_pet") && waiting < 20) {
+			++waiting;
+			owner->addPendingTask("party_recall", this, 1000);
+			return;
+		}
+
+		const auto& m = party.members[index];
+		auto devices = manager->getCompanionDevices(owner);
+		ManagedReference<PetControlDevice*> device;
+		for (int i = 0; i < devices.size(); ++i) {
+			if (devices.get(i)->getCompanionCharacterID() == m.id)
+				device = devices.get(i);
+		}
+
+		Reference<CreatureObject*> character = manager->getCompanionCharacter(device);
+		auto group = owner->getGroup();
+		auto skip = [&](const String& reason) {
+			owner->sendSystemMessage("Skipped " + m.name + ": " + reason);
+		};
+
+		if (character == nullptr || character->getPlayerObject() == nullptr ||
+				character->getPlayerObject()->getAccountID() != ghost->getAccountID() ||
+				!manager->onAccountRoster(owner, m.id)) {
+			skip("character unavailable.");
+		} else if (character->getZone() != nullptr || character->getPlayerObject()->isOnline()) {
+			skip("character is logged in or logging out.");
+		} else if (device->getStatus() == 1) {
+			if (!restore(manager, device, character, m.settings))
+				skip("stand-in unavailable.");
+		} else if (waiting) {
+			skip("call interrupted.");
+		} else if (group != nullptr && !NamedCompanionParty::roomForCall(group->getGroupSize())) {
+			skip("group is full.");
+		} else if (owner->getPendingTask("call_pet") != nullptr) {
+			skip("another pet call is pending.");
+		} else {
+			// Same locks and checks as Call on the datapad. Outdoor calls may
+			// take 15s and share one pending task per player.
+			ManagedReference<TangibleObject*> pet = device->getControlledObject();
+			if (pet != nullptr && pet->isAiAgent()) {
+				Locker petLock(pet, owner);
+				Locker deviceLock(device);
+				device->callObject(owner);
+			}
+			if (device->getStatus() == 1) {
+				if (!restore(manager, device, character, m.settings))
+					skip("stand-in unavailable.");
+			} else if (owner->getPendingTask("call_pet") != nullptr) {
+				waiting = 1;
+				owner->addPendingTask("party_recall", this, 1000);
+				return;
+			} else {
+				skip("could not call this companion.");
+			}
+		}
+
+		waiting = 0;
+		if (++index < party.members.size())
+			owner->addPendingTask("party_recall", this, 1500); // allow cooldown and group invitation
+		else
+			owner->sendSystemMessage("Finished recalling " + party.name + ".");
+	}
+};
+
+bool AccountCompanionManager::onAccountRoster(CreatureObject* owner, uint64 id) {
+	auto server = owner->getZoneServer();
+	if (server == nullptr)
+		return false;
+
+	try {
+		StringBuffer where;
+		where << " WHERE account_id = " << owner->getPlayerObject()->getAccountID()
+			<< " AND galaxy_id = " << server->getGalaxyID() << " AND character_oid = " << id;
+		StringBuffer query;
+		query << "SELECT 1 FROM characters" << where.toString() << " UNION SELECT 1 FROM characters_dirty" << where.toString();
+		UniqueReference<ResultSet*> result(ServerDatabase::instance()->executeQuery(query));
+		return result != nullptr && result->next();
+	} catch (const Exception& e) {
+		error() << "party roster lookup failed: " << e.getMessage();
+		return false;
+	}
+}
+
+void AccountCompanionManager::handleParty(CreatureObject* owner, const String& args) {
+	auto ghost = owner->getPlayerObject();
+	if (ghost == nullptr || owner->getZone() == nullptr)
+		return;
+
+	int space = args.indexOf(" ");
+	String action = (space < 0 ? args : args.subString(0, space)).toLowerCase();
+	String name = space < 0 ? String("") : args.subString(space + 1).trim();
+	const String key = "party_v1";
+	NamedCompanionParty party;
+
+	if (action == "save" && NamedCompanionParty::validName(name)) {
+		party.name = name;
+		auto devices = getCompanionDevices(owner);
+		for (int i = 0; i < devices.size(); ++i) {
+			auto device = devices.get(i);
+			if (device->getStatus() != 1)
+				continue;
+			auto character = getCompanionCharacter(device);
+			if (character == nullptr)
+				continue;
+			Locker lock(character, owner);
+			party.members.push_back({character->getObjectID(), character->getFirstName(), readSettings(character)});
+		}
+		if (party.members.empty() || party.members.size() > 10) {
+			owner->sendSystemMessage("Call 1 to 10 companions before saving a party.");
+			return;
+		}
+		ghost->setScreenPlayData(TASK_SCREENPLAY, key, party.encode());
+		owner->sendSystemMessage("Saved party " + name + " with " + String::valueOf((int)party.members.size()) + " companions.");
+		return;
+	}
+
+	if (action != "list" && action != "recall" && action != "delete") {
+		owner->sendSystemMessage("/companion party save <name> (replaces your party, 1-24 letters, digits, _ or -), list, recall [name], delete <name>.");
+		return;
+	}
+	if (!party.decode(ghost->getScreenPlayData(TASK_SCREENPLAY, key))) {
+		owner->sendSystemMessage("No saved companion party.");
+		return;
+	}
+	if ((!name.isEmpty() || action == "delete") && name.toLowerCase() != party.name.toLowerCase()) {
+		owner->sendSystemMessage("Your saved party is " + party.name + ". Use that name.");
+		return;
+	}
+	if (action == "list") {
+		owner->sendSystemMessage("Saved party " + party.name + ":");
+		for (const auto& m : party.members)
+			owner->sendSystemMessage(m.name + ": " + CompanionSettings::getFightName(m.settings.fight)
+				+ ", tank " + onOff(m.settings.tank) + ", heal " + onOff(m.settings.heal) + ".");
+	} else if (action == "delete") {
+		ghost->deleteScreenPlayData(TASK_SCREENPLAY, key);
+		owner->sendSystemMessage("Deleted party " + party.name + ".");
+	} else if (owner->getPendingTask("party_recall") != nullptr) {
+		owner->sendSystemMessage("Party recall already in progress.");
+	} else {
+		owner->addPendingTask("party_recall", new PartyRecall(owner, party), 1200);
+		owner->sendSystemMessage("Recalling " + party.name + ".");
+	}
+}
+
 void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, const String& arguments) {
 	if (!isEnabled()) {
 		owner->sendSystemMessage("Companions are turned off on this server.");
@@ -1588,9 +1795,15 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		return;
 	}
 
+	if (verb == "party") {
+		handleParty(owner, rest);
+		return;
+	}
+
 	if (verb == "help") {
 		owner->sendSystemMessage("/companion: all companions. /companion <name>: that companion's window. "
-			"/companion call <name>, /companion store [<name>|all], /companion status. Names can be shortened.");
+			"/companion call <name>, /companion store [<name>|all], /companion status. Names can be shortened. "
+			"/companion party for saved party commands.");
 		return;
 	}
 

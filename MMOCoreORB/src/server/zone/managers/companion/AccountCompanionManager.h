@@ -264,6 +264,9 @@ private:
 	PetControlDevice* findCompanion(CreatureObject* owner, const String& name);
 
 	// Call or store through the device's own radial handler (all its checks). Returns false if already in that state.
+	class PartyRecall;
+	bool onAccountRoster(CreatureObject* owner, uint64 id);
+	void handleParty(CreatureObject* owner, const String& args);
 	bool callOrStore(CreatureObject* owner, PetControlDevice* device, bool call);
 
 	void setPanelReturn(CreatureObject* owner, PetControlDevice* device);
