@@ -522,6 +522,9 @@ bool StructureObjectImplementation::isOwnerOf(uint64 objid) const {
 }
 
 void StructureObjectImplementation::applyServerDowntime() {
+	if (!DowntimeClock::instance()->isTracking())
+		return;   // no clock this run: charge as stock, keep what this structure has absorbed
+
 	uint64 total = DowntimeClock::instance()->getTotalDowntime();
 	uint64 applied = downtimeAbsorbed == 0 ? DowntimeMath::UNSYNCED : downtimeAbsorbed - 1;
 

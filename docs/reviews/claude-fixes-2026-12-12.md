@@ -13,7 +13,11 @@ finding, adds offline-time rules 2, 3, 4, 6, 8 and 9, and lists what one deploy 
 | A forward jump was only seen by the 60 s heartbeat, so the first structure to update paid the whole jump | `DowntimeMath::Running::sample`: `getTotalDowntime()` checks for a jump under the clock mutex before returning, counts it once and saves it; the heartbeat uses the same code. | `JumpCountsOnceWhetherReadBeforeOrAfterTheBeat` (structures before and after the beat shift the same 8 days; the total grows once), `ReaderLeavesOrdinaryGapsToTheBeat`. |
 
 Still not covered at runtime, as Codex noted: harvester power use and hopper catch-up with real power (GM-made
-harvesters have no power), and database failure handling.
+harvesters have no power), and database failure handling. **Update 2026-12-13:** the harvester part is now covered
+(`offline/harvester-power-before`/`-after`, fake 72 h stop: hopper 5,407 vs 5,405 expected, power and maintenance
+only for running time); that run also found and fixed the GM read-out skipping the 48 h cap. Database failure:
+fixed by reading (`DowntimeClock::isTracking`: nothing resets its absorbed downtime when the clock has no database),
+not tested at runtime.
 
 ## New offline-time rules (owner's policy, 2026-12-10)
 

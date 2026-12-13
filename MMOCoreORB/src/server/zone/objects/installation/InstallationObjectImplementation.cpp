@@ -273,11 +273,9 @@ void InstallationObjectImplementation::updateInstallationWork() {
 	updateHopper(timeToWorkTill, shutdownAfterWork);
 }
 
-bool InstallationObjectImplementation::updateMaintenance(Time& workingTime) {
-
-	// Solo (goal 11): a stopped server charges no maintenance or power.
+void InstallationObjectImplementation::applyServerDowntime() {
 	uint32 maintenanceBefore = lastMaintenanceTime.getTime();
-	applyServerDowntime();
+	StructureObjectImplementation::applyServerDowntime();
 	uint32 downtimeSkipped = lastMaintenanceTime.getTime() > maintenanceBefore ? lastMaintenanceTime.getTime() - maintenanceBefore : 0;
 
 	// Solo (goal 11, rule 4, owner 2026-12-10): a harvester or generator still fills its hopper for a stop, but at
@@ -293,6 +291,12 @@ bool InstallationObjectImplementation::updateMaintenance(Time& workingTime) {
 			info() << "server downtime: hopper catch-up capped at 48 h (" << moved << " s skipped)";
 		}
 	}
+}
+
+bool InstallationObjectImplementation::updateMaintenance(Time& workingTime) {
+
+	// Solo (goal 11): a stopped server charges no maintenance or power; the hopper catches up at most 48 h of it.
+	applyServerDowntime();
 
 	Time now;
 

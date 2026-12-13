@@ -132,6 +132,12 @@ uint64 DowntimeClock::getTotalDowntime() {
 	return running.total;
 }
 
+bool DowntimeClock::isTracking() {
+	Locker locker(&mutex);
+	startLocked();
+	return database != nullptr;
+}
+
 void DowntimeClock::scheduleBeat() {
 	Core::getTaskManager()->scheduleTask([] () {
 		DowntimeClock::instance()->beat();

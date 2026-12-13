@@ -439,6 +439,9 @@ void VendorDataComponent::runVendorUpdate() {
 }
 
 void VendorDataComponent::applyServerDowntime() {
+	if (!DowntimeClock::instance()->isTracking())
+		return;   // no clock this run: charge as stock, keep what this vendor has absorbed
+
 	uint64 total = DowntimeClock::instance()->getTotalDowntime();
 	uint64 applied = downtimeAbsorbed == 0 ? DowntimeMath::UNSYNCED : downtimeAbsorbed - 1;
 	uint64 now = time(0);

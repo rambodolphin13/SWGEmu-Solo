@@ -145,6 +145,13 @@ class InstallationObject extends StructureObject {
 	public native boolean updateMaintenance(@dereferenced Time workingTime);
 
 	/**
+	 * Solo (goal 11): the structure's downtime shift, plus rule 4's 48 h cap on the hopper's catch-up. Done here, not
+	 * in updateMaintenance, so every caller of the shift (the GM read-out too) applies the cap (review 2026-12-13).
+	 * @pre { this locked }
+	 */
+	public native void applyServerDowntime();
+
+	/**
 	 * @param workingTime time till when harvester can work
 	 */
 	@local

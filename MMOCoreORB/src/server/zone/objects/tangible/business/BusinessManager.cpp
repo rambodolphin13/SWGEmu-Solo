@@ -1633,14 +1633,19 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 		uint64 absorbed = data->getDowntimeAbsorbed();
 		BusinessOperationsMath::Times times;
 
-		if (absorbed == 0) {
+		bool tracking = DowntimeClock::instance()->isTracking();
+
+		if (absorbed == 0 || !tracking) {
+			// Never synced, or no clock this run (review 2026-12-13): the old boot-time estimate, and the business
+			// keeps what it has absorbed so the next run with a clock doesn't count earlier stops again.
 			times = BusinessOperationsMath::computeTimes(data->getLastOperatedAt(), bootTime, now, downtimeCatchUpHours, clockJumpDays);
 		} else {
 			uint64 owed = totalDown + 1 > absorbed ? totalDown + 1 - absorbed : 0;
 			times = BusinessOperationsMath::computeTimesFromClock(data->getLastOperatedAt(), now, owed, downtimeCatchUpHours);
 		}
 
-		data->setDowntimeAbsorbed(totalDown + 1);
+		if (tracking)
+			data->setDowntimeAbsorbed(totalDown + 1);
 
 		if (times.clockCase == BusinessOperationsMath::CLOCK_FIRST) {
 			// Founded (or first seen by v2) just now: start the clock; nothing is owed for the time before.

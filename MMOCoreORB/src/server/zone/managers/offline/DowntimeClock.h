@@ -39,6 +39,11 @@ public:
 	// Seconds the server has been stopped in total. The first call (during startup) measures this stop.
 	uint64 getTotalDowntime();
 
+	// False when the solo_clock database could not be opened this run. Callers then leave their own "downtime
+	// absorbed" values alone (review 2026-12-13): resetting them to the run's total of 0 would make every structure
+	// count all earlier stops as owed again on the next run, and skip maintenance for the time since its last bill.
+	bool isTracking();
+
 	// For a whole system (all listings, say) rather than one object: the downtime it has not absorbed yet, which is
 	// then marked absorbed (saved under `key`). The first call for a key only syncs and returns 0.
 	uint64 takeDowntime(uint64 key);
