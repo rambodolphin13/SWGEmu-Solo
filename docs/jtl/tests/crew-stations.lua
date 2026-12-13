@@ -78,6 +78,30 @@ check(PilotSeatMenuComponent,120,15,"pilot")
 check(ShipOperationsMenuComponent,120,16,"ops")
 check(ShipTurretMenuComponent,120,17,"gunner")
 check(ShipTurretMenuComponent,121,18,"gunner")
+-- Core3 can reuse a binding for consecutive SceneObject lookups. The second
+-- lookup must not redirect position writes from the passenger to the console.
+local original, bound = SceneObject, nil
+local wrapper = setmetatable({}, {__index=function(_, method)
+    return function(_, ...) return bound[method](bound, ...) end
+end})
+function SceneObject(object) bound=object return wrapper end
+station.getPositionX,station.getPositionZ,station.getPositionY=p.getPositionX,p.getPositionZ,p.getPositionY
+station.setPosition=p.setPosition
+station:setPosition(-4.28,-0.303,0.023)
+for _,arrangement in ipairs({15,16,17,18,17}) do
+    reset()
+    station.ship={}
+    assert(not SpaceHelpers:enterShipStation(p,station,"gunner",arrangement))
+    onDeck()
+    reset()
+    station.reject=true
+    assert(not SpaceHelpers:enterShipStation(p,station,"gunner",arrangement))
+    onDeck()
+    reset()
+    assert(SpaceHelpers:enterShipStation(p,station,"gunner",arrangement))
+    assert(station.x==-4.28 and station.z==-0.303 and station.y==0.023)
+end
+SceneObject=original
 reset()
 ShipTurretMenuComponent:handleObjectMenuSelect(station,p,999)
 onDeck()

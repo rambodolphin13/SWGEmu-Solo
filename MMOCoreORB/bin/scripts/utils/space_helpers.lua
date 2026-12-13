@@ -83,24 +83,26 @@ SpaceHelpers = {
 -- A station transfer can fail after the occupancy check. Restore the
 -- original cell coordinates and keep the player in walking mode on rejection.
 function SpaceHelpers:enterShipStation(pPlayer, pStation, state, arrangement)
-	local player = CreatureObject(pPlayer)
-	local actor = SceneObject(pPlayer)
-	local station = SceneObject(pStation)
-	if (station:getRootParent() ~= actor:getRootParent()) then
+	-- SceneObject bindings can be reused. Resolve each receiver immediately
+	-- so seating the player never moves the console to the seat origin.
+	local ship = SceneObject(pPlayer):getRootParent()
+	if (ship == nil or SceneObject(pStation):getRootParent() ~= ship) then
 		return false
 	end
 
-	local x, z, y = actor:getPositionX(), actor:getPositionZ(), actor:getPositionY()
-	player:storePets()
-	player:setState(state)
-	actor:setPosition(0, 0.5, 0)
-	if (not station:transferObject(pPlayer, arrangement, 1)) then
-		actor:setPosition(x, z, y)
-		player:clearState(state)
+	local x = SceneObject(pPlayer):getPositionX()
+	local z = SceneObject(pPlayer):getPositionZ()
+	local y = SceneObject(pPlayer):getPositionY()
+	CreatureObject(pPlayer):storePets()
+	CreatureObject(pPlayer):setState(state)
+	SceneObject(pPlayer):setPosition(0, 0.5, 0)
+	if (not SceneObject(pStation):transferObject(pPlayer, arrangement, 1)) then
+		SceneObject(pPlayer):setPosition(x, z, y)
+		CreatureObject(pPlayer):clearState(state)
 		return false
 	end
 
-	player:clearState(SHIPINTERIOR)
+	CreatureObject(pPlayer):clearState(SHIPINTERIOR)
 	return true
 end
 
