@@ -214,8 +214,9 @@ Using one in NGE unlocked that sign for your house, so the item itself has no st
 has a real sign object for each (`object/tangible/sign/player/*`: `efol_hanging_sign_01`,
 `imperial_empire_day_2009_sign_hanging`, `wod_sm_banner_sign_01`, ...; 15 sign templates).
 
-Core3 makes a house's sign once, when the house is placed, from the house's sign settings (`BuildingObject`
-`signObject`), so the server has no way to change it later.
+Core3 makes a house's sign when the house is placed (`BuildingObject` `signObject`). *Correction (12-12):* it can
+change it later too: `BuildingObject::changeSign`, used by the structure terminal's Change Sign list and now by
+`nge_house_signs`.
 
 - **Suggested:** a "house sign" item that, used inside a house you own, swaps that house's sign for the item's sign
   (C++ menu component and a core3 rebuild, the capacity items' pattern). The TCG house signs already live as decor
@@ -234,7 +235,7 @@ Next steps, smallest first (all **suggested**):
 1. ~~Mustafar trophies as rare drops, plus the console, vat and holograms on the decor vendor.~~ Live 2026-12-12 19:05 (`DevKit/mods/nge_som_decor`).
 2. ~~The 20 backdrops on the decor vendor.~~ Live 2026-12-12 19:05 (same mod).
 3. ~~House sign swapping (C++).~~ Live 2026-12-12 19:05 (`DevKit/mods/nge_house_signs`); the sign items have no vendor or drop yet.
-4. Stage effects (C++, design first).
+4. Stage effects (C++, design first): design written 2026-12-12, `STAGE-EFFECTS.md`, waiting for the owner.
 
 ## Cybernetics: first server test (2026-12-12 20:12, Claude)
 
