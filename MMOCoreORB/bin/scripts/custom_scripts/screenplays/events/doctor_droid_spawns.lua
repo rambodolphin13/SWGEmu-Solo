@@ -3,7 +3,8 @@ DoctorDroidSpawns = ScreenPlay:new {
 
 	-- Add/remove doctor droid buffer spawn locations here.
 	--
-	-- Use the "Show my spawn location" conversation helper and copy the generated spawn line.
+	-- Stand where the droid should be and use the GM command /server markd: it prints a dancer spawn line
+	-- with the planet, position and cell; copy those into the format below.
 	--
 	-- Format:
 	-- { planet = "tatooine", x = X, z = Z, y = Y, heading = HEADING, cellID = CELL_ID, name = "Medix-01" },

@@ -9,8 +9,18 @@ Every commit in `git log --reverse 403893d9b9..HEAD` (51 commits, `bd4f181b92` o
 below come from the diffs, not from commit titles. Paths are relative to the repository root; `bin/` means
 `MMOCoreORB/bin/` and `src/` means `MMOCoreORB/src/`.
 
-**Status: not reviewed.** The owner has not yet said which of these items are approved rules. Until then, treat
-every line as "intended by the commit that made it", not as a protected rule.
+**Status: reviewed by the owner 2026-12-13.** Sections 1-14 are approved rules (protected), with the changes below
+made the same day. Sections 15-19 (fixes, events, save safety, tooling) are kept but are not gameplay rules. The owner
+looked at these closely and approved them: loot generosity (3 rolls, rarity, skill mods), lightsaber crystals at the
+top stats, pets for everyone (10 pets of level 1,000), daily repeatable veteran rewards, slicing retries and choice, the
+black market's 80 resists, and 48 h buffs. Owner decisions:
+- City maintenance back to stock (`maintenanceDiscount = 1`), "so it will be more of a credit sink".
+- Stronghold back to stock (150,000 a week, +90 defense only). The all-bonuses version, made for testing, is now a
+  separate specialization, Proving Grounds (250,000 a week), offered to mayors who can pick Stronghold.
+- Factories stay at 16x stock speed for now (may go up later).
+- Doctor droid "Show my spawn location" removed.
+- A fresh resource database always starts from the 595 perfect resources.
+- Ship repair (triage 10) left alone for now.
 
 **Guards (Claude, 2026-12-13):**
 - `DevKit/tests/test_baseline.py`: a static check of 60 values (plus the 8 mount rows) from sections 1-6, 8-10 and 12 (XP and group
@@ -148,7 +158,7 @@ The "Test" column names a DevKit scenario (`DevKit/scenarios/<name>.json`) that 
 
 | Change | Main files | Commit | Test |
 |---|---|---|---|
-| Starting resource spawn list replaced several times; current file holds 595 "P-" resources (one per resource type, maximum applicable attributes) plus 484 ordinary resources | `bin/scripts/managers/resource_manager_spawns.lua` | bd4f181b92, d8002c092b, d4a3036255, 69604eb4e3, 60c2e3f309, ef013aac83 | none |
+| A fresh resource database is built from the 595 perfect "P-" resources (one per resource type, maximum applicable attributes) in their own file, `resource_manager_perfect_spawns.lua` (60c2e3f309's list), which the server never rewrites; `resource_manager_spawns.lua` (the server's dump, 595 P- plus 484 ordinary) is only the fallback (Claude, 2026-12-13) | `bin/scripts/managers/resource_manager_perfect_spawns.lua`, `ResourceSpawner.cpp` (`spawnScriptResources`), `bin/scripts/managers/resource_manager_spawns.lua` | bd4f181b92, d8002c092b, d4a3036255, 69604eb4e3, 60c2e3f309, ef013aac83 | none |
 | A companion within 10 m with Gather on and surveying skill takes its own sample of the resource you sampled (same rules as a player, its own skill); surveying XP goes to its character | `src/server/zone/managers/resource/resourcespawner/ResourceSpawner.cpp`, `SampleResultsTask.h` | d76e745edf | none |
 | `getRandomHistoricalResourceSpawn()` added for the simulated bazaar (skips "P-" resources) | `src/server/zone/managers/resource/ResourceManagerImplementation.cpp` | 8edb91c64e | none |
 
@@ -159,8 +169,8 @@ The "Test" column names a DevKit scenario (`DevKit/scenarios/<name>.json`) that 
 | Player lots 10 -> 200 (`maximumLots`) | `src/server/zone/objects/player/PlayerObject.idl` | c1e38453aa | none |
 | Citizens per city rank {2,4,6,8,10} -> {1,1,1,1,1} (`CitizensPerRank`) | `bin/scripts/managers/city_manager.lua` | 5a084b6f38 | none |
 | Per rank: decorations 10 -> 25, trainers 3 -> 10, mission terminals 3 -> 10 | `city_manager.lua` | 5a084b6f38 | none |
-| City maintenance x0.3 (`maintenanceDiscount` 1.0 -> 0.3) | `city_manager.lua` | 5a084b6f38 | none |
-| Stronghold specialization cost 150,000 -> 150, and adds +25 to sample size, sample rate, assembly, medical rating, cloning, experimentation, missions and entertainer | `city_manager.lua` | 5a084b6f38 | none |
+| City maintenance: was x0.3; back to stock x1 on 2026-12-13 (owner: a credit sink) | `city_manager.lua` | 5a084b6f38 | none |
+| Stronghold back to stock (150,000, +90 defense). New specialization **Proving Grounds**: 250,000 a week, +90 defense and +25 to sample size, sample rate, assembly, medical rating, cloning, experimentation, missions and entertainer. Offered by the server (no client string or Politician ability) to mayors who have `city_spec_stronghold` (Claude, 2026-12-13) | `city_manager.lua`, `CitySpecialization.h`, `CitySpecializationSessionImplementation.cpp` | 5a084b6f38 | none (load checked: 9 specializations) |
 | Mayors can recruit Doctor Droid, Dancer and Musician buffers as city trainers (menu ids 33-35), also indoors; removal limited to registered city trainers | `src/server/zone/managers/city/CityManagerImplementation.cpp`, `.../commands/sui/RecruitSkillTrainerSuiCallback.h`, `.../components/TrainerMenuComponent.cpp`, `bin/scripts/object/mobile/21b_surgical_droid.lua`, `dressed_diva_human_female_01.lua` | 3c61917c91 | none |
 | 27 post-14.1 player houses (ID houses: AT-AT, Jabba's, Jedi, Sith, YT-1300, Yoda, sandcrawler and others) with deeds and schematics; `bottom_house_assets.tre` and `top_house_assets.tre` added to `TreFiles` | `bin/scripts/custom_scripts/object/post14_houses/`, `bin/conf/config.lua` | e1d1847e40, 90548e4550 | none |
 | GCW: base vulnerability every 48 h -> 12 h (`vulnerabilityFrequency`), slice cooldown 120 -> 30 s, bases per player 3 -> 10 | `bin/scripts/managers/gcw_manager.lua` | 64e7077d9e | none |
@@ -189,7 +199,7 @@ The "Test" column names a DevKit scenario (`DevKit/scenarios/<name>.json`) that 
 | Buffer service tiers: 2,000 cr = +750 all HAM for 2 h; 7,500 cr = +1,500 for 4 h; 25,000 cr = +3,000 for 8 h plus 25% run speed for 2 h (`enhanceCharacterTier`) | `bin/scripts/custom_scripts/mobile/conversations/handlers/{dancer,musician}_buffer_conv_handler.lua`, `src/server/zone/managers/player/PlayerManagerImplementation.cpp` | 6a01dc0ee1 | none |
 | Players can /watch and /listen to the AI buffers (they have no PlayerObject; buff accumulation skipped) | `PlayerManagerImplementation.cpp`, `src/server/zone/objects/player/sessions/EntertainingSessionImplementation.cpp` | 6a01dc0ee1 | none |
 | Musician buffer plays area music from a jukebox/omni-box source and uses the nalargon; Lua helpers `startDance`, music playback | `bin/scripts/custom_scripts/...musician_buffer*`, `src/server/zone/objects/creature/LuaCreatureObject.cpp` | b3af4d780a, cd6d86ca1b, cd87025afb | none |
-| Doctor droid "Medix-01" (Tatooine): free wound and battle fatigue heal and medical buffs (`enhanceCharacter`) | `bin/scripts/custom_scripts/mobile/conversations/handlers/doctor_droid_conv_handler.lua`, `.../events/doctor_droid_spawns.lua` | 97679699a5, 69604eb4e3 | none |
+| Doctor droid "Medix-01" (Tatooine): free wound and battle fatigue heal and medical buffs (`enhanceCharacter`); the dev-only "Show my spawn location" option was removed 2026-12-13 | `bin/scripts/custom_scripts/mobile/conversations/handlers/doctor_droid_conv_handler.lua`, `.../events/doctor_droid_spawns.lua` | 97679699a5, 69604eb4e3 | ground/doctor-droid |
 | GM commands `/server markd` and `/server markm` print spawn lines for entertainer placement | `src/server/zone/objects/creature/commands/ServerMarkdCommand.h`, `ServerMarkmCommand.h`, `ServerCommand.h` | 5605b32a65 | none |
 | Jawa market at Mos Eisley (~3,497, -4,945), 11 NPCs spawned at startup | `bin/scripts/custom_scripts/screenplays/jawa_market_spawner.lua` | f12f5bf1d1 | none |
 | Structure deed vendor: houses, city structures, factories, harvesters, generators, guild halls, faction HQs, turrets; 25,000 cr each, 27 special (post-14.1) houses at 500,000 | `.../screenplays/structure_deed_vendor.lua` | d5d4ce753a | none |
@@ -353,6 +363,7 @@ only differences are the simulated bazaar ledger, the Galactic Guide include and
    (it skips P- names, `ResourceManagerImplementation.cpp:287`). Today's live server is unaffected.
    **Owner question:** after a database wipe, should the starting resources be only the 595 P- resources (restore
    60c2e3f309's file)? yes/no.
+   **Answered 2026-12-13:** yes, perfect resources at start every time. Done: their own file, loaded first.
 
 6. **FRS rank cap -1, then 100: intentional, and the 100 is a fix.** `getAvailableRankSlots` returns
    `playerCap - playersInRank` (`FrsManagerImplementation.cpp:1804`); with -1 every rank had negative open seats, so
@@ -366,6 +377,7 @@ only differences are the simulated bazaar ledger, the Galactic Guide include and
    item); 75% less time would be `complexity * 2`. The commit message (7b3b959444) only says "Reduce factory
    production timing". Low-complexity schematics (2-3) now take 1 s per item.
    **Owner question:** keep factories at the current speed (16x stock, `complexity / 2`)? yes/no (no = `complexity * 2`).
+   **Answered 2026-12-13:** keep 16x for now; may go higher later.
 
 8. **Black market "TEST VALUE: 120 seconds" comment: intentional.** The comment's own last line says "After testing,
    change this to 10800 for 3 hours", and `rotationSeconds = 10800` is that value
@@ -377,6 +389,7 @@ only differences are the simulated bazaar ledger, the Galactic Guide include and
    wrong for mayor-recruited doctor droids on other planets (they use the same conversation, `case 33` in
    `RecruitSkillTrainerSuiCallback.h:158`). No gameplay harm.
    **Owner question:** remove the "Show my spawn location" option from the doctor droid? yes/no.
+   **Answered 2026-12-13:** yes. Removed.
 
 10. **`repairShipComponentInSlot` ignores the slot: real bug (minor).** The client sends one command per Repair
     button: `"<ship id> <slot>"` for a component, and the chassis slot number for "Repair chassis"

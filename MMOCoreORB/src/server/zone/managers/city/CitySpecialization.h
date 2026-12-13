@@ -9,6 +9,12 @@
 #define CITYSPECIALIZATION_H_
 
 class CitySpecialization : public Object {
+public:
+	// Solo: a server-only specialization (no client string or Politician ability) offered to mayors who can pick
+	// Stronghold. Its entry in city_manager.lua must use exactly this name.
+	static constexpr const char* SOLO_PROVING_GROUNDS = "Proving Grounds";
+
+private:
 	String name;
 	int cost;
 	VectorMap<String, int> skillMods;

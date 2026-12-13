@@ -14,7 +14,6 @@ intro = ConvoScreen:new {
 		{"Heal me.", "heal_player"},
 		{"Buff me.", "buff_player"},
 		{"Full service.", "full_service"},
-		{"Show my spawn location.", "show_location"},
 		{"Never mind.", "goodbye"}
 	}
 }
@@ -46,15 +45,6 @@ full_service = ConvoScreen:new {
 	options = {}
 }
 doctorDroidConvoTemplate:addScreen(full_service)
-
-show_location = ConvoScreen:new {
-	id = "show_location",
-	leftDialog = "",
-	customDialogText = "I sent my exact spawn location to your system message window.",
-	stopConversation = "true",
-	options = {}
-}
-doctorDroidConvoTemplate:addScreen(show_location)
 
 goodbye = ConvoScreen:new {
 	id = "goodbye",

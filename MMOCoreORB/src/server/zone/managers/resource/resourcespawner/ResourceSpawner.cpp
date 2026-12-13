@@ -221,15 +221,27 @@ void ResourceSpawner::spawnScriptResources() {
 	Lua* lua = new Lua();
 	lua->init();
 
-	if (!lua->runFile("scripts/managers/resource_manager_spawns.lua")) {
-		error("Invalid script = 'scripts/managers/resource_manager_spawns.lua'");
-		delete lua;
-		return;
+	// Solo: a fresh resource database always starts from the 595 perfect "P-" resources. They live in their own file
+	// because the server rewrites resource_manager_spawns.lua with every resource shift (dumpResources); that dump
+	// is only the fallback when the perfect file is missing.
+	String script = "scripts/managers/resource_manager_perfect_spawns.lua";
+
+	if (!lua->runFile(script)) {
+		warning("Missing or invalid '" + script + "', using scripts/managers/resource_manager_spawns.lua");
+		script = "scripts/managers/resource_manager_spawns.lua";
+
+		if (!lua->runFile(script)) {
+			error("Invalid script = '" + script + "'");
+			delete lua;
+			return;
+		}
 	}
+
+	info("Building the initial resource database from " + script, true);
 
 	LuaObject luaObject = lua->getGlobalObject("resources");
 	if (!luaObject.isValidTable()) {
-		error("Invalid table = 'scripts/managers/resource_manager_spawns.lua'");
+		error("Invalid table = '" + script + "'");
 		delete lua;
 		return;
 	}

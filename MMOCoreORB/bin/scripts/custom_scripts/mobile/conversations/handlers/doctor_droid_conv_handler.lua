@@ -38,18 +38,6 @@ function doctorDroidConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc,
 
 		CreatureObject(pPlayer):setShockWounds(0)
 		CreatureObject(pPlayer):sendSystemMessage("The doctor droid fully restores and buffs you.")
-	elseif (screenID == "show_location") then
-		local localX = SceneObject(pPlayer):getPositionX()
-		local localY = SceneObject(pPlayer):getPositionY()
-		local localZ = SceneObject(pPlayer):getPositionZ()
-		local worldX = SceneObject(pPlayer):getWorldPositionX()
-		local worldY = SceneObject(pPlayer):getWorldPositionY()
-		local worldZ = SceneObject(pPlayer):getWorldPositionZ()
-		local parentID = SceneObject(pPlayer):getParentID()
-
-		CreatureObject(pPlayer):sendSystemMessage("Doctor Droid spawn line:")
-		CreatureObject(pPlayer):sendSystemMessage("{ planet = \"tatooine\", x = " .. localX .. ", z = " .. localZ .. ", y = " .. localY .. ", heading = 0, cellID = " .. parentID .. ", name = \"Medix-01\" },")
-		CreatureObject(pPlayer):sendSystemMessage("World position: x=" .. worldX .. " z=" .. worldZ .. " y=" .. worldY .. " parentID=" .. parentID)
 	end
 
 	return pNewConvScreen

@@ -51,13 +51,24 @@ int CitySpecializationSessionImplementation::initializeSession() {
 	}
 
 	if (abilityList != nullptr) {
+		bool canStronghold = false;
+
 		for (int i = 0; i < abilityList->size(); ++i) {
 			Reference<const Ability*> ability = abilityList->getSafe(i);
 			const String& abilityName = ability->getAbilityName();
 
 			if (abilityName.beginsWith("city_spec"))
 				sui->addMenuItem("@city/city:" + abilityName);
+
+			if (abilityName == "city_spec_stronghold")
+				canStronghold = true;
 		}
+
+		// Solo: Proving Grounds, offered with Stronghold when city_manager.lua defines it.
+		CityManager* cityManager = creatureObject->getZoneServer()->getCityManager();
+
+		if (canStronghold && cityManager != nullptr && cityManager->getCitySpecialization(CitySpecialization::SOLO_PROVING_GROUNDS) != nullptr)
+			sui->addMenuItem(CitySpecialization::SOLO_PROVING_GROUNDS);
 	}
 
 	if (!cityRegion->getCitySpecialization().isEmpty()) {
@@ -103,6 +114,15 @@ int CitySpecializationSessionImplementation::sendConfirmationBox(const String& c
 	if (choice == "@city/city:null") {
 		confirm->setPromptText(choice + "_d");
 		specialization = "";
+	} else if (choice == CitySpecialization::SOLO_PROVING_GROUNDS) {
+		CityManager* cityManager = creatureObject->getZoneServer()->getCityManager();
+		const CitySpecialization* spec = cityManager != nullptr ? cityManager->getCitySpecialization(choice) : nullptr;
+		int cost = spec != nullptr ? (int)(spec->getCost() * CityManagerImplementation::maintenanceDiscount) : 0;
+
+		confirm->setPromptText("Proving Grounds gives citizens every city bonus at once: sampling, crafting assembly, "
+			"medical, cloning, experimentation, missions, entertainer and defense. Maintenance: " + String::valueOf(cost) +
+			" credits a week.\n\nSet this as the city's specialization? You can't change it again for a while.");
+		specialization = choice;
 	} else {
 		confirm->setPromptText(choice + "_d\n\n@city/city:confirm_spec_d");
 		specialization = choice;

@@ -85,7 +85,7 @@ TrainersPerRank = 10
 MissionTerminalsPerRank = 10
 
 -- Amount to discount city maintenance  float.  1 = 100%, .75 =75%, .5=50% etc
-maintenanceDiscount = .3
+maintenanceDiscount = 1
 
 --[[
 	CITIES ALLOWED PER PLANET
@@ -248,7 +248,15 @@ CitySpecializations = {
 	},
 	{--Stronghold
 		name = "@city/city:city_spec_stronghold",
-		cost = 150,
+		cost = 150000,
+		skillMods = {
+			{"private_defense", 90}
+		}
+	},
+	{--Proving Grounds (solo): every city bonus at once, for testing. Not a client string: offered by the server to
+	 -- mayors who can pick Stronghold (CitySpecializationSessionImplementation). Weekly cost x maintenanceDiscount.
+		name = "Proving Grounds",
+		cost = 250000,
 		skillMods = {
 			{"private_defense", 90},
 			{"private_spec_samplesize", 25},
