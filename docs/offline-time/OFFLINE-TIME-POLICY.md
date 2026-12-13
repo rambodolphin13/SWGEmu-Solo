@@ -85,3 +85,6 @@ rule 8 only needs the listing-age part.
   [oid]`. Tests: `DowntimeClockTest`, scenarios `offline/maintenance-before` and `-after`.
 - Rules 2, 3, 4, 6, 8 and 9, and Codex's two clock fixes, built 2026-12-12 night (43f8b0ce35, not deployed). What
   each does and the deploy checklist: `docs/reviews/claude-fixes-2026-12-12.md`. Rules 7 and 10 need nothing.
+- **All of the above live 2026-12-13 06:46** (owner OK). 2026-12-13 later: powered harvester tested across a fake
+  72 h stop, and two fixes (hopper cap on the GM read-out, no reset without the clock database), commit 9cf9b2a8d1,
+  **not deployed**. See `docs/reviews/claude-fixes-2026-12-12.md`.
