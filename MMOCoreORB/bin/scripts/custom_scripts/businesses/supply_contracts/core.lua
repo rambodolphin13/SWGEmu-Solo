@@ -817,7 +817,9 @@ end
 
 -- Returns true if it changed the order (caller saves).
 function SupplyContractsCore:expireOne(L, o, now)
+	local lapsed = false
 	if o.status == "claimed" and (o.claimExpiresAt or 0) <= now then
+		lapsed = true
 		o.status = "open"
 		o.claimant = nil
 		o.claimExpiresAt = nil
@@ -833,7 +835,7 @@ function SupplyContractsCore:expireOne(L, o, now)
 		self:event(L, "expired", o, { refunded = o.escrow.refunded })
 		return true
 	end
-	return false
+	return lapsed
 end
 
 function SupplyContractsCore:expireAll()

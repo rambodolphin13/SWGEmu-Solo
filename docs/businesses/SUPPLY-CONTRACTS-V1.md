@@ -4,8 +4,8 @@ G6 First Shared Contract, milestone C ("Supply a business and get paid once"). S
 Server side by Claude, 2026-12-13. **Status: built and tested in Lua; not included in the server, not deployed.**
 
 A Mos Eisley business orders a quantity of one item at a set quality. A solo player forages or buys it, brings it in,
-and is paid once. Later a bot or a friend can fill the next order. Codex builds the board, journal and bot buyer on
-the interface below. Reputation and news read the same settlement result.
+and is paid once. Later a bot or a friend can fill the next order. The board, journal and bot helper are ready
+for sandbox wiring. Reputation and news can read the same settlement result.
 
 Code: `MMOCoreORB/bin/scripts/custom_scripts/businesses/supply_contracts/`
 
@@ -15,6 +15,9 @@ Code: `MMOCoreORB/bin/scripts/custom_scripts/businesses/supply_contracts/`
 | `core.lua` | The settlement engine (`SupplyContractsCore`). Plain Lua with no core3 calls. Everything goes through adapters |
 | `ledger_file.lua` | The ledger file, replaced atomically (`SupplyContractsFileStore`) |
 | `supply_contracts.lua` | core3 binding: worker tick, request queue, adapters on the real API, `status.json` |
+| `board.lua` | SUI order list, delivery actions, collection and personal receipt history |
+| `journal.lua` | Worker-owned journal and completed job counts by player and issuer |
+| `buyer.lua` | Bot selection and worker eligibility checks |
 
 Tests are in `docs/businesses/tests/supply_contracts_test.lua` (see [Tests](#tests)).
 
@@ -141,9 +144,9 @@ Readers never change the ledger. They read through `SupplyContracts:listOrders()
 
 | Reader | Reads | Rule |
 |---|---|---|
-| Board (Codex) | `listOrders()`: status, missing units, location, contact, payout, deadline, claimant, receipt | Shows only. Posts `requestClaim` or `requestSubmit` and polls `result(requestId)` |
+| Board (Codex) | `listOrders()`, `getOrder(id)`, `getOwedBalance(playerId)` | Queues claim, release, delivery or collection. The worker sends the result through `tell`. Refresh after the message |
 | Bot buyer (Codex) | The same views. Submits like a player. `kind = "bot"` comes from `botNames` | Bots use the same path, with no shortcut |
-| Journal (Codex) | `settled` events, plus `receipt` for text | One entry per `receiptId` |
+| Journal (Codex) | `settled`, plus `expired` and `cancelled` with a partial receipt on the order | One entry per `receiptId` |
 | Reputation | `settled` events (`claimantId`, `claimantKind`, `orderId`, issuer) | One standing change per `receiptId`. It may ignore or reduce bot suppliers |
 | News | `settled` events | One story per `receiptId` |
 
@@ -191,11 +194,28 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
 ## 9. Deploy (owner approval needed; nothing below has been done)
 
 1. Create `bin/supply_contracts/` on the server.
-2. Add four `includeFile` lines (config, core, ledger_file, supply_contracts) to
-   `custom_scripts/screenplays/screenplays.lua`. The exact lines are in the header of `supply_contracts.lua`.
+2. In the disposable sandbox, add the four includes from the header of `supply_contracts.lua` to
+   `custom_scripts/screenplays/screenplays.lua`, followed by `journal.lua`, `buyer.lua` and `board.lua` from
+   that same directory. Bind a steward or terminal in cell 1082877 to `SupplyContracts:openBoard(pPlayer)`.
+   Call `SupplyContractBuyer:trySubmit(pBot)` from a visiting bot's behaviour. No NPC, scheduler or include
+   registration ships with these modules.
 3. Sandbox first: test a forage → submit → relog → restart scenario with a real character, including a `kill -9`
    between submit and the next save, and compare bank, inventory and `status.json`.
 4. Lua only. No build, no TREs, no database change.
+
+### Board and worker checks for codex-g6, slot 5
+
+Verify actual SUI line wrapping, cancellation, stale clicks, optional claim, release and automatic claim lapse.
+Test two suppliers in the same tick, a held remainder, pro rata closure, a full bank and repeated collection.
+Compare the journal before and after restart. The worker writes `bin/supply_contracts/journal.lua` atomically.
+Its `entries` table doubles as the receipt ID set. The cursor and completed player job counts are in the same
+file. A missed event window triggers a scan of retained order receipts. Partial deliveries and bots get history
+only. The receipt detail reads current payout state from the order. Counts are local to this journal.
+
+Proposed bot defaults in `config.lua` give players the first 24 hours and preserve 10,000 unescrowed city credits
+before a new bot delivery. The existing escrow covers that delivery. The next player order can draw on the
+reserve. A bot can finish its own held delivery. Human requests run before bot deliveries in the same batch.
+Test with a configured name and real inventory at the venue. Check that a fresh order remains for the player.
 
 ## 10. Known limits
 
@@ -208,7 +228,7 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
   could split them. That is rarer than everything recovery covers, and the next `confirm` would see it as a rollback
   and pay again.
 - Only top-level inventory counts. Containers inside the inventory are ignored.
-- Owed payouts are collected by a `collect` request (the board should offer one). They are not collected on login yet.
+- Owed payouts are collected through the board. They are not collected on login yet.
 
 ## 11. Open questions
 
@@ -234,9 +254,11 @@ For Gemini's review and Codex's board and bots:
 ```
 # from the SWGEmu-Solo root; any Lua 5.3 (the run below used WSL liblua5.3, the library core3 links)
 lua5.3 docs/businesses/tests/supply_contracts_test.lua
+lua5.3 docs/businesses/tests/supply_contract_board_test.lua
 ```
 
-2026-12-13 run: **238 pass, 0 fail.** All five files also pass a Lua 5.3 `luaL_loadfile` syntax check.
+2026-12-13 run: **238 pass, 0 fail** for settlement and **69 pass, 0 fail** for the board, journal and buyer.
+All seven modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
 
 | Section | Pass | Fail |
 |---|---|---|

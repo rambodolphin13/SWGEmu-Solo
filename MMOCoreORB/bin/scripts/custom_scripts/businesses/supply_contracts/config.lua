@@ -38,6 +38,8 @@ SupplyContractsConfig = {
 	-- Bot characters (lowercase first names) are recorded as claimant kind "bot". Keep in step with
 	-- WorldEventRunner.botNames / DevKit swgkit/playerbots.py.
 	botNames = { lirava = true },
+	botGraceSeconds = 24 * 3600, -- first day of each 72-hour order belongs to players
+	botReserve = 10000,          -- leave half the initial city seed free for player orders
 }
 
 SupplyContractTemplates = {

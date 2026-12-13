@@ -1,0 +1,298 @@
+-- From Solo root: lua5.3 docs/businesses/tests/supply_contract_board_test.lua
+-- Real worker, file store, SUI templates and callbacks. Only engine objects and time are doubles.
+local scripts = "MMOCoreORB/bin/scripts/"
+local dir = scripts .. "custom_scripts/businesses/supply_contracts/"
+local passed = 0
+local function eq(actual, expected, name)
+	assert(actual == expected, name .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual))
+	passed = passed + 1
+end
+local function noop() end
+local shared, objects, now = {}, {}, 1800000000
+os.time = function() return now end
+ScreenPlay = { new = function(_, t) return t end }
+registerScreenPlay, createEvent = noop, noop
+function logLua(_, text) assert(not text:find("failed"), text) end
+function readData(k) return shared[k] or 0 end
+function readStringData(k) return shared[k] or "" end
+function writeData(k, v) shared[k] = v end
+writeStringData = writeData
+function readScreenPlayData(p, _, k) return p[k] end
+function writeScreenPlayData(p, _, k, v) p[k] = v end
+function getSceneObject(id) return objects[id] end
+function SceneObject(obj) return obj end
+PlayerObject, CreatureObject, TangibleObject = SceneObject, SceneObject, SceneObject
+local function object(id, parent)
+	local o = { id = id, parent = parent, children = {} }
+	objects[id] = o
+	function o:getObjectID() return self.id end
+	function o:getParentID() return self.parent and self.parent.id or 0 end
+	function o:getContainerObjectsSize() return #self.children end
+	function o:getContainerObject(i) return self.children[i+1] end
+	return o
+end
+local room = object(1082877)
+local function player(id, name)
+	local p = object(id, room)
+	p.inv, p.bank = object(id+100, p), 0
+	function p:isPlayerCreature() return true end
+	function p:getFirstName() return name end
+	function p:getPlayerObject() return self end
+	function p:isOnline() return true end
+	function p:getBankCredits() return self.bank end
+	function p:addBankCredits(n) self.bank = self.bank + n end
+	function p:getSlottedObject(slot) if slot == "inventory" then return self.inv end end
+	function p:sendSystemMessage(msg) self.msg = msg end
+	return p
+end
+local ana, bot = player(11, "Ana"), player(12, "LiRaVa")
+local function stack(inv, id, n)
+	local item = object(id, inv)
+	item.n, item.damage = n, 0
+	item.path = SupplyContractTemplates.mos_eisley_cantina_maroj.goods.template
+	function item:getTemplateObjectPath() return self.path end
+	function item:getUseCount() return self.n end
+	function item:setUseCount(v) self.n = v end
+	function item:getConditionDamage() return self.damage end
+	function item:destroyObjectFromWorld()
+		for i, it in ipairs(inv.children) do
+			if it == self then table.remove(inv.children, i) break end
+		end
+	end
+	function item:destroyObjectFromDatabase() objects[id] = nil end
+	table.insert(inv.children, item)
+	return item
+end
+
+dofile(scripts .. "screenplays/sui/SuiTemplate.lua")
+dofile(scripts .. "screenplays/sui/SuiListBox.lua")
+LuaSuiBoxPage = SceneObject
+function LuaSuiPageData(template)
+	if type(template) == "table" then return template end
+	local page = { setDefaultCallback = noop, subscribeToPropertyForEvent = noop, addDataItem = noop, values = {} }
+	function page:_getObject() return self end
+	function page:getSuiPageData() return self end
+	function page:setProperty(widget, _, value) self[widget] = value end
+	function page:setStoredData(k, v) self.values[k] = v end
+	function page:getStoredData(k) return self.values[k] end
+	return page
+end
+function LuaSuiManager()
+	return { sendSuiPage = function(_, p, page, play, fn)
+		p.page = page
+		page.callback = function(event, index) _G[play][fn](_G[play], p, page, event, index) end
+	end }
+end
+local function index(page, choice)
+	for k, v in pairs(page.values) do if v == choice then return k end end
+end
+local function click(page, choice)
+	page.callback(0, assert(index(page, choice), "missing choice " .. choice))
+end
+local function contains(page, fragment)
+	for _, v in pairs(page) do if type(v) == "string" and v:find(fragment, 1, true) then return true end end
+	return false
+end
+
+for _, file in ipairs({"config","core","ledger_file","supply_contracts","journal","buyer","board"}) do
+	dofile(dir .. file .. ".lua")
+end
+local sc, journal, buyer, cfg = SupplyContracts, SupplyContractJournal, SupplyContractBuyer, SupplyContractsConfig
+local prefix = os.tmpname()
+cfg.dir = prefix .. "-"
+local ledger = SupplyContractsFileStore.new(sc:path("ledger.lua"))
+local journalFile = SupplyContractsFileStore.new(sc:path("journal.lua"))
+local function edit(fn)
+	local l = ledger:load()
+	fn(l)
+	assert(ledger:save(l))
+end
+local function held(id, units)
+	edit(function(l)
+		local o = l.orders[id]
+		o.status, o.takenUnits, o.heldGoods = "held", units, {}
+		o.claimant = sc:claimantFor(ana.id)
+		sc:engine():event(l, "held", o)
+	end)
+end
+local function open()
+	for _, o in ipairs(sc:listOrders()) do if o.status == "open" then return o.orderId end end
+end
+local function run()
+	sc:start()
+	sc:tickBody()
+	local id = open()
+	sc:openBoard(ana)
+	eq(contains(ana.page, "[open]"), true, "open listing")
+	ana.page.callback(1, "0")
+	eq(sc:queueSize(), 0, "cancel ignored")
+	click(ana.page, "view:" .. id)
+	for _, fragment in ipairs({"Mos Eisley Cantina", "kitchen steward", "Maroj melons x10", "10 missing", "2000 credits", "Due ", "UTC"}) do
+		eq(contains(ana.page, fragment), true, fragment)
+	end
+	local stale = ana.page
+	click(stale, "claim:" .. id)
+	eq(sc:getOrder(id).status, "open", "asynchronous claim")
+	eq(ana.msg:find("Queued") ~= nil, true, "queued message")
+	sc:tickBody()
+	eq(sc:getOrder(id).status, "claimed", "worker claim")
+	sc:openBoard(bot)
+	eq(contains(bot.page, "claimed - Ana"), true, "holder shown")
+	click(bot.page, "view:" .. id)
+	eq(index(bot.page, "submit:" .. id), nil, "other cannot deliver")
+	sc:openBoard(ana)
+	click(ana.page, "view:" .. id)
+	click(ana.page, "release:" .. id)
+	sc:tickBody()
+	eq(open(), id, "release")
+	held(id, 4)
+	sc:openBoard(bot)
+	click(bot.page, "view:" .. id)
+	eq(index(bot.page, "submit:" .. id), nil, "held private action")
+	sc:openBoard(ana)
+	eq(contains(ana.page, "held - Ana"), true, "held listing")
+	click(ana.page, "view:" .. id)
+	eq(contains(ana.page, "Deliver remaining (6)"), true, "remaining")
+	stack(ana.inv, 501, 8)
+	click(ana.page, "submit:" .. id)
+	eq(ana.bank, 0, "queued only")
+	sc:tickBody()
+	eq(ana.bank, 2000, "worker pays once")
+	eq(objects[501].n, 2, "only missing consumed")
+	local size = sc:queueSize()
+	click(stale, "submit:" .. id)
+	eq(sc:queueSize(), size, "stale row cannot target next order")
+	local rows, counts = journal:read(ana.id)
+	local issuer = "mos_eisley_cantina_kitchen"
+	eq(#rows, 1, "one receipt")
+	eq(counts[issuer], 1, "one job")
+	eq(#journal:read(bot.id), 0, "private journal")
+	click(ana.page, "journal")
+	click(ana.page, "receipt:" .. id .. "-r1")
+	eq(contains(ana.page, "next week"), true, "follow-up")
+	local second = open()
+	held(second, 3)
+	ana.bank = cfg.maxCredits
+	assert(sc:engine():cancel(second, "test").ok)
+	sc:tickBody()
+	eq(sc:getOwedBalance(ana.id), 600, "partial owed")
+	eq(sc:getOwedBalance(bot.id), 0, "separate balance")
+	sc:openBoard(ana)
+	eq(contains(ana.page, "Collect owed payouts (600 credits)"), true, "collection action")
+	local collect = ana.page
+	click(collect, "collect")
+	sc:tickBody()
+	eq(sc:getOwedBalance(ana.id), 600, "full bank")
+	ana.bank = 2000
+	click(collect, "collect")
+	click(collect, "collect")
+	eq(ana.bank, 2000, "collection queued")
+	sc:tickBody()
+	eq(ana.bank, 2600, "collected once")
+	eq(sc:getOwedBalance(ana.id), 0, "cleared")
+	sc:openBoard(ana)
+	eq(index(ana.page, "collect"), nil, "hide when clear")
+	click(ana.page, "journal")
+	click(ana.page, "receipt:" .. second .. "-p1")
+	eq(contains(ana.page, "(paid)"), true, "current payment status")
+	local third = open()
+	held(third, 2)
+	now = sc:getOrder(third).deadline + 1
+	sc:tickBody()
+	eq(ana.bank, 3000, "expired pro rata")
+	local cursor = journalFile:load().lastSeq
+	edit(function(l)
+		local e = sc:engine()
+		e:event(l, "replay", l.orders[id], {receiptId = id .. "-r1"})
+		e:event(l, "settled", l.orders[id], {receiptId = id .. "-r1"})
+		e:event(l, "cancelled", l.orders[second])
+		e:event(l, "expired", l.orders[third])
+	end)
+	local save = SupplyContractsFileStore.save
+	SupplyContractsFileStore.save = function() return false, "simulated journal write failure" end
+	local synced = pcall(function() journal:sync(sc:engine()) end)
+	SupplyContractsFileStore.save = save
+	eq(synced, false, "failed checkpoint reported")
+	eq(journalFile:load().lastSeq, cursor, "failed checkpoint keeps cursor")
+	dofile(dir .. "journal.lua")
+	journal = SupplyContractJournal
+	journal:sync(sc:engine())
+	rows, counts = journal:read(ana.id)
+	eq(#rows, 3, "replays and duplicate closes after reload")
+	eq(counts[issuer], 1, "no extra standing")
+	eq(journalFile:load().entries[third .. "-p1"].closedBy, "expired", "expiry receipt")
+	eq(journalFile:load().entries[second .. "-p1"].partial, true, "cancel receipt")
+	eq(journalFile:load().lastSeq, ledger:load().seq, "persisted checkpoint")
+	assert(journalFile:save({ lastSeq = ledger:load().seq, entries = {}, standing = {} }))
+	edit(function(l)
+		sc:engine():event(l, "replay", l.orders[id], {receiptId = id .. "-r1"})
+	end)
+	journal:sync(sc:engine())
+	eq(#journal:read(ana.id), 0, "replay alone never creates a receipt")
+	assert(journalFile:save({ lastSeq = 0, entries = {}, standing = {} }))
+	journal:sync(sc:engine())
+	eq(#journal:read(ana.id), 3, "rebuild from events")
+	local fourth = open()
+	local bag = stack(bot.inv, 502, 1)
+	bag.path = "object/tangible/bag.iff"
+	stack(bag, 503, 99)
+	local supply = stack(bot.inv, 504, 10)
+	local early = sc:requestSubmit(bot, fourth)
+	local claim = sc:requestClaim(bot, fourth)
+	sc:tickBody()
+	eq(sc:result(early), "player_priority", "raw submission respects grace")
+	eq(sc:result(claim), "player_priority", "bot cannot reserve")
+	eq(buyer:trySubmit(ana), nil, "human excluded")
+	now = now + cfg.botGraceSeconds - 1
+	eq(buyer:trySubmit(bot), nil, "player grace")
+	now = now + 1
+	supply.damage = 1
+	eq(buyer:trySubmit(bot), nil, "damaged and nested excluded")
+	supply.damage, supply.n = 0, 9
+	eq(buyer:trySubmit(bot), nil, "short stock")
+	supply.n = 10
+	bot.parent = nil
+	eq(buyer:trySubmit(bot), nil, "wrong venue")
+	bot.parent = room
+	local moved = assert(buyer:trySubmit(bot))
+	bot.parent = nil
+	sc:tickBody()
+	eq(sc:result(moved), "player_priority", "worker checks venue")
+	bot.parent = room
+	local req = assert(buyer:trySubmit(bot))
+	sc:requestClaim(ana, fourth)
+	sc:tickBody()
+	eq(sc:result(req), "player_priority", "later human wins same tick")
+	eq(buyer:trySubmit(bot), nil, "skip player claim")
+	eq(bot.bank, 0, "no bot payout")
+	now = now + cfg.claimMinutes * 60
+	sc:tickBody()
+	eq(sc:getOrder(fourth).status, "open", "worker persists lapsed claim")
+	eq(sc:getOrder(fourth).claimant, nil, "lapsed claimant cleared")
+	req = assert(buyer:trySubmit(bot))
+	local reserve = cfg.botReserve
+	cfg.botReserve = 20000
+	sc:tickBody()
+	eq(sc:result(req), "player_priority", "reserve rechecked")
+	eq(buyer:trySubmit(bot), nil, "reserve enforced")
+	cfg.botReserve = reserve
+	cfg.maxEvents = 2
+	req = assert(buyer:trySubmit(bot))
+	sc:tickBody()
+	eq(sc:result(req), "settled", "real worker delivery")
+	eq(bot.bank, 2000, "bot paid")
+	eq(#bot.inv.children, 1, "bag untouched")
+	eq(sc:getOrder(fourth).receipt.claimantKind, "bot", "case insensitive")
+	rows, counts = journal:read(bot.id)
+	eq(#rows, 1, "recover rotated event gap")
+	eq(counts[issuer], nil, "no bot standing")
+	eq(#journal:read(ana.id), 3, "backfill idempotent")
+	stack(bot.inv, 505, 10)
+	eq(buyer:trySubmit(bot), nil, "new order protected")
+	eq(SupplyContractsCore.audit(ledger:load()), true, "escrow audit")
+end
+local ok, err = pcall(run)
+for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json"}) do os.remove(sc:path(file)) end
+os.remove(prefix)
+if not ok then error(err) end
+print("BOARD TOTAL " .. passed .. " pass, 0 fail")

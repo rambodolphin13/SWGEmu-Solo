@@ -244,6 +244,10 @@ function SupplyContracts:tickBody()
 	if self:keepOpen(e) then
 		changed = true
 	end
+	if SupplyContractJournal then
+		local ok, err = pcall(function() SupplyContractJournal:sync(e) end)
+		if not ok then self:warn("journal update failed: " .. tostring(err)) end
+	end
 	if changed or readData("sc:statusAge") > 30 then
 		self:writeStatus(e)
 		writeData("sc:statusAge", 0)
@@ -339,28 +343,39 @@ function SupplyContracts:handleRequests(e)
 		offset = offset + lastNl
 	end
 
-	local changed = false
+	-- Preserve FIFO within each group, giving human claims and deliveries first chance this tick.
+	local pending, bots = {}, {}
 	for _, line in ipairs(lines) do
 		line = line:gsub("\r", "")
 		local requestId, action, orderId, oid = line:match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)$")
 		if requestId ~= nil then
-			local r = self:handle(e, requestId, action, orderId, oid)
-			writeStringData("sc:result:" .. requestId, r.code or "")
-			changed = true
-			self:tell(oid, r)
-			self:log(requestId .. " " .. action .. " " .. orderId .. " -> " .. tostring(r.code))
+			local bot = SupplyContractBuyer and action == "submit" and tonumber(oid) and self:claimantFor(oid).kind == "bot"
+			table.insert(bot and bots or pending, { requestId, action, orderId, oid })
 		end
 	end
+	for _, request in ipairs(bots) do table.insert(pending, request) end
+	for _, request in ipairs(pending) do
+		local requestId, action, orderId, oid = table.unpack(request)
+		local r = self:handle(e, requestId, action, orderId, oid)
+		writeStringData("sc:result:" .. requestId, r.code or "")
+		self:tell(oid, r)
+		self:log(requestId .. " " .. action .. " " .. orderId .. " -> " .. tostring(r.code))
+	end
 	writeStringData("sc:queueOffset", tostring(offset))
-	return changed
+	return #pending > 0
 end
 
 function SupplyContracts:handle(e, requestId, action, orderId, oid)
 	local ok, r = pcall(function()
-		if action == "submit" then
-			return e:submit(orderId, self:claimantFor(oid), requestId)
-		elseif action == "claim" then
-			return e:claim(orderId, self:claimantFor(oid))
+		if action == "submit" or action == "claim" then
+			local who = self:claimantFor(oid)
+			if SupplyContractBuyer and who.kind == "bot" then
+				if action == "claim" or not SupplyContractBuyer:eligible(e, who, orderId) then
+					return { ok = false, code = "player_priority", message = "order reserved for players" }
+				end
+			end
+			if action == "claim" then return e:claim(orderId, who) end
+			return e:submit(orderId, who, requestId)
 		elseif action == "release" then
 			return e:release(orderId, tostring(oid))
 		elseif action == "collect" then
@@ -391,6 +406,14 @@ function SupplyContracts:tell(oid, r)
 end
 
 -- Read side ----------------------------------------------------------------------------------------------------
+
+function SupplyContracts:getOwedBalance(playerId)
+	local amount = 0
+	for _, entry in ipairs(self:engine():load().owed[tostring(playerId)] or {}) do
+		amount = amount + entry.amount
+	end
+	return amount
+end
 
 function SupplyContracts:listOrders()
 	return self:engine():listOrders()
