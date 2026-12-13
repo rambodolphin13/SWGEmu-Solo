@@ -1,7 +1,25 @@
 # Custom TRE reorganization plan
 
-Claude, 2026-12-13 (T3 assignment, owner approved 14:58). **Design only.** Nothing here is built, installed or
-deployed. Building the layers, changing `config.lua` `TreFiles` or the client cfgs needs the owner's OK.
+Claude, 2026-12-13 (T3 assignment, owner approved 14:58). Changing `config.lua` `TreFiles` or the client cfgs needs
+the owner's OK.
+
+> **Status 2026-12-13 16:00 (Claude; owner approved #2 at 15:28): step A is done, B–D not started. Nothing is
+> installed.** `swg tre layers plan|build|check|lines` and `swg tre index` (DevKit `swgkit/trelayers.py`,
+> manifest `DevKit/mods/LAYERS.toml`). Built into `DevKit/mods/solo_stack/`: `solo_index` 0.8 MB (53 row tables),
+> `solo_core` 6 KB, `solo_decor_collections` 220.7 MB, `solo_items_gear` 120.3 MB, `solo_vehicles_mounts` 126.9 MB,
+> `solo_ships` 89.8 MB, `solo_structures` 5.2 MB, `solo_creatures_npcs` 14.4 MB, `solo_planets` 326.6 MB, and the
+> client-only `solo_hd_ui` 112.2 MB. All pass `swg tre verify --deep`.
+> **Effective-content check** (`state/tre-layers/check.json`): on each side 41 custom TREs become 9. All 22,113
+> custom paths compared: 22,112 byte-identical, 1 index row-superset (`string/en/player_structure.stf` gets back 1
+> stock row its top copy had dropped), 0 removed, 0 changed, 0 added. Stock order identical. The `swg tre audit`
+> findings on the new chain are the same as today (2 errors, 2 warnings, all already there and stock or Lua related).
+> With `--pending` (into `mods/solo_stack_pending/`): +688 new paths, 10 index supersets, 0 changed, 0 removed.
+> Differences from the design below: the 4 `planets_registry*` TREs put their row tables in the index, and their
+> leftovers (`ui/ui_planet_map.inc`, `ui_ticketpurchase.inc`, galaxy map art) go to `solo_planets`. A lower copy of
+> a datatable with fewer columns (`travel.iff` gains one fare column per planet) must be contained in the winner
+> row by row, or the build stops. Masked differences (a lower copy or stock disagrees and today's winner is kept)
+> are listed in `state/tre-layers/index-report.json`. 6 non-table paths whose custom copies differ (4 AT-RT camo
+> meshes, 2 planet-map `.inc`) keep today's winner. Next: §5 B sandbox rehearsal.
 
 ## 1. Why
 
@@ -123,7 +141,7 @@ reorg should write both chains from the same manifest so they cannot drift.
 | `nge_structures` | structures |
 | `space_kashyyyk` | planets |
 | `nge_vehicles3` | vehicles_mounts |
-| `planets_registry_hutta`, `planets_registry_chandrila`, `planets_registry_hoth`, `planets_registry` | index (all of it is shared tables) |
+| `planets_registry_hutta`, `planets_registry_chandrila`, `planets_registry_hoth`, `planets_registry` | index (row tables) + planets (the `.inc` files and map art) |
 | `hutta`, `chandrila`, `hoth`, `mustafar`, `kashyyyk`, `zeltros` | planets |
 | `nge_tcg` | decor_collections |
 | `nge_ships` | ships |
