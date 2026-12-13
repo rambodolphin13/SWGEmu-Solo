@@ -8,10 +8,12 @@
 #include "BusinessDataComponent.h"
 #include "BusinessSuiCallback.h"
 #include "BusinessOperationsMath.h"
+#include "server/zone/managers/offline/DowntimeClock.h"
 
 #include "server/ServerCore.h"
 #include "server/zone/ZoneServer.h"
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/objects/creature/credits/CreditObject.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/zone/objects/building/BuildingObject.h"
 #include "server/zone/objects/structure/StructureObject.h"
@@ -434,8 +436,6 @@ void BusinessManager::useLicense(CreatureObject* creature, SceneObject* license)
 		return;
 	}
 
-	String templatePath = building->getObjectTemplate() != nullptr ? building->getObjectTemplate()->getFullTemplateString() : "";
-
 	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
 	box->setCallback(new BusinessSuiCallback(creature->getZoneServer(), SUI_PICK_TYPE));
 	box->setPromptTitle("Found a business");
@@ -449,14 +449,8 @@ void BusinessManager::useLicense(CreatureObject* creature, SceneObject* license)
 
 	for (int i = 0; i < typeOrder.size(); ++i) {
 		BusinessType* type = types.get(typeOrder.get(i));
-		bool fits = false;
 
-		for (int h = 0; h < type->hq.size(); ++h) {
-			if (templatePath.indexOf(type->hq.get(h)) != -1)
-				fits = true;
-		}
-
-		if (!type->enabled || !fits)
+		if (!type->enabled || !fitsHq(type, building))
 			continue;
 
 		prompt << "\n\n" << type->name << ": " << type->description;
@@ -472,6 +466,20 @@ void BusinessManager::useLicense(CreatureObject* creature, SceneObject* license)
 	box->setPromptText(prompt.toString());
 	box->setUsingObject(license);
 	sendBox(creature, box);
+}
+
+bool BusinessManager::fitsHq(BusinessType* type, BuildingObject* building) {
+	if (type == nullptr || building == nullptr || building->getObjectTemplate() == nullptr)
+		return false;
+
+	String templatePath = building->getObjectTemplate()->getFullTemplateString();
+
+	for (int h = 0; h < type->hq.size(); ++h) {
+		if (templatePath.indexOf(type->hq.get(h)) != -1)
+			return true;
+	}
+
+	return false;
 }
 
 void BusinessManager::promptName(CreatureObject* creature, SceneObject* license, const String& typeKey) {
@@ -521,6 +529,13 @@ void BusinessManager::foundBusiness(CreatureObject* creature, SceneObject* licen
 
 	if (building->getOwnerObjectID() != creature->getObjectID() || findHqTerminal(building) != nullptr || hasBusinessFor(creature, building->getObjectID())) {
 		creature->sendSystemMessage("This building can't become a business HQ.");
+		return;
+	}
+
+	// Codex review 2026-12-12: the player may have walked into another building since picking the type. The license
+	// is only used up further down, so refusing here keeps it.
+	if (!fitsHq(type, building)) {
+		creature->sendSystemMessage("A " + type->name + " can't have this building as its HQ. Use the license again inside the building you picked.");
 		return;
 	}
 
@@ -854,6 +869,9 @@ void BusinessManager::moveCredits(CreatureObject* creature, SceneObject* termina
 	if (data == nullptr || amount <= 0)
 		return;
 
+	// Review 2026-12-12: bill the time since the last pass at the old treasury and debt before they change.
+	settle(terminal, data);
+
 	if (deposit) {
 		if (creature->getCashCredits() < amount) {
 			creature->sendSystemMessage("You don't have that much cash.");
@@ -879,6 +897,18 @@ void BusinessManager::moveCredits(CreatureObject* creature, SceneObject* termina
 				(data->getUpkeepDebt() == 0 ? String(" The business is running again.") : " Still owed: " + ResourceDepot::formatUnits(data->getUpkeepDebt()) + "."));
 		}
 	} else {
+		if (data->getTreasury() < (uint64)amount) {
+			creature->sendSystemMessage("The treasury doesn't hold that much.");
+			return;
+		}
+
+		// Review 2026-12-12: the credit methods drop anything past the cash and bank caps, so check first and leave
+		// the treasury alone if it can't all fit.
+		if ((uint64)amount > creditRoom(creature)) {
+			creature->sendSystemMessage("You can't carry that many more credits: you can take at most " + ResourceDepot::formatUnits(creditRoom(creature)) + " now.");
+			return;
+		}
+
 		if (!data->withdrawCredits(amount)) {
 			creature->sendSystemMessage("The treasury doesn't hold that much.");
 			return;
@@ -901,6 +931,9 @@ void BusinessManager::tierUp(CreatureObject* creature, SceneObject* terminal) {
 		return;
 
 	BusinessType* type = getType(data->getTypeKey());
+
+	// Review 2026-12-12: the time since the last pass is billed at the old tier (and may put the business in debt).
+	settle(terminal, data);
 
 	if (type == nullptr || data->getTier() >= BusinessDataComponent::MAXTIER || data->getTier() > type->tiers.size()) {
 		creature->sendSystemMessage("This business can't go any higher.");
@@ -991,32 +1024,195 @@ void BusinessManager::linkDepot(CreatureObject* creature, SceneObject* terminal,
 		return;
 	}
 
-	// One depot serves one business (a read of one id; the depot side is changed in its own task below).
-	ResourceDepotDataComponent* depotCheck = ResourceDepot::getDepotData(depot);
-
-	if (depotCheck != nullptr && depotCheck->getBusinessID() != 0 && depotCheck->getBusinessID() != terminal->getObjectID()) {
-		creature->sendSystemMessage("That depot already works for another business. Unlink it there first.");
+	if (data->getDepotID() == depotID) {
+		creature->sendSystemMessage("That depot already works for this business.");
 		return;
 	}
 
-	data->setDepotID(depotID);
-	data->addLogEntry("Linked Resource Depot " + depot->getDisplayedName());
+	if (data->getDepotID() != 0) {
+		creature->sendSystemMessage("Unlink the current depot first.");
+		return;
+	}
 
+	// Claim the depot under its own lock, then write this business's side (completeDepotLink): never two structure
+	// locks at once, and two requests for one depot can't both win.
 	uint64 businessID = terminal->getObjectID();
+	uint64 creatureID = creature->getObjectID();
+
+	Core::getTaskManager()->executeTask([depotID, businessID, creatureID] () {
+		BusinessManager::completeDepotLink(depotID, businessID, creatureID);
+	}, "BusinessLinkDepot");
+
+	creature->sendSystemMessage("Linking " + depot->getDisplayedName() + "...");
+}
+
+namespace {
+	void tellCreature(uint64 creatureID, const String& text) {
+		ZoneServer* zoneServer = ServerCore::getZoneServer();
+		ManagedReference<SceneObject*> obj = zoneServer != nullptr ? zoneServer->getObject(creatureID) : nullptr;
+
+		if (obj == nullptr || !obj->isCreatureObject())
+			return;
+
+		CreatureObject* creature = obj->asCreatureObject();
+
+		if (creature->isOnline())
+			creature->sendSystemMessage(text);
+	}
+
+	// Does business `businessID` still link depot `depotID`? Locks only the terminal.
+	bool businessClaims(uint64 businessID, uint64 depotID) {
+		ZoneServer* zoneServer = ServerCore::getZoneServer();
+		ManagedReference<SceneObject*> terminal = zoneServer != nullptr ? zoneServer->getObject(businessID) : nullptr;
+
+		if (terminal == nullptr)
+			return false;
+
+		Locker locker(terminal);
+		BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
+
+		return data != nullptr && data->isFounded() && data->getDepotID() == depotID;
+	}
+}
+
+void BusinessManager::completeDepotLink(uint64 depotID, uint64 businessID, uint64 creatureID) {
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	ManagedReference<SceneObject*> obj = zoneServer->getObject(depotID);
+	ManagedReference<StructureObject*> depot = obj != nullptr && obj->isStructureObject() && ResourceDepot::isDepot(obj) ? cast<StructureObject*>(obj.get()) : nullptr;
+
+	if (depot == nullptr) {
+		tellCreature(creatureID, "That depot no longer exists.");
+		return;
+	}
+
 	String depotName = depot->getDisplayedName();
 
-	// The depot side in its own task: never two structures' locks at once.
-	Core::getTaskManager()->executeTask([depot, businessID] () {
+	// 1. Who has the depot now? A stale claim (its business closed or linked elsewhere) may be taken over.
+	uint64 holder = 0;
+
+	{
+		Locker locker(depot);
+		ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
+
+		if (depotData == nullptr)
+			return;
+
+		holder = depotData->getBusinessID();
+	}
+
+	if (holder != 0 && holder != businessID && businessClaims(holder, depotID)) {
+		tellCreature(creatureID, "That depot already works for another business. Unlink it there first.");
+		return;
+	}
+
+	// 2. Claim it, if nobody changed it since step 1.
+	{
+		Locker locker(depot);
+		ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
+
+		if (depotData == nullptr || depotData->getBusinessID() != holder) {
+			tellCreature(creatureID, "That depot changed while linking: try again.");
+			return;
+		}
+
+		depotData->setBusinessID(businessID);
+
+		if (holder != businessID)
+			depotData->addLogEntry("Now the warehouse of a business");
+	}
+
+	// 3. The business side. If the business closed or linked another depot meanwhile, give the claim back.
+	ManagedReference<SceneObject*> terminal = zoneServer->getObject(businessID);
+	bool linked = false;
+
+	if (terminal != nullptr) {
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		if (data != nullptr && data->isFounded() && (data->getDepotID() == 0 || data->getDepotID() == depotID)) {
+			if (data->getDepotID() == 0)
+				data->addLogEntry("Linked Resource Depot " + depotName);
+
+			data->setDepotID(depotID);
+			linked = true;
+		}
+	}
+
+	if (!linked) {
+		releaseDepotClaim(depotID, businessID);
+		tellCreature(creatureID, "The business changed while linking: the depot was not linked.");
+		return;
+	}
+
+	tellCreature(creatureID, depotName + " is now this business's depot.");
+}
+
+void BusinessManager::releaseDepotClaim(uint64 depotID, uint64 businessID) {
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+	ManagedReference<SceneObject*> obj = zoneServer != nullptr ? zoneServer->getObject(depotID) : nullptr;
+
+	if (obj == nullptr || !obj->isStructureObject() || !ResourceDepot::isDepot(obj))
+		return;
+
+	ManagedReference<StructureObject*> depot = cast<StructureObject*>(obj.get());
+	Locker locker(depot);
+	ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
+
+	// Compare and clear: only our own claim.
+	if (depotData != nullptr && depotData->getBusinessID() == businessID)
+		depotData->setBusinessID(0);
+}
+
+void BusinessManager::reconcileDepot(uint64 businessID) {
+	// After a restart: the business side says depot D; make sure D says this business, else drop the business side.
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+	ManagedReference<SceneObject*> terminal = zoneServer != nullptr ? zoneServer->getObject(businessID) : nullptr;
+
+	if (terminal == nullptr)
+		return;
+
+	uint64 depotID = 0;
+
+	{
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+		depotID = data != nullptr && data->isFounded() ? data->getDepotID() : 0;
+	}
+
+	if (depotID == 0)
+		return;
+
+	ManagedReference<SceneObject*> obj = zoneServer->getObject(depotID);
+	uint64 holder = 0;
+
+	if (obj != nullptr && obj->isStructureObject() && ResourceDepot::isDepot(obj)) {
+		ManagedReference<StructureObject*> depot = cast<StructureObject*>(obj.get());
 		Locker locker(depot);
 		ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
 
 		if (depotData != nullptr) {
-			depotData->setBusinessID(businessID);
-			depotData->addLogEntry("Now the warehouse of a business");
-		}
-	}, "BusinessLinkDepot");
+			if (depotData->getBusinessID() == 0)
+				depotData->setBusinessID(businessID);   // the depot side of a link that was cut short: finish it
 
-	creature->sendSystemMessage(depotName + " is now this business's depot.");
+			holder = depotData->getBusinessID();
+		}
+	}
+
+	if (holder == businessID)
+		return;
+
+	Locker locker(terminal);
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data != nullptr && data->getDepotID() == depotID) {
+		data->setDepotID(0);
+		data->addLogEntry("Its Resource Depot link was lost (the depot is gone or works for another business): link a depot again");
+		BusinessManager::instance()->info(true) << "business " << businessID << ": dropped a stale link to depot " << depotID;
+	}
 }
 
 void BusinessManager::unlinkDepot(CreatureObject* creature, SceneObject* terminal) {
@@ -1096,6 +1292,13 @@ void BusinessManager::closeBusiness(CreatureObject* creature, SceneObject* termi
 
 	uint64 refund = data->getTreasury();
 
+	// Review 2026-12-12: the refund must fit in the owner's bank and cash, or credits would be lost.
+	if (refund > creditRoom(creature)) {
+		creature->sendSystemMessage("You can't hold the whole treasury (" + ResourceDepot::formatUnits(refund) + " credits): you have room for " +
+			ResourceDepot::formatUnits(creditRoom(creature)) + ". Spend or move credits, then close the business.");
+		return;
+	}
+
 	if (refund > 0 && data->withdrawCredits(refund)) {
 		TransactionLog trx(terminal, creature, TrxCode::PLAYERMISCACTION, (int)refund, false);
 		trx.addState("business", "closedRefund");
@@ -1130,7 +1333,7 @@ void BusinessManager::closeBusiness(CreatureObject* creature, SceneObject* termi
 
 // ---------------------------------------------------------------- depot hook
 
-void BusinessManager::recordHarvest(uint64 businessID, const Vector<uint64>& spawnIDs, const Vector<int>& amounts) {
+void BusinessManager::recordHarvest(uint64 businessID, const Vector<uint64>& spawnIDs, const Vector<int>& amounts, uint64 sourceDepotID) {
 	if (businessID == 0 || spawnIDs.size() == 0)
 		return;
 
@@ -1148,7 +1351,8 @@ void BusinessManager::recordHarvest(uint64 businessID, const Vector<uint64>& spa
 
 	BusinessDataComponent* data = getBusinessData(terminal);
 
-	if (data == nullptr || data->getDepotID() == 0)
+	// Only the depot the business links now: an old harvest from a depot it has since left doesn't count.
+	if (data == nullptr || !data->isFounded() || data->getDepotID() == 0 || data->getDepotID() != sourceDepotID)
 		return;
 
 	BusinessManager::instance()->registerBusiness(businessID);
@@ -1306,11 +1510,13 @@ void BusinessManager::startOperations() {
 			if (terminal == nullptr)
 				continue;
 
-			Locker locker(terminal);
-			BusinessDataComponent* data = getBusinessData(terminal);
+			{
+				Locker locker(terminal);
+				manager->refreshFactoryLinks(terminal, getBusinessData(terminal));
+			}
 
-			for (int f = 0; data != nullptr && data->isFounded() && f < data->getLinkedFactories().size(); ++f)
-				manager->setFactoryOwner(data->getLinkedFactories().get(f), ids.get(i));
+			// Depot links: both sides must agree (a link cut short by the stop is finished or dropped).
+			reconcileDepot(ids.get(i));
 		}
 	}, "BusinessFactoryMap");
 
@@ -1361,10 +1567,7 @@ void BusinessManager::runAllPasses() {
 
 		{
 			Locker locker(terminal);
-			BusinessDataComponent* data = getBusinessData(terminal);
-
-			for (int f = 0; data != nullptr && data->isFounded() && f < data->getLinkedFactories().size(); ++f)
-				setFactoryOwner(data->getLinkedFactories().get(f), id);
+			refreshFactoryLinks(terminal, getBusinessData(terminal));
 		}
 
 		if (result.ran)
@@ -1424,8 +1627,20 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 		incomeSeconds = running + (down > cap ? cap : down);
 		result.note = "simulated time";
 	} else {
-		BusinessOperationsMath::Times times = BusinessOperationsMath::computeTimes(data->getLastOperatedAt(), bootTime, now,
-			downtimeCatchUpHours, clockJumpDays);
+		// Downtime from the server's downtime clock (review 2026-12-12: the boot-time estimate lost real running time
+		// across a restart). A business that has never synced with the clock uses the old estimate once.
+		uint64 totalDown = DowntimeClock::instance()->getTotalDowntime();
+		uint64 absorbed = data->getDowntimeAbsorbed();
+		BusinessOperationsMath::Times times;
+
+		if (absorbed == 0) {
+			times = BusinessOperationsMath::computeTimes(data->getLastOperatedAt(), bootTime, now, downtimeCatchUpHours, clockJumpDays);
+		} else {
+			uint64 owed = totalDown + 1 > absorbed ? totalDown + 1 - absorbed : 0;
+			times = BusinessOperationsMath::computeTimesFromClock(data->getLastOperatedAt(), now, owed, downtimeCatchUpHours);
+		}
+
+		data->setDowntimeAbsorbed(totalDown + 1);
 
 		if (times.clockCase == BusinessOperationsMath::CLOCK_FIRST) {
 			// Founded (or first seen by v2) just now: start the clock; nothing is owed for the time before.
@@ -1568,6 +1783,26 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 	}
 
 	return result;
+}
+
+void BusinessManager::settle(SceneObject* terminal, BusinessDataComponent* data) {
+	if (terminal == nullptr || data == nullptr || !data->isFounded())
+		return;
+
+	// A pass at the same timestamp right after counts nothing, so the hourly pass can't bill this time again.
+	operate(terminal, data, time(0));
+}
+
+uint64 BusinessManager::creditRoom(CreatureObject* creature) {
+	if (creature == nullptr)
+		return 0;
+
+	int64 cap = CreditObject::CREDITCAP;
+	int64 cash = creature->getCashCredits();
+	int64 bank = creature->getBankCredits();
+	int64 room = (cap - (cash > cap ? cap : cash)) + (cap - (bank > cap ? cap : bank));
+
+	return room > 0 ? (uint64)room : 0;
 }
 
 void BusinessManager::notifyOwnerIfOnline(BusinessDataComponent* data, const String& message) {
@@ -1811,6 +2046,10 @@ void BusinessManager::startUpgrade(CreatureObject* creature, SceneObject* termin
 	if (data == nullptr || type == nullptr || track == nullptr || !type->upgrades.contains(trackKey))
 		return;
 
+	// Review 2026-12-12: settle first, so the new build only counts time from now (and any current build finishes
+	// with the time it really had).
+	settle(terminal, data);
+
 	if (data->getUpkeepDebt() > 0) {
 		creature->sendSystemMessage("Pay the overdue upkeep first (" + formatCredits(data->getUpkeepDebt()) + " credits): deposit into the treasury.");
 		return;
@@ -1877,7 +2116,7 @@ uint64 BusinessManager::getFactoryOwner(uint64 factoryID) {
 	return factoryOwners.get(factoryID);
 }
 
-void BusinessManager::recordProduction(uint64 factoryID, uint32 itemCRC) {
+void BusinessManager::recordProduction(uint64 factoryID, uint32 itemCRC, uint64 factoryOwnerID) {
 	uint64 businessID = BusinessManager::instance()->getFactoryOwner(factoryID);
 
 	if (businessID == 0)
@@ -1889,7 +2128,7 @@ void BusinessManager::recordProduction(uint64 factoryID, uint32 itemCRC) {
 		return;
 
 	// Own task: the caller holds the factory's lock.
-	Core::getTaskManager()->executeTask([zoneServer, businessID, factoryID, itemCRC] () {
+	Core::getTaskManager()->executeTask([zoneServer, businessID, factoryID, itemCRC, factoryOwnerID] () {
 		ManagedReference<SceneObject*> terminal = zoneServer->getObject(businessID);
 
 		if (terminal == nullptr)
@@ -1898,11 +2137,21 @@ void BusinessManager::recordProduction(uint64 factoryID, uint32 itemCRC) {
 		Locker locker(terminal);
 
 		BusinessDataComponent* data = getBusinessData(terminal);
+		BusinessManager* manager = BusinessManager::instance();
 
-		if (data == nullptr || !data->isFounded() || !data->hasFactory(factoryID) || data->getUpkeepDebt() > 0)
+		if (data == nullptr || !data->isFounded() || !data->hasFactory(factoryID))
 			return;
 
-		BusinessManager* manager = BusinessManager::instance();
+		// The factory changed hands since it was linked: it no longer works for this business.
+		if (factoryOwnerID != data->getOwnerID()) {
+			data->removeFactory(factoryID);
+			manager->setFactoryOwner(factoryID, 0);
+			data->addLogEntry("A linked factory has a new owner: it no longer works for the business");
+			return;
+		}
+
+		if (data->getUpkeepDebt() > 0)
+			return;
 
 		manager->addProgress(data, "items_manufactured", 1);
 
@@ -2015,6 +2264,59 @@ void BusinessManager::unlinkFactories(CreatureObject* creature, SceneObject* ter
 	data->clearFactories();
 	data->addLogEntry("Unlinked " + String::valueOf(n) + " factories");
 	creature->sendSystemMessage(String::valueOf(n) + " factories no longer work for the business.");
+}
+
+void BusinessManager::onFactoryTransferred(uint64 factoryID) {
+	BusinessManager* manager = BusinessManager::instance();
+	uint64 businessID = manager->getFactoryOwner(factoryID);
+
+	manager->setFactoryOwner(factoryID, 0);
+
+	if (businessID == 0)
+		return;
+
+	// Own task: the caller holds the factory's and the new owner's locks.
+	Core::getTaskManager()->executeTask([businessID, factoryID] () {
+		ZoneServer* zoneServer = ServerCore::getZoneServer();
+		ManagedReference<SceneObject*> terminal = zoneServer != nullptr ? zoneServer->getObject(businessID) : nullptr;
+
+		if (terminal == nullptr)
+			return;
+
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		if (data != nullptr && data->hasFactory(factoryID)) {
+			data->removeFactory(factoryID);
+			data->addLogEntry("A linked factory was transferred to someone else: it no longer works for the business");
+		}
+	}, "BusinessFactoryTransferred");
+}
+
+void BusinessManager::refreshFactoryLinks(SceneObject* terminal, BusinessDataComponent* data) {
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+	if (terminal == nullptr || data == nullptr || !data->isFounded() || zoneServer == nullptr)
+		return;
+
+	for (int f = data->getLinkedFactories().size() - 1; f >= 0; --f) {
+		uint64 factoryID = data->getLinkedFactories().get(f);
+		ManagedReference<SceneObject*> obj = zoneServer->getObject(factoryID);
+
+		// A read of the owner id only (no factory lock while holding the terminal's).
+		bool valid = obj != nullptr && obj->isFactory() && obj->isStructureObject() &&
+			cast<StructureObject*>(obj.get())->getOwnerObjectID() == data->getOwnerID();
+
+		if (!valid) {
+			data->removeFactory(factoryID);
+			setFactoryOwner(factoryID, 0);
+			data->addLogEntry("A linked factory is gone or has a new owner: it no longer works for the business");
+			info(true) << "business " << terminal->getObjectID() << ": dropped stale factory link " << factoryID;
+			continue;
+		}
+
+		setFactoryOwner(factoryID, terminal->getObjectID());
+	}
 }
 
 void BusinessManager::dropFactoriesOf(uint64 businessID) {

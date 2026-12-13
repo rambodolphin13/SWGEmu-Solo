@@ -1,0 +1,15 @@
+-- solo_economy: written by swg tre finish
+
+includeFile("../custom_scripts/object/solo_economy/building/player/objects.lua")
+includeFile("../custom_scripts/object/solo_economy/building/player/player_resource_depot_corellia_style_01.lua")
+includeFile("../custom_scripts/object/solo_economy/building/player/player_resource_depot_naboo_style_01.lua")
+includeFile("../custom_scripts/object/solo_economy/building/player/player_resource_depot_tatooine_style_01.lua")
+includeFile("../custom_scripts/object/solo_economy/intangible/data_item/objects.lua")
+includeFile("../custom_scripts/object/solo_economy/intangible/data_item/data_resource_depot_link.lua")
+includeFile("../custom_scripts/object/solo_economy/tangible/business/objects.lua")
+includeFile("../custom_scripts/object/solo_economy/tangible/business/business_license.lua")
+includeFile("../custom_scripts/object/solo_economy/tangible/business/business_terminal.lua")
+includeFile("../custom_scripts/object/solo_economy/tangible/deed/player_house_deed/objects.lua")
+includeFile("../custom_scripts/object/solo_economy/tangible/deed/player_house_deed/resource_depot_corellia_deed.lua")
+includeFile("../custom_scripts/object/solo_economy/tangible/deed/player_house_deed/resource_depot_naboo_deed.lua")
+includeFile("../custom_scripts/object/solo_economy/tangible/deed/player_house_deed/resource_depot_tatooine_deed.lua")

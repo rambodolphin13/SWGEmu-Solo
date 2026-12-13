@@ -1,0 +1,19 @@
+-- Client templates (swg tre finish)
+
+object_tangible_deed_player_house_deed_shared_resource_depot_corellia_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/player_house_deed/shared_resource_depot_corellia_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_player_house_deed_shared_resource_depot_corellia_deed, "object/tangible/deed/player_house_deed/shared_resource_depot_corellia_deed.iff")
+
+object_tangible_deed_player_house_deed_shared_resource_depot_naboo_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/player_house_deed/shared_resource_depot_naboo_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_player_house_deed_shared_resource_depot_naboo_deed, "object/tangible/deed/player_house_deed/shared_resource_depot_naboo_deed.iff")
+
+object_tangible_deed_player_house_deed_shared_resource_depot_tatooine_deed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/deed/player_house_deed/shared_resource_depot_tatooine_deed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_deed_player_house_deed_shared_resource_depot_tatooine_deed, "object/tangible/deed/player_house_deed/shared_resource_depot_tatooine_deed.iff")

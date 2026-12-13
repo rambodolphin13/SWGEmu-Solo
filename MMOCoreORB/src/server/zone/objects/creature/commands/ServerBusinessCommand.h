@@ -101,9 +101,12 @@ public:
 				return 1;
 			}
 
-			// The same call FactoryObjectImplementation::createNewObject makes after each item (it counts in a task).
+			// The same call FactoryObjectImplementation::createNewObject makes after each item (it counts in a task),
+			// with the factory's current owner, as the factory passes it.
+			uint64 factoryOwner = factory->isStructureObject() ? factory.castTo<StructureObject*>()->getOwnerObjectID() : 0;
+
 			for (int i = 0; i < count; ++i)
-				BusinessManager::recordProduction(factoryID, crc);
+				BusinessManager::recordProduction(factoryID, crc, factoryOwner);
 
 			creature->sendSystemMessage("business produce " + String::valueOf(count) + " items of " + String::valueOf(crc) + " from factory " +
 				String::valueOf(factoryID) + " (works for business " + String::valueOf(manager->getFactoryOwner(factoryID)) + ")");

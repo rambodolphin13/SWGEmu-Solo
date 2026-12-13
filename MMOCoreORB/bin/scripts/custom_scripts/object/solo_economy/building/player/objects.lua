@@ -1,0 +1,19 @@
+-- Client templates (swg tre finish)
+
+object_building_player_shared_player_resource_depot_corellia_style_01 = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/building/player/shared_player_resource_depot_corellia_style_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_player_shared_player_resource_depot_corellia_style_01, "object/building/player/shared_player_resource_depot_corellia_style_01.iff")
+
+object_building_player_shared_player_resource_depot_naboo_style_01 = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/building/player/shared_player_resource_depot_naboo_style_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_player_shared_player_resource_depot_naboo_style_01, "object/building/player/shared_player_resource_depot_naboo_style_01.iff")
+
+object_building_player_shared_player_resource_depot_tatooine_style_01 = SharedInstallationObjectTemplate:new {
+	clientTemplateFileName = "object/building/player/shared_player_resource_depot_tatooine_style_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_building_player_shared_player_resource_depot_tatooine_style_01, "object/building/player/shared_player_resource_depot_tatooine_style_01.iff")

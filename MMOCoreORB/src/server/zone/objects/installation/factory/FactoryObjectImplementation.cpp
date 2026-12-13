@@ -756,7 +756,7 @@ void FactoryObjectImplementation::createNewObject() {
 	currentRunCount++;
 
 	// Solo: a factory linked to a Manufacturing Works counts toward its milestones (businesses, goal 5).
-	BusinessManager::recordProduction(getObjectID(), prototype->getServerObjectCRC());
+	BusinessManager::recordProduction(getObjectID(), prototype->getServerObjectCRC(), getOwnerObjectID());
 
 	if (schematic->getManufactureLimit() < 1) {
 		schematic->destroyObjectFromWorld(true);

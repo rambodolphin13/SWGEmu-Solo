@@ -61,6 +61,38 @@ namespace BusinessOperationsMath {
 		return t;
 	}
 
+	/**
+	 * Codex review 2026-12-12: computeTimes() above guesses the stop as "boot minus the last pass", so a pass at 12:00,
+	 * a stop at 12:55 and a boot at 13:00 counted only the 2 minutes after boot as running time. This version takes
+	 * the stopped time the server's downtime clock (managers/offline/DowntimeClock) recorded since this business last
+	 * looked: everything else between the last pass and now is running time. Forward jumps over the clock's limit are
+	 * already counted as downtime by the clock.
+	 */
+	inline Times computeTimesFromClock(uint64 last, uint64 now, uint64 downOwed, uint64 catchUpHours) {
+		Times t;
+
+		if (last == 0) {
+			t.clockCase = CLOCK_FIRST;
+			return t;
+		}
+
+		if (now < last) {
+			t.clockCase = CLOCK_BACK;
+			return t;
+		}
+
+		t.clockCase = CLOCK_NORMAL;
+
+		uint64 elapsed = now - last;
+		t.down = downOwed < elapsed ? downOwed : elapsed;
+		t.running = elapsed - t.down;
+
+		uint64 cap = catchUpHours * 3600;
+		t.incomeSeconds = t.running + (t.down > cap ? cap : t.down);
+
+		return t;
+	}
+
 	/** Whole units for `seconds` at `perPeriod` per `periodSeconds`; fractions carry (x1000) to the next pass. */
 	inline uint64 prorate(uint64 perPeriod, uint64 seconds, uint64 periodSeconds, uint64 carryInMilli, uint64& carryOutMilli) {
 		uint64 milli = perPeriod * 1000ULL * seconds / periodSeconds + carryInMilli;

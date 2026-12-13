@@ -250,6 +250,7 @@ public:
 
 	// License (BusinessLicenseMenuComponent).
 	void useLicense(CreatureObject* creature, SceneObject* license);
+	bool fitsHq(BusinessType* type, BuildingObject* building);
 	void promptName(CreatureObject* creature, SceneObject* license, const String& typeKey);
 	void foundBusiness(CreatureObject* creature, SceneObject* license, const String& typeKey, const String& name);
 
@@ -306,13 +307,28 @@ public:
 	void dropFactoriesOf(uint64 businessID);
 	uint64 getFactoryOwner(uint64 factoryID);
 	// Called by a factory (locked) each time it makes an item.
-	static void recordProduction(uint64 factoryID, uint32 itemCRC);
+	// factoryOwnerID: the factory's owner, read by the caller under the factory's lock (review 2026-12-12).
+	static void recordProduction(uint64 factoryID, uint32 itemCRC, uint64 factoryOwnerID);
+
+	// A factory changed hands: it stops working for its business (TransferStructureCommand).
+	static void onFactoryTransferred(uint64 factoryID);
+
+	// Publishes the business's factory links to the map, dropping links to factories that are gone or no longer
+	// owned by the business's owner. Caller holds the terminal's lock.
+	void refreshFactoryLinks(SceneObject* terminal, BusinessDataComponent* data);
 
 	// GM (/server business counter): add to a milestone counter.
 	static void addCounter(SceneObject* terminal, const String& key, uint64 amount);
 
 	// Called by the Resource Depot sweep when a depot linked to a business takes in harvester output.
-	static void recordHarvest(uint64 businessID, const Vector<uint64>& spawnIDs, const Vector<int>& amounts);
+	// sourceDepotID: the depot the harvest arrived at; it only counts if the business still links that depot.
+	static void recordHarvest(uint64 businessID, const Vector<uint64>& spawnIDs, const Vector<int>& amounts, uint64 sourceDepotID);
+
+	// Depot links (Codex review 2026-12-12): the depot is claimed under its own lock first, then the business side is
+	// written; one lock at a time, every step rechecks, and a step that finds things changed undoes its own claim.
+	static void completeDepotLink(uint64 depotID, uint64 businessID, uint64 creatureID);
+	static void releaseDepotClaim(uint64 depotID, uint64 businessID);
+	static void reconcileDepot(uint64 businessID);
 
 	// Is the terminal standing in its HQ?
 	static bool isInHq(SceneObject* terminal, BusinessDataComponent* data);
@@ -329,6 +345,12 @@ public:
 private:
 	// forcedRunning/forcedDown >= 0 replace the clock-derived seconds (GM tests); the clock still moves to now.
 	BusinessPassResult operate(SceneObject* terminal, BusinessDataComponent* data, uint64 now, int64 forcedRunning = -1, int64 forcedDown = -1);
+
+	// Runs the pass up to now with the current state, before an action changes it (Codex review 2026-12-12).
+	void settle(SceneObject* terminal, BusinessDataComponent* data);
+
+	// Credits the creature can still receive across cash and bank before the caps drop any.
+	static uint64 creditRoom(CreatureObject* creature);
 	void notifyOwnerIfOnline(BusinessDataComponent* data, const String& message);
 	void writeLedger(const String& flow, SceneObject* terminal, BusinessDataComponent* data, int64 created, int64 destroyed, const String& detail, int64 transferred = 0);
 	void loadRegistry();

@@ -179,3 +179,58 @@ TEST(BusinessOperationsTest, UpkeepDebtAndRepayment) {
 	EXPECT_EQ(data.getTreasury(), 300u);
 	EXPECT_EQ(data.getCreditsUpkeep(), 1500u);
 }
+
+// Codex review 2026-12-12: pass at 12:00, stop at 12:55, boot at 13:00, pass at 13:02. The downtime clock recorded the
+// 5-minute stop, so 57 minutes are running time (upkeep, builds) and the stop adds 5 minutes of capped income time.
+TEST(BusinessOperationsTest, RestartCountsRealRunningTime) {
+	uint64 noon = T0;
+	Times t = computeTimesFromClock(noon, noon + 62 * 60, 5 * 60, 48);
+	EXPECT_EQ(t.clockCase, CLOCK_NORMAL);
+	EXPECT_EQ(t.running, 57 * 60u);
+	EXPECT_EQ(t.down, 5 * 60u);
+	EXPECT_EQ(t.incomeSeconds, 62 * 60u);
+
+	// Two restarts before the next pass: the clock's total covers both stops.
+	t = computeTimesFromClock(noon, noon + 2 * H, 10 * 60 + 15 * 60, 48);
+	EXPECT_EQ(t.running, 2 * H - 25 * 60);
+	EXPECT_EQ(t.down, 25 * 60u);
+}
+
+TEST(BusinessOperationsTest, ClockDowntimeIncomeIsCapped) {
+	Times t = computeTimesFromClock(T0, T0 + 30 * D + H, 30 * D, 48);
+	EXPECT_EQ(t.running, H);
+	EXPECT_EQ(t.down, 30 * D);
+	EXPECT_EQ(t.incomeSeconds, H + 48 * H);
+}
+
+TEST(BusinessOperationsTest, ClockDowntimeNeverExceedsElapsed) {
+	// Downtime owed from before the business's last pass (e.g. founded after a stop) can't make running time negative.
+	Times t = computeTimesFromClock(T0, T0 + H, 3 * H, 48);
+	EXPECT_EQ(t.running, 0u);
+	EXPECT_EQ(t.down, H);
+}
+
+TEST(BusinessOperationsTest, SettleThenPassAtSameTimeAddsNothing) {
+	// An action settles at its own time; the hourly pass at the same second counts nothing more.
+	Times t = computeTimesFromClock(T0, T0, 0, 48);
+	EXPECT_EQ(t.clockCase, CLOCK_NORMAL);
+	EXPECT_EQ(t.running, 0u);
+	EXPECT_EQ(t.down, 0u);
+	EXPECT_EQ(t.incomeSeconds, 0u);
+
+	EXPECT_EQ(computeTimesFromClock(0, T0, 0, 48).clockCase, CLOCK_FIRST);
+	EXPECT_EQ(computeTimesFromClock(T0, T0 - 1, 0, 48).clockCase, CLOCK_BACK);
+}
+
+// Codex review 2026-12-12: an upgrade bought at 12:59 after a 12:00 pass. Settling at 12:59 spends the 59 minutes on
+// the old state, so the new one-hour build only gets the minute up to the 13:00 pass.
+TEST(BusinessOperationsTest, UpgradeBoughtLateOnlyGetsTimeAfterPurchase) {
+	BusinessDataComponent data;
+	Times settle = computeTimesFromClock(T0, T0 + 59 * 60, 0, 48);
+	EXPECT_EQ(settle.running, 59 * 60u);   // goes to the old state (no build yet)
+
+	data.startBuild("capacity", 1, H);
+	Times pass = computeTimesFromClock(T0 + 59 * 60, T0 + H, 0, 48);
+	EXPECT_FALSE(data.advanceBuild(pass.running));
+	EXPECT_EQ(data.getBuildSecondsLeft(), H - 60);
+}

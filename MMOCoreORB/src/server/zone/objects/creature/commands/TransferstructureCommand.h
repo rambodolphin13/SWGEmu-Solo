@@ -11,6 +11,7 @@
 #include "server/zone/managers/player/PlayerManager.h"
 #include "templates/tangible/SharedStructureObjectTemplate.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
+#include "server/zone/objects/tangible/business/BusinessManager.h"
 
 class TransferstructureCommand : public QueueCommand {
 public:
@@ -214,6 +215,10 @@ public:
 		structure->grantPermission("ADMIN", targetCreature->getObjectID());
 
 		structure->setOwner(targetCreature->getObjectID());
+
+		// Solo (businesses, review 2026-12-12): a factory working for the old owner's business stops doing so.
+		if (structure->isFactory())
+			BusinessManager::onFactoryTransferred(structure->getObjectID());
 
 		if (creature != nullptr)
 			structure->revokePermission("ADMIN", creature->getObjectID());

@@ -64,6 +64,9 @@ protected:
 	int buildLevel;
 	uint64 buildSecondsLeft;
 
+	// Server downtime (DowntimeClock total) this business has counted, plus 1; 0 = not synced yet (older businesses).
+	uint64 downtimeAbsorbed;
+
 public:
 	BusinessDataComponent() {
 		ownerID = 0;
@@ -85,6 +88,7 @@ public:
 		creditsUpkeep = 0;
 		buildLevel = 0;
 		buildSecondsLeft = 0;
+		downtimeAbsorbed = 0;
 		addSerializableVariables();
 	}
 
@@ -125,6 +129,7 @@ public:
 		SERIALIZE_JSON_MEMBER(linkedFactories);
 		SERIALIZE_JSON_MEMBER(buildLevel);
 		SERIALIZE_JSON_MEMBER(buildSecondsLeft);
+		SERIALIZE_JSON_MEMBER(downtimeAbsorbed);
 	}
 
 	bool isBusinessData() {
@@ -305,6 +310,14 @@ public:
 
 	void setLastOperatedAt(uint64 t) {
 		lastOperatedAt = t;
+	}
+
+	uint64 getDowntimeAbsorbed() const {
+		return downtimeAbsorbed;
+	}
+
+	void setDowntimeAbsorbed(uint64 v) {
+		downtimeAbsorbed = v;
 	}
 
 	uint64 getUpkeepDebt() const {
@@ -503,6 +516,7 @@ private:
 		addSerializableVariable("linkedFactories", &linkedFactories);
 		addSerializableVariable("buildLevel", &buildLevel);
 		addSerializableVariable("buildSecondsLeft", &buildSecondsLeft);
+		addSerializableVariable("downtimeAbsorbed", &downtimeAbsorbed);
 	}
 };
 
