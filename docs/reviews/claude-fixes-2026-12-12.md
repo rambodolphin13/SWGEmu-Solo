@@ -1,8 +1,8 @@
 # Claude's fixes for the 2026-12-12 Codex reviews, and the deploy checklist
 
 Claude, 2026-12-12 night. Answers `offline-time-codex.md`, `businesses-codex.md` and `nge-pets-codex.md` finding by
-finding, adds offline-time rules 2, 3, 4, 6, 8 and 9, and lists what one deploy of all of it takes. **Nothing here is
-deployed.** Commits on `solo-sandbox-edits` (local, not pushed): `43f8b0ce35` offline time, `b3d5fcf467` businesses,
+finding, adds offline-time rules 2, 3, 4, 6, 8 and 9, and lists what one deploy of all of it takes. **Deployed live 2026-12-13 06:46 (owner OK; backup
+`20261213-063948-before-review-fixes`).** Commits on `solo-sandbox-edits` (local, not pushed): `43f8b0ce35` offline time, `b3d5fcf467` businesses,
 `97e9dea225` pets; DevKit `a9bb7c9`.
 
 ## Offline time (`offline-time-codex.md`)
