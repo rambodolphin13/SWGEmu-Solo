@@ -169,6 +169,7 @@ Core3 = {
 		ReloadStrings = true,
 	},
 	TrePath = "/home/swgemu/tre",
+	TreFiles = {
 		"nge_house_signs.tre", -- Solo: NGE event house signs (DevKit/mods/nge_house_signs)
 		"nge_som_decor.tre", -- Solo: NGE stage backdrops, Mustafar decor and trophies (DevKit/mods/nge_som_decor)
 		"nge_tusken_loot.tre", -- Solo: NGE Tusken junk drops (DevKit/mods/nge_tusken_loot)
@@ -184,8 +185,12 @@ Core3 = {
 		"nge_tcg_decor2.tre", -- Solo: TCG statues, dioramas and props (DevKit/mods/nge_tcg_decor2); top: its CRC table and strings include every mod below it
 		"nge_deeds.tre", -- Solo: elite harvesters, geothermal generator, camps and mines (DevKit/mods/nge_deeds); top: its CRC table and strings include every mod below it
 		"nge_ships_pob.tre", -- Solo: NGE multi-crew ships and the V-wing deed (DevKit/mods/nge_ships_pob); top: its CRC table and strings include every mod below it
+		"nge_tcg_rewards.tre", -- Solo: TCG wearables and TCG creature mounts (DevKit/mods/nge_tcg_rewards); top: its CRC table and strings include every mod below it
+		"nge_pets.tre", -- Solo: NGE droid pets and companion pets (DevKit/mods/nge_pets); top: its CRC table and strings include every mod below it
+		"nge_mounts.tre", -- Solo: NGE creature mounts (DevKit/mods/nge_mounts); top: its CRC table, strings and mount tables include every mod below it
+		"nge_structures.tre", -- Solo: CU/NGE barn, diner, PGC tent, faction city decorations (DevKit/mods/nge_structures); top: its CRC table and strings include every mod below it
 		"space_kashyyyk.tre", -- Solo: space Kashyyyk (DevKit/mods/space_kashyyyk); shares no file with any other mod, so its place does not matter
-	TreFiles = {
+		"nge_vehicles3.tre", -- Solo: vehicle batch 3 (DevKit/mods/nge_vehicles3); top: its CRC table, strings and mount tables include every mod below it
 		"planets_registry_hutta.tre", "hutta.tre", -- Solo: Nal Hutta (DevKit/mods/hutta, planets_registry_hutta); above the phase-3 TREs (docs/planets/DEPLOY-PLANETS.md, phase 4)
 		"planets_registry_chandrila.tre", "chandrila.tre", -- Solo: Chandrila (DevKit/mods/chandrila, planets_registry_chandrila); above the phase-2 TREs (docs/planets/DEPLOY-PLANETS.md, phase 3)
 		"planets_registry_hoth.tre", "hoth.tre", -- Solo: Hoth (DevKit/mods/hoth, planets_registry_hoth); above the phase-1 planet TREs (docs/planets/DEPLOY-PLANETS.md, phase 2)
