@@ -10,7 +10,11 @@ The Black Epsilon pilot accepted, started and ended the same duty twice. The Kes
 
 Before the collision fix the Corvette reactor stayed at full health and the disabled ship self-destructed five minutes later. Afterward two assisted flights destroyed the assigned ship through reactor and bridge damage. The first staged close-range projectiles. The second fired from the pilot's ship. Both staged the prior sweep, used invulnerability and confirmed the journal win about 400 ms after destruction. Declann paid 25,000 credits once per flight, and the pilot gained Imperial mastery, the necklace and the sampled certifications. Surrender cleared those certifications and retained the existing badge. Check manual aiming and other capital ships during graphical acceptance because all radius-only component hardpoints share the corrected collision path.
 
-Fa'Zoll paid 5,000 credits for the second Inquisition Tier 2 mission after a five-minute Dantooine defense. The Vortex Tier 4 Endor defense advanced through five waves and opened the success assignment. Both tests staged prerequisites and used invulnerability.
+Vortex and both CorSec paths completed the Corvette assignment with assisted close-range shots, invulnerability and a staged sweep. Burke granted Rebel mastery to the Vortex pilot. CorSec earned Privateer mastery from either Burke or Declann. Each flight verified a single 25,000-credit payment and the necklace corresponding to the trainer's faction. The Vortex flight from the pilot's normal firing position reached the bridge but did not destroy it. Verify that approach in graphical play.
+
+Fa'Zoll paid 5,000 credits for the second Inquisition Tier 2 mission after a five-minute Dantooine defense. Vortex advanced through five Endor waves, destroyed the assigned Inquisitor and received 10,000 credits and a shield generator. Both tests staged prerequisites and used invulnerability.
+
+The isolated Ninja x64 keyboard replay passed in Kessel with the group HUD, lead indicator, map toggle and arrival in Naboo. It omitted loose texture overrides. Verify manual mouse aim, ship controls and multiplayer in a connected client.
 
 ## Before deployment
 
