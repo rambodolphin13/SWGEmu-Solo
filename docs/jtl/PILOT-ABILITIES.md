@@ -42,6 +42,37 @@ during each power mode, PvP balance, or end-to-end pilot progression. GM command
 combat targets and remove them to check departure. The probe observes AI assignments and
 nearby ships. It does not establish bomber accuracy or verify every reward path.
 
+## IFF targeting and pursuit measurements
+
+December 13, 2026, Eastern. Testcodex used the headless client on the private
+`codex-jtl-five` restore. DevKit scenario `jtl/npc-scramble` stages Rebel novice,
+Procedures I and one Hutt fighter. It removes both staged skills after landing.
+The scenario requires incoming damage, no new shots during the observation window,
+effect expiry and renewed fire from the same fighter. The audit rejects competing
+shooters and checks damage on the same pilot ship. A projectile already in flight
+can still land after activation.
+
+| Run | Checks | Time between active samples | First new shot after command | Shield loss on first hit before and after |
+|---|---:|---:|---:|---:|
+| 03:37:25 | 20/20 | 11.954 s | 25.470 s | 11.2 percentage points each |
+| 03:39:28 | 20/20 | 11.952 s | 23.244 s | 11.2 percentage points each |
+
+The effect was off at the sample around 16 seconds. Both runs allowed a flyby
+after expiry. The original stationary run at 03:34:34 passed suppression but
+the fighter did not fire again within the observation period. Reacquisition time
+depends on the encounter and should not be used as the effect duration.
+
+Run `python -B scenarios/jtl/combat_evidence.py <run-directory>` from DevKit
+to check a successful sandbox report against its raw event stream. For Tier 2
+RSF, Smuggler and Havoc flights the audit verifies the assigned ships and
+measures from approach completion to destruction. It excludes ships with earlier
+damage packets or position corrections during approach. Of 20 targets in the
+01:56:41, 02:36:00 and 02:56:18 runs, 10 met these criteria. Two RSF Enforcers
+had a median pursuit of 180.7 seconds and two Havoc TIEs had a median of 56.1
+seconds. These flights used a staged Z-95 and an invulnerable pilot. Fire counts
+are client attempts, and damage packets do not identify the shooter. The sample
+does not justify changing AI health or recharge rates.
+
 ## Squadron lesson verification
 
 December 12, 2026, Testcodex on the isolated `codex-lessons` restore. The nine final runs
