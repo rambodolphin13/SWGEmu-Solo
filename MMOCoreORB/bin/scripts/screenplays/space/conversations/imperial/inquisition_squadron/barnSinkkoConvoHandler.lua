@@ -382,13 +382,14 @@ function barnSinkkoConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	--]]
 
 	if (ghost:getPilotTier() == 2) then
-		local t2QuestOneStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1.name) or
-			SpaceHelpers:isSpaceQuestActive(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1_SIDE.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1_SIDE.name)
+		-- This inspection ends at cargo recovery. There is no follow-up ambush.
+		local first = InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1
+		local t2QuestOneStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, first.type, first.name)
 		local t2QuestTwoStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_2.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_2.name)
 		local t2QuestThreeStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_3.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_3.name)
 		local t2QuestFourStarted = SpaceHelpers:isSpaceQuestActive(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4.name)
 
-		local t2QuestOneComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1_SIDE.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1_SIDE.name)
+		local t2QuestOneComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, first.type, first.name)
 		local t2QuestTwoComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_2.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_2.name)
 		local t2QuestThreeComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_3.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_3.name)
 		local t2QuestFourComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4.type, InquisitionSquadronScreenplay.TIER2_QUEST_STRING_4.name)
@@ -724,9 +725,12 @@ function barnSinkkoConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 	elseif (screenID == "tier2_first_mission_success") then
 		local playerID = CreatureObject(pPlayer):getObjectID()
 
-		setQuestStatus(playerID .. InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":reward", 1)
-
-		inspect_naboo_imperial_tier2_1:rewardPlayer(pPlayer)
+		local first = InquisitionSquadronScreenplay.TIER2_QUEST_STRING_1
+		local reward = playerID .. first.name .. ":reward"
+		if (getQuestStatus(reward) ~= "1" and SpaceHelpers:isSpaceQuestComplete(pPlayer, first.type, first.name)) then
+			setQuestStatus(reward, 1)
+			inspect_naboo_imperial_tier2_1:rewardPlayer(pPlayer)
+		end
 	-- Tier 2 mission starters
 	elseif (screenID == "accept_tier2_first_mission" or screenID == "failed_tier2_first_mission") then
 		local playerID = CreatureObject(pPlayer):getObjectID()
