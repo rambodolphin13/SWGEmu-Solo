@@ -22,9 +22,13 @@ every line as "intended by the commit that made it", not as a protected rule.
 - Scenarios `baseline/xp-multiplier` (x7), `baseline/squadleader-solo` (ungrouped /rally) and `baseline/area-loot`
   (alone and with a companion out). All pass in a sandbox on a build with 6f37f52db0; on live's core3 the companion half
   of area-loot fails (triage item 3: the fix is committed but not deployed).
-- Not covered in game yet: sketches C (XP cap), D (4 companions out), E (mission limit), F (crafting speed), H (medic
-  self-heal XP); I (vehicle call delay) can't be tested with a GM tester (privileged players skip the delay), so only
-  the static check guards it.
+- Also (2026-12-13, sandbox PASS): `baseline/xp-cap-x10` (squadleader grant stops at 5,000,000, 10x the 500,000 box
+  cap), `baseline/companions-four` (brawl, heal, scout and pilot out at once, no refusal) and `baseline/medic-self-heal-xp`
+  (stimpack on yourself gives Medical XP; 286 seen). These three were not run against a stock build, so they show the
+  solo rule works, not that they would fail without it.
+- Not covered in game: E (mission limit) and F (crafting speed) need mission-terminal and crafting support the test client
+  doesn't have; I (vehicle call delay) can't be tested with a GM tester (privileged players skip the delay). The static
+  check guards their numbers.
 
 The "Test" column names a DevKit scenario (`DevKit/scenarios/<name>.json`) that exercises the change, or "none".
 "partial" means the scenario touches the feature but does not check the number.
