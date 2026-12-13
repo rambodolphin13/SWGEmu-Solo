@@ -280,3 +280,23 @@ sandbox 151/151, not installed. Batch 3 (`nge_collections3`, 07:05): the 34 Aure
 the decor vendor, sandbox 36/36, not installed; NGE's collection plants, flowers, stones and other lamps use stock
 models, so they were left out. Was next: Aurebesh tiles; decor sets (plants, flowers, hanging lights, stones). Assembled sets (Meatlump, IG-88,
 deathtrooper research) and rare fish need more thought.
+
+## Review 2026-12-13 07:25: leftover loot, armor display pieces, Beast Master items (Claude)
+
+Owner: "Go ahead and start on 1-3 now".
+
+- **Kashyyyk loot (94) and creature parts (70):** the 12-12 re-scan predates `nge_creature_loot` (live 12-12):
+  all 94 Kashyyyk pieces and 21 creature parts are in. Of the other 49: 33 are NGE heroic-instance junk (Echo Base
+  AT-AT/snowspeeder/wampa, Exar Kun, Star Destroyer) with no source here (our Hoth has no wampas), about 14 are
+  creature parts with no name in NGE, plus Mara Jade's com-number and Wedge's autograph. Nothing built.
+- **GCW armor display pieces (57):** each uses the worn armor model we already sell (stormtrooper, scout, shock,
+  Rebel assault/battle, marine). Left out. **Deathtrooper outbreak pieces (60):** stock props under story names;
+  no deathtrooper NPCs here. Left out (a future deathtrooper event could drop them). **Trader collections:** the
+  assembled Posed IG-88 and Posed Stormtrooper statues have new models: on the decor vendor in `nge_collections4`;
+  their 14 loose parts left out. The IG-88 "prototype" pieces point at a placeholder model.
+- **Beast Master items:** 145 "converted pet" decorations (a still creature to place in a house; 129 models in
+  our client, 16 need SWG Source models) plus the DNA storage device, beast dye and incubated egg (tied to NGE's
+  Beast Master profession; left out). Pilot: 5 figures (bantha, dewback, kaadu, rancor, varactyl) on the decor
+  vendor in `nge_collections4`, so the owner can see how a creature model looks placed still before the rest.
+
+`nge_collections4`: built, sandbox 7/7 (all four collection batches together, 308 checks), not installed.

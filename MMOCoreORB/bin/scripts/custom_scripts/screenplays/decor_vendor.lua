@@ -884,6 +884,16 @@ DecorVendor.categories = {
 		{ name = "Hanging Light", template = "object/tangible/collection/reward/hanging_light_reward_01.iff", price = 5000 },
 		{ name = "Hanging Light, Style 2", template = "object/tangible/collection/reward/hanging_light_reward_02.iff", price = 5000 },
 	}},
+	-- Solo (goal 7, nge_collections4 mod): NGE statues and creature figures (pilot). Prices are Claude's.
+	{ name = "NGE Statues and Creature Figures", items = {
+		{ name = "Posed IG-88 Statue", template = "object/tangible/collection/reward/posed_ig_88_reward.iff", price = 25000 },
+		{ name = "Posed Stormtrooper Statue", template = "object/tangible/collection/reward/posed_stormtrooper_reward.iff", price = 25000 },
+		{ name = "Creature Figure: Bantha", template = "object/tangible/item/beast/converted_bantha_decoration.iff", price = 15000 },
+		{ name = "Creature Figure: Dewback", template = "object/tangible/item/beast/converted_dewback_decoration.iff", price = 15000 },
+		{ name = "Creature Figure: Kaadu", template = "object/tangible/item/beast/converted_kaadu_decoration.iff", price = 15000 },
+		{ name = "Creature Figure: Rancor", template = "object/tangible/item/beast/converted_rancor_decoration.iff", price = 15000 },
+		{ name = "Creature Figure: Varactyl", template = "object/tangible/item/beast/converted_varactyl_decoration.iff", price = 15000 },
+	}},
 	-- Solo (goal 7, nge_som_decor mod): NGE stage backdrops and Mustafar decor. Prices are Claude's.
 	{ name = "NGE Stage Backdrops and Mustafar", items = {
 		{ name = "Holographic Backdrop 01", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_01.iff", price = 5000 },
