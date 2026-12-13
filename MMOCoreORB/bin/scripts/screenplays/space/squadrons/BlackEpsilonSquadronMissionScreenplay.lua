@@ -71,8 +71,10 @@ blackEpsilonMission("assassinate_corellia_imperial_4", SpaceAssassinateScreenpla
 	},
 }))
 
--- Tier 2: Prisk Kith'Vys. Four trainer assignments contain all six wiki operations.
+-- Tier 2: Prisk Kith'Vys. The recovery and dossier now have separate
+-- trainer turn-ins. Pay the same 5,000 as the other Tier 2 assignments.
 blackEpsilonMission("recovery_corellia_imperial_16", SpaceRecoveryScreenplay, chain({
+	creditReward = 5000,
 	questName = "corellia_imperial_16", questType = "recovery", questZone = corellia, arrivalDelay = 5, recoveryDelay = 20, escortSpeed = 30,
 	recoverShip = "hidden_daggers_gunship_tier2", recoveryConversationMobile = "object/mobile/dressed_imperial_officer_m.iff",
 	escortShips = {"hidden_daggers_enforcer_tier2"},
@@ -108,6 +110,7 @@ blackEpsilonMission("destroy_surpriseattack_corellia_imperial_15_split", SpaceSu
 }, nil, nil, "patrol_corellia_imperial_15", "patrol", "corellia_imperial_15"))
 
 blackEpsilonMission("inspect_corellia_imperial_13", SpaceInspectScreenplay, chain({
+	creditReward = 5000,
 	questName = "corellia_imperial_13", questType = "inspect", questZone = corellia,
 	inspectTargets = {"reb_freightermedium_tier2"}, inspectCargo = "rebel_personnel_dossier", spawnInspectTarget = true,
 	targetLocation = {x = -4100, z = -700, y = -4300},

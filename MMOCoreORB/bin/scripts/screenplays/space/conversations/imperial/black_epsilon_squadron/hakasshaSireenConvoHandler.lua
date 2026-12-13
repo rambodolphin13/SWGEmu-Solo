@@ -618,6 +618,15 @@ function hakasshaSireenConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplat
 	return convoTemplate:getScreen("no_jtl")
 end
 
+local tier2Success = {
+	tier2_first_mission_success = 1,
+	tier2_second_mission_success = 2,
+	tier2_third_mission_success = 3,
+	tier2_fourth_mission_success = 4,
+	tier2_fifth_mission_success = 5,
+	tier2_sixth_mission_success = 6,
+}
+
 function hakasshaSireenConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selectedOption, pConvScreen)
 	if (pPlayer == nil or pConvScreen == nil) then
 		return
@@ -753,43 +762,16 @@ function hakasshaSireenConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pN
 		end
 
 		return pClonedScreen
-	-- Tier 2 mission rewards
-	elseif (screenID == "tier2_sixth_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_6.name .. ":reward", 1)
-
-		survival_corellia_tier2_final:rewardPlayer(pPlayer)
-	elseif (screenID == "tier2_fifth_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_5.name .. ":reward", 1)
-
-		inspect_corellia_imperial_13:rewardPlayer(pPlayer)
-	elseif (screenID == "tier2_fourth_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward", 1)
-
-		patrol_corellia_imperial_15:rewardPlayer(pPlayer)
-	elseif (screenID == "tier2_third_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_3.name .. ":reward", 1)
-
-		assassinate_corellia_imperial_14:rewardPlayer(pPlayer)
-	elseif (screenID == "tier2_second_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_2.name .. ":reward", 1)
-
-		assassinate_corellia_imperial_12:rewardPlayer(pPlayer)
-	elseif (screenID == "tier2_first_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":reward", 1)
-
-		recovery_corellia_imperial_16:rewardPlayer(pPlayer)
+	elseif (tier2Success[screenID]) then
+		local index = tier2Success[screenID]
+		local quest = BlackEpsilonSquadronScreenplay["TIER2_QUEST_STRING_" .. index]
+		local key = CreatureObject(pPlayer):getObjectID() .. quest.name .. ":reward"
+		if (getQuestStatus(key) ~= "1" and SpaceHelpers:isSpaceQuestComplete(pPlayer, quest.type, quest.name)) then
+			-- The fourth assignment finishes on the ambush journal but pays on the patrol.
+			local reward = index == 4 and patrol_corellia_imperial_15 or _G[quest.type .. "_" .. quest.name]
+			setQuestStatus(key, 1)
+			reward:rewardPlayer(pPlayer)
+		end
 	-- Tier 2 mission starters
 	elseif (screenID == "accept_tier2_first_mission" or screenID == "failed_tier2_first_mission") then
 		local playerID = CreatureObject(pPlayer):getObjectID()
