@@ -274,6 +274,7 @@ any later collection batch needs gameObjectType 8211 in its server templates.
 Owner: "yes start on the collection pieces". `DevKit/mods/nge_collections1`: 102 pieces as rare drops (GCW statuettes
 from Imperial/Rebel NPCs 1%, Force relics from Dark Jedi and dark side NPCs 5%, treasure from syndicate NPCs 2%). Built,
 sandbox 114/114, not installed. The drop rolls come from `custom_scripts/mobile/solo_extra_rolls.lua`, a load-time
-wrapper that adds rolls by faction or template name, so mobile files stay stock. Next batches: the 149 rare-weapon
-trophies; Aurebesh tiles; decor sets (plants, flowers, hanging lights, stones). Assembled sets (Meatlump, IG-88,
+wrapper that adds rolls by faction, template name, level or "humanoid" (one rule file per mod), so mobile files stay
+stock. Batch 2 (`nge_collections2`, 12-13 06:55): the 148 rare-weapon trophies from humanoid NPCs level 30+ (0.5-2%),
+sandbox 151/151, not installed. Next: Aurebesh tiles; decor sets (plants, flowers, hanging lights, stones). Assembled sets (Meatlump, IG-88,
 deathtrooper research) and rare fish need more thought.
