@@ -1202,7 +1202,7 @@ dont_we_all = ConvoScreen:new {
 		{"@conversation/corellia_privateer_tier4:s_fcab4be0", "see_you_around"}, -- Good idea.
 	}
 }
-turoldine_convo_template:addScreen(fourth_mission_dont_we_allsuccess);
+turoldine_convo_template:addScreen(dont_we_all);
 
 see_you_around = ConvoScreen:new {
 	id = "see_you_around",
