@@ -231,7 +231,7 @@ Core3 makes a house's sign once, when the house is placed, from the house's sign
 
 Next steps, smallest first (all **suggested**):
 
-1. Mustafar trophies as rare drops, plus the console, vat and holograms on the decor vendor.
-2. The 20 backdrops on the decor vendor.
-3. House sign swapping (C++).
+1. ~~Mustafar trophies as rare drops, plus the console, vat and holograms on the decor vendor.~~ Live 2026-12-12 19:05 (`DevKit/mods/nge_som_decor`).
+2. ~~The 20 backdrops on the decor vendor.~~ Live 2026-12-12 19:05 (same mod).
+3. ~~House sign swapping (C++).~~ Live 2026-12-12 19:05 (`DevKit/mods/nge_house_signs`); the sign items have no vendor or drop yet.
 4. Stage effects (C++, design first).
