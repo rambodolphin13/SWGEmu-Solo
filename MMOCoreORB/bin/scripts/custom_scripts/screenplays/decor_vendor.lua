@@ -819,6 +819,24 @@ DecorVendor.categories = {
 		{ name = "a wookiee totem (2)", template = "object/tangible/furniture/ep3_rewards/wookiee_totem_runner.iff", price = 15000 },
 		{ name = "data cylinder cache", template = "object/tangible/furniture/wod_themepark/data_cache.iff", price = 15000 },
 	}},
+	-- Solo (goal 7, nge_house_signs mod): use one inside a house you own to swap its sign. Prices are Claude's.
+	{ name = "NGE House Signs", items = {
+		{ name = "Ewok Festival of Love Sign (Hanging)", template = "object/tangible/item/skillmod/skillmod_efol_hanging_sign.iff", price = 10000 },
+		{ name = "Ewok Festival of Love Sign (Standing)", template = "object/tangible/item/skillmod/skillmod_efol_standing_sign.iff", price = 10000 },
+		{ name = "Imperial Hanging Sign, Empire Day 2009", template = "object/tangible/item/skillmod/skillmod_empire_day_2009_hanging_sign.iff", price = 10000 },
+		{ name = "Imperial Standing Sign, Empire Day 2009", template = "object/tangible/item/skillmod/skillmod_empire_day_2009_standing_sign.iff", price = 10000 },
+		{ name = "Rebel Hanging Sign, Remembrance Day 2009", template = "object/tangible/item/skillmod/skillmod_remembrance_day_2009_hanging_sign.iff", price = 10000 },
+		{ name = "Rebel Standing Sign, Remembrance Day 2009", template = "object/tangible/item/skillmod/skillmod_remembrance_day_2009_standing_sign.iff", price = 10000 },
+		{ name = "Crescent Moon House Sign (Hanging)", template = "object/tangible/item/skillmod/skillmod_halloween_event_hanging_sign.iff", price = 10000 },
+		{ name = "Crescent Moon House Sign (Standing)", template = "object/tangible/item/skillmod/skillmod_halloween_event_standing_sign.iff", price = 10000 },
+		{ name = "Chronicle Master Sign (Hanging)", template = "object/tangible/item/skillmod/skillmod_pgc_hanging_sign.iff", price = 10000 },
+		{ name = "Chronicle Master Sign (Standing)", template = "object/tangible/item/skillmod/skillmod_pgc_standing_sign.iff", price = 10000 },
+		{ name = "Witches of Dathomir Sign (Hanging)", template = "object/tangible/item/skillmod/skillmod_wod_sm_hanging_sign.iff", price = 10000 },
+		{ name = "Witches of Dathomir Sign (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_standing_sign.iff", price = 10000 },
+		{ name = "Witches of Dathomir Banner Style 1 (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_banner_s01_sign.iff", price = 10000 },
+		{ name = "Witches of Dathomir Banner Style 2 (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_banner_s02_sign.iff", price = 10000 },
+		{ name = "Witches of Dathomir Banner Style 3 (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_banner_s03_sign.iff", price = 10000 },
+	}},
 	-- Solo (goal 7, nge_som_decor mod): NGE stage backdrops and Mustafar decor. Prices are Claude's.
 	{ name = "NGE Stage Backdrops and Mustafar", items = {
 		{ name = "Holographic Backdrop 01", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_01.iff", price = 5000 },

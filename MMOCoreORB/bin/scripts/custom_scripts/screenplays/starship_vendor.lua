@@ -33,7 +33,6 @@ StarshipVendor.categories = {
 		{ name = "Black Sun Gunship Deed", template = "object/tangible/ship/crafted/chassis/gunship_neutral_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
 		{ name = "Lambda-class Shuttle Deed", template = "object/tangible/ship/crafted/chassis/lambda_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
 		{ name = "Corellian Corvette Deed", template = "object/tangible/ship/crafted/chassis/corellian_corvette_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
-		{ name = "Imperial Star Destroyer Deed", template = "object/tangible/ship/crafted/chassis/star_destroyer_deed.iff", price = 100000 }, -- Solo (goal 7, nge_ships_pob mod)
 		{ name = "KSE Firespray Deed", template = "object/tangible/ship/crafted/chassis/firespray_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 1", template = "object/tangible/ship/crafted/chassis/blacksun_light_s01_deed.iff", price = 100000 },
 		{ name = "Kihraxz Light Fighter Deed, Style 2", template = "object/tangible/ship/crafted/chassis/blacksun_light_s02_deed.iff", price = 100000 },
