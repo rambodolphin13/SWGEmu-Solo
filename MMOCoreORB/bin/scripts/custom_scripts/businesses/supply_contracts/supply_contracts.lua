@@ -17,7 +17,7 @@
 --                      playerOid 0)
 --       status.json    open orders, owed payouts and recent events, for the DevKit (rewritten after changes)
 --   * Payment marker: readScreenPlayData(player, "SupplyContracts", "paid:<orderId>") = receiptId. Written in the
---     same call that adds the credits. It is what makes a payout single across retries and restarts.
+--     same callback that adds the credits. These are separate persistent objects (see spec section 10).
 --
 -- API for the board, bots and journal (safe from any thread; reads the ledger file, never writes it):
 --   SupplyContracts:requestSubmit(pPlayer, orderId) / requestClaim / requestRelease / requestCollect  -> requestId
@@ -96,6 +96,9 @@ end
 
 function SupplyContracts:adapters()
 	local cfg = SupplyContractsConfig
+	-- A destroyed object can still resolve by ID until Core3 releases its references.
+	-- Remember only our own removals for this worker tick, never arbitrary moved goods.
+	local removed = {}
 	local goods = {
 		online = function(cid)
 			return onlinePlayer(cid) ~= nil
@@ -107,9 +110,9 @@ function SupplyContracts:adapters()
 			if pInv == nil then
 				return out
 			end
-			local inv = SceneObject(pInv)
-			for i = 0, inv:getContainerObjectsSize() - 1 do
-				local pItem = inv:getContainerObject(i)
+			-- Core3 reuses the SceneObject wrapper when inspecting the previous item.
+			for i = 0, SceneObject(pInv):getContainerObjectsSize() - 1 do
+				local pItem = SceneObject(pInv):getContainerObject(i)
 				local path = pItem and SceneObject(pItem):getTemplateObjectPath()
 				if path ~= nil and path:find("^object/tangible/") then
 					table.insert(out, {
@@ -123,6 +126,7 @@ function SupplyContracts:adapters()
 			return out
 		end,
 		count = function(oid, cid)
+			if removed[oid] then return nil end
 			local pItem, inside = itemInInventory(oid, cid)
 			if pItem == nil then
 				return nil
@@ -146,7 +150,9 @@ function SupplyContracts:adapters()
 				return true
 			end
 			SceneObject(pItem):destroyObjectFromWorld()
+			if SceneObject(pItem):getParentID() ~= 0 then return false end
 			SceneObject(pItem):destroyObjectFromDatabase()
+			removed[oid] = true
 			return true
 		end,
 	}
@@ -171,7 +177,7 @@ function SupplyContracts:adapters()
 			if p == nil then
 				return false
 			end
-			-- same call: credits and marker change together on the character
+			-- CreditObject first, then PlayerObject. This is not a database transaction.
 			CreatureObject(p):addBankCredits(amount, true)
 			writeScreenPlayData(p, SCREENPLAY, "paid:" .. orderId, receiptId)
 			return true

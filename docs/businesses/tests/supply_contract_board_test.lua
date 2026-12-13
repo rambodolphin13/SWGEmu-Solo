@@ -55,6 +55,7 @@ local function stack(inv, id, n)
 	function item:setUseCount(v) self.n = v end
 	function item:getConditionDamage() return self.damage end
 	function item:destroyObjectFromWorld()
+		self.parent = nil
 		for i, it in ipairs(inv.children) do
 			if it == self then table.remove(inv.children, i) break end
 		end

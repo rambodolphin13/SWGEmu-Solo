@@ -1,11 +1,10 @@
 # Supply contracts v1: funded order and single settlement
 
 G6 First Shared Contract, milestone C ("Supply a business and get paid once"). SOLO-ROADMAP.md, "First shared contract".
-Server side by Claude, 2026-12-13. **Status: built and tested in Lua; not included in the server, not deployed.**
+Settlement by Claude, board and steward by Codex, 2026-12-13. **Sandbox only. Live includes remain unchanged.**
 
 A Mos Eisley business orders a quantity of one item at a set quality. A solo player forages or buys it, brings it in,
-and is paid once. Later a bot or a friend can fill the next order. The board, journal and bot helper are ready
-for sandbox wiring. Reputation and news can read the same settlement result.
+and is paid once. The steward opens the board and journal. A visiting bot still needs a behaviour hook.
 
 Code: `MMOCoreORB/bin/scripts/custom_scripts/businesses/supply_contracts/`
 
@@ -18,6 +17,7 @@ Code: `MMOCoreORB/bin/scripts/custom_scripts/businesses/supply_contracts/`
 | `board.lua` | SUI order list, delivery actions, collection and personal receipt history |
 | `journal.lua` | Worker-owned journal and completed job counts by player and issuer |
 | `buyer.lua` | Bot selection and worker eligibility checks |
+| `steward_mobile.lua`, `steward_conversation.lua`, `steward.lua` | Kitchen droid, greeting, spawn and board handler |
 
 Tests are in `docs/businesses/tests/supply_contracts_test.lua` (see [Tests](#tests)).
 
@@ -191,19 +191,68 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
   already in the file at start are skipped. A line without its newline waits for the next tick.
 - `status.json`: accounts, order views, owed payouts, the last 50 events and the audit result, for the DevKit.
 
-## 9. Deploy (owner approval needed; nothing below has been done)
+## 9. Sandbox registration
 
-1. Create `bin/supply_contracts/` on the server.
-2. In the disposable sandbox, add the four includes from the header of `supply_contracts.lua` to
-   `custom_scripts/screenplays/screenplays.lua`, followed by `journal.lua`, `buyer.lua` and `board.lua` from
-   that same directory. Bind a steward or terminal in cell 1082877 to `SupplyContracts:openBoard(pPlayer)`.
-   Call `SupplyContractBuyer:trySubmit(pBot)` from a visiting bot's behaviour. No NPC, scheduler or include
-   registration ships with these modules.
-3. Sandbox first: test a forage → submit → relog → restart scenario with a real character, including a `kill -9`
-   between submit and the next save, and compare bank, inventory and `status.json`.
-4. Lua only. No build, no TREs, no database change.
+Create a writable `bin/supply_contracts/` for state. Copy the ten Lua modules into
+`bin/scripts/custom_scripts/businesses/supply_contracts/`. Append each block to the indicated file
+under the sandbox's `bin/scripts/` before starting Core3. A live deployment needs separate owner approval.
 
-### Board and worker checks for codex-g6, slot 5
+```lua
+-- custom_scripts/mobile/serverobjects.lua
+includeFile("../custom_scripts/businesses/supply_contracts/steward_mobile.lua")
+
+-- mobile/conversations.lua
+includeFile("../custom_scripts/businesses/supply_contracts/steward_conversation.lua")
+
+-- custom_scripts/screenplays/screenplays.lua
+includeFile("../custom_scripts/businesses/supply_contracts/config.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/core.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/ledger_file.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/supply_contracts.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/journal.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/buyer.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/board.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/steward.lua")
+```
+
+Talk to the Cantina kitchen steward in cell 1082877 at local x 17, z -0.895, y 3.
+The conversation opens the order list directly. Wait for the worker's message and choose Refresh.
+The optional bot entry point is `SupplyContractBuyer:trySubmit(pBot)`.
+
+### Slot 5 integration, 2026-12-13
+
+Restored `20261213-150003-auto` on `codex-g6` with the backup kit. All scenarios used
+`swg test run <file> --sandbox codex-g6 --as codex` with Testcodex. The disposable probe
+printed bank, matching top-level objects, raw use count, normalized units, zero-damage count and
+both screenplay markers at board open. To test a stale delivery it enqueued another submit for
+`sc-00001` through the normal worker. To force debt it returned false from the wallet's pay
+adapter after preflight on order two. Collection used the real wallet. No probe ships in the modules.
+
+Two earlier failures required a fresh restore. Reusing a SceneObject wrapper across inventory
+lookups raised a container bounds exception. Destroyed objects also remained addressable by ID,
+so a delivery removed ten melons but credited zero. The binding now rebinds the inventory each
+iteration and records its own successful removals for the tick after verifying detachment.
+The Lua doubles reproduce both behaviours.
+
+| Final run on the fresh restore | Matched | Evidence |
+|---|---:|---|
+| g6-claim | 4/4 | One restored melon plus nine GM-created `foraged_fruit_s1.iff` objects. All ten undamaged, raw use count zero each, one unit each. Viewed and claimed sc-00001. |
+| g6-deliver | 8/8 | Ten removed, bank 101900 to 103900, marker and paid journal receipt sc-00001-r1. |
+| g6-repeat | 5/5 | Worker returned `already_settled`, bank unchanged, one receipt. |
+| g6-owed | 6/6 | Ten new melons removed, 2000 owed, bank 103900, no second marker. |
+| g6-collect | 7/7 | Collected 2000 once, zero owed, bank 105900, paid receipt sc-00002-r1. |
+| g6-restart | 9/9 | Full save, restart and repeat. Zero melons, same bank, both markers, two receipts and two completed jobs. |
+| g6-saved | 8/8 | Second full-save restart. Same bank, no goods returned, both markers and receipts, second job paid, no outstanding debt. |
+| Total | 47/47 | Seven QA scenarios on the final restore. |
+
+Journal `lastSeq` was 7 after the first delivery and 11 after collection. Boot 2 advanced it to 12,
+then two `confirmed` events advanced it to 14. Both orders had `confirmedBoot = 2`. The ledger
+audit passed with two settlements, one collection and no replay. Boot 3 retained both confirmations
+and advanced the ledger and journal to 15 with only the new boot event. The test exercised real SUI
+messages through the QA client. It did not verify graphical layout, gathering by forage, or an
+interrupted database save.
+
+### Further board and worker checks
 
 Verify actual SUI line wrapping, cancellation, stale clicks, optional claim, release and automatic claim lapse.
 Test two suppliers in the same tick, a held remainder, pro rata closure, a full bank and repeated collection.
@@ -223,10 +272,10 @@ Test with a configured name and real inventory at the venue. Check that a fresh 
   supplier eats or destroys that stack in the seconds between logging in and the next tick's `reconcile()`, they are
   paid for it. A stack that was traded away or changed is detected (`-1`, or a different count). Closing this fully
   needs a login hook that runs reconcile before the player can act, or a "contract crate" container.
-- **Two persistent objects.** Credits sit on the creature and the marker on its PlayerObject. Both change in one call
-  and are saved in the same save pass, but they are not one database transaction. A crash in the middle of a save
-  could split them. That is rarer than everything recovery covers, and the next `confirm` would see it as a rollback
-  and pay again.
+- **Two persistent objects.** `CreatureObjectImplementation::addBankCredits` updates the locked CreditObject.
+  Then `DirectorManager::writeScreenPlayData` writes the marker on the PlayerObject. Callback order does
+  not guarantee durable write order. A credit-only save risks duplicate payment on replay. A marker-only
+  save risks a missing payment. A completed save and restart cannot rule out either interruption.
 - Only top-level inventory counts. Containers inside the inventory are ignored.
 - Owed payouts are collected through the board. They are not collected on login yet.
 
@@ -257,8 +306,9 @@ lua5.3 docs/businesses/tests/supply_contracts_test.lua
 lua5.3 docs/businesses/tests/supply_contract_board_test.lua
 ```
 
-2026-12-13 run: **238 pass, 0 fail** for settlement and **69 pass, 0 fail** for the board, journal and buyer.
-All seven modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
+2026-12-13 run: **239 pass, 0 fail** for settlement including the deferred message regression
+and **69 pass, 0 fail** for the board, journal and buyer.
+All ten modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
 
 | Section | Pass | Fail |
 |---|---|---|
@@ -270,7 +320,7 @@ All seven modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
 | cancellation | 13 | 0 |
 | simultaneous claims | 18 | 0 |
 | repeat submission | 15 | 0 |
-| full wallet | 19 | 0 |
+| full wallet | 20 | 0 |
 | restart between delivery and acknowledgment (R1–R11) | 70 | 0 |
 | crash at every step (120 runs in one check) | 1 | 0 |
 | fees and expiry of a held order | 14 | 0 |
@@ -280,5 +330,4 @@ All seven modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
 | ledger file (real file store, atomic replace, restart) | 9 | 0 |
 | core3 binding against API doubles (start, keepOpen, queue, double click, partial line, restart) | 18 | 0 |
 
-The doubles model core3's API as the binding uses it. They do not prove behaviour in core3 itself. That is the
-sandbox step in section 9.
+Section 9 records the separate Core3 sandbox checks.

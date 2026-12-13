@@ -491,6 +491,7 @@ do
 	r = e2:submit(id2, A, "r")
 	eq(r.code, "settled", "goods delivered")
 	eq(r.receipt.payoutState, "owed", "payout owed")
+	check(r.message:find("owed 2000", 1, true) ~= nil, "deferred delivery tells the supplier it is owed")
 	eq(w2.players["101"].bank, 1000, "not credited yet")
 	eq(units(w2, "101", MELON), 0, "goods taken")
 	local L = ledger(store2)
@@ -944,17 +945,21 @@ do
 	createEvent = function(ms, sp, fn) table.insert(events, fn) end
 	readScreenPlayData = function(p, sp, k) return p.spdata[sp .. ":" .. k] or "" end
 	writeScreenPlayData = function(p, sp, k, v) p.spdata[sp .. ":" .. k] = v end
-	SceneObject = function(o)
+	-- Core3 rebinds SceneObject on each lookup. A deleted ID can still resolve until later.
+	local bound, deleted = nil, {}
+	SceneObject = function(pointer)
+		bound = pointer
+		local o = pointer
 		return {
 			isPlayerCreature = function() return o.player == true end,
 			getSlottedObject = function(_, s) return o.slots and o.slots[s] end,
 			getContainerObjectsSize = function() return #o.children end,
-			getContainerObject = function(_, i) return o.children[i + 1] end,
+			getContainerObject = function(_, i) return bound.children[i + 1] end,
 			getObjectID = function() return o.oid end,
 			getParentID = function() return o.parent or 0 end,
 			getTemplateObjectPath = function() return o.template end,
-			destroyObjectFromWorld = function() removeChild(o) end,
-			destroyObjectFromDatabase = function() objects[o.oid] = nil end,
+			destroyObjectFromWorld = function() removeChild(o) o.parent = nil end,
+			destroyObjectFromDatabase = function() deleted[o.oid] = true end,
 		}
 	end
 	CreatureObject = function(o)
@@ -1019,6 +1024,7 @@ do
 	eq(SC:result("101-x"), "nothing_owed", "completed line handled")
 
 	-- restart of the server: same files, new shared memory, boot 2 confirms the delivery
+	for oid in pairs(deleted) do objects[oid] = nil end
 	shared, sharedStr = {}, {}
 	SC:start()
 	SC:tick()

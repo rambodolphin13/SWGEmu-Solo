@@ -672,7 +672,8 @@ function SupplyContractsCore:driveBody(L, o)
 	o.settlement = nil
 	o.confirmedBoot = nil
 	self:save(L)
-	return result(true, "settled", "delivered " .. o.quantity .. " " .. (o.goods.label or "items") .. ", paid " .. s.net,
+	local payment = state == "owed" and ", owed " or ", paid "
+	return result(true, "settled", "delivered " .. o.quantity .. " " .. (o.goods.label or "items") .. payment .. s.net,
 		{ receipt = copy(o.receipt) })
 end
 
