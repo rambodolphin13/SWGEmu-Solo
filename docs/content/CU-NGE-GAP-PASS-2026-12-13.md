@@ -62,6 +62,9 @@ them later is a layer + index swap, not 6 new TREs.
 | `holiday/empire_day`, `love_day`, … | ~100 | not traced | event decor; would fit the world-events runner (`swg event`) as rewards |
 | `collection/reward`, `collection` | 490 | not traced | collection *rewards* and collection counters. The pre-CU client has no collection window, so only the reward objects are usable. |
 
+**Update 12-13 evening (Claude):** the 385 above counts the 49 fried-ice-cream fruits twice; the real number is 336.
+`nge_collections5` (DevKit `mods/nge_collections5/README.md`) builds 236 of them as rare drops (pending, sandbox 283/283).
+
 **Next (suggested):** install the 6 pending packs via the layer swap; then a `nge_collections5` with the 385 remaining
 non-space pieces (same rare-drop pattern as batches 1–3), then the rest of the Beast Master figures after the owner
 looks at the 5-figure pilot.

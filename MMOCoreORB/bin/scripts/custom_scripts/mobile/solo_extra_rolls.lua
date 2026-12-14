@@ -1,8 +1,10 @@
 -- Solo (goal 7): extra loot rolls added to mobiles at load time, so the mobile files stay stock. Claude, 2026-12-13.
 -- Included first in mobile/serverobjects.lua. Each mod adds rules in custom_scripts/mobile/solo_extra_rolls/<mod>.lua:
 --   {group = "loot_group", chance = n (of 10,000,000), faction = "x" or nil, pattern = "text in the template name" or nil,
---    humanoid = true or nil, minLevel = n or nil, maxLevel = n or nil}
--- A rule applies when every field it sets matches. Only mobiles that already drop loot get rolls.
+--    humanoid = true (people only), false (creatures only) or nil, minLevel = n or nil, maxLevel = n or nil,
+--    anyLoot = true or nil}
+-- A rule applies when every field it sets matches. Only mobiles that already drop loot get rolls, unless the rule sets
+-- anyLoot (nge_collections5: creature parts from creatures that drop no loot today).
 
 SoloExtraRolls = {rules = {}}
 
@@ -27,7 +29,8 @@ function SoloExtraRolls.matches(r, obj, file)
 	local level = obj.level or 0
 	if r.minLevel ~= nil and level < r.minLevel then return false end
 	if r.maxLevel ~= nil and level > r.maxLevel then return false end
-	if r.humanoid and not SoloExtraRolls.isHumanoid(obj) then return false end
+	if r.humanoid == true and not SoloExtraRolls.isHumanoid(obj) then return false end
+	if r.humanoid == false and SoloExtraRolls.isHumanoid(obj) then return false end
 	return true
 end
 
@@ -36,13 +39,16 @@ includeFile("../custom_scripts/mobile/solo_extra_rolls/serverobjects.lua")
 local soloBaseAddCreatureTemplate = CreatureTemplates.addCreatureTemplate
 
 function CreatureTemplates:addCreatureTemplate(obj, file)
-	if obj ~= nil and type(obj.lootGroups) == "table" and #obj.lootGroups > 0 then
+	if obj ~= nil then
+		local hasLoot = type(obj.lootGroups) == "table" and #obj.lootGroups > 0
 		local lootGroups = nil
 		for _, r in ipairs(SoloExtraRolls.rules) do
-			if SoloExtraRolls.matches(r, obj, file) then
+			if (hasLoot or r.anyLoot) and SoloExtraRolls.matches(r, obj, file) then
 				if lootGroups == nil then
 					lootGroups = {}
-					for i, v in ipairs(obj.lootGroups) do lootGroups[i] = v end
+					if hasLoot then
+						for i, v in ipairs(obj.lootGroups) do lootGroups[i] = v end
+					end
 				end
 				table.insert(lootGroups, {groups = {{group = r.group, chance = 10000000}}, lootChance = r.chance})
 			end
