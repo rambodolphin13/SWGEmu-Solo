@@ -7,6 +7,10 @@ record, board, steward, journal readers, anti-double-income rule and first order
 
 Issues: SWG-014 to SWG-017, SWG-024 to SWG-026. Reviewed revisions: Solo `9ec243ac96`, DevKit `9a30f06`.
 
+**Owner decision 2026-12-14: option A (full v2 on store S1).** Section [17](#17-option-a-as-built-gaps-resolved-before-coding-2026-12-14)
+lists where A was under-specified or reintroduced a v1 branch that failed review, and how the build resolves each
+(marked [A-n]). For option A, §17 overrides the sections above where they differ.
+
 **Unverified** marks a claim that nobody has tested yet. **Verified (source)** means it was checked by reading
 code, not by running it.
 
@@ -29,6 +33,7 @@ code, not by running it.
 14. [(d) Proof plan](#14-d-proof-plan)
 15. [Options, effort and recommendation](#15-options-effort-and-recommendation)
 16. [Unverified points and open questions](#16-unverified-points-and-open-questions)
+17. [Option A as built: gaps resolved before coding](#17-option-a-as-built-gaps-resolved-before-coding-2026-12-14)
 
 ## 0. Summary
 
@@ -651,3 +656,151 @@ Honest notes:
 4. Timing: start after G2 ships, or park G6 (option D) until later?
 5. V1 §10 "Old-binary resave" makes a claim that the third review showed to be unsafe. It should be marked
    superseded by this document when v2 work starts (not edited here).
+
+## 17. Option A as built: gaps resolved before coding (2026-12-14)
+
+**Owner decision 2026-12-14: option A (full v2 on store S1).** Claude, implementation task for T3. Before any code
+this section lists every place where option A was under-specified above, or where it brings back a v1 branch that
+failed review, and how the implementation resolves it. Where this section and §4–§15 disagree, **this section
+wins for option A**. Changes are marked **[A-n]** and are referenced from the code and the tests.
+
+### 17.1 Verdict before coding
+
+Option A can be made sound, but only by giving every v1 branch that failed review the same evidence rules as the
+all-or-nothing path. The four A-only features are kept, with these limits:
+
+| Feature | v1 failure that it brings back | How A keeps it sound |
+|---|---|---|
+| Held partial deliveries | Disconnect reset `held` to `claimed` and dropped 3 taken units (round 3, SWG-025) | [A-4] proofs are per attempt and append-only; an unavailable claimant is `transient` (wait), never a reset; held units are recounted only from proofs under the store check [A-2] |
+| Pro-rata closes | `-p1` vs `-r1` double payment after a crash; held close offline became owed and lost its reservation | [A-5] one payment marker key per order covers `-r1` and `-p1` (A2); the close intent is saved first; reservations stay until the receipt is confirmed in a later boot [A-9] |
+| Owed payouts | Separate `owed` list could disagree with the receipt; owed receipts re-debited; repeat reported "paid" | [A-6] no separate owed list: an owed payout is a receipt with `payoutState = owed`, paid by the normal marker path after the same evidence check as a replay; no re-debit after any proof (A4) |
+| Term amendments | Terms that can change were the root of the 10 → 1 edit paying 2,000 | [A-8] amendment only while `open` with no claimant and no attempt; it appends a new versioned `terms.log` line before the ledger save; payments read the line the attempt recorded |
+
+**Points that stay open** (stated, not claimed): V0 (task-atomic saves, §2) is not yet proven by a drill, so
+automatic rollback without proof (E7, E9 across a boot) stays off (`snapshotsTaskAtomic = false`) and those cases go
+to review; whether an item cross-lock can drop the player lock is tolerated, not relied on; host power loss and a
+real torn BerkeleyDB snapshot cannot be drilled here. Store loss on S1 is **detected**, not prevented ([A-2]): the
+detection is sound only while the stamp key is not edited by hand.
+
+### 17.2 Resolutions
+
+**[A-1] Store S1 keys.** `CreditObject.supplyReceipts` (v1 IDL field and methods, unchanged). Every key starts with
+`<ledgerId>/`, so v1 keys (`debit:...`, bare order IDs) and keys of a re-provisioned ledger never match:
+
+| Key | Value |
+|---|---|
+| `<ledgerId>/stamp` | `<ledgerId>` (store check, [A-2]) |
+| `<ledgerId>/<orderId>/pay` | `<receiptId>#<v>#<tag>#<net>` (the one payment marker of the order) |
+| `<ledgerId>/<orderId>/a<n>/<oid>` | `<before>/<after>` (proof of step `oid` of attempt `n`) |
+
+Proof keys carry the attempt number. Option A needs that: a later attempt of a held order may plan the remainder
+of a stack that an earlier attempt split, and a single per-OID key would make that second step look proven.
+
+**[A-2] Store check: a stamp, not the "oldest confirmed receipt" sentinel (changes §7 layer 1).** The §7 sentinel
+exists only after a receipt was confirmed, so in option A a claimant with held goods and no receipt yet would have
+no protection. Instead the native call writes `<ledgerId>/stamp` under the wallet lock in the same task as the
+first proof or marker it writes for that wallet. The ledger records `claimants[cid] = {boot, confirmed}`: `boot` is
+saved with the first intent (before any effect), `confirmed` is set when a later boot reads the stamp. `attest(cid)`:
+
+| Ledger | Stamp in wallet | Result | Meaning |
+|---|---|---|---|
+| no entry, or entry from this boot | absent | `new` | nothing of this ledger can be in this wallet that this boot did not see |
+| any | present | `ok` (confirm it if from an earlier boot) | map intact since the first effect |
+| `confirmed` | absent | `lost` | the map was removed (older binary, mismatched restore, hand edit) |
+| entry from an earlier boot, not confirmed | absent | `unproven` | first effect rolled back by a crash **or** map removed before confirmation |
+
+Rules: proofs present while the stamp is absent → review `INCONSISTENT`. `lost` → claimant frozen: every unresolved
+order of that claimant goes to review `STORE_LOST` and new submits are refused (D2). `unproven` → only whole-item
+steps (`after = 0`) whose OID is back at `before` may be treated as "not taken" (a destroyed object never comes
+back except by a rollback of the world); any split stack goes to review `UNPROVEN_PARTIAL`. This is §7 layer 2,
+applied to every evidence check rather than only first contact.
+
+**[A-3] One evidence function for every branch.** Settling attempts, held attempts, settled receipts and owed
+receipts all use the same check, so no recovery branch has its own rules any more (the root cause of §1):
+
+- A step is **taken** only when its proof equals `before/after`.
+- A step is **not taken** only when its proof is absent and one of: the attempt's outcome was recorded in this boot
+  (no restart, so no store loss and no rollback), or `attest = ok`, or (`attest = unproven` and the step is a whole
+  item whose OID is at `before`).
+- Anything else is **unknown** and the order goes to review. A claimant who is offline, in a trade or whose bank is
+  full is **unavailable**: the order waits and nothing is saved except `lastWait`.
+
+Applied to a cross-boot `settling` attempt (no recorded outcome) with marker `M`:
+
+| Marker | Proofs | Unproved items | Action |
+|---|---|---|---|
+| equals the attempt string | all | — | finalize paid (E1) |
+| equals | not all | — | review `INCONSISTENT` (E2) |
+| other string | — | — | review `FOREIGN_MARKER` (E3) |
+| absent | all | — | pay, finalize (E4) |
+| absent | none | all at `before`, and not taken per the rules above | run the plan again in one task (E5) |
+| absent | some | the rest at `before` and not taken | continue the plan, then pay (E8) |
+| absent | some or none | some absent or changed | `snapshotsTaskAtomic`: none → rollback, some → held [A-4]; otherwise review `UNPROVEN_ABSENT` / `PARTIAL_STUCK` (E7, E9) |
+
+The same-boot case needs no table: the native result was recorded in the ledger in the same save as the transition.
+
+**[A-4] Held (A only).** `held` = no attempt running, `0 < takenUnits < quantity`, claimant fixed. It is entered only
+from a recorded same-boot native result (`refused` or `partial` after some steps were taken), or through an owner
+`hold` decision on a `PARTIAL_STUCK` review. While held: only the claimant may submit; a submit first re-checks the
+earlier attempts with [A-3] (same boot: ledger; later boot: proofs + attest), then appends attempt `n+1` for the
+missing units only. `takenUnits` is a cache of the proven steps and is checked against the attempts at every load.
+A disconnect or trade during any of this is `transient`: nothing is reset (fixes the round-3 lost-goods case).
+
+**[A-5] Pro-rata close (A only).** Cancel or expiry of a held order first saves `o.closing = {reason, at, by}`
+(status stays `held`, no new submits). The close then checks the held attempts with [A-3]. When every counted step
+is proven (or the outcome is from this boot) it issues receipt `<orderId>-p1` for those units:
+`gross = floor(payout × units / quantity)` from the attempt's `terms.log` line, fee 0, `payoutState = owed`, refunds
+the rest and sets the status to the reason, all in one ledger save. The payout itself then follows [A-6]. When the
+evidence is unknown the order goes to review; when it needs the claimant online it waits. `-p1` and `-r1` share the
+order's single marker key, so at most one of them can ever be paid (A2).
+
+**[A-6] Owed payouts (A only).** `L.owed` and `collectOwed` go away. A receipt with `payoutState = owed` is paid by the
+reconcile pass when the claimant is online and the bank has room: check proofs with [A-3] (no payout for goods the
+world does not show as taken: proofs absent with `attest = ok` → review `ROLLED_BACK`), then `pay` with the marker.
+A crash after the credit leaves the marker, so the next pass finalizes without a second credit. The board's
+"collect" request only triggers that pass and reports the result.
+
+**[A-7] Settled receipts across a boot (replaces v1 `confirm`/`replay`).** An unconfirmed receipt from an earlier
+boot is checked once its claimant is online: marker equal → confirmed. Marker absent: proofs all present and
+`attest = ok` → the payment task was lost, pay again through the marker (E4); no proofs and every item at `before`
+and not taken per [A-3] → run the recorded plan again with its payment in one task (E5); anything else → review
+(`ROLLED_BACK`, `STORE_LOST`, `UNPROVEN_PARTIAL`). A settled receipt is never turned back into an open order
+automatically. The reviewer's old-binary sequence (split 20 → 10, paid, map removed, refilled to 20) reads
+`unproven` + split stack at `before` → review, bank stays 2,000.
+
+**[A-8] Versioned terms and amendments (completes §5 for A).** `terms.log` is append-only. For each order the
+**last** line with `(orderId, terms.v)` must match the order's fields and `terms.tag`; lines that no order refers to
+are residue from a crash between the append and the ledger save and are ignored (reported). That one rule covers
+`createOrder` (v = 1) and amendments (v + 1) and replaces §5 step 1's "at or past `nextOrder`" rule. Amendment
+(`amend` request, kit only, player OID 0): allowed only while `open`, no claimant, no attempts. It appends the new
+line, fsyncs, then saves the order with `terms = {v + 1, tag}` and escrow adjusted against the issuer account
+(A7). Each attempt records `v` and `tag`; payment recomputes gross, fee and net from that line; an attempt whose `v`
+differs from the order's goes to review `TERMS_CHANGED` (unreachable by construction, kept as a check).
+
+**[A-9] Reservations (A5 for A).** OIDs of every attempt of an order in `settling`, `held` (including `closing`) or
+`review`, and of every receipt that is owed or not yet confirmed in a later boot, are excluded from every **other**
+order's plan. A held order may plan its own earlier OIDs again (per-attempt keys, [A-1]).
+
+**[A-10] Native calls on S1.** `debitSupplyPlan(stampKey, stampValue, template, plan, verifyOnly)` with `plan[i] =
+{key, oid, damage, before, after}` returns `code, steps`. `code`: `transient` (offline, trade open, no wallet:
+nothing checked or changed), `refused` (check phase failed or the first change failed: nothing changed in this
+call), `partial` (a recheck after a cross-lock failed: earlier steps changed and proven), `done`. `steps[i]`:
+`proof`, `done`, `refused`, `notrun`; with `verifyOnly`: `proof`, `mismatch`, `before`, `absent`, `changed`.
+`paySupplyContract(key, marker, net, stampKey, stampValue)` keeps the v1 compare-and-pay (IDL unchanged) and writes
+the stamp if absent. `getSupplyReceipt(key)` is unchanged. Lock order as v1: player → item (cross) → wallet.
+
+**[A-11] Review decisions for A.** §6.4 plus `hold` (accept the proven units of a `PARTIAL_STUCK` review and return
+the order to `held`). Every decision is saved before its effect and is replay-safe through the marker key.
+
+**[A-12] Request queue.** `queue = {offset, seen}` lives in the ledger. The offset and the request ID are written in
+the same save as the request's first ledger change, so a crash cannot replay a request (create, cancel, amend) or
+skip one. Capture refuses while `offset` is behind `requests.txt` (§9.2.3).
+
+**[A-13] Tool guard (§7 layer 3).** `swg backup sandbox core3` refuses a binary without the `debitSupplyPlan`
+string when the sandbox has supply state. The live install path (`swg server` build/install) is outside this task
+(no live changes): the deploy checklist must run the same check by hand. **Open.**
+
+### 17.3 Unchanged from §5–§9
+
+Order terms tag (FNV-1a, a consistency check, not security), the review record and report, receipt-driven journal
+(§8), provisioning, capture and restore (§9) apply to option A as written.
