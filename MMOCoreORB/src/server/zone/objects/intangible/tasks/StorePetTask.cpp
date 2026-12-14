@@ -1,4 +1,5 @@
 #include "StorePetTask.h"
+#include "server/zone/managers/companion/AccountCompanionManager.h"
 
 #include "templates/params/creature/CreatureAttribute.h"
 #include "server/zone/objects/group/GroupObject.h"
@@ -69,7 +70,7 @@ void StorePetTask::run() {
 	ManagedReference<PetControlDevice*> controlDevice = pet->getControlDevice().get().castTo<PetControlDevice*>();
 
 	if (controlDevice != nullptr) {
-		Locker deviceLocker(controlDevice, player);
+		Locker deviceLocker(controlDevice);
 
 		controlDevice->updateStatus(0);
 		controlDevice->setLastCommandTarget(nullptr);
@@ -89,6 +90,12 @@ void StorePetTask::run() {
 
 	ManagedReference<PlayerObject*> ghost = player->getPlayerObject();
 	ghost->removeFromActivePets(pet);
+
+	// The owner and body remain locked through unpublication. A later call
+	// of this body cannot publish until this store releases both.
+	if (controlDevice != nullptr && controlDevice->isAccountCompanion())
+		AccountCompanionManager::instance()->unpublish(controlDevice->getCompanionCharacterID(),
+			controlDevice->getObjectID(), pet->getObjectID());
 
 	ManagedReference<GroupObject*> group = pet->getGroup();
 

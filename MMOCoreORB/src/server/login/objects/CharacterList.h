@@ -6,6 +6,7 @@
 #define CHARACTERLIST_H_
 
 #include "server/db/ServerDatabase.h"
+#include "server/zone/managers/companion/CompanionSummon.h"
 #include "../objects/GalaxyList.h"
 #include "CharacterListEntry.h"
 
@@ -41,14 +42,15 @@ public:
 			<< "IFNULL((SELECT b.reason FROM character_bans b WHERE b.account_id = characters.account_id AND characters.firstname = b.name AND characters.galaxy_id = b.galaxy_id AND b.expires > UNIX_TIMESTAMP() ORDER BY b.expires DESC LIMIT 1), ''), "
 			<< "IFNULL((SELECT b.expires FROM character_bans b WHERE b.account_id = characters.account_id AND characters.firstname = b.name AND characters.galaxy_id = b.galaxy_id AND b.expires > UNIX_TIMESTAMP() ORDER BY b.expires DESC LIMIT 1), 0), "
 			<< "IFNULL((SELECT b.issuer_id FROM character_bans b WHERE b.account_id = characters.account_id AND characters.firstname = b.name AND characters.galaxy_id = b.galaxy_id AND b.expires > UNIX_TIMESTAMP() ORDER BY b.expires DESC LIMIT 1), 0) "
-			<< "FROM characters, galaxy WHERE characters.account_id = " << accountid << " "
+			<< "FROM characters, galaxy WHERE characters.account_id = " << accountid << " AND " << CompanionRoster::liveRow("characters") << " "
 			<< "UNION SELECT DISTINCT characters_dirty.character_oid, characters_dirty.account_id, characters_dirty.galaxy_id, "
 			<< "characters_dirty.firstname, characters_dirty.surname, characters_dirty.race, characters_dirty.gender, characters_dirty.template, UNIX_TIMESTAMP(characters_dirty.creation_date), "
 			<< "(select galaxy.name from galaxy where galaxy.galaxy_id = characters_dirty.galaxy_id LIMIT 1) as galaxyname, "
 			<< "IFNULL((SELECT b.reason FROM character_bans b WHERE b.account_id = characters_dirty.account_id AND characters_dirty.firstname = b.name AND b.expires > UNIX_TIMESTAMP() ORDER BY b.expires DESC LIMIT 1), ''), "
 			<< "IFNULL((SELECT b.expires FROM character_bans b WHERE b.account_id = characters_dirty.account_id AND characters_dirty.firstname = b.name AND b.expires > UNIX_TIMESTAMP() ORDER BY b.expires DESC LIMIT 1), 0), "
 			<< "IFNULL((SELECT b.issuer_id FROM character_bans b WHERE b.account_id = characters_dirty.account_id AND characters_dirty.firstname = b.name AND b.expires > UNIX_TIMESTAMP() ORDER BY b.expires DESC LIMIT 1), 0) "
-			<< "FROM characters_dirty WHERE characters_dirty.account_id = " << accountid << " ORDER BY galaxy_id;";
+			<< "FROM characters_dirty WHERE characters_dirty.account_id = " << accountid
+			<< " AND " << CompanionRoster::liveRow("characters_dirty") << " ORDER BY galaxy_id;";
 
 		try {
 			characters = ServerDatabase::instance()->executeQuery(query);

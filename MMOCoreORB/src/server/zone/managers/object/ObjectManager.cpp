@@ -6,6 +6,7 @@
  */
 
 #include "ObjectManager.h"
+#include "server/zone/managers/companion/CompanionSummon.h"
 #include "objects.h"
 
 #include "server/db/ServerDatabase.h"
@@ -1054,36 +1055,25 @@ void ObjectManager::onCommitData() {
 #ifndef WITH_SWGREALMS_API
 	if (charactersSaved != nullptr) {
 		try {
-			StringBuffer query;
-			query << "REPLACE INTO characters (character_oid, account_id, galaxy_id, firstname, surname, race, gender, template) VALUES";
-
-			StringBuffer deleteQuery;
-			deleteQuery << "DELETE FROM characters_dirty WHERE ";
-
+			// Save only IDs included in this commit. Never replay a cached
+			// VALUES tuple after login deletion or a failed dirty cleanup.
+			StringBuffer filter;
+			filter << " WHERE galaxy_id = " << galaxyId << " AND character_oid IN (";
 			bool first = true;
-
-			int count = 0;
-
 			while (charactersSaved->next()) {
-				if (!first) {
-					query << ",";
-					deleteQuery << " OR ";
-				}
-
-				query << "(" << charactersSaved->getUnsignedLong(0) << ", " << charactersSaved->getInt(1) << ", "
-						<< charactersSaved->getInt(2) << ", " << "\'" << String(charactersSaved->getString(3)).escapeString() << "\', "
-						<< "\'" << String(charactersSaved->getString(4)).escapeString() << "\', " << charactersSaved->getInt(5) << ", "
-						<< charactersSaved->getInt(6) << ", \'" << String(charactersSaved->getString(7)).escapeString() << "')";
-
-				deleteQuery << "character_oid = " << charactersSaved->getUnsignedLong(0) << " AND galaxy_id = " << galaxyId;
-
+				if (!first)
+					filter << ",";
+				filter << charactersSaved->getUnsignedLong(0);
 				first = false;
-				++count;
 			}
-
-			if (count > 0) {
+			if (!first) {
+				filter << ")";
+				StringBuffer query;
+				query << "REPLACE INTO characters (character_oid, account_id, galaxy_id, firstname, surname, race, gender, template) "
+					<< "SELECT character_oid, account_id, galaxy_id, firstname, surname, race, gender, template FROM characters_dirty d"
+					<< filter.toString() << " AND " << CompanionRoster::liveRow("d");
 				ServerDatabase::instance()->executeStatement(query.toString());
-				ServerDatabase::instance()->executeStatement(deleteQuery.toString());
+				ServerDatabase::instance()->executeStatement("DELETE FROM characters_dirty" + filter.toString());
 			}
 		} catch (Exception& e) {
 			System::out << e.getMessage();

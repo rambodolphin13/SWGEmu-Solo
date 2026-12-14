@@ -34,48 +34,55 @@
 #include "server/zone/managers/companion/AccountCompanionManager.h"
 #include "server/zone/managers/companion/CompanionSummon.h"
 
+namespace {
+	enum class CallDenial { None, Unavailable, Private, Neutral, Faction };
+
+	// Pure inspection. Re-evaluate against the current parent and declaration,
+	// before spawn overwrites the stored pet's faction with the owner's.
+	CallDenial callEligibility(CreatureObject* player, uint32 faction, bool bombDroid) {
+		auto server = player->getZoneServer();
+		auto frs = server != nullptr ? server->getFrsManager() : nullptr;
+		if (player->isDead() || player->containsPendingTask("tame_pet") || frs == nullptr ||
+				(frs->isFrsEnabled() && frs->isPlayerInEnclave(player)))
+			return CallDenial::Unavailable;
+
+		if (!bombDroid) {
+			auto areas = player->getActiveAreas();
+			for (int i = 0; i < areas->size(); ++i) {
+				ActiveArea* area = areas->get(i);
+				if (area != nullptr && area->isNoPetArea())
+					return CallDenial::Unavailable;
+			}
+		}
+
+		bool restricted = false;
+		auto parent = player->getParent().get();
+		if (parent != nullptr && !parent->isMount() && !parent->isVehicleObject()) {
+			ManagedReference<SceneObject*> root = player->getRootParent();
+			if (root != nullptr && !root->isPobShip()) {
+				auto building = root.castTo<BuildingObject*>();
+				restricted = building == nullptr || building->isPrivateStructure();
+			}
+		}
+
+		bool eligible = !faction || (player->getFaction() == faction &&
+			(ConfigManager::instance()->useCovertOvertSystem() ?
+				player->getFactionStatus() == FactionStatus::OVERT :
+				player->getFactionStatus() != FactionStatus::ONLEAVE));
+		if (PetCallRules::allowed(restricted, eligible))
+			return CallDenial::None;
+		if (restricted)
+			return CallDenial::Private;
+		return player->getFaction() ? CallDenial::Faction : CallDenial::Neutral;
+	}
+}
+
 void PetControlDeviceImplementation::callObject(CreatureObject* player, bool initialCall) {
 	if (player == nullptr) {
 		return;
 	}
 
 	if (!isASubChildOf(player)) {
-		return;
-	}
-
-	// Player is Dead or currently taming a pet
-	if (player->isDead() || player->getPendingTask("tame_pet") != nullptr) {
-		player->sendSystemMessage("@pet/pet_menu:cant_call"); // You cannot call this pet right now.
-		return;
-	}
-
-	// Private Building Check
-	auto parent = player->getParent().get();
-
-	if (parent != nullptr && !parent->isMount() && !parent->isVehicleObject()) {
-		ManagedReference<SceneObject*> strongRef = player->getRootParent();
-
-		if (strongRef != nullptr && !strongRef->isPobShip()) {
-			ManagedReference<BuildingObject*> building = strongRef.castTo<BuildingObject*>();
-
-			if (building == nullptr || building->isPrivateStructure()) {
-				player->sendSystemMessage("@pet/pet_menu:private_house"); // You cannot call pets in a private building.
-				return;
-			}
-		}
-	}
-
-	auto zoneServer = player->getZoneServer();
-
-	if (zoneServer == nullptr) {
-		return;
-	}
-
-	// Player is in FRS Enclave Check
-	FrsManager* frsManager = zoneServer->getFrsManager();
-
-	if (frsManager == nullptr || (frsManager->isFrsEnabled() && frsManager->isPlayerInEnclave(player))) {
-		player->sendSystemMessage("@pet/pet_menu:cant_call"); //  You cannot call this pet right now.
 		return;
 	}
 
@@ -94,6 +101,23 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 	ManagedReference<PlayerObject*> ghost = player->getPlayerObject();
 
 	if (ghost == nullptr || ghost->hasActivePet(pet)) {
+		return;
+	}
+
+	auto droid = pet.castTo<DroidObject*>();
+	bool isBombDroid = droid != nullptr && droid->isBombDroid();
+	auto denial = callEligibility(player, pet->getFaction(), isBombDroid);
+	if (denial != CallDenial::None) {
+		if (denial == CallDenial::Neutral || denial == CallDenial::Faction) {
+			StringIdChatParameter message(denial == CallDenial::Neutral ?
+				"@faction_perk:prose_be_declared" : "@faction_perk:prose_be_declared_faction");
+			if (denial == CallDenial::Faction)
+				message.setTO(pet->getFactionString());
+			message.setTT(pet->getDisplayedName());
+			player->sendSystemMessage(message);
+		} else {
+			player->sendSystemMessage(denial == CallDenial::Private ? "@pet/pet_menu:private_house" : "@pet/pet_menu:cant_call");
+		}
 		return;
 	}
 
@@ -123,31 +147,6 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 		return;
 	}
 
-	bool isBombDroid = false;
-
-	// Bomb Droid bool only can be true on initial call
-	if (pet->isDroid()) {
-		auto droid = pet.castTo<DroidObject*>();
-
-		if (droid != nullptr && droid->isBombDroid()) {
-			isBombDroid = true;
-		}
-	}
-
-	// No Pet active area check
-	if (!isBombDroid) {
-		SortedVector<ManagedReference<ActiveArea*> >* areas = player->getActiveAreas();
-
-		for (int i = 0; i < areas->size(); i++) {
-			ActiveArea* area = areas->get(i);
-
-			if (area != nullptr && area->isNoPetArea()) {
-				player->sendSystemMessage("@pet/pet_menu:cant_call"); // You cannot call this pet right now.
-				return;
-			}
-		}
-	}
-
 	// Only Bomb droids can be called while in combat and while feigning death
 	if ((((isBombDroid && !initialCall) || !isBombDroid) && (player->isInCombat() || player->isIncapacitated())) || (isBombDroid && initialCall && player->isIncapacitated() && !player->isFeigningDeath())) {
 		player->sendSystemMessage("@pet/pet_menu:cant_call"); // You cannot call this pet right now.
@@ -158,35 +157,6 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 	if (((isBombDroid && !initialCall) || !isBombDroid) && player->isRidingMount()) {
 		player->sendSystemMessage("@pet/pet_menu:mounted_call_warning"); // You cannot call a pet while mounted or riding a vehicle.
 		return;
-	}
-
-	unsigned int petFaction = pet->getFaction();
-
-	if (petFaction != 0) {
-		if (player->getFaction() == 0) {
-			StringIdChatParameter message("@faction_perk:prose_be_declared"); // You must be declared to a faction to use %TT.
-			message.setTT(pet->getDisplayedName());
-			player->sendSystemMessage(message);
-			return;
-		}
-
-		if (ConfigManager::instance()->useCovertOvertSystem()) {
-			if (player->getFaction() != petFaction || player->getFactionStatus() != FactionStatus::OVERT) {
-				StringIdChatParameter message("@faction_perk:prose_be_declared_faction"); // You must be a declared %TO to use %TT.
-				message.setTO(pet->getFactionString());
-				message.setTT(pet->getDisplayedName());
-				player->sendSystemMessage(message);
-				return;
-			}
-		} else {
-			if (player->getFaction() != petFaction || player->getFactionStatus() == FactionStatus::ONLEAVE) {
-				StringIdChatParameter message("@faction_perk:prose_be_declared_faction"); // You must be a declared %TO to use %TT.
-				message.setTO(pet->getFactionString());
-				message.setTT(pet->getDisplayedName());
-				player->sendSystemMessage(message);
-				return;
-			}
-		}
 	}
 
 	if (player->getPendingTask("call_pet") != nullptr) {
@@ -405,8 +375,28 @@ int PetControlDeviceImplementation::handleObjectMenuSelect(CreatureObject* playe
 
 					Locker controlLocker(thisReference);
 
-					thisReference->callObject(playerReference);
-				}, "ControlDeviceCallLambda2");
+					auto current = playerReference->getPlayerObject();
+					if (current == nullptr || thisReference->getStatus() != 1)
+						return;
+					auto linked = petReference->getLinkedCreature();
+					auto controller = petReference->getControlDevice().get();
+					bool owned = thisReference->isASubChildOf(playerReference) &&
+						thisReference->getControlledObject() == petReference &&
+						(controller == nullptr || controller == thisReference) &&
+						(linked == nullptr || linked == playerReference);
+					auto id = thisReference->getCompanionCharacterID();
+					bool published = id && (CompanionSummon::inProgress(id) ||
+						AccountCompanionManager::instance()->isCompanionOut(id));
+					if (!PetCallRules::repair(owned, petReference->getZone() != nullptr ||
+							petReference->getParent() != nullptr, current->hasActivePet(petReference), published))
+						return;
+
+					// Store of a persisted orphan must finish stored, without
+					// spawning a new pet or arming an outdoor call timer.
+					thisReference->cancelSpawnObject(playerReference);
+					petReference->setCreatureLink(nullptr);
+					thisReference->updateStatus(0);
+				}, "ControlDeviceRepairStore");
 			} else {
 				PetControlDeviceStoreTask* storeTask = new PetControlDeviceStoreTask(_this.getReferenceUnsafeStaticCast(), player, false);
 
@@ -445,6 +435,8 @@ namespace {
 			pet->setFaction(previousFaction);
 			pet->setPvpStatusBitmask(previousPvp, false);
 			device->updateStatus(0);
+			AccountCompanionManager::instance()->unpublish(device->getCompanionCharacterID(),
+				device->getObjectID(), pet->getObjectID());
 		}
 	};
 }
@@ -473,6 +465,10 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 		}
 		server->getZoneServer()->getPlayerManager()->handleAbortTradeMessage(player);
 	}
+
+	auto droid = controlledObject.castTo<DroidObject*>();
+	if (callEligibility(player, controlledObject->getFaction(), droid != nullptr && droid->isBombDroid()) != CallDenial::None)
+		return;
 
 	// Solo: rebuild an account companion's stand-in from its character before it enters the world
 	CompanionSummon claim;
@@ -544,7 +540,8 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 	// Reject any change to the original authorization before the first
 	// world mutation. The final roster read in prepareStandIn is protected
 	// against LoginPacketHandler deletion by the same claim.
-	if (pending.pet != nullptr && (player->getClient() != session || zone != origin ||
+	if (pending.pet != nullptr && (callEligibility(player, pending.previousFaction, false) != CallDenial::None ||
+			player->getClient() != session || zone != origin ||
 			player->getPlayerObject() != pending.ghost || !pending.ghost->isOnline() || pending.ghost->isLoggingOut() ||
 			player->getPendingTask("party_recall").get() != recall.get() ||
 			player->getActiveSession(SessionFacadeType::TRADE) != nullptr || !isASubChildOf(player) ||

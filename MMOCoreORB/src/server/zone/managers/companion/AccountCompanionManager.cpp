@@ -61,7 +61,6 @@ bool CompanionSummon::reserve(uint64 characterID) {
 static const int COMPANION_RECOVERY_SECONDS = 60;
 
 AccountCompanionManager::AccountCompanionManager() : Logger("AccountCompanionManager") {
-	outDevices.setNoDuplicateInsertPlan();
 	panelReturns.setNoDuplicateInsertPlan();
 }
 
@@ -87,19 +86,13 @@ Reference<CreatureObject*> AccountCompanionManager::getCompanionCharacter(PetCon
 }
 
 bool AccountCompanionManager::isCompanionOut(uint64 characterID) {
-	ManagedReference<PetControlDevice*> device;
-	{
-		Locker locker(&mutex);
-		int idx = outDevices.find(characterID);
-		if (idx < 0)
-			return false;
-		device = outDevices.elementAt(idx).getValue().get();
-		if (device == nullptr)
-			outDevices.drop(characterID);
-	}
-	// Publication takes the device before the manager. Never call back into a
-	// device under the manager mutex or erase a newer publication on return.
-	return device != nullptr && device->getStatus() == 1;
+	Locker locker(&mutex);
+	return outDevices.contains(characterID);
+}
+
+void AccountCompanionManager::unpublish(uint64 characterID, uint64 deviceID, uint64 bodyID) {
+	Locker locker(&mutex);
+	outDevices.remove(characterID, deviceID, bodyID);
 }
 
 String AccountCompanionManager::getStandInObjectTemplate(CreatureObject* character) {
@@ -248,7 +241,9 @@ void AccountCompanionManager::syncCompanionDevices(CreatureObject* owner) {
 		// (the login server's CharacterList reads both the same way).
 		query << "SELECT character_oid, firstname FROM characters WHERE account_id = " << accountID
 			<< " AND galaxy_id = " << zoneServer->getGalaxyID()
+			<< " AND " << CompanionRoster::liveRow("characters")
 			<< " UNION SELECT character_oid, firstname FROM characters_dirty WHERE account_id = " << accountID
+			<< " AND " << CompanionRoster::liveRow("characters_dirty")
 			<< " AND galaxy_id = " << zoneServer->getGalaxyID() << " ORDER BY character_oid;";
 
 		UniqueReference<ResultSet*> res(ServerDatabase::instance()->executeQuery(query));
@@ -677,6 +672,9 @@ Vector<uint64> AccountCompanionManager::getCompanionsOut(CreatureObject* owner) 
 	// Both ground and space departures take this snapshot before storing pets.
 	// Invalidate even a round trip to the same zone between two recall ticks.
 	cancelPartyRecall(owner);
+	auto timer = owner->getPendingTask("call_pet");
+	if (auto call = dynamic_cast<CallPetTask*>(timer.get()))
+		call->cancelCompanionTravel();
 
 	SceneObject* datapad = owner->getSlottedObject("datapad");
 
@@ -866,6 +864,7 @@ void AccountCompanionManager::boardShip(CreatureObject* owner, const Vector<uint
 	if (datapad == nullptr || deviceIDs.size() == 0)
 		return;
 
+	Vector<uint64> boarded;
 	Vector<String> names; // gunners
 	Vector<CompanionWingmanTask::Wingman> wingmen;
 
@@ -879,9 +878,23 @@ void AccountCompanionManager::boardShip(CreatureObject* owner, const Vector<uint
 		Reference<CreatureObject*> character = getCompanionCharacter(device);
 		String shipTemplate;
 
-		if (character != nullptr) {
+		if (character == nullptr)
+			continue;
+
+		{
 			Locker clock(character, owner);
+			auto ghost = owner->getPlayerObject();
+			auto server = owner->getZoneServer();
+			CompanionSummon boarding;
+			// Each seat is a snapshot for this flight. A previous ground
+			// body may still be storing, but deletion must not overlap the
+			// snapshot. Never turn a missing character into a default gunner.
+			if (ghost == nullptr || server == nullptr || getOwnedDevice(owner, deviceIDs.get(i)) != device ||
+					!boarding.reserve(character->getObjectID(), [](uint64) { return false; }) ||
+					!onAccountRoster(ghost->getAccountID(), server->getGalaxyID(), character->getObjectID()))
+				continue;
 			shipTemplate = getWingmanShipTemplate(character);
+			boarded.add(deviceIDs.get(i));
 		}
 
 		if (shipTemplate.isEmpty()) {
@@ -903,7 +916,7 @@ void AccountCompanionManager::boardShip(CreatureObject* owner, const Vector<uint
 		Locker locker(&mutex);
 
 		aboard.drop(owner->getObjectID());
-		aboard.put(owner->getObjectID(), deviceIDs);
+		aboard.put(owner->getObjectID(), boarded);
 
 		token = ++supportCounter;
 		gunnerTokens.drop(owner->getObjectID());
@@ -1174,10 +1187,11 @@ static void checkCompanionGroup(Reference<CreatureObject*> owner, Reference<AiAg
 void AccountCompanionManager::onStandInSpawned(CreatureObject* owner, PetControlDevice* device, AiAgent* pet) {
 	uint64 characterID = device->getCompanionCharacterID();
 
+	const auto deviceID = device->getObjectID();
+	const auto bodyID = pet->getObjectID();
 	{
 		Locker locker(&mutex);
-		outDevices.drop(characterID);
-		outDevices.put(characterID, device);
+		outDevices.publish(characterID, deviceID, bodyID);
 	}
 
 	owner->sendSystemMessage(pet->getDisplayedName() + " joins you.");
@@ -1886,7 +1900,8 @@ bool AccountCompanionManager::onAccountRoster(uint32 accountID, int galaxyID, ui
 		where << " WHERE account_id = " << accountID
 			<< " AND galaxy_id = " << galaxyID << " AND character_oid = " << id;
 		StringBuffer query;
-		query << "SELECT 1 FROM characters" << where.toString() << " UNION SELECT 1 FROM characters_dirty" << where.toString();
+		query << "SELECT 1 FROM characters" << where.toString() << " AND " << CompanionRoster::liveRow("characters")
+			<< " UNION SELECT 1 FROM characters_dirty" << where.toString() << " AND " << CompanionRoster::liveRow("characters_dirty");
 		UniqueReference<ResultSet*> result(ServerDatabase::instance()->executeQuery(query));
 		return result != nullptr && result->next();
 	} catch (const Exception& e) {
@@ -3228,6 +3243,13 @@ String AccountCompanionManager::finishTask(CreatureObject* character, bool early
 	auto zoneServer = ServerCore::getZoneServer();
 
 	if (ghost == nullptr || zoneServer == nullptr)
+		return "";
+
+	// Deletion forfeits uncollected work. Fail closed without clearing
+	// the report on a transient lookup failure, so it can be retried.
+	CompanionSummon settlement;
+	if (!settlement.reserve(character->getObjectID()) ||
+			!onAccountRoster(ghost->getAccountID(), zoneServer->getGalaxyID(), character->getObjectID()))
 		return "";
 
 	String kind = getTaskValue(ghost, "task");

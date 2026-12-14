@@ -26,6 +26,7 @@
 #define ACCOUNTCOMPANIONMANAGER_H_
 
 #include "engine/engine.h"
+#include "CompanionSummon.h"
 #include "server/zone/managers/companion/CompanionAbilities.h"
 #include "server/zone/managers/companion/CompanionSettings.h"
 
@@ -71,8 +72,7 @@ namespace companion {
 class AccountCompanionManager : public Singleton<AccountCompanionManager>, public Logger, public Object {
 	Mutex mutex;
 
-	// character id -> the device whose stand-in is (or was last) out for it
-	VectorMap<uint64, ManagedWeakReference<PetControlDevice*> > outDevices;
+	CompanionPublications outDevices;
 
 	// stand-in object id -> what its character can do, sorted (filled when it is dressed)
 	VectorMap<uint64, CompanionAbilities> kits;
@@ -136,6 +136,7 @@ public:
 	 * True while a stand-in for this character is in the world.
 	 */
 	bool isCompanionOut(uint64 characterID);
+	void unpublish(uint64 characterID, uint64 deviceID, uint64 bodyID);
 
 	/**
 	 * What the stand-in's character can do, sorted by role (CompanionAbilities). Empty if unknown.

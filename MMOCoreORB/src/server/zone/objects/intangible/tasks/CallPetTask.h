@@ -8,12 +8,19 @@
 class CallPetTask : public Task {
 	ManagedReference<CreatureObject*> player;
 	ManagedReference<PetControlDevice*> device;
+	Reference<ZoneClientSession*> session;
+	Reference<Zone*> origin;
 	bool partyCall = false;
 	bool ready = false;
 
 public:
 	CallPetTask(PetControlDevice* controlDevice, CreatureObject* creo)
-		: player(creo), device(controlDevice) {}
+		: player(creo), device(controlDevice), session(creo->getClient()), origin(creo->getZone()) {}
+
+	void cancelCompanionTravel() {
+		if (device->isAccountCompanion() && player->getPendingTask("call_pet").get() == this)
+			device->cancelSpawnObject(player);
+	}
 
 	// Bound under the player lock immediately after callObject. A party timer
 	// only signals readiness. Its recall must still authorize this exact call.
@@ -51,7 +58,9 @@ public:
 			return;
 		device->cancelSpawnObject(player);
 		if (device->getControlledObject() != pet || !device->isASubChildOf(player) ||
-				device->getStatus() == 1 || player->isInCombat())
+				device->getStatus() == 1 || player->isInCombat() ||
+				(device->isAccountCompanion() && (session == nullptr || player->getClient() != session ||
+					origin == nullptr || player->getZone() != origin || player->isIncapacitated() || player->isRidingMount())))
 			return;
 		device->spawnObject(player);
 	}

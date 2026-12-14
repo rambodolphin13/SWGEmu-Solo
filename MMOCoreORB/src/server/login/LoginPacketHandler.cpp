@@ -130,6 +130,12 @@ void LoginPacketHandler::handleDeleteCharacterMessage(LoginClient* client, Messa
 
 	if (!dbDelete) {
 		try {
+			// The verified tombstone already fences roster reads and promotion.
+			// Remove any leftover source row before removing the saved copy.
+			StringBuffer dirty;
+			dirty << "DELETE FROM characters_dirty WHERE character_oid = " << charId
+				<< " AND account_id = " << accountId << " AND galaxy_id = " << ServerId;
+			ServerDatabase::instance()->executeStatement(dirty.toString());
 			UniqueReference<ResultSet*> deleteResults(ServerDatabase::instance()->executeQuery(deleteStatement));
 
 			if (deleteResults == nullptr || deleteResults.get()->getRowsAffected() == 0) {

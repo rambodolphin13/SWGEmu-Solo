@@ -1,0 +1,132 @@
+{
+ "name": "g2-direct-travel",
+ "sandboxOnly": true,
+ "steps": [
+  {
+   "do": "command",
+   "command": "gmrevive",
+   "args": "{me}"
+  },
+  {
+   "do": "wait",
+   "ms": 1600
+  },
+  {
+   "do": "command",
+   "command": "stand",
+   "args": ""
+  },
+  {
+   "do": "wait",
+   "ms": 1000
+  },
+  {
+   "do": "command",
+   "command": "teleport",
+   "args": "5100 -5200 tatooine"
+  },
+  {
+   "do": "expect",
+   "kind": "scene",
+   "match": "tatooine",
+   "timeout": 20000
+  },
+  {
+   "do": "wait",
+   "ms": 4000
+  },
+  {
+   "do": "command",
+   "command": "setGodMode",
+   "args": "{me} off"
+  },
+  {
+   "do": "wait",
+   "ms": 750
+  },
+  {
+   "do": "mark"
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "call Testcodexbrawl"
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "call_pet_delay",
+   "timeout": 5000,
+   "since": "mark"
+  },
+  {
+   "do": "wait",
+   "ms": 1100
+  },
+  {
+   "do": "command",
+   "command": "setGodMode",
+   "args": "{me} on"
+  },
+  {
+   "do": "wait",
+   "ms": 700
+  },
+  {
+   "do": "command",
+   "command": "teleport",
+   "args": "2200 0 naboo"
+  },
+  {
+   "do": "expect",
+   "kind": "scene",
+   "match": "naboo",
+   "timeout": 20000
+  },
+  {
+   "do": "wait",
+   "ms": 4000
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "Testcodexbrawl joins you",
+   "timeout": 13500,
+   "since": "mark",
+   "not": true
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "status"
+  },
+  {
+   "do": "wait",
+   "ms": 500
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "Testcodexbrawl .*In the datapad",
+   "timeout": 5000
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "store all"
+  },
+  {
+   "do": "wait",
+   "ms": 2100
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "store all"
+  },
+  {
+   "do": "wait",
+   "ms": 3500
+  }
+ ]
+}

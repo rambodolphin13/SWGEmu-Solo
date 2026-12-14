@@ -127,3 +127,36 @@ TEST(NamedCompanionPartyTest, LostGroupSlotReportsOnlyCurrentStandIn) {
 	EXPECT_FALSE(NamedCompanionParty::missedGroup(false, true, false));
 	EXPECT_FALSE(NamedCompanionParty::missedGroup(true, false, false));
 }
+
+TEST(NamedCompanionPartyTest, SameZoneMoveAndFactionChange) {
+	EXPECT_TRUE(PetCallRules::allowed(false, true));
+	EXPECT_FALSE(PetCallRules::allowed(true, true));
+	EXPECT_FALSE(PetCallRules::allowed(false, false));
+}
+
+TEST(NamedCompanionPartyTest, DirtyPromotionRequiresLiveRow) {
+	String condition = CompanionRoster::liveRow("d");
+	EXPECT_NE(-1, condition.indexOf("NOT EXISTS"));
+	EXPECT_NE(-1, condition.indexOf("deleted_characters"));
+	EXPECT_NE(-1, condition.indexOf("d.character_oid"));
+	EXPECT_NE(-1, condition.indexOf("d.galaxy_id"));
+}
+
+TEST(NamedCompanionPartyTest, StoreOnlyRepairsAnOrphan) {
+	EXPECT_TRUE(PetCallRules::repair(true, false, false, false));
+	EXPECT_FALSE(PetCallRules::repair(false, false, false, false));
+	EXPECT_FALSE(PetCallRules::repair(true, true, false, false));
+	EXPECT_FALSE(PetCallRules::repair(true, false, true, false));
+	EXPECT_FALSE(PetCallRules::repair(true, false, false, true));
+}
+
+TEST(NamedCompanionPartyTest, PublicationIsAnIdAndOldStoreCannotEraseReplacement) {
+	CompanionPublications out;
+	out.publish(42, 111, 222);
+	EXPECT_TRUE(out.contains(42));
+	out.publish(42, 112, 223);
+	out.remove(42, 111, 222);
+	EXPECT_TRUE(out.contains(42));
+	out.remove(42, 112, 223);
+	EXPECT_FALSE(out.contains(42));
+}
