@@ -1,0 +1,57 @@
+{
+ "name": "g2-contents",
+ "sandboxOnly": true,
+ "steps": [
+  {
+   "do": "mark"
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "probe stuck"
+  },
+  {
+   "do": "wait",
+   "ms": 1300
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "probe fixed"
+  },
+  {
+   "do": "wait",
+   "ms": 2100
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE slotted item retained",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE defaults",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "joins you",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "store all"
+  },
+  {
+   "do": "wait",
+   "ms": 1700
+  }
+ ]
+}

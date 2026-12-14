@@ -1,0 +1,46 @@
+{
+ "name": "g2-names",
+ "sandboxOnly": true,
+ "steps": [
+  {
+   "do": "mark"
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "probe names"
+  },
+  {
+   "do": "wait",
+   "ms": 800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE released",
+   "since": "mark",
+   "timeout": 1700
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE reused",
+   "since": "mark",
+   "timeout": 1700
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE foreign rejected",
+   "since": "mark",
+   "timeout": 1700
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE failed insert",
+   "since": "mark",
+   "timeout": 1700
+  }
+ ]
+}

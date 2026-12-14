@@ -1,0 +1,61 @@
+{
+ "name": "g2-settlement",
+ "sandboxOnly": true,
+ "steps": [
+  {
+   "do": "mark"
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "probe settle"
+  },
+  {
+   "do": "wait",
+   "ms": 800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE pending",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE blocked",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "task is still pending",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "is back from",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE settled",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "comes back with nothing",
+   "since": "mark",
+   "timeout": 1800,
+   "not": true
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "name": "g2-decision",
+ "sandboxOnly": true,
+ "steps": [
+  {
+   "do": "mark"
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "probe deletion"
+  },
+  {
+   "do": "wait",
+   "ms": 500
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE decision 0 0",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE decision 1 0",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE decision 2 0",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE decision 3 0",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE decision 4 0",
+   "since": "mark",
+   "timeout": 1800
+  }
+ ]
+}
