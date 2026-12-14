@@ -80,6 +80,22 @@ TEST(NamedCompanionPartyTest, ConcurrentCallersAndFailureCleanup) {
 	EXPECT_TRUE(other.reserve(43, offline));
 }
 
+TEST(NamedCompanionPartyTest, SharedClaimExcludesTaskAndDeletionUntilUnwind) {
+	const uint64 id = 281474976710699ULL;
+	try {
+		CompanionSummon spawn;
+		ASSERT_TRUE(spawn.reserve(id));
+		CompanionSummon task, deletion;
+		EXPECT_FALSE(task.reserve(id));
+		EXPECT_FALSE(deletion.reserve(id));
+		throw 1; // interrupted between acquisition and publication
+	} catch (int) {
+	}
+	EXPECT_FALSE(CompanionSummon::inProgress(id));
+	CompanionSummon retry;
+	EXPECT_TRUE(retry.reserve(id));
+}
+
 TEST(NamedCompanionPartyTest, StaleRoleTargetAfterCrossLock) {
 	EXPECT_TRUE(NamedCompanionParty::canRestore(true, true, false, false, true));
 	EXPECT_FALSE(NamedCompanionParty::canRestore(false, true, false, false, true));

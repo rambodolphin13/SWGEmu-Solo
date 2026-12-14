@@ -10,6 +10,7 @@
 #include "LoginProcessServerImplementation.h"
 
 #include "account/AccountManager.h"
+#include "server/zone/managers/companion/CompanionSummon.h"
 
 LoginPacketHandler::LoginPacketHandler(const String& s, LoginProcessServerImplementation* serv)
 		: Logger(s) {
@@ -77,6 +78,14 @@ void LoginPacketHandler::handleDeleteCharacterMessage(LoginClient* client, Messa
 
 	//pack->shiftOffset(4);
 	uint64 charId = pack->parseLong();
+
+	// Serialize the complete move/delete with the final roster check and
+	// publication in the zone server. An already deployed alt must be stored.
+	CompanionSummon deletion;
+	if (!deletion.reserve(charId)) {
+		client->sendMessage(new DeleteCharacterReplyMessage(1));
+		return;
+	}
 
 	int dbDelete = 0;
 

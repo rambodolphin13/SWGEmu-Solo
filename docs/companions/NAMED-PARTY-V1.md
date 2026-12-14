@@ -14,8 +14,9 @@ Use recall after travel or login to reapply the snapshot. There is no automatic 
 Recall adds to the current group. It never removes a friend or an unrelated pet. Each call
 checks group capacity and follows normal pet restrictions, including outdoor delays.
 A zone change or logout ends the queue and cancels its pending outdoor call. A new login
-can recall the party again. If the group fills after a summon, the companion stays out
-and the owner receives a message when the membership check finds it ungrouped.
+can recall the party again. Finish a trade before calling a companion. Starting a trade
+during the delay skips the call and leaves the trade open. If a companion stays out
+but joins another group or fails to join yours, the server warns you.
 For dismissal use `/companion store <name>` a second apart or repeat `/companion store all`
 if the shared cooldown blocks a store. Check `/companion status` for the active fighting mode.
 
@@ -34,16 +35,27 @@ No IDL, database migration, client asset or new command registration is required
 - SWG-018. The pet timer signals readiness to the specific recall. Only that recall can
   finish the delayed summon, after checking its original session, zone, datapad device,
   pet, current account roster and group capacity. Ground and space departures cancel
-  the matching timer before taking the travel snapshot. The roster query runs outside
-  the player lock. The server rechecks the session and device after acquiring locks.
-- SWG-019. Each account companion spawn holds a process-local claim on the character
-  OID through publication. The caller checks for a previously published stand-in after
-  taking the claim. Early exits release the claim, including a failed world transfer.
-- SWG-020. The owner, pet and device are locked in that order. Role writes require
-  the original session, an active linked pet, and a matching offline character.
-- SWG-021. The server decodes and re-encodes a candidate before replacing the saved value.
-- SWG-022. One second after the invitation, the server checks the summon token and
-  group membership. It only reports a still-active summon. It never evicts a member.
+  the matching timer before taking the travel snapshot. An initial roster lookup
+  runs outside the owner lock. Before transfer, the owner, client, zone, ghost,
+  pending recall, device, body and absence of a trade must still match.
+- SWG-019, SWG-028 and SWG-029. Core3 uses the same per-character claim for
+  summoning, task assignment and the login handler's character deletion. The
+  reservation mutex covers only insertion and removal. A claimant checks for a
+  published stand-in and holds its claim through publication or rollback.
+  Preparation reads the roster again inside the claim, with the alt locked.
+  A failed transfer or exception unwinds the links, world membership, active pet
+  and device status. Task assignment rechecks the alt and ground zone under lock.
+- SWG-020 and SWG-027. Cleanup, delayed calls and recalls lock the owner, pet,
+  then device. Cleanup checks the association and stale reason again after the
+  pet lock can release the owner. Device destruction owns the body deletion.
+  Shared bodies are detached first. Call preparation tries the alt lock without
+  dropping an earlier lock. Role restore releases the device and pet before
+  waiting on the alt and then rechecks the session and association.
+- SWG-021. Save and restore require an active pet in the owner's zone with both
+  links intact. Save also checks that the preset survives encoding and decoding.
+- SWG-022. A summon has one invitation and up to six one-second membership checks
+  on the same support token. A wrong group warns even if the pet was grouped
+  before the invitation. No member is evicted.
 
 ## Verification on 2026-12-13
 
@@ -129,3 +141,109 @@ in a running world, and an admin-level-zero leader remain unverified. Outdoor te
 removed the tester's GM ability and confirmed the delay in chat. The group result
 is a timed membership check and could report a late join under heavy server load.
 No live validation or deployment.
+
+## Re-review follow-up on 2026-12-13 Eastern
+
+SWG-027, SWG-028 and SWG-029 supplement SWG-018 through SWG-022. All runs used
+`--as codex --sandbox codex-g2fix2`, disposable slot 7, backup `20261213-150003-auto`.
+The login deletion handler is part of the rebuild. The claim is local to one Core3
+process, so a separate login service or direct SQL writer does not share it.
+
+### Reproducing the reported failures
+
+The first restore ran the same server-side fault injections against the G2 files
+from Solo `74ba618b56` (binary `d444c0dc`) and the first patch (`f6bd2fb7`).
+The scenarios used real server objects, task queues, transfers and player commands.
+The local harness under DevKit's ignored `state/codex-g2fix2/` contains
+`build.sh`, `inject.py`, `snapshot.py`, `deleted.py` and `g2-*.json`.
+The injection only targets the scratch WSL build. Never ship that binary.
+Run prefixes are local times in DevKit state.
+
+| Scenario | Before | After | Assertion |
+| --- | --- | --- | --- |
+| g2-order | 203820 15/20 | 204230 20/20 | Five duplicate devices, each with its body held on another worker. The device must be unlocked when cleanup reaches the pet lock. Both cleanup and recall must finish. |
+| g2-trade | 203616 3/5 | 204049 5/5 | Open a TradeSession during the announced 15-second delay. The trade must remain open and the brawler must stay stored. |
+| g2-snapshot | 203758 1/3 | 204128 3/3 | Pause after the first positive roster read, change the saved galaxy, require a skip and no spawn, restore the row. |
+| g2-fault | 203547 3/8 | 204032 8/8 | Force transfer to return false, inspect links and retry. Remove the active pet's owner link or the device's controlled body and require the old preset to survive. Complete a summon between the first task check and the alt lock. Only one may succeed. |
+| g2-throw | 203737 1/3 | 204217 3/3 | Throw after the transfer and before status publication. Require cleanup and an immediate tracked retry. |
+| g2-full | 203658 3/4 | 204145 4/4 | Construct a real group with a leader and 18 temporary NPCs. Delay pet acceptance to 2.4 seconds, verify 20 members and no false warning. |
+| g2-wrong | 203716 2/3 | 204203 3/3 | Assign another group before the invitation and require a warning. |
+| Total | **28/46** | **46/46** | Identical assertions on both binaries. |
+
+Additional checks on the first patch included 204308 g2-stale **20/20** with a
+450 ms pet hold and 204343 g2-snapshot **3/3** with the actual saved brawler row
+copied to deleted_characters and removed after the first read. The row was restored
+and verified. The SQL fixture bypassed the login packet. It does not prove the
+full client deletion and same-name recreation flow. No deadlock was induced on
+the old server. The failed checks measured the inverted lock order directly.
+
+### Stronger contention and failure probes
+
+A second restore used the same backup. Follow-up inspection found that device
+destruction cascades to its body. Cleanup now delegates that delete exactly once
+and detaches any shared body. The ground return from travel also takes the pet
+lock before the device. Exceptions clear the matching pending recall.
+
+- `inject2.py` held a duplicate's pet for 2.2 seconds and checked the **same pet
+  OID** at recall's lock attempt. This matters because the first recall tick is
+  1.2 seconds after the command. The 450 ms hold alone cannot establish overlap.
+  In 205015 (`acd3b19f`) and 205504 (`bb238b4d`), both cleanup and recall finished
+  all ten times, with no observed hang. The runs scored **23/25** and **24/25**.
+  The three misses were attempts that did not reach the lock while the holder
+  still owned it. Seven attempts demonstrably overlapped. The second run
+  queued recall before creating the duplicate.
+- Running the exception through party recall exposed another defect beyond the
+  direct spawn test. 204955 **2/3** accepted a retry but skipped the summon.
+  Restoring the stored faction and PvP flags on rollback gave 205449 **3/3**
+  with a successful second recall immediately after the forced exception.
+- Scratch `NamedCompanionPartyTest.*` reported **8/8** before and **9/9** on
+  the final clean binary. The new test uses the production claim entry point,
+  checks rejection of two concurrent claimants and retries after an exception.
+  The runner used DevKit's isolated unit script with the sandbox as the source.
+  Its optional .gitignore was absent. The full JSON report listed nine completed
+  tests with zero failures or errors.
+
+### Clean build and gameplay rerun
+
+Scoped Ninja rebuild in `~/biz-build/MMOCoreORB`, SHA-256
+`5555eb5e64e4dbd1c09828e5eef17c5b5d17682ae6c13791a5d23473092506e2`.
+Verified all scoped files, including unmodified GroupManager.cpp, against the
+checkout after removing the test injections. Only Core3 was installed in the
+sandbox. No script or asset overlay. Local evidence is under DevKit state.
+
+| Clean run | Checks | Result |
+| --- | ---: | --- |
+| 205735 prepare, 205745 save | 3 + 10 | Both devices present, party saved, roles changed, safely logged out |
+| 210049 restart-passive, 210057 relog | 3 + 8 | Saved roles survived restart and restored on recall |
+| 210128 friend, 210231 travel | 14 + 8 | Human group and loot preserved, roles restored after return from Naboo |
+| 210152 interrupt | 5 | Travel during delayed recall left the brawler stored |
+| 210255 duo, 210318 rapid | 7 + 6 | Repeated commands produced one recall |
+| 210337 outdoor | 7 | Both outdoor delays and role restoration |
+| 210434 disconnect, 210448 post-disconnect | 2 + 3 | Disconnect during delay, no late spawn after login |
+| 210728 delayed-missing | 6 | Brawler removed from galaxy during delay, medic still restored |
+| 210842 busy, 210902 missing | 4 + 7 | Logging-out and absent members skipped, preset deletion checked, roster restored |
+| 211016 simultaneous | 24 | Three paired recalls dispatched 15, 0 and 0 ms apart. Main won all three. The server logged one body per round at 21:10:40, 21:10:48 and 21:10:56. |
+| Original suite | **117/117** | All 57 loop checks and 60 additional recall checks matched. |
+
+Two additional clean runs brought the gameplay total to **145/145**.
+
+- 210626 [g2-realtrade](tests/g2-realtrade.json) **9/9**. Both clients opened
+  the trade nine seconds into outdoor recall. The recall refused to spawn and
+  finished. The other client received the seller's acceptance and could cancel.
+  The brawler remained stored.
+- 211149 `taskrace.py` **19/19**. Two characters on the same account competed
+  for one brawler. Dispatch gaps were 0, 203 and 203 ms. Summon won twice,
+  hunting once. Each losing command received a refusal. Both clients checked
+  state and the winner released the brawler before the next round.
+
+The totals count complete reruns once. At 205706 only two of three preparation
+results were available on the client stream (SWG-023). A 500 ms pause gave the
+complete 205735 run. At 210515 the first trade ended about ten seconds after it
+opened, before the recall deadline (4/5). The rerun opened it later. At 211102
+the task driver marked the event stream after the menu response and missed the
+duration dialog. Moving the mark before selection allowed all three races.
+
+The sandbox log scan found no deadlock, panic or companion errors. The sandbox
+was stopped and removal verified at 21:14 Eastern. No live or combined build
+was tested. A full group of human players, a join delayed beyond the six
+one-second checks, and deletion via a real login client remain unverified.

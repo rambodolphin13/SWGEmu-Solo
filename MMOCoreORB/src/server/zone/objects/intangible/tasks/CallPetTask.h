@@ -43,12 +43,15 @@ public:
 			device->cancelSpawnObject(player);
 			return;
 		}
+		// Lock order shared with PartyRecall and datapad cleanup: owner,
+		// pet, device. Locking the pet may temporarily release the owner.
 		Locker petLock(pet, player);
 		Locker deviceLock(device);
 		if (player->getPendingTask("call_pet").get() != this)
 			return;
 		device->cancelSpawnObject(player);
-		if (device->getControlledObject() != pet || player->isInCombat())
+		if (device->getControlledObject() != pet || !device->isASubChildOf(player) ||
+				device->getStatus() == 1 || player->isInCombat())
 			return;
 		device->spawnObject(player);
 	}

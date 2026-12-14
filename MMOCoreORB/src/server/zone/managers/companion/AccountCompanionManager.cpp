@@ -53,6 +53,10 @@ const String AccountCompanionManager::MOBILE_TEMPLATE = "account_companion";
 std::mutex CompanionSummon::mutex;
 std::unordered_set<uint64> CompanionSummon::pending;
 
+bool CompanionSummon::reserve(uint64 characterID) {
+	return reserve(characterID, [](uint64 id) { return AccountCompanionManager::instance()->isCompanionOut(id); });
+}
+
 // Seconds a fallen companion needs before it can be called again.
 static const int COMPANION_RECOVERY_SECONDS = 60;
 
@@ -83,21 +87,19 @@ Reference<CreatureObject*> AccountCompanionManager::getCompanionCharacter(PetCon
 }
 
 bool AccountCompanionManager::isCompanionOut(uint64 characterID) {
-	Locker locker(&mutex);
-
-	int idx = outDevices.find(characterID);
-
-	if (idx < 0)
-		return false;
-
-	ManagedReference<PetControlDevice*> device = outDevices.elementAt(idx).getValue().get();
-
-	if (device == nullptr || device->getStatus() != 1) {
-		outDevices.drop(characterID);
-		return false;
+	ManagedReference<PetControlDevice*> device;
+	{
+		Locker locker(&mutex);
+		int idx = outDevices.find(characterID);
+		if (idx < 0)
+			return false;
+		device = outDevices.elementAt(idx).getValue().get();
+		if (device == nullptr)
+			outDevices.drop(characterID);
 	}
-
-	return true;
+	// Publication takes the device before the manager. Never call back into a
+	// device under the manager mutex or erase a newer publication on return.
+	return device != nullptr && device->getStatus() == 1;
 }
 
 String AccountCompanionManager::getStandInObjectTemplate(CreatureObject* character) {
@@ -155,8 +157,10 @@ PetControlDevice* AccountCompanionManager::createCompanionDevice(CreatureObject*
 	ManagedReference<CreatureObject*> creature = creatureManager->createCreature(bodyTemplate.hashCode(), true, MOBILE_TEMPLATE.hashCode());
 
 	if (creature == nullptr || !creature->isAiAgent()) {
-		Locker dlock(device, owner);
-		device->destroyObjectFromDatabase(true);
+		{
+			Locker dlock(device, owner);
+			device->destroyObjectFromDatabase(true);
+		}
 
 		if (creature != nullptr) {
 			Locker clock(creature, owner);
@@ -308,18 +312,57 @@ void AccountCompanionManager::syncCompanionDevices(CreatureObject* owner) {
 		if (device->getStatus() == 1)
 			continue; // out right now; leave it until it is stored
 
-		Locker dlock(device, owner);
-
+		const uint64 id = device->getCompanionCharacterID();
 		ManagedReference<TangibleObject*> controlled = device->getControlledObject();
 
+		// Same order as recall and CallPetTask: owner, pet, device. The pet
+		// cross-lock can yield the owner. Only destroy a still-stale device
+		// with the original association, never a body shared by two devices.
+		auto removeStale = [&]() {
+			Locker dlock(device);
+			if (owner->getZone() == nullptr || owner->getSlottedObject("datapad") != datapad ||
+					device->getParent().get() != datapad || device->getCompanionCharacterID() != id ||
+					device->getControlledObject() != controlled || device->getStatus() == 1 ||
+					(controlled != nullptr && controlled->getZone() != nullptr))
+				return;
+
+			bool duplicate = false;
+			bool shared = false;
+			auto devices = getCompanionDevices(owner);
+			for (int j = 0; j < devices.size(); ++j) {
+				auto other = devices.get(j);
+				if (other == device)
+					continue;
+				shared |= other->getControlledObject() == controlled;
+				duplicate |= other->getCompanionCharacterID() == id &&
+					(other->getStatus() == 1 || hasCurrentBody(other, id));
+			}
+			if (characters.contains(id) && !duplicate && hasCurrentBody(device, id))
+				return;
+
+			// PetControlDevice::destroyObjectFromDatabase also destroys its
+			// controlled object. Leave that single delete to the device unless
+			// the body still belongs to another device.
+			if (shared)
+				device->setControlledObject(nullptr);
+			device->destroyObjectFromWorld(true);
+			device->destroyObjectFromDatabase(true);
+		};
 		if (controlled != nullptr) {
 			Locker clock(controlled, owner);
-			controlled->destroyObjectFromDatabase(true);
+			removeStale();
+		} else {
+			removeStale();
 		}
-
-		device->destroyObjectFromWorld(true);
-		device->destroyObjectFromDatabase(true);
 	}
+
+	if (owner->getZone() == nullptr || owner->getSlottedObject("datapad") != datapad)
+		return;
+	// A formerly obsolete body could now be out, or a concurrent sync may
+	// already have replaced it while the cross-lock released the owner.
+	auto remaining = getCompanionDevices(owner);
+	for (int i = 0; i < remaining.size(); ++i)
+		present.put(remaining.get(i)->getCompanionCharacterID());
 
 	int added = 0;
 
@@ -370,6 +413,25 @@ static bool refuseInWorld(CreatureObject* owner, CreatureObject* character) {
 	return true;
 }
 
+// Calls hold owner -> pet -> device. A cross-lock here could release an
+// earlier lock while retaining the later ones. A busy alt can be retried.
+namespace {
+	class TryCompanionLock {
+		CreatureObject* acquired = nullptr;
+	public:
+		explicit TryCompanionLock(CreatureObject* alt) {
+			if (!alt->isLockedByCurrentThread() && alt->tryWLock())
+				acquired = alt;
+		}
+		TryCompanionLock(const TryCompanionLock&) = delete;
+		TryCompanionLock& operator=(const TryCompanionLock&) = delete;
+		~TryCompanionLock() {
+			if (acquired != nullptr)
+				acquired->unlock();
+		}
+	};
+}
+
 bool AccountCompanionManager::canCallCompanion(CreatureObject* owner, PetControlDevice* device) {
 	if (!isEnabled()) {
 		owner->sendSystemMessage("Account companions are turned off on this server.");
@@ -383,12 +445,15 @@ bool AccountCompanionManager::canCallCompanion(CreatureObject* owner, PetControl
 		return false;
 	}
 
+	TryCompanionLock lock(character);
+	if (!character->isLockedByCurrentThread()) {
+		owner->sendSystemMessage("That character is busy. Try again in a moment.");
+		return false;
+	}
 	if (refuseInWorld(owner, character))
 		return false;
 
 	if (getTaskEnd(character) != 0) {
-		Locker clock(character, owner);
-
 		// Settles the task if it has ended
 		String refusal = getPlayRefusal(character);
 
@@ -705,10 +770,15 @@ namespace {
 				ManagedReference<PetControlDevice*> device = object.castTo<PetControlDevice*>();
 				ManagedReference<TangibleObject*> controlled = device->getControlledObject();
 
-				if (controlled != nullptr && controlled->getZone() != nullptr)
-					continue; // already out
+				if (controlled == nullptr || controlled->getZone() != nullptr)
+					continue;
 
-				Locker dlock(device, owner);
+				Locker petLock(controlled, owner);
+				Locker dlock(device);
+				if (owner->getZone() != arrived || owner->getPlayerObject() != ghost || !ghost->isOnline() ||
+						owner->getSlottedObject("datapad") != datapad || device->getParent().get() != datapad ||
+						device->getControlledObject() != controlled || controlled->getZone() != nullptr)
+					continue;
 				device->callObject(owner);
 			}
 		}
@@ -1027,13 +1097,16 @@ bool AccountCompanionManager::prepareStandIn(CreatureObject* owner, PetControlDe
 	if (zoneServer == nullptr)
 		return false;
 
-	Locker characterLock(character, pet);
+	TryCompanionLock characterLock(character);
+	if (!character->isLockedByCurrentThread())
+		return false;
 
 	auto ghost = owner->getPlayerObject();
 	auto alt = character->getPlayerObject();
 	if (ghost == nullptr || alt == nullptr || alt->getAccountID() != ghost->getAccountID() ||
 			character->getZone() != nullptr || alt->isOnline() || getTaskEnd(character) != 0 ||
-			device->getControlledObject() != pet || pet->getZone() != nullptr || ghost->hasActivePet(pet))
+			device->getControlledObject() != pet || pet->getZone() != nullptr || ghost->hasActivePet(pet) ||
+			!onAccountRoster(ghost->getAccountID(), zoneServer->getGalaxyID(), character->getObjectID()))
 		return false;
 
 	// Name and looks
@@ -1079,6 +1152,25 @@ bool AccountCompanionManager::prepareStandIn(CreatureObject* owner, PetControlDe
 	return true;
 }
 
+// A pending pet join can be delayed by the task queue. Poll only this
+// incarnation, never issue a second invitation or change group membership.
+static void checkCompanionGroup(Reference<CreatureObject*> owner, Reference<AiAgent*> pet, uint32 token, int remaining) {
+	Core::getTaskManager()->scheduleTask([owner, pet, token, remaining]() {
+		Locker lock(owner);
+		auto ghost = owner->getPlayerObject();
+		bool active = ghost != nullptr && ghost->isOnline() && ghost->hasActivePet(pet)
+			&& owner->getZone() != nullptr && pet->getZone() == owner->getZone() && pet->getLinkedCreature() == owner;
+		bool current = AccountCompanionManager::instance()->isCurrentSupport(pet->getObjectID(), token);
+		if (!NamedCompanionParty::missedGroup(current, active, pet->isGrouped() && pet->getGroup() == owner->getGroup()))
+			return;
+		if (remaining > 1 && !pet->isGrouped()) {
+			checkCompanionGroup(owner, pet, token, remaining - 1);
+			return;
+		}
+		owner->sendSystemMessage(pet->getDisplayedName() + " is out but did not join your group.");
+	}, "AccountCompanionGroupResult", 1000);
+}
+
 void AccountCompanionManager::onStandInSpawned(CreatureObject* owner, PetControlDevice* device, AiAgent* pet) {
 	uint64 characterID = device->getCompanionCharacterID();
 
@@ -1103,23 +1195,13 @@ void AccountCompanionManager::onStandInSpawned(CreatureObject* owner, PetControl
 	Core::getTaskManager()->scheduleTask([ownerRef, petRef, token] () {
 		Locker locker(ownerRef);
 
-		if (ownerRef->getZone() == nullptr || petRef->getZone() != ownerRef->getZone() || petRef->isGrouped() ||
+		if (ownerRef->getZone() == nullptr || petRef->getZone() != ownerRef->getZone() || petRef->getLinkedCreature() != ownerRef ||
 				!AccountCompanionManager::instance()->isCurrentSupport(petRef->getObjectID(), token))
 			return;
 
-		GroupManager::instance()->inviteToGroup(ownerRef, petRef);
-
-		// PetJoinGroupLambda runs 250â€“500 ms after invitation. A human may
-		// have filled the last slot. Never change anyone's membership here.
-		Core::getTaskManager()->scheduleTask([ownerRef, petRef, token] () {
-			Locker lock(ownerRef);
-			auto ghost = ownerRef->getPlayerObject();
-			bool active = ghost != nullptr && ghost->isOnline() && ghost->hasActivePet(petRef)
-				&& ownerRef->getZone() != nullptr && petRef->getZone() == ownerRef->getZone();
-			bool current = AccountCompanionManager::instance()->isCurrentSupport(petRef->getObjectID(), token);
-			if (NamedCompanionParty::missedGroup(current, active, petRef->isGrouped() && petRef->getGroup() == ownerRef->getGroup()))
-				ownerRef->sendSystemMessage(petRef->getDisplayedName() + " is out but did not join your group.");
-		}, "AccountCompanionGroupResult", 1000);
+		if (!petRef->isGrouped())
+			GroupManager::instance()->inviteToGroup(ownerRef, petRef);
+		checkCompanionGroup(ownerRef, petRef, token, 6);
 	}, "AccountCompanionGroupInvite", 1000);
 }
 
@@ -1592,6 +1674,15 @@ void AccountCompanionManager::handleSuiClosed(CreatureObject* owner, uint64 devi
 		showPanel(owner, device);
 }
 
+static bool isActiveCompanion(CreatureObject* owner, PetControlDevice* device, TangibleObject* body) {
+	auto ghost = owner->getPlayerObject();
+	if (ghost == nullptr || body == nullptr || !body->isAiAgent() || device->getControlledObject() != body ||
+			device->getStatus() != 1 || owner->getZone() == nullptr || body->getZone() != owner->getZone())
+		return false;
+	auto pet = body->asAiAgent();
+	return ghost->hasActivePet(pet) && pet->getLinkedCreature() == owner && pet->getControlDevice().get() == device;
+}
+
 // Only a live datapad device and an account roster entry can authorize a call.
 // Saved names are for display only. In particular, never substitute a reused name.
 class AccountCompanionManager::PartyRecall : public Task {
@@ -1632,8 +1723,7 @@ class AccountCompanionManager::PartyRecall : public Task {
 	bool restore(AccountCompanionManager* manager, PetControlDevice* device, TangibleObject* pet, CreatureObject* character, const CompanionSettings& s) {
 		Locker lock(character, owner);
 		auto alt = character->getPlayerObject();
-		bool active = matches(manager, device, pet) && device->getStatus() == 1 && pet->getZone() == zone
-			&& ghost->hasActivePet(pet->asAiAgent()) && pet->asAiAgent()->getLinkedCreature() == owner;
+		bool active = matches(manager, device, pet) && isActiveCompanion(owner, device, pet);
 		if (alt == nullptr || !NamedCompanionParty::canRestore(current(), active, character->getZone() != nullptr,
 				alt->isOnline(), alt->getAccountID() == account))
 			return false;
@@ -1726,6 +1816,10 @@ class AccountCompanionManager::PartyRecall : public Task {
 			if (device->getStatus() != 1)
 				return skip("could not call this companion.");
 		}
+		// Restore cross-locks the alt against the owner and rechecks the
+		// association. Do not retain either subordinate lock across that wait.
+		deviceLock.release();
+		petLock.release();
 		if (!restore(manager, device, pet, character, m.settings))
 			return skip("stand-in unavailable.");
 		return false;
@@ -1758,7 +1852,15 @@ public:
 		Locker lock(owner);
 		if (!current() || !manager->isEnabled())
 			return cancelRecall();
-		bool pending = process(manager, listed);
+		bool pending;
+		try {
+			pending = process(manager, listed);
+		} catch (...) {
+			// A failed spawn must not strand this recall in the owner's
+			// pending tasks after the spawn guard has unwound.
+			cancelRecall();
+			throw;
+		}
 		if (!current())
 			return cancelRecall();
 		if (pending)
@@ -1816,9 +1918,11 @@ void AccountCompanionManager::handleParty(CreatureObject* owner, const String& a
 				owner->sendSystemMessage("Invalid companion. Your saved party is unchanged.");
 				return;
 			}
-			Locker lock(character, owner);
+			TryCompanionLock lock(character);
 			auto alt = character->getPlayerObject();
-			if (alt == nullptr || alt->getAccountID() != ghost->getAccountID() || device->getStatus() != 1 ||
+			ManagedReference<TangibleObject*> body = device->getControlledObject();
+			if (!character->isLockedByCurrentThread() || alt == nullptr || alt->getAccountID() != ghost->getAccountID() ||
+					!isActiveCompanion(owner, device, body) ||
 					getOwnedDevice(owner, device->getObjectID()) != device || device->getCompanionCharacterID() != character->getObjectID()) {
 				owner->sendSystemMessage("Invalid companion. Your saved party is unchanged.");
 				return;
@@ -2960,9 +3064,27 @@ void AccountCompanionManager::startTask(CreatureObject* owner, PetControlDevice*
 
 	Locker clock(character, owner);
 
+	// The first check is only a fast refusal. The cross-lock can release
+	// the owner. Revalidate both sides and hold the same OID claim as spawn
+	// until the task state is fully published.
+	auto zone = owner->getZone();
+	auto player = owner->getPlayerObject();
 	auto ghost = character->getPlayerObject();
 
-	if (ghost == nullptr)
+	if (zone == nullptr || player == nullptr || !player->isOnline() || player->isLoggingOut() ||
+			ghost == nullptr || ghost->isOnline() || ghost->getAccountID() != player->getAccountID() ||
+			getOwnedDevice(owner, device->getObjectID()) != device ||
+			device->getCompanionCharacterID() != character->getObjectID() ||
+			!canSendOnTask(owner, device, character))
+		return;
+
+	CompanionSummon claim;
+	if (!claim.reserve(character->getObjectID())) {
+		owner->sendSystemMessage("That companion is already out or busy.");
+		return;
+	}
+	auto server = owner->getZoneServer();
+	if (server == nullptr || !onAccountRoster(player->getAccountID(), server->getGalaxyID(), character->getObjectID()))
 		return;
 
 	if (kind == TASK_SURVEY && character->getSkillMod("surveying") <= 0) {
@@ -2978,7 +3100,7 @@ void AccountCompanionManager::startTask(CreatureObject* owner, PetControlDevice*
 
 	ghost->setScreenPlayData(TASK_SCREENPLAY, "task", kind);
 	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_spawn", spawnName);
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_zone", owner->getZone()->getZoneName());
+	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_zone", zone->getZoneName());
 	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_minutes", String::valueOf(minutes));
 	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_start", String::valueOf(start));
 	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_end", String::valueOf(end));

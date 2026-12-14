@@ -14,6 +14,7 @@
 #include "server/zone/objects/player/sui/callbacks/MountGrowthArrestSuiCallback.h"
 #include "server/zone/objects/player/sui/callbacks/PetFixSuiCallback.h"
 #include "server/zone/ZoneServer.h"
+#include "server/zone/ZoneClientSession.h"
 #include "server/zone/Zone.h"
 #include "tasks/CallPetTask.h"
 #include "server/zone/objects/region/CityRegion.h"
@@ -304,6 +305,12 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 	ManagedReference<TradeSession*> tradeContainer = player->getActiveSession(SessionFacadeType::TRADE).castTo<TradeSession*>();
 
 	if (tradeContainer != nullptr) {
+		// Aborting a trade may release the owner to lock the other trader.
+		// A companion must never cancel that trade or carry a recall across it.
+		if (isAccountCompanion()) {
+			player->sendSystemMessage("Finish trading before calling a companion.");
+			return;
+		}
 		server->getZoneServer()->getPlayerManager()->handleAbortTradeMessage(player);
 	}
 
@@ -412,6 +419,36 @@ int PetControlDeviceImplementation::handleObjectMenuSelect(CreatureObject* playe
 	return 0;
 }
 
+namespace {
+	// Armed only for a prepared stand-in. All three locks and the OID claim
+	// remain held until publication, including on a failed transfer or unwind.
+	struct PendingStandIn {
+		AiAgent* pet = nullptr;
+		PetControlDevice* device = nullptr;
+		ManagedReference<PlayerObject*> ghost;
+		ManagedReference<ControlDevice*> previousDevice;
+		uint32 previousFaction = 0;
+		uint32 previousPvp = 0;
+
+		~PendingStandIn() {
+			if (pet == nullptr)
+				return;
+			if (pet->getZone() != nullptr)
+				pet->destroyObjectFromWorld(true);
+			if (ghost->hasActivePet(pet))
+				ghost->removeFromActivePets(pet);
+			pet->setFollowObject(nullptr);
+			pet->setCreatureLink(nullptr);
+			pet->setControlDevice(previousDevice);
+			// The next call checks faction eligibility before dressing the
+			// stand-in. A failed call must leave the stored faction intact.
+			pet->setFaction(previousFaction);
+			pet->setPvpStatusBitmask(previousPvp, false);
+			device->updateStatus(0);
+		}
+	};
+}
+
 void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 	ZoneServer* zoneServer = getZoneServer();
 
@@ -428,23 +465,44 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 	ManagedReference<TradeSession*> tradeContainer = player->getActiveSession(SessionFacadeType::TRADE).castTo<TradeSession*>();
 
 	if (tradeContainer != nullptr) {
+		// Aborting a trade may release the owner to lock the other trader.
+		// A companion must never cancel that trade or carry a recall across it.
+		if (isAccountCompanion()) {
+			player->sendSystemMessage("Finish trading before calling a companion.");
+			return;
+		}
 		server->getZoneServer()->getPlayerManager()->handleAbortTradeMessage(player);
 	}
 
 	// Solo: rebuild an account companion's stand-in from its character before it enters the world
 	CompanionSummon claim;
+	PendingStandIn pending;
+	Reference<ZoneClientSession*> session;
+	Reference<Zone*> origin;
+	Reference<Task*> recall;
 	if (isAccountCompanion()) {
+		session = player->getClient();
+		origin = player->getZone();
+		recall = player->getPendingTask("party_recall");
+		pending.ghost = player->getPlayerObject();
+		if (session == nullptr || origin == nullptr || pending.ghost == nullptr || getStatus() == 1)
+			return;
 		auto manager = AccountCompanionManager::instance();
 		auto self = _this.getReferenceUnsafeStaticCast();
 		AiAgent* standIn = controlledObject->asAiAgent();
 		if (standIn == nullptr || !manager->canCallCompanion(player, self))
 			return;
-		if (!claim.reserve(getCompanionCharacterID(), [manager](uint64 id) { return manager->isCompanionOut(id); })) {
+		if (!claim.reserve(getCompanionCharacterID())) {
 			player->sendSystemMessage("That companion is already out or being called.");
 			return;
 		}
 		if (!manager->prepareStandIn(player, self, standIn))
 			return;
+		pending.device = self;
+		pending.previousDevice = standIn->getControlDevice().get();
+		pending.previousFaction = standIn->getFaction();
+		pending.previousPvp = standIn->getPvpStatusBitmask();
+		pending.pet = standIn;
 	}
 
 	controlledObject->initializePosition(player->getPositionX() + System::random(5) - 2, player->getPositionZ(), player->getPositionY() + System::random(5) - 2);
@@ -482,6 +540,16 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 		return;
 
 	ManagedReference<CellObject*> parent = player->getParent().get().castTo<CellObject*>();
+
+	// Reject any change to the original authorization before the first
+	// world mutation. The final roster read in prepareStandIn is protected
+	// against LoginPacketHandler deletion by the same claim.
+	if (pending.pet != nullptr && (player->getClient() != session || zone != origin ||
+			player->getPlayerObject() != pending.ghost || !pending.ghost->isOnline() || pending.ghost->isLoggingOut() ||
+			player->getPendingTask("party_recall").get() != recall.get() ||
+			player->getActiveSession(SessionFacadeType::TRADE) != nullptr || !isASubChildOf(player) ||
+			this->controlledObject.get() != controlledObject || getStatus() == 1))
+		return;
 
 	bool transferred = parent != nullptr ? parent->transferObject(controlledObject, -1, true)
 		: zone->transferObject(controlledObject, -1, true);
@@ -571,6 +639,7 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 
 	if (isAccountCompanion()) {
 		AccountCompanionManager::instance()->onStandInSpawned(player, _this.getReferenceUnsafeStaticCast(), pet);
+		pending.pet = nullptr;
 	}
 }
 
