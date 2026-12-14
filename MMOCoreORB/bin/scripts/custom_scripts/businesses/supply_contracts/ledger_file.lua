@@ -80,12 +80,14 @@ end
 -- Returns the ledger, or nil when there is none yet. A file that exists but cannot be read is an error: the
 -- worker must stop rather than start a fresh ledger over real orders.
 function SupplyContractsFileStore:load()
-	local f = io.open(self.path, "r")
-	if f == nil then
-		return nil
+	local f, openError, errno = io.open(self.path, "r")
+	if not f then
+		if errno == 2 then return nil end -- ENOENT, optional journal only
+		error("cannot open " .. self.path .. ": " .. tostring(openError), 0)
 	end
-	local text = f:read("*a")
-	f:close()
+	local text, readError = f:read("*a")
+	local closed, closeError = f:close()
+	assert(text and closed, readError or closeError)
 	local data, err = parse(text, "@" .. self.path)
 	if data == nil then
 		error("supply contracts ledger unreadable (" .. self.path .. "): " .. tostring(err), 0)
@@ -108,11 +110,16 @@ function SupplyContractsFileStore:save(ledger)
 		f:close()
 		return false, werr
 	end
-	f:flush()
-	f:close()
+	local flushed, flushError = f:flush()
+	local closed, closeError = f:close()
+	if not flushed or not closed then return false, flushError or closeError end
+	if syncSupplyFile and not syncSupplyFile(tmp) then return false, "file sync failed" end
 	local renamed, rerr = os.rename(tmp, self.path)
 	if not renamed then
 		return false, rerr
+	end
+	if syncSupplyFile and not syncSupplyFile(self.path:match("^(.*)/") or ".") then
+		return false, "directory sync failed"
 	end
 	return true
 end

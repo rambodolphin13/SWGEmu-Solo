@@ -6,6 +6,10 @@
  */
 
 #include "DirectorManager.h"
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 #include "server/zone/objects/cell/CellObject.h"
 #include "server/zone/objects/creature/LuaCreatureObject.h"
 #include "templates/params/creature/ObjectFlag.h"
@@ -430,6 +434,23 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 
 	//luaEngine->registerFunction("includeFile", includeFile);
 	luaEngine->registerFunction("includeFile", includeFile);
+	// The supply ledger is a write-ahead file. Persist its contents before
+	// replacement, then persist the directory entry before any game effect.
+	luaEngine->registerFunction("syncSupplyFile", [](lua_State* L) -> int {
+		bool ok = false;
+#ifndef _WIN32
+		const String path = luaL_checkstring(L, 1);
+		if (path == "supply_contracts" || path == "supply_contracts/ledger.lua.tmp" || path == "supply_contracts/journal.lua.tmp") {
+			const int fd = ::open(path.toCharArray(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+			if (fd >= 0) {
+				const int result = ::fsync(fd);
+				ok = ::close(fd) == 0 && result == 0;
+			}
+		}
+#endif
+		lua_pushboolean(L, ok);
+		return 1;
+	});
 	luaEngine->registerFunction("createEvent", createEvent);
 	luaEngine->registerFunction("cancelEvent", cancelEvent);
 	luaEngine->registerFunction("createEventActualTime", createEventActualTime);

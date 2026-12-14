@@ -24,7 +24,7 @@
 
 SupplyContractsCore = {} -- global: core3 includeFile drops return values
 SupplyContractsCore.__index = SupplyContractsCore
-SupplyContractsCore.SCHEMA = 1
+SupplyContractsCore.SCHEMA = 2
 
 local FINISHED = { settled = true, cancelled = true, expired = true }
 
@@ -61,7 +61,7 @@ local function result(ok, code, message, extra)
 	return r
 end
 
-local function emptyLedger()
+function SupplyContractsCore.emptyLedger()
 	return {
 		schema = SupplyContractsCore.SCHEMA,
 		boot = 0,
@@ -91,16 +91,38 @@ function SupplyContractsCore.new(deps)
 end
 
 function SupplyContractsCore:load()
+	assert(not self.storageError, self.storageError)
 	local L = self.store.load()
-	if L == nil then
-		L = emptyLedger()
+	assert(L, "supply ledger missing: restore the matched backup or explicitly provision a new world")
+	assert(L.schema == SupplyContractsCore.SCHEMA, "unsupported supply ledger schema")
+	for _, k in ipairs({"boot", "seq", "nextOrder"}) do
+		assert(math.type(L[k]) == "integer" and L[k] >= 0, "invalid " .. k)
 	end
+	for _, k in ipairs({"accounts", "orders", "events", "owed", "income"}) do
+		assert(type(L[k]) == "table", "missing ledger " .. k)
+	end
+	local n = #L.events
+	assert(n <= L.seq and (n > 0 or L.seq == 0), "missing ledger events")
+	for i, ev in ipairs(L.events) do
+		assert(ev.seq == L.seq - n + i, "invalid event sequence")
+	end
+	local count = 0
+	for id, o in pairs(L.orders) do
+		local num = tonumber(id:match("%-(%d+)$"))
+		assert(num and num > 0 and num < L.nextOrder and o.orderId == id and
+			id == string.format("%s-%05d", self.config.orderPrefix or "sc", num), "invalid order sequence")
+		count = count + 1
+	end
+	assert(count + 1 == L.nextOrder, "missing ledger orders")
+	local ok, errors = SupplyContractsCore.audit(L)
+	assert(ok, table.concat(errors, ", "))
 	return L
 end
 
 function SupplyContractsCore:save(L)
 	local ok, err = self.store.save(L)
 	if not ok then
+		self.storageError = err or "ledger save failed"
 		self.log("ledger save failed: " .. tostring(err))
 	end
 	return ok, err
@@ -129,8 +151,16 @@ local function history(o, now, what, by)
 end
 
 -- A new boot: settled orders from earlier boots get checked once (reconcile). Call once at server start.
-function SupplyContractsCore:startBoot()
+function SupplyContractsCore:startBoot(seedAccounts)
 	local L = self:load()
+	if L.boot == 0 and seedAccounts then
+		assert(L.seq == 0 and not next(L.accounts), "refusing to seed a nonempty ledger")
+		for account, amount in pairs(seedAccounts) do
+			assert(math.type(amount) == "integer" and amount > 0, "invalid seed")
+			L.accounts[account] = amount
+			self:event(L, "funded", nil, { account = account, amount = amount, note = "seed" })
+		end
+	end
 	L.boot = (L.boot or 0) + 1
 	self:event(L, "boot", nil, { boot = L.boot })
 	local ok, err = self:save(L)
@@ -235,7 +265,8 @@ function SupplyContractsCore:claim(orderId, claimant)
 	self:expireOne(L, o, now)
 	local r = self:closedResult(o, claimant.id)
 	if r ~= nil then
-		self:save(L)
+		local ok, err = self:save(L)
+		if not ok then return result(false, "store_error", tostring(err)) end
 		return r
 	end
 	if o.status == "settling" then
@@ -272,7 +303,8 @@ function SupplyContractsCore:release(orderId, claimantId)
 	o.claimExpiresAt = nil
 	history(o, self.clock.now(), "released", claimantId)
 	self:event(L, "released", o, { claimantId = claimantId })
-	self:save(L)
+	local ok, err = self:save(L)
+	if not ok then return result(false, "store_error", tostring(err)) end
 	return result(true, "ok", "released")
 end
 
@@ -280,7 +312,8 @@ end
 function SupplyContractsCore:closedResult(o, claimantId)
 	if o.status == "settled" then
 		if o.receipt ~= nil and tostring(o.receipt.claimantId) == tostring(claimantId) then
-			return result(true, "already_settled", "this delivery was already paid", { receipt = copy(o.receipt), duplicate = true })
+			local message = o.receipt.payoutState == "owed" and "this delivery is still owed" or "this delivery was already paid"
+			return result(true, "already_settled", message, { receipt = copy(o.receipt), duplicate = true })
 		end
 		return result(false, "taken", "another supplier filled this order")
 	elseif o.status == "cancelled" then
@@ -329,12 +362,14 @@ function SupplyContractsCore:collectOwed(claimantId)
 	local keep, paid = {}, 0
 	for _, w in ipairs(list) do
 		local o = L.orders[w.orderId]
-		if self.wallet.marker(claimantId, w.orderId) == w.receiptId then
-			-- paid before a crash, ledger not yet updated
+		-- The owed row is itself the durable intent. A retry after pay but before save
+		-- acknowledges the same receipt without adding another credit.
+		local already = self.wallet.marker(claimantId, w.orderId) == w.receiptId
+		if already or (self.wallet.canReceive(claimantId, w.amount) and self.wallet.pay(claimantId, w.amount, w.orderId, w.receiptId)) then
+			if not already then paid = paid + w.amount end
 			self:moveOwedToPaid(o, w.amount)
-		elseif self.wallet.canReceive(claimantId, w.amount) and self.wallet.pay(claimantId, w.amount, w.orderId, w.receiptId) then
-			paid = paid + w.amount
-			self:moveOwedToPaid(o, w.amount)
+			o.confirmedBoot = nil
+			o.paymentBoot = L.boot
 			self:event(L, "owed_paid", o, { claimantId = claimantId, amount = w.amount, receiptId = w.receiptId })
 		else
 			table.insert(keep, w)
@@ -463,7 +498,8 @@ function SupplyContractsCore:submit(orderId, claimant, requestId)
 	end
 
 	if self:expireOne(L, o, now) then
-		self:save(L)
+		local ok, err = self:save(L)
+		if not ok then return result(false, "store_error", tostring(err)) end
 	end
 	local closed = self:closedResult(o, claimant.id)
 	if closed ~= nil then
@@ -485,6 +521,9 @@ function SupplyContractsCore:submit(orderId, claimant, requestId)
 		return result(false, "offline", "claimant is not online")
 	end
 
+	if requestId and o.requests[requestId] then
+		return result(false, "already_processed", "goods changed. Review the remainder before submitting a new delivery")
+	end
 	local need = o.quantity - o.takenUnits
 	local eligible, have, _, rejectedUnits = self:qualifyItems(o, self.goods.items(claimant.id))
 	if have < need then
@@ -548,46 +587,31 @@ function SupplyContractsCore:drive(L, o)
 	return r
 end
 
+function SupplyContractsCore:applyPlan(plan, cid, paid)
+	local taken, missing, completed = 0, 0, {}
+	for _, p in ipairs(plan) do
+		local st = self:stepState(p, cid)
+		if not paid and st == "pending" and self:applyStep(p) then
+			st = self:stepState(p, cid)
+		end
+		if st == "taken" then
+			taken = taken + p.take
+			table.insert(completed, p)
+		else
+			missing = missing + p.take
+		end
+	end
+	return taken, missing, completed
+end
+
 function SupplyContractsCore:driveBody(L, o)
 	local s = o.settlement
 	local cid = s.claimantId
 	local now = self.clock.now()
 	local paidAlready = self.wallet.marker(cid, o.orderId) == s.receiptId
 
-	-- 1. goods: finish each step; replace steps the supplier changed with other eligible units
-	local taken, shortfall = 0, 0
-	local used = {}
-	local newPlan = {}
-	for _, p in ipairs(s.plan) do
-		used[tostring(p.oid)] = true
-		local st = self:stepState(p, cid)
-		if st == "pending" then
-			if not self:applyStep(p) then
-				st = "changed"
-			else
-				st = self:stepState(p, cid)
-			end
-		end
-		if st == "taken" then
-			taken = taken + p.take
-			table.insert(newPlan, p)
-		else
-			shortfall = shortfall + p.take
-		end
-	end
-	if shortfall > 0 then
-		local eligible = self:qualifyItems(o, self.goods.items(cid), used)
-		local extra = makePlan(eligible, shortfall)
-		for _, p in ipairs(extra) do
-			if self:applyStep(p) and self:stepState(p, cid) == "taken" then
-				taken = taken + p.take
-				shortfall = shortfall - p.take
-				table.insert(newPlan, p)
-			end
-		end
-	end
-	s.plan = newPlan
-	s.takenNow = taken
+	-- The saved plan is the entire authorization. Never search for new stock on recovery.
+	local taken, shortfall, newPlan = self:applyPlan(s.plan, cid, paidAlready)
 
 	if shortfall > 0 and not paidAlready then
 		-- could not complete: keep what was taken on the order, nothing is paid yet, the supplier keeps the claim
@@ -607,7 +631,8 @@ function SupplyContractsCore:driveBody(L, o)
 			history(o, now, "rolled_back", cid)
 			self:event(L, "rolled_back", o, { claimantId = cid })
 		end
-		self:save(L)
+		local ok, err = self:save(L)
+		if not ok then return result(false, "store_error", tostring(err)) end
 		return result(false, o.status == "held" and "held" or "insufficient_stock",
 			"the goods changed during delivery; " .. o.takenUnits .. " of " .. o.quantity .. " are kept on the order, nothing was paid yet",
 			{ takenUnits = o.takenUnits })
@@ -617,61 +642,48 @@ function SupplyContractsCore:driveBody(L, o)
 	local state = paidAlready and "already" or self:payClaimant(L, o, cid, s.net, s.receiptId)
 
 	-- 3. ledger
-	if not o.finalized then
-		o.escrow.remaining = 0
-		o.escrow.fee = s.fee
-		if state == "owed" then
-			o.escrow.owed = s.net
-		else
-			o.escrow.paid = s.net
-		end
-		if s.fee > 0 then
-			local feeAccount = self.config.feeAccount or "fees"
-			L.accounts[feeAccount] = (L.accounts[feeAccount] or 0) + s.fee
-		end
-		o.takenUnits = o.quantity
-		o.finalized = true
-		o.receipt = {
-			receiptId = s.receiptId,
-			orderId = o.orderId,
-			claimantId = cid,
-			claimantName = s.claimantName,
-			claimantKind = s.claimantKind,
-			units = o.quantity,
-			template = o.goods.template,
-			gross = s.gross,
-			fee = s.fee,
-			net = s.net,
-			payoutState = (state == "owed") and "owed" or "paid",
-			settledAt = now,
-			boot = self.bootId or L.boot,
-			goods = concat(o.heldGoods, s.plan),
-			saleKey = "supply:" .. o.orderId,
-			shortfall = (shortfall > 0) and shortfall or nil,
-		}
-		L.income["supply:" .. o.orderId] = L.income["supply:" .. o.orderId] or
-			{ source = "contract_delivery", amount = s.net, ref = s.receiptId, at = now }
-		o.status = "settled"
-		o.claimExpiresAt = nil
-		history(o, now, "settled", cid)
-		self:event(L, "settled", o, { receiptId = s.receiptId, claimantId = cid, claimantKind = s.claimantKind,
-			net = s.net, fee = s.fee, units = o.quantity, payoutState = o.receipt.payoutState })
+	o.escrow.remaining = 0
+	o.escrow.fee = s.fee
+	if state == "owed" then
+		o.escrow.owed = s.net
 	else
-		o.status = "settled"
-		if state == "owed" and o.receipt.payoutState == "paid" then
-			-- replay after a rollback and the bank is full now: the payout waits in the ledger instead
-			o.escrow.paid = o.escrow.paid - s.net
-			o.escrow.owed = o.escrow.owed + s.net
-			o.receipt.payoutState = "owed"
-		end
-		if shortfall > 0 then
-			o.receipt.shortfall = shortfall
-			self:event(L, "shortfall", o, { claimantId = cid, units = shortfall })
-		end
+		o.escrow.paid = s.net
 	end
+	if s.fee > 0 then
+		local feeAccount = self.config.feeAccount or "fees"
+		L.accounts[feeAccount] = (L.accounts[feeAccount] or 0) + s.fee
+	end
+	o.takenUnits = o.quantity
+	o.finalized = true
+	o.receipt = {
+		receiptId = s.receiptId,
+		orderId = o.orderId,
+		claimantId = cid,
+		claimantName = s.claimantName,
+		claimantKind = s.claimantKind,
+		units = o.quantity,
+		template = o.goods.template,
+		gross = s.gross,
+		fee = s.fee,
+		net = s.net,
+		payoutState = (state == "owed") and "owed" or "paid",
+		settledAt = now,
+		boot = self.bootId or L.boot,
+		goods = concat(o.heldGoods, s.plan),
+		saleKey = "supply:" .. o.orderId,
+		shortfall = (shortfall > 0) and shortfall or nil,
+	}
+	L.income["supply:" .. o.orderId] = L.income["supply:" .. o.orderId] or
+		{ source = "contract_delivery", amount = s.net, ref = s.receiptId, at = now }
+	o.status = "settled"
+	o.claimExpiresAt = nil
+	history(o, now, "settled", cid)
+	self:event(L, "settled", o, { receiptId = s.receiptId, claimantId = cid, claimantKind = s.claimantKind,
+		net = s.net, fee = s.fee, units = o.quantity, payoutState = o.receipt.payoutState })
 	o.settlement = nil
 	o.confirmedBoot = nil
-	self:save(L)
+	local ok, err = self:save(L)
+	if not ok then return result(false, "store_error", tostring(err)) end
 	local payment = state == "owed" and ", owed " or ", paid "
 	return result(true, "settled", "delivered " .. o.quantity .. " " .. (o.goods.label or "items") .. payment .. s.net,
 		{ receipt = copy(o.receipt) })
@@ -693,87 +705,65 @@ function SupplyContractsCore:reconcile()
 	table.sort(ids)
 	for _, id in ipairs(ids) do
 		local o = L.orders[id]
-		if o.status == "settling" and not self.busy[id] and self.goods.online(o.settlement.claimantId) then
+		if o.pendingClose then
+			self:finishClose(L, o)
+			local ok, err = self:save(L)
+			table.insert(out, result(ok, ok and o.status or "store_error", err or o.status))
+		elseif o.status == "settling" and not self.busy[id] and self.goods.online(o.settlement.claimantId) then
 			table.insert(out, self:drive(L, o))
-		elseif FINISHED[o.status] and o.receipt ~= nil and o.confirmedBoot == nil and o.receipt.boot ~= boot
+		elseif FINISHED[o.status] and o.receipt ~= nil and o.confirmedBoot == nil and (o.paymentBoot or o.receipt.boot) ~= boot
 			and self.goods.online(o.receipt.claimantId) then
 			table.insert(out, self:confirm(L, o, boot))
 		end
+		if self.storageError then break end
 	end
 	return out
 end
 
--- A settled order seen again in a later boot: if the game kept the delivery, mark it confirmed; if the game rolled
--- back (goods back in the bag, credits and marker gone), redo the same settlement (same receipt, same amounts).
+-- A receipt is already a durable intent. Repair its effects in place, never
+-- reopen a closed order, rebook income or issue a second settlement event.
 function SupplyContractsCore:confirm(L, o, boot)
 	local rc = o.receipt
 	local cid = rc.claimantId
 	local paid = self.wallet.marker(cid, o.orderId) == rc.receiptId
-	local owedListed = false
-	for _, w in ipairs(L.owed[tostring(cid)] or {}) do
-		if w.receiptId == rc.receiptId then
-			owedListed = true
+	local _, shortfall = self:applyPlan(rc.goods, cid, paid)
+	if shortfall > 0 then
+		rc.shortfall = shortfall
+		self:event(L, "shortfall", o, { claimantId = cid, units = shortfall })
+	end
+	if paid and rc.payoutState == "owed" then
+		local key = tostring(cid)
+		local list = L.owed[key]
+		for i, debt in ipairs(list) do
+			if debt.receiptId == rc.receiptId then
+				table.remove(list, i)
+				if #list == 0 then L.owed[key] = nil end
+				self:moveOwedToPaid(o, debt.amount)
+				self:event(L, "owed_paid", o, { claimantId = cid, amount = debt.amount, receiptId = rc.receiptId })
+				break
+			end
 		end
 	end
-	local goodsOk = true
-	for _, p in ipairs(rc.goods) do
-		if self:stepState(p, cid) ~= "taken" then
-			goodsOk = false
+	local replay = not paid and rc.payoutState == "paid" and rc.net > 0
+	if replay then
+		local state = self:payClaimant(L, o, cid, rc.net, rc.receiptId)
+		if state == "owed" then
+			o.escrow.paid, o.escrow.owed = 0, rc.net
+			rc.payoutState = "owed"
 		end
-	end
-	if goodsOk and (paid or owedListed or rc.net == 0) then
+		o.paymentBoot = boot
+		self:event(L, "replay", o, { receiptId = rc.receiptId, partial = rc.partial, shortfall = rc.shortfall })
+	else
 		o.confirmedBoot = boot
 		self:event(L, "confirmed", o, { receiptId = rc.receiptId })
-		self:save(L)
-		return result(true, "confirmed", "delivery confirmed after restart")
 	end
-	if rc.partial then
-		-- a cancelled or expired order that paid for part of the goods: redo just the lost parts
-		local shortfall = 0
-		for _, p in ipairs(rc.goods) do
-			local st = self:stepState(p, cid)
-			if st == "pending" and self:applyStep(p) then
-				st = self:stepState(p, cid)
-			end
-			if st ~= "taken" then
-				shortfall = shortfall + p.take
-			end
-		end
-		if not paid and not owedListed and rc.net > 0 then
-			local state = self:payClaimant(L, o, cid, rc.net, rc.receiptId)
-			if state == "owed" and rc.payoutState == "paid" then
-				o.escrow.paid = o.escrow.paid - rc.net
-				o.escrow.owed = o.escrow.owed + rc.net
-				rc.payoutState = "owed"
-			end
-		end
-		if shortfall > 0 then
-			rc.shortfall = shortfall
-		end
-		self:event(L, "replay", o, { receiptId = rc.receiptId, partial = true, shortfall = rc.shortfall })
-		self:save(L)
-		return result(true, "replayed", "partial payment restored after restart", { replayed = true })
+	local ok, err = self:save(L)
+	if not ok then return result(false, "store_error", tostring(err)) end
+	if replay then
+		return result(true, rc.partial and "replayed" or "settled", "payout recovered after restart",
+			{ replayed = true, receipt = copy(rc) })
 	end
-	-- rolled back: replay the settlement with the original plan and amounts
-	o.status = "settling"
-	o.settlement = {
-		claimantId = cid, claimantName = rc.claimantName, claimantKind = rc.claimantKind,
-		receiptId = rc.receiptId, plan = copy(rc.goods), gross = rc.gross, fee = rc.fee, net = rc.net,
-		startedAt = self.clock.now(), boot = boot, replay = true,
-	}
-	if rc.payoutState == "owed" and not owedListed and not paid then
-		-- the owed entry was collected and then rolled back with the credits: owe it again
-		L.owed[tostring(cid)] = L.owed[tostring(cid)] or {}
-		table.insert(L.owed[tostring(cid)], { orderId = o.orderId, receiptId = rc.receiptId, amount = rc.net })
-		o.escrow.paid = o.escrow.paid - rc.net
-		o.escrow.owed = o.escrow.owed + rc.net
-		rc.payoutState = "owed"
-	end
-	self:event(L, "replay", o, { receiptId = rc.receiptId, goodsOk = goodsOk, paid = paid })
-	self:save(L)
-	local r = self:drive(L, o)
-	r.replayed = true
-	return r
+	return result(true, "confirmed", "delivery confirmed after restart")
 end
 
 -- Cancel, expiry -----------------------------------------------------------------------------------------------
@@ -816,8 +806,29 @@ function SupplyContractsCore:refundRemaining(L, o)
 	end
 end
 
+-- Bind the close reason before a partial credit. A crash must not let a
+-- later delivery turn an already-paid -p1 into a fresh -r1.
+function SupplyContractsCore:closeOrder(L, o, why, by)
+	o.pendingClose = { reason = why, by = by, at = self.clock.now() }
+	if o.status == "held" then assert(self:save(L)) end
+	self:finishClose(L, o)
+end
+
+function SupplyContractsCore:finishClose(L, o)
+	local intent = o.pendingClose
+	if o.status == "held" then self:closeHeld(L, o, intent.reason) end
+	self:refundRemaining(L, o)
+	o.status, o.pendingClose = intent.reason, nil
+	history(o, intent.at, o.status, intent.by)
+	self:event(L, o.status, o, { by = intent.by, refunded = o.escrow.refunded })
+end
+
 -- Returns true if it changed the order (caller saves).
 function SupplyContractsCore:expireOne(L, o, now)
+	if o.pendingClose then
+		self:finishClose(L, o)
+		return true
+	end
 	local lapsed = false
 	if o.status == "claimed" and (o.claimExpiresAt or 0) <= now then
 		lapsed = true
@@ -827,13 +838,7 @@ function SupplyContractsCore:expireOne(L, o, now)
 		self:event(L, "claim_lapsed", o)
 	end
 	if (o.status == "open" or o.status == "claimed" or o.status == "held") and now > o.deadline then
-		if o.status == "held" then
-			self:closeHeld(L, o, "expired")
-		end
-		self:refundRemaining(L, o)
-		o.status = "expired"
-		history(o, now, "expired")
-		self:event(L, "expired", o, { refunded = o.escrow.refunded })
+		self:closeOrder(L, o, "expired")
 		return true
 	end
 	return lapsed
@@ -848,7 +853,7 @@ function SupplyContractsCore:expireAll()
 		end
 	end
 	if changed then
-		self:save(L)
+		assert(self:save(L))
 	end
 	return changed
 end
@@ -865,14 +870,8 @@ function SupplyContractsCore:cancel(orderId, by)
 	if FINISHED[o.status] then
 		return result(false, "already_" .. o.status, "order is already " .. o.status)
 	end
-	local now = self.clock.now()
-	if o.status == "held" then
-		self:closeHeld(L, o, "cancelled")
-	end
-	self:refundRemaining(L, o)
-	o.status = "cancelled"
-	history(o, now, "cancelled", by)
-	self:event(L, "cancelled", o, { by = by, refunded = o.escrow.refunded })
+	if o.pendingClose then return result(false, "in_progress", "close awaiting recovery") end
+	self:closeOrder(L, o, "cancelled", by)
 	local ok, err = self:save(L)
 	if not ok then
 		return result(false, "store_error", tostring(err))
@@ -956,11 +955,24 @@ function SupplyContractsCore.audit(L)
 			table.insert(problems, id .. ": finished with escrow left")
 		end
 	end
+	local debts = {}
 	for cid, list in pairs(L.owed) do
 		for _, w in ipairs(list) do
+			local o = L.orders[w.orderId]
+			local rc = o and o.receipt
+			if not rc or debts[w.orderId] or rc.receiptId ~= w.receiptId or tostring(rc.claimantId) ~= cid
+				or rc.payoutState ~= "owed" or rc.net ~= w.amount or o.escrow.owed ~= w.amount then
+				table.insert(problems, "invalid debt for " .. cid)
+			end
+			debts[w.orderId] = true
 			if w.amount <= 0 then
 				table.insert(problems, "owed " .. cid .. " non-positive")
 			end
+		end
+	end
+	for id, o in pairs(L.orders) do
+		if o.escrow.owed > 0 and not debts[id] then
+			table.insert(problems, "missing debt for " .. id)
 		end
 	end
 	return #problems == 0, problems

@@ -4,6 +4,7 @@
 
 package server.zone.objects.creature.credits;
 
+include system.util.VectorMap;
 import engine.log.Logger;
 include engine.log.LoggerHelperStream;
 include system.lang.ref.WeakReference;
@@ -17,6 +18,31 @@ class CreditObject extends ManagedObject {
 	protected int bankCredits;
 	protected int cashCredits;
 	protected unsigned long ownerObjectID;
+
+	// Save the payment proof in the same BerkeleyDB record as the balance.
+	@dereferenced
+	protected VectorMap<string, string> supplyReceipts;
+
+	@preLocked
+	public string getSupplyReceipt(final string orderId) {
+		if (supplyReceipts.contains(orderId))
+			return supplyReceipts.get(orderId);
+
+		return "";
+	}
+
+	@preLocked
+	public boolean paySupplyContract(final string orderId, final string receiptId, int amount) {
+		if (supplyReceipts.contains(orderId))
+			return supplyReceipts.get(orderId) == receiptId;
+
+		if (amount <= 0 || amount > CREDITCAP - bankCredits)
+			return false;
+
+		supplyReceipts.put(orderId, receiptId);
+		addBankCredits(amount, true);
+		return true;
+	}
 
 	@preLocked
 	public native void notifyLoadFromDatabase();

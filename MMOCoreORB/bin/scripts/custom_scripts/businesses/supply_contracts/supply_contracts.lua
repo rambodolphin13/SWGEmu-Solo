@@ -16,8 +16,7 @@
 --                      actions: submit, claim, release, collect (player); create <templateKey>, cancel (kit/GM,
 --                      playerOid 0)
 --       status.json    open orders, owed payouts and recent events, for the DevKit (rewritten after changes)
---   * Payment marker: readScreenPlayData(player, "SupplyContracts", "paid:<orderId>") = receiptId. Written in the
---     same callback that adds the credits. These are separate persistent objects (see spec section 10).
+--   * Only the CreditObject receipt proves payment. Screenplay data is a compatibility mirror.
 --
 -- API for the board, bots and journal (safe from any thread; reads the ledger file, never writes it):
 --   SupplyContracts:requestSubmit(pPlayer, orderId) / requestClaim / requestRelease / requestCollect  -> requestId
@@ -166,7 +165,7 @@ function SupplyContracts:adapters()
 			if p == nil then
 				return nil
 			end
-			local v = readScreenPlayData(p, SCREENPLAY, "paid:" .. orderId)
+			local v = CreatureObject(p):getSupplyReceipt(orderId)
 			if v == nil or v == "" then
 				return nil
 			end
@@ -177,8 +176,9 @@ function SupplyContracts:adapters()
 			if p == nil then
 				return false
 			end
-			-- CreditObject first, then PlayerObject. This is not a database transaction.
-			CreatureObject(p):addBankCredits(amount, true)
+			if not CreatureObject(p):paySupplyContract(orderId, receiptId, amount) then
+				return false
+			end
 			writeScreenPlayData(p, SCREENPLAY, "paid:" .. orderId, receiptId)
 			return true
 		end,
@@ -210,14 +210,10 @@ function SupplyContracts:start()
 	-- worker stays off.
 	local ok, err = pcall(function()
 		local e = self:engine()
-		local L = e:load()
-		if L.boot == 0 then
-			for account, amount in pairs(SupplyContractsConfig.seedAccounts or {}) do
-				e:fund(account, amount, "seed")
-			end
-		end
-		local r = e:startBoot()
-		writeData("sc:boot", r.boot or 0)
+		assert(syncSupplyFile, "requires the supply contracts Core3 build")
+		local r = e:startBoot(SupplyContractsConfig.seedAccounts)
+		assert(r.ok, r.message)
+		writeData("sc:boot", r.boot)
 	end)
 	if not ok then
 		self:warn("start failed, worker not running: " .. tostring(err))
@@ -233,7 +229,8 @@ end
 function SupplyContracts:tick()
 	local ok, err = pcall(function() self:tickBody() end)
 	if not ok then
-		self:warn("tick failed: " .. tostring(err))
+		self:warn("tick failed, worker stopped: " .. tostring(err))
+		return
 	end
 	createEvent(SupplyContractsConfig.tickMs, "SupplyContracts", "tick", nil, "")
 end
@@ -241,6 +238,7 @@ end
 function SupplyContracts:tickBody()
 	local e = self:engine()
 	local changed = self:handleRequests(e)
+	assert(not e.storageError, e.storageError)
 	if e:expireAll() then
 		changed = true
 	end
@@ -365,6 +363,7 @@ function SupplyContracts:handleRequests(e)
 		local r = self:handle(e, requestId, action, orderId, oid)
 		writeStringData("sc:result:" .. requestId, r.code or "")
 		self:tell(oid, r)
+		assert(not e.storageError, e.storageError)
 		self:log(requestId .. " " .. action .. " " .. orderId .. " -> " .. tostring(r.code))
 	end
 	writeStringData("sc:queueOffset", tostring(offset))
@@ -399,7 +398,7 @@ function SupplyContracts:handle(e, requestId, action, orderId, oid)
 	end)
 	if not ok then
 		self:warn("request " .. requestId .. " failed: " .. tostring(r))
-		return { ok = false, code = "error", message = "the request failed; nothing was lost, try again later" }
+		return { ok = false, code = "error", message = "request interrupted. Check your journal before retrying" }
 	end
 	return r
 end

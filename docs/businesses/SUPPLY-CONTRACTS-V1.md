@@ -28,7 +28,7 @@ Tests are in `docs/businesses/tests/supply_contracts_test.lua` (see [Tests](#tes
 | Template key | `mos_eisley_cantina_maroj` |
 | Issuer | Mos Eisley Cantina kitchen (`city_business`, id `mos_eisley_cantina_kitchen`), paid from ledger account `city:mos_eisley` |
 | Destination | Tatooine, Mos Eisley Cantina, main room (cell `1082877`, the cell Living World uses) |
-| Contact | "Cantina kitchen steward", Mos Eisley Cantina, main room. **The NPC does not exist yet.** The board or contact is Codex's |
+| Contact | "Cantina kitchen steward", Mos Eisley Cantina, main room. Spawned by the sandbox steward module |
 | Goods | Maroj melon, `object/tangible/food/foraged/foraged_fruit_s1.iff`. From forage (loot `foraged_maroj_melon`) or other players |
 | Quantity | 10 units. Stack use counts add up, and an item without a count is 1 |
 | Quality rule | Exact template and condition damage 0. Only the top level of the supplier's own inventory counts, so bags and equipped items are excluded |
@@ -102,7 +102,7 @@ result = engine:submit(orderId, claimant, requestId)   -- claimant = {id, name, 
 | `offline` / `pending_recovery` | Supplier not online. An interrupted delivery waits for them | None |
 | `held` | Goods changed during an interrupted delivery. `takenUnits` stay on the order, and nothing is paid until the rest arrives | Units already taken stay taken |
 | `cancelled` / `expired` | Order closed | None |
-| `store_error` | The ledger could not be written. Nothing was taken | None |
+| `store_error` | The ledger write failed. Only a failed initial intent guarantees no effect. Check recovery before retrying | None |
 
 How it stays single (each step can be checked after a crash):
 
@@ -110,20 +110,25 @@ How it stays single (each step can be checked after a crash):
 2. **Write-ahead intent**: `status = "settling"` and `settlement = {plan, gross, fee, net, receiptId}` are saved
    before anything happens in the game. Each plan step is `{oid, before, take, after}`. If this save fails, nothing
    happens.
-3. **Goods**: each step is applied only while the stack still shows `before`. A full stack is destroyed and a partial
-   one is set to `after`. A step is done when the object is gone (`after = 0`) or shows `after`. Running a step twice
-   never takes twice.
-4. **Money**: a payment marker sits on the character, `readScreenPlayData(player, "SupplyContracts",
-   "paid:<orderId>") = receiptId`. It is written **in the same call** that adds the bank credits. With the marker
-   present, nothing is paid again. If the bank filled up between the precheck and payment, the payout goes to
-   `ledger.owed` and the supplier collects it later.
-5. **Finalize**: escrow released, receipt written, `status = "settled"`, one `settled` event.
+3. **Goods**. Only the saved OIDs are eligible on replay. An unpaid, untouched original can still
+   be debited. A changed step is held or rolled back. A fresh submit with a new request ID is
+   required to deliver a replacement. A paid receipt never initiates another debit. Record a
+   shortfall for mismatches on a finished order without reopening it.
+4. **Money**. Core3 locks the player's CreditObject, checks capacity and stores the receipt keyed by
+   order alongside the bank increment in one serialized object. A repeat returns success for the
+   same receipt without paying again. The PlayerObject screenplay marker is a compatibility mirror.
+   A bank refusal creates a durable owed row. Collection uses that row as its intent, clears any old
+   confirmation and records paymentBoot. A rolled-back collection is checked again on a later boot.
+   A held cancellation or expiry records pendingClose before paying the pro rata -p1 receipt.
+5. **Finalize**. Acknowledge only after the final ledger write succeeds. Escrow, income, receipt,
+   status and the single settled event are committed together. A write failure stops this worker.
+   Correct the storage problem before restarting it.
 
-**Recovery (`reconcile()`, every tick).** A `settling` order is driven to the end from whatever the game shows. A
-`settled` order from an earlier boot is checked once when its supplier is online. If the game rolled back to its last
-save (goods back, credits and marker gone), the same settlement is replayed with the same receipt and amounts.
-Otherwise it is marked `confirmedBoot`. core3 saves objects periodically while the ledger file is written
-immediately. This check covers that gap.
+**Recovery**. The worker finishes interrupted intents when the supplier is online. A later boot
+checks unconfirmed receipts against the wallet. A missing bank record replays the same payment
+or records a debt. A durable credit survives the loss of the entire screenplay mirror. A receipt
+that needs replay keeps its original ID, settlement time, close reason and economics. Events keep
+increasing their seq, with replay and confirmed separate from settled.
 
 **Concurrency.** core3 runs Lua callbacks in several states and threads. Nobody but the worker tick changes the
 ledger. Players, the board and bots append a request line to `requests.txt`, and the worker handles one line at a
@@ -184,8 +189,12 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
 
 `bin/supply_contracts/` (relative to core3's working directory, like `world_events/`):
 
-- `ledger.lua`: the whole ledger as Lua data. The worker writes `.tmp` and then calls `os.rename`. A leftover `.tmp`
-  is ignored. If the file exists but cannot be parsed, the worker stops: it never starts fresh over real orders.
+- `ledger.lua` is authoritative. Schema 2 requires the CreditObject receipt binding. Missing files,
+  invalid schema, gaps in order or event numbering, bad escrow and inconsistent debts stop loading.
+  Writes check write, flush, close, file fsync, rename and directory fsync. The native sync helper
+  accepts only the two temporary state files and their directory on Linux. A leftover temporary
+  file has no authority.
+- `journal.lua` is a rebuildable receipt and standing index. It uses the same replacement protocol.
 - `requests.txt`: `<requestId>|<action>|<orderId>|<playerOid>`, appended by any thread. Actions: `submit`, `claim`,
   `release`, `collect`, plus `create <templateKey>` and `cancel` from the kit or a GM (`playerOid` 0). Requests
   already in the file at start are skipped. A line without its newline waits for the next tick.
@@ -193,7 +202,29 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
 
 ## 9. Sandbox registration
 
-Create a writable `bin/supply_contracts/` for state. Copy the ten Lua modules into
+Build Core3 with the CreditObject IDL, LuaCreatureObject and DirectorManager changes.
+Registration alone is insufficient. Only for a newly provisioned world, create an empty writable
+`bin/supply_contracts/` and run the following once from the sandbox bin directory with Lua 5.3
+after staging the modules. Preserve all four sidecar files on upgrades and restores. Never initialize
+over a missing production ledger. Schema 1 was sandbox-only and has no authoritative bank proof.
+Keep old saves isolated for manual reconciliation.
+
+```lua
+local dir = "scripts/custom_scripts/businesses/supply_contracts/"
+dofile(dir .. "core.lua")
+dofile(dir .. "ledger_file.lua")
+local file = SupplyContractsFileStore.new("supply_contracts/ledger.lua")
+assert(not file:load())
+assert(file:save(SupplyContractsCore.emptyLedger()))
+```
+
+The worker commits the seed and first boot together. A failed start schedules no tick.
+DevKit captures ledger, journal, request queue and status alongside the database backup. A ledger
+change across the snapshot aborts capture. Retry in a quiet period. The manifest covers all captured
+files. Restore validates the sidecar before replacing a sandbox and never borrows the running world's
+state. Backups from before registration remain usable without G6.
+
+Copy the ten Lua modules into
 `bin/scripts/custom_scripts/businesses/supply_contracts/`. Append each block to the indicated file
 under the sandbox's `bin/scripts/` before starting Core3. A live deployment needs separate owner approval.
 
@@ -252,6 +283,39 @@ and advanced the ledger and journal to 15 with only the new boot event. The test
 messages through the QA client. It did not verify graphical layout, gathering by forage, or an
 interrupted database save.
 
+### SWG-014 through SWG-017 crash drill, 2026-12-13
+
+The kit restored `20261213-150003-auto` into disposable `codex-g6fix` slot 5. The isolated Linux
+build used Solo `8309d92d91` plus the four native files in this change, Clang 19 Release -O1,
+binary SHA-256 `049866e349a967b09f44eb207666bc9ae7fe1d53e5b2d067334fef6b33a29d47`.
+All QA runs used `swg test run` with `--sandbox codex-g6fix --as codex`. The first claim matched
+3/4 because the probe printed 101900.0. After correcting the numeric matcher we released and
+reclaimed that order with the same ten melons. Counts below include only the passing cases.
+Probe hooks and registration changes were confined to the disposable copy.
+
+| g6fix scenario | Matched | Observed |
+|---|---:|---|
+| release, claim | 4 + 4 | The steward released and reclaimed order 1. |
+| deliver, repeat | 8 + 5 | Bank 101900 to 103900. Stale submit produced one receipt and one credit. |
+| owed, collect | 6 + 8 | Probe refused the order 2 payment after preflight. Full save and restart. Boot 2 confirmed the debt at seq 15 and collected at 16. |
+| replay | 9 | SIGKILL after collection before a world save. Boot 3 replayed sc-00002-r1 at 18, bank 105900, two jobs, no debt. |
+| fault, use, fresh | 5 + 2 + 2 | Probe set a real Maroj use count to 15. Delivery left five and paid 2000 through the native method without a screenplay mirror. Injected final write failure kept the ledger settling. Probe removed five, then GM supplied ten separate new objects. |
+| interrupted | 3 | Clean save and boot 4 with acknowledgment still failing. Native credit persisted, journal still had two receipts, all ten new melons present. |
+| recovered | 9 | SIGKILL and boot 5 after clearing the write fault. Bank 107900, ten untouched, three paid receipts and three jobs. |
+
+DevKit captured the interrupted boot 4 state through `backup_wsl.create` with both SQL readers
+routed to the slot 5 socket. Verification passed 33/33 BerkeleyDB files. After the next SIGKILL
+we withheld ledger.lua. Restore refused before replacing the existing sandbox. With the ledger
+returned, `backup_wsl.restore` recreated the same slot from that SQL and BerkeleyDB snapshot.
+All four sidecar files matched byte-for-byte. The test build and scripts were reapplied separately.
+
+The restored boot 5 passed `g6fix-restored` 9/9, bringing the passing scenarios to **74/74**.
+Both paths finished with seq and journal cursor 24, three settled events, one owed_paid, one replay,
+zero debt and the same wallet, items and job counts. The third receipt retains a ten-unit shortfall
+flag because the original partial stack disappeared. No replacement was debited. The forced stack
+and payment refusal exercise server state, not natural foraging, normal stacking or an actual full bank.
+This drill tested process crashes. Host power loss and concurrent inventory trades remain untested.
+
 ### Further board and worker checks
 
 Verify actual SUI line wrapping, cancellation, stale clicks, optional claim, release and automatic claim lapse.
@@ -272,10 +336,11 @@ Test with a configured name and real inventory at the venue. Check that a fresh 
   supplier eats or destroys that stack in the seconds between logging in and the next tick's `reconcile()`, they are
   paid for it. A stack that was traded away or changed is detected (`-1`, or a different count). Closing this fully
   needs a login hook that runs reconcile before the player can act, or a "contract crate" container.
-- **Two persistent objects.** `CreatureObjectImplementation::addBankCredits` updates the locked CreditObject.
-  Then `DirectorManager::writeScreenPlayData` writes the marker on the PlayerObject. Callback order does
-  not guarantee durable write order. A credit-only save risks duplicate payment on replay. A marker-only
-  save risks a missing payment. A completed save and restart cannot rule out either interruption.
+- **Durability boundary**. Wallet and authoritative receipt share one record. World objects and the
+  external ledger have independent checkpoints. An ambiguous changed or moved OID needs review.
+  The adapter still lacks a single trade lock spanning validation and item mutation. There is no
+  automated migration from the earlier sandbox schema or protection against restoring unmatched
+  snapshots outside the kit.
 - Only top-level inventory counts. Containers inside the inventory are ignored.
 - Owed payouts are collected through the board. They are not collected on login yet.
 
@@ -306,7 +371,7 @@ lua5.3 docs/businesses/tests/supply_contracts_test.lua
 lua5.3 docs/businesses/tests/supply_contract_board_test.lua
 ```
 
-2026-12-13 run: **239 pass, 0 fail** for settlement including the deferred message regression
+2026-12-13 SWG-014 through SWG-017. **271 pass, 0 fail** for settlement (239 before)
 and **69 pass, 0 fail** for the board, journal and buyer.
 All ten modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
 
@@ -328,6 +393,9 @@ All ten modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
 | anti-double-income | 5 | 0 |
 | bots and readers | 5 | 0 |
 | ledger file (real file store, atomic replace, restart) | 9 | 0 |
-| core3 binding against API doubles (start, keepOpen, queue, double click, partial line, restart) | 18 | 0 |
+| core3 binding against API doubles (start, keepOpen, queue, double click, partial line, restart, split saves, failed boot) | 22 | 0 |
+| G6 recovery regressions | 28 | 0 |
 
-Section 9 records the separate Core3 sandbox checks.
+DevKit `8db18a32` adds five supply backup tests. From DevKit run
+`python -B -m unittest discover -s tests -p test_supply_backup.py`. Windows and Debian both passed 5/5.
+The Debian sandbox helper suites passed 11/11. Section 9 records the separate Core3 sandbox checks.

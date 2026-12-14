@@ -150,7 +150,7 @@ end
 
 -- Memory store that goes through the real serializer, with crash injection on save.
 local function memStore(w)
-	local s = { text = nil, saves = 0, failNext = false }
+	local s = { text = "return " .. FileStore.serialize(Core.emptyLedger()), saves = 0, failNext = false }
 	s.load = function()
 		if s.text == nil then
 			return nil
@@ -856,6 +856,159 @@ do
 	eq(e:getOrder(id).receipt.receiptId, id .. "-r1", "board view shows the same receipt")
 end
 
+section("G6 recovery regressions")
+do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	give(w, A.id, MELON, 10)
+	e.wallet.pay = function() return false end
+	eq(e:submit(id, A, "owed").receipt.payoutState, "owed", "delivery deferred")
+	e = restart(w, store)
+	e:reconcile()
+	local saved = snapshot(w)
+	eq(e:submit(id, A, "again").message, "this delivery is still owed", "duplicate reports outstanding debt")
+	e:collectOwed(A.id)
+	rollback(w, saved)
+	e = restart(w, store)
+	e:reconcile()
+	e:collectOwed(A.id)
+	eq(w.players[A.id].bank, 2000, "collection rolled back after owed confirmation: paid once")
+	eq(ledger(store).orders[id].receipt.receiptId, id .. "-r1", "same receipt after collection recovery")
+end
+do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	local original = give(w, A.id, MELON, 15)
+	e:submit(id, A, "paid")
+	w.items[original] = nil
+	local fresh = give(w, A.id, MELON, 10)
+	restart(w, store):reconcile()
+	check(w.items[fresh] ~= nil, "paid partial stack: leave later purchase alone")
+	eq(w.players[A.id].bank, 2000, "paid partial stack: no replay payment")
+end
+do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	local original = give(w, A.id, MELON, 10)
+	w.crash = {op = "destroy"}
+	pcall(function() e:submit(id, A, "interrupted") end)
+	w.items[original].count = 8
+	local fresh = give(w, A.id, MELON, 10)
+	w.crash = {op = "pay"}
+	pcall(function() restart(w, store):reconcile() end)
+	w.crash = nil
+	restart(w, store):reconcile()
+	restart(w, store):submit(id, A, "interrupted")
+	check(w.items[fresh] ~= nil, "interrupted debit: no unplanned replacement")
+	eq(units(w, A.id, MELON), 18, "changed original and new stack both intact")
+end
+do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	give(w, A.id, MELON, 10)
+	w.hook = function() store.failNext = true end
+	eq(e:submit(id, A, "disk").code, "store_error", "failed final save never acknowledged")
+	w.hook = nil
+	restart(w, store):reconcile()
+	eq(w.players[A.id].bank, 2000, "final save failure recovers once")
+end
+do
+	local path = os.tmpname()
+	local fs = FileStore.new(path)
+	assert(fs:save({v=1}))
+	local open = io.open
+	io.open = function() return nil, "permission denied", 13 end
+	local ok = pcall(function() fs:load() end)
+	io.open = open
+	check(not ok, "access denied cannot initialize a new ledger")
+	for _, stage in ipairs({"flush", "close"}) do
+		io.open = function(...)
+			local f = assert(open(...))
+			return {
+				write = function(_, ...) return f:write(...) end,
+				flush = function() if stage == "flush" then return nil, "full" end return f:flush() end,
+				close = function() f:close() if stage == "close" then return nil, "full" end return true end
+			}
+		end
+		local saved = fs:save({v=2})
+		io.open = open
+		check(not saved and fs:load().v == 1, stage .. " failure preserves ledger")
+	end
+	local previousSync = syncSupplyFile
+	syncSupplyFile = function() return false end
+	check(not fs:save({v=3}) and fs:load().v == 1, "file sync failure preserves ledger")
+	syncSupplyFile = function(name) return name == path .. ".tmp" end
+	check(not fs:save({v=4}) and fs:load().v == 4, "directory sync failure after rename never acknowledged")
+	syncSupplyFile = previousSync
+	os.remove(path)
+	os.remove(path .. ".tmp")
+	local w, store, e = setup()
+	local missing = engine(w, {load = function() return nil end})
+	check(not pcall(function() missing:startBoot() end), "absent ledger requires explicit initialization")
+	for _, key in ipairs({"schema", "seq", "nextOrder"}) do
+		local bad = ledger(store)
+		bad[key] = key == "nextOrder" and 1 or 0
+		local old = store.text
+		store.save(bad)
+		check(not pcall(function() e:load() end), "reject invalid " .. key)
+		store.text = old
+	end
+end
+
+do
+	-- A crash between the pro rata payment and final close must not permit
+	-- completing the order under a different receipt.
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	give(w, A.id, MELON, 4)
+	local rest = give(w, A.id, MELON, 6)
+	w.crash = {op = "destroy", after = 1}
+	pcall(function() e:submit(id, A, "hold") end)
+	w.items[rest].owner = B.id
+	e = restart(w, store)
+	e:reconcile()
+	w.crash = {op = "payAfter"}
+	pcall(function() e:cancel(id, "gm") end)
+	give(w, A.id, MELON, 6)
+	e = restart(w, store)
+	e:reconcile()
+	e:submit(id, A, "new")
+	eq(ledger(store).orders[id].status, "cancelled", "partial close survives interrupted acknowledgment")
+	eq(w.players[A.id].bank, 800, "one partial payment")
+	eq(units(w, A.id, MELON), 6, "cannot deliver against interrupted close")
+end
+
+do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	give(w, A.id, MELON, 10)
+	e.wallet.pay = function() return false end
+	e:submit(id, A, "defer")
+	e = restart(w, store)
+	w.crash = {op = "payAfter"}
+	check(not pcall(function() e:collectOwed(A.id) end), "collection interrupted after credit")
+	e = restart(w, store)
+	e:reconcile()
+	eq(e:collectOwed(A.id).code, "nothing_owed", "credit survived without ledger acknowledgment")
+	eq(w.players[A.id].bank, 2000, "interrupted collection paid exactly once")
+	local count = 0
+	for _, event in ipairs(e:eventsSince(0)) do
+		if event.type == "owed_paid" then count = count + 1 end
+	end
+	eq(count, 1, "one collection event")
+end
+do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	local original = give(w, A.id, MELON, 15)
+	e:submit(id, A, "paid")
+	w.items[original].count = 15
+	e = restart(w, store)
+	e:reconcile()
+	eq(w.items[original].count, 15, "paid receipt cannot debit replenished original OID")
+	eq(ledger(store).orders[id].receipt.shortfall, 10, "ambiguous changed stack recorded")
+end
+
 section("ledger file")
 do
 	local path = os.tmpname()
@@ -892,6 +1045,7 @@ do
 		en:startBoot()
 		return en
 	end
+	assert(FileStore.new(path):save(Core.emptyLedger()))
 	local e = fileEngine()
 	e:fund("city:mos_eisley", 20000)
 	local id = e:createOrder(SupplyContractTemplates.mos_eisley_cantina_maroj, "t").orderId
@@ -966,7 +1120,13 @@ do
 		return {
 			getPlayerObject = function() return { ghostOf = o } end,
 			getBankCredits = function() return o.bank end,
-			addBankCredits = function(_, n) o.bank = o.bank + n end,
+			getSupplyReceipt = function(_, id) return o.receipts and o.receipts[id] end,
+			paySupplyContract = function(_, id, receipt, n)
+				o.receipts = o.receipts or {}
+				if o.receipts[id] then return o.receipts[id] == receipt end
+				o.bank, o.receipts[id] = o.bank + n, receipt
+				return true
+			end,
 			getFirstName = function() return o.name end,
 			sendSystemMessage = function(_, m) o.lastMsg = m end,
 		}
@@ -985,7 +1145,19 @@ do
 	SupplyContractsConfig.dir = tmpdir .. "/"
 	dofile(dir .. "supply_contracts.lua")
 	local SC = SupplyContracts
+	syncSupplyFile = function() return true end
+	assert(FileStore.new(tmpdir .. "/ledger.lua"):save(Core.emptyLedger()))
+	local realSave = FileStore.save
+	FileStore.save = function(self, data)
+		if data.boot == 1 then return false, "failed boot" end
+		return realSave(self, data)
+	end
 	SC:start()
+	eq(#events, 0, "no worker after failed boot")
+	FileStore.save = realSave
+	events = {}
+	SC:start()
+	eq(SC:engine():load().accounts["city:mos_eisley"], 20000, "seed and boot commit together")
 	eq(#events, 1, "start schedules the tick")
 	SC:tick() -- keepOpen creates the first order
 	local orders = SC:listOrders()
@@ -1032,6 +1204,21 @@ do
 	eq(L.boot, 2, "second boot recorded")
 	eq(L.orders[id].confirmedBoot, 2, "delivery confirmed on boot 2")
 	eq(player.bank, 2000, "no double payout after restart")
+	-- SWG-014/015. Roll back the old PlayerObject marker independently of the CreditObject.
+	local saved = FileStore.new(tmpdir .. "/ledger.lua")
+	L.orders[id].confirmedBoot = nil
+	assert(saved:save(L))
+	player.spdata = {}
+	SC:start()
+	SC:tick()
+	eq(player.bank, 2000, "bank survived without screenplay data: no duplicate")
+	-- A surviving screenplay marker alone cannot prove a bank credit.
+	player.spdata["SupplyContracts:paid:" .. id] = id .. "-r1"
+	player.bank, player.receipts = 0, {}
+	assert(saved:save(L))
+	SC:start()
+	SC:tick()
+	eq(player.bank, 2000, "marker alone: restore lost bank credit")
 	local st = io.open(tmpdir .. "/status.json"):read("*a")
 	check(st:find('"orderId":"' .. id .. '"', 1, true) ~= nil, "status.json lists the order")
 	check(st:find('"audit":{"ok":true', 1, true) ~= nil, "status.json audit ok")

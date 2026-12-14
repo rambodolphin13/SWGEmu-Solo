@@ -40,7 +40,13 @@ local function player(id, name)
 	function p:getPlayerObject() return self end
 	function p:isOnline() return true end
 	function p:getBankCredits() return self.bank end
-	function p:addBankCredits(n) self.bank = self.bank + n end
+	p.receipts = {}
+	function p:getSupplyReceipt(id) return self.receipts[id] end
+	function p:paySupplyContract(id, receipt, amount)
+		if self.receipts[id] then return self.receipts[id] == receipt end
+		self.receipts[id], self.bank = receipt, self.bank + amount
+		return true
+	end
 	function p:getSlottedObject(slot) if slot == "inventory" then return self.inv end end
 	function p:sendSystemMessage(msg) self.msg = msg end
 	return p
@@ -120,6 +126,8 @@ local function open()
 	for _, o in ipairs(sc:listOrders()) do if o.status == "open" then return o.orderId end end
 end
 local function run()
+	syncSupplyFile = function() return true end
+	assert(ledger:save(SupplyContractsCore.emptyLedger()))
 	sc:start()
 	sc:tickBody()
 	local id = open()

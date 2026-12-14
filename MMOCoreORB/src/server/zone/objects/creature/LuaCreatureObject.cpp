@@ -6,6 +6,7 @@
  */
 
 #include "LuaCreatureObject.h"
+#include "server/zone/objects/creature/credits/CreditObject.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/creature/ai/DroidObject.h"
 #include "server/zone/objects/cell/CellObject.h"
@@ -105,6 +106,8 @@ Luna<LuaCreatureObject>::RegType LuaCreatureObject::Register[] = {
 		{ "setFactionRank", &LuaCreatureObject::setFactionRank},
 		{ "getFactionRank", &LuaCreatureObject::getFactionRank},
 		{ "getCashCredits", &LuaCreatureObject::getCashCredits},
+		{ "getSupplyReceipt", &LuaCreatureObject::getSupplyReceipt },
+		{ "paySupplyContract", &LuaCreatureObject::paySupplyContract },
 		{ "getBankCredits", &LuaCreatureObject::getBankCredits },
 		{ "subtractCashCredits", &LuaCreatureObject::subtractCashCredits},
 		{ "subtractBankCredits", &LuaCreatureObject::subtractBankCredits},
@@ -949,6 +952,44 @@ int LuaCreatureObject::inflictDamage(lua_State* L) {
 	realObject->inflictDamage(attacker, damageType, damage, destroy);
 
 	return 0;
+}
+
+int LuaCreatureObject::getSupplyReceipt(lua_State* L) {
+	const String orderId = luaL_checkstring(L, -1);
+	Locker playerLock(realObject);
+	ManagedReference<CreditObject*> wallet = realObject->getCreditObject();
+	if (wallet == nullptr)
+		return 0;
+
+	Locker walletLock(wallet);
+	lua_pushstring(L, wallet->getSupplyReceipt(orderId).toCharArray());
+	return 1;
+}
+
+int LuaCreatureObject::paySupplyContract(lua_State* L) {
+	const String orderId = luaL_checkstring(L, -3);
+	const String receiptId = luaL_checkstring(L, -2);
+	const auto amount = luaL_checkinteger(L, -1);
+	if (amount <= 0 || amount > CreditObject::CREDITCAP || orderId.isEmpty() || receiptId.isEmpty())
+		return 0;
+
+	Locker playerLock(realObject);
+	ManagedReference<CreditObject*> wallet = realObject->getCreditObject();
+	if (wallet == nullptr)
+		return 0;
+
+	Locker walletLock(wallet);
+	const auto existing = wallet->getSupplyReceipt(orderId);
+	if (!existing.isEmpty()) {
+		lua_pushboolean(L, existing == receiptId);
+	} else if (amount > CreditObject::CREDITCAP - wallet->getBankCredits()) {
+		lua_pushboolean(L, false);
+	} else {
+		TransactionLog trx(TrxCode::LUASCRIPT, realObject, amount, false);
+		trx.addContextFromLua(L);
+		lua_pushboolean(L, wallet->paySupplyContract(orderId, receiptId, amount));
+	}
+	return 1;
 }
 
 int LuaCreatureObject::getBankCredits(lua_State *L) {
