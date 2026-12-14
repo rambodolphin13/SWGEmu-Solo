@@ -1373,6 +1373,12 @@ String AccountCompanionManager::describeTask(CreatureObject* character) {
 	return "on a task";
 }
 
+namespace {
+	String pendingTaskMessage(CreatureObject* character) {
+		return character->getFirstName() + "'s task is still pending. Please try again.";
+	}
+}
+
 String AccountCompanionManager::getPlayRefusal(CreatureObject* character) {
 	if (!isEnabled())
 		return "";
@@ -1388,12 +1394,15 @@ String AccountCompanionManager::getPlayRefusal(CreatureObject* character) {
 	if (now() < end)
 		return character->getFirstName() + " is away " + describeTask(character) + " and will be back in " + formatDuration(end - now()) + ".";
 
-	String report = finishTask(character, false);
+	auto report = finishTask(character, false);
 
 	auto ghost = character->getPlayerObject();
 
-	if (ghost != nullptr && !report.isEmpty())
-		notifyOwner(getTaskNumber(ghost, "last_owner"), report);
+	if (!report)
+		return pendingTaskMessage(character);
+
+	if (ghost != nullptr)
+		notifyOwner(getTaskNumber(ghost, "last_owner"), *report);
 
 	return "";
 }
@@ -1484,9 +1493,9 @@ bool AccountCompanionManager::handleCompanionMenu(CreatureObject* owner, PetCont
 		}
 
 		bool ended = now() >= getTaskEnd(character);
-		String report = finishTask(character, !ended);
+		auto report = finishTask(character, !ended);
 
-		owner->sendSystemMessage(report.isEmpty() ? character->getFirstName() + " comes back with nothing." : report);
+		owner->sendSystemMessage(report ? *report : pendingTaskMessage(character));
 	}
 
 	return true;
@@ -1513,8 +1522,8 @@ void AccountCompanionManager::showTaskStatus(CreatureObject* owner, PetControlDe
 	}
 
 	if (end != 0) {
-		String report = finishTask(character, false);
-		owner->sendSystemMessage(report.isEmpty() ? character->getFirstName() + " comes back with nothing." : report);
+		auto report = finishTask(character, false);
+		owner->sendSystemMessage(report ? *report : pendingTaskMessage(character));
 		return;
 	}
 
@@ -3181,12 +3190,13 @@ void AccountCompanionManager::onTaskTimer(uint64 characterID, int64 taskEnd) {
 	auto ghost = character->getPlayerObject();
 	uint64 ownerID = ghost != nullptr ? getTaskNumber(ghost, "last_owner") : 0;
 
-	String report = finishTask(character, false);
+	auto report = finishTask(character, false);
+	if (!report)
+		report = pendingTaskMessage(character);
 
 	locker.release();
 
-	if (!report.isEmpty())
-		notifyOwner(ownerID, report);
+	notifyOwner(ownerID, *report);
 }
 
 void AccountCompanionManager::notifyOwner(uint64 ownerID, const String& message) {
@@ -3238,19 +3248,19 @@ int AccountCompanionManager::giveResource(CreatureObject* character, ResourceSpa
 	return given;
 }
 
-String AccountCompanionManager::finishTask(CreatureObject* character, bool early) {
+Optional<String> AccountCompanionManager::finishTask(CreatureObject* character, bool early) {
 	auto ghost = character->getPlayerObject();
 	auto zoneServer = ServerCore::getZoneServer();
 
 	if (ghost == nullptr || zoneServer == nullptr)
-		return "";
+		return {};
 
 	// Deletion forfeits uncollected work. Fail closed without clearing
 	// the report on a transient lookup failure, so it can be retried.
 	CompanionSummon settlement;
 	if (!settlement.reserve(character->getObjectID()) ||
 			!onAccountRoster(ghost->getAccountID(), zoneServer->getGalaxyID(), character->getObjectID()))
-		return "";
+		return {};
 
 	String kind = getTaskValue(ghost, "task");
 	String spawnName = getTaskValue(ghost, "task_spawn");

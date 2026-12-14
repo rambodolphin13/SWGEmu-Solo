@@ -297,8 +297,8 @@ private:
 	void startTask(CreatureObject* owner, PetControlDevice* device, const String& kind, const String& spawnName, int minutes);
 	void showTaskStatus(CreatureObject* owner, PetControlDevice* device);
 
-	// Pre: character locked. Gives what the task brought back and clears it; returns the report.
-	String finishTask(CreatureObject* character, bool early);
+	// Pre: character locked. No report means settlement failed and the task remains pending.
+	Optional<String> finishTask(CreatureObject* character, bool early);
 	void scheduleTaskTimer(uint64 characterID, int64 taskEnd);
 	void resumeTask(uint64 characterID);
 
