@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/managers/player/PlayerManager.h"
+#include "server/zone/managers/companion/CompanionSummon.h"
 #include <utility>
 #include <mutex>
 
@@ -450,8 +451,23 @@ void PlayerManagerImplementation::loadNameMap() {
 	info("loading character names");
 
 #ifndef WITH_SWGREALMS_API
+	// Reconcile interrupted login deletes, including already purged
+	// characters. A cleanup failure must never reserve the old name.
+	const String galaxy = String::valueOf(server->getGalaxyID());
+	for (const char* table : {"characters_dirty", "characters"}) {
+		try {
+			UniqueReference<ResultSet*> cleanup(ServerDatabase::instance()->executeQuery(
+				String("DELETE c FROM ") + table + " c JOIN deleted_characters t ON "
+				"t.character_oid = c.character_oid AND t.account_id = c.account_id AND "
+				"t.galaxy_id = c.galaxy_id WHERE c.galaxy_id = " + galaxy));
+		} catch (const Exception& e) {
+			error() << "Deferred deleted character cleanup for " << table << ": " << e.getMessage();
+		}
+	}
+
 	try {
-		String query = "SELECT character_oid, firstname FROM characters where character_oid > 16777216 and galaxy_id = " + String::valueOf(server->getGalaxyID()) + " order by character_oid asc";
+		String query = "SELECT character_oid, firstname FROM characters c WHERE character_oid > 16777216 "
+			"AND galaxy_id = " + galaxy + " AND " + CompanionRoster::liveRow("c") + " ORDER BY character_oid ASC";
 
 		UniqueReference<ResultSet*> res(ServerDatabase::instance()->executeQuery(query));
 

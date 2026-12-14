@@ -90,63 +90,54 @@ void LoginPacketHandler::handleDeleteCharacterMessage(LoginClient* client, Messa
 	int dbDelete = 0;
 
 #ifndef WITH_SWGREALMS_API
-	StringBuffer moveStatement;
-	moveStatement << "INSERT INTO deleted_characters SELECT *, 0 as db_deleted FROM characters WHERE character_oid = " << charId;
-	moveStatement << " AND account_id = " << accountId << " AND galaxy_id = " << ServerId << ";";
-
-	StringBuffer verifyStatement;
-	verifyStatement << "SELECT * from deleted_characters WHERE character_oid = " << charId;
-	verifyStatement << " AND account_id = " << accountId << " AND galaxy_id = " << ServerId << ";";
-
-	StringBuffer deleteStatement;
-	deleteStatement << "DELETE FROM characters WHERE character_oid = " << charId;
-	deleteStatement << " AND account_id = " << accountId << " AND galaxy_id = " << ServerId << ";";
-
+	// MyISAM cannot roll this move back. A successful insert is the
+	// decision to delete. A retry can encounter the same record even
+	// after purge, so resolve uncertain writes by the full identity.
+	StringBuffer identity;
+	identity << " WHERE character_oid = " << charId << " AND account_id = " << accountId
+		<< " AND galaxy_id = " << ServerId;
+	const String where = identity.toString();
+	bool committed = false;
 	try {
-		UniqueReference<ResultSet*> moveResults(ServerDatabase::instance()->executeQuery(moveStatement.toString()));
-
-		if (moveResults == nullptr || moveResults.get()->getRowsAffected() == 0) {
-			dbDelete = 1;
-
-			error() << "Could not move character to deleted_characters table. " << endl <<
-				"QUERY: " << moveStatement;
-
-		}
-
-		UniqueReference<ResultSet*> verifyResults(ServerDatabase::instance()->executeQuery(verifyStatement.toString()));
-
-		if (verifyResults == nullptr || verifyResults.get()->getRowsAffected() == 0) {
-			dbDelete = 1;
-
-			error() << "Could not verify character was moved to deleted_characters " << endl <<
-				"QUERY: " << moveStatement;
-		}
-
+		UniqueReference<ResultSet*> inserted(ServerDatabase::instance()->executeQuery(
+			"INSERT INTO deleted_characters SELECT *, 0 AS db_deleted FROM characters" + where));
+		committed = inserted != nullptr && inserted.get()->getRowsAffected() == 1;
 	} catch (const Exception& e) {
-		dbDelete = 1;
-
 		error() << e.getMessage();
 	}
 
-	if (!dbDelete) {
+	if (!committed) {
 		try {
-			// The verified tombstone already fences roster reads and promotion.
-			// Remove any leftover source row before removing the saved copy.
-			StringBuffer dirty;
-			dirty << "DELETE FROM characters_dirty WHERE character_oid = " << charId
-				<< " AND account_id = " << accountId << " AND galaxy_id = " << ServerId;
-			ServerDatabase::instance()->executeStatement(dirty.toString());
-			UniqueReference<ResultSet*> deleteResults(ServerDatabase::instance()->executeQuery(deleteStatement));
-
-			if (deleteResults == nullptr || deleteResults.get()->getRowsAffected() == 0) {
-				error() << "Unable to delete character from character table. " << endl
-					<< "QUERY: " << deleteStatement;
-
-				dbDelete = 1;
+			UniqueReference<ResultSet*> existing(ServerDatabase::instance()->executeQuery(
+				"SELECT 1 FROM deleted_characters" + where));
+			if (existing != nullptr) {
+				committed = existing->next();
+				dbDelete = committed ? 0 : 1;
+			} else {
+				client->disconnect();
+				return;
 			}
 		} catch (const Exception& e) {
+			// Neither success nor failure is known. Force a roster refresh
+			// instead of reporting failure for a possibly committed delete.
 			error() << e.getMessage();
-			dbDelete = 1;
+			client->disconnect();
+			return;
+		}
+	}
+
+	if (committed) {
+		// Both sources are fenced by the tombstone. Try both cleanups
+		// independently. A retry or startup can finish either one.
+		for (const char* table : {"characters_dirty", "characters"}) {
+			try {
+				UniqueReference<ResultSet*> removed(ServerDatabase::instance()->executeQuery(
+					String("DELETE FROM ") + table + where));
+				if (removed == nullptr)
+					error() << "Deferred cleanup of " << table << " for " << charId;
+			} catch (const Exception& e) {
+				error() << "Deferred cleanup of " << table << " for " << charId << ": " << e.getMessage();
+			}
 		}
 	}
 #else // WITH_SWGREALMS_API
