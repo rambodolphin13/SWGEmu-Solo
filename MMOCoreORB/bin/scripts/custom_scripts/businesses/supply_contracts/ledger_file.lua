@@ -50,23 +50,63 @@ local function serialize(v, indent)
 end
 SupplyContractsFileStore.serialize = function(v) return serialize(v, "") end
 
-local function parse(text, name)
-	local chunk, err
-	if setfenv ~= nil then -- Lua 5.1
-		chunk, err = loadstring(text, name)
-		if chunk then
-			setfenv(chunk, {})
+-- Only the serializer's data grammar is accepted. In particular the backup
+-- helper runs as root, so never execute a ledger as a Lua program.
+local function decode(text)
+	local pos = 1
+	local function token(pattern)
+		local start, stop = text:find("^" .. pattern, pos)
+		if not start then return nil end
+		pos = stop + 1
+		return text:sub(start, stop)
+	end
+	local function space() token("%s*") end
+	local function literal()
+		space()
+		if token('"') then
+			local start = pos - 1
+			while true do
+				local i = assert(text:find('[\\"]', pos), "unterminated string")
+				pos = i + 1
+				if text:sub(i, i) == '"' then break end
+				pos = pos + 1
+			end
+			-- Only a single delimited %q string can reach the Lua unescaper.
+			return assert(load("return " .. text:sub(start, pos - 1), "literal", "t", {}))()
 		end
-	else
-		chunk, err = load(text, name, "t", {})
+		if token("true") then return true end
+		if token("false") then return false end
+		return assert(tonumber(token("[%-+%d.eE]+") or ""), "expected literal")
 	end
-	if chunk == nil then
-		return nil, err
+	local function value(depth)
+		assert(depth <= 32, "excess nesting")
+		space()
+		if not token("{") then return literal() end
+		local out = {}
+		space()
+		while not token("}") do
+			assert(token("%["), "expected data key")
+			local k = literal()
+			assert((type(k) == "string" or math.type(k) == "integer") and out[k] == nil, "invalid key")
+			assert(token("%s*%]%s*="), "expected assignment")
+			out[k] = value(depth + 1)
+			space()
+			if not token(",%s*") then assert(token("}"), "expected end of table") break end
+		end
+		return out
 	end
-	local ok, data = pcall(chunk)
-	if not ok or type(data) ~= "table" then
-		return nil, "ledger did not return a table: " .. tostring(data)
-	end
+	space()
+	token("%-%-[^\n]*\n")
+	assert(token("%s*return%s+"), "expected data file")
+	local data = value(0)
+	space()
+	assert(pos > #text and type(data) == "table", "invalid data file")
+	return data
+end
+
+local function parse(text, name)
+	local ok, data = pcall(decode, text)
+	if not ok then return nil, tostring(name) .. ": " .. tostring(data) end
 	return data
 end
 SupplyContractsFileStore.parse = parse

@@ -41,6 +41,23 @@ local function player(id, name)
 	function p:isOnline() return true end
 	function p:getBankCredits() return self.bank end
 	p.receipts = {}
+	-- Mirrors LuaCreatureObject::debitSupplyItem: the proof shares the wallet map with receipts.
+	function p:debitSupplyItem(id, oid, template, damage, before, after, verify)
+		local key, transition = "debit:" .. id .. ":" .. oid, before .. "/" .. after
+		local item = objects[oid]
+		if self.receipts[key] then
+			local returned = item ~= nil and (after == 0 and item.parent ~= nil or (item.n or 1) > after)
+			return self.receipts[key] == transition and not returned
+		end
+		if verify or self.receipts[id] or not item or item.parent ~= self.inv or item.path ~= template or
+			item.damage ~= damage or math.max(1, item.n) ~= before then return false end
+		if after == 0 then
+			item:destroyObjectFromWorld()
+			item:destroyObjectFromDatabase()
+		else item.n = after end
+		self.receipts[key] = transition
+		return true
+	end
 	function p:getSupplyReceipt(id) return self.receipts[id] end
 	function p:paySupplyContract(id, receipt, amount)
 		if self.receipts[id] then return self.receipts[id] == receipt end
@@ -117,7 +134,10 @@ end
 local function held(id, units)
 	edit(function(l)
 		local o = l.orders[id]
-		o.status, o.takenUnits, o.heldGoods = "held", units, {}
+		local oid = 900 + l.seq
+		o.status, o.takenUnits = "held", units
+		o.heldGoods = {{oid = oid, before = units, after = 0, take = units, damage = 0}}
+		ana.receipts["debit:" .. id .. ":" .. oid] = units .. "/0"
 		o.claimant = sc:claimantFor(ana.id)
 		sc:engine():event(l, "held", o)
 	end)
@@ -213,7 +233,9 @@ local function run()
 	edit(function(l)
 		local e = sc:engine()
 		e:event(l, "replay", l.orders[id], {receiptId = id .. "-r1"})
-		e:event(l, "settled", l.orders[id], {receiptId = id .. "-r1"})
+		local r = l.orders[id].receipt -- a duplicate of the real event: load() checks events against receipts
+		e:event(l, "settled", l.orders[id], {receiptId = r.receiptId, claimantId = r.claimantId,
+			claimantKind = r.claimantKind, net = r.net, fee = r.fee, units = r.units, payoutState = r.payoutState})
 		e:event(l, "cancelled", l.orders[second])
 		e:event(l, "expired", l.orders[third])
 	end)
@@ -300,8 +322,36 @@ local function run()
 	eq(buyer:trySubmit(bot), nil, "new order protected")
 	eq(SupplyContractsCore.audit(ledger:load()), true, "escrow audit")
 end
+-- SWG-024: restart with the same sidecar and the previous world save.
+local function firstTick()
+	syncSupplyFile = function() return true end
+	assert(ledger:save(SupplyContractsCore.emptyLedger()))
+	sc:start()
+	sc:tickBody()
+	for id = 201, 210 do stack(ana.inv, id, 1) end
+	sc:requestSubmit(ana, "sc-00001")
+	sc:tickBody()
+	eq(ana.bank, 2000, "first delivery")
+	eq(#ana.inv.children, 0, "first debit")
+	eq(open(), "sc-00002", "replacement order")
+	shared, ana.bank, ana.receipts, ana["paid:sc-00001"] = {}, 0, {}, nil
+	for id = 201, 210 do stack(ana.inv, id, 1) end
+	sc:start()
+	local second = sc:requestSubmit(ana, "sc-00002")
+	sc:tickBody()
+	eq(ana.bank, 2000, "one debit on restart, even with a queued second delivery")
+	eq(#ana.inv.children, 0, "restored stock debited once")
+	eq(sc:result(second), "insufficient_stock", "recovery precedes queue")
+	eq(open(), "sc-00002", "no second settlement")
+	eq(SupplyContractsCore.audit(ledger:load()), true, "consistent escrow")
+end
 local ok, err = pcall(run)
 for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json"}) do os.remove(sc:path(file)) end
 os.remove(prefix)
+if not ok then error(err) end
+shared, ana.bank, ana.receipts, ana.inv.children = {}, 0, {}, {}
+cfg.maxEvents = 500
+ok, err = pcall(firstTick)
+for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json"}) do os.remove(sc:path(file)) end
 if not ok then error(err) end
 print("BOARD TOTAL " .. passed .. " pass, 0 fail")

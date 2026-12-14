@@ -56,7 +56,7 @@ end
 
 local function give(w, cid, template, count, damage)
 	w.nextOid = w.nextOid + 1
-	local oid = tostring(w.nextOid)
+	local oid = w.nextOid
 	w.items[oid] = { owner = cid, template = template, count = count, damage = damage or 0 }
 	return oid
 end
@@ -96,14 +96,35 @@ local function adapters(w)
 			end
 			return out
 		end,
+		-- Mirrors LuaCreatureObject::debitSupplyItem. The proof lives in the same wallet map as the
+		-- payment receipt (CreditObject.supplyReceipts), so losing the wallet record loses both.
+		debit = function(cid, id, p, template, verifyOnly)
+			local wallet = w.players[cid].markers
+			local key = "debit:" .. id .. ":" .. p.oid
+			local token = p.before .. "/" .. p.after
+			local item = w.items[p.oid]
+			if wallet[key] then
+				local returned = item ~= nil and (p.after == 0 or item.count > p.after)
+				return wallet[key] == token and not returned
+			end
+			if verifyOnly or wallet[id] then return false end
+			local op = p.after == 0 and "destroy" or "setCount"
+			maybeCrash(w, op)
+			if w.hook then w.hook(op) end
+			item = w.items[p.oid]
+			if not item or item.owner ~= cid or item.template ~= template or
+				item.damage ~= p.damage or item.count ~= p.before then return false end
+			w.ops = w.ops + 1
+			if p.after == 0 then w.items[p.oid] = nil else item.count = p.after end
+			w.players[cid].markers[key] = token
+			return true
+		end,
+		-- The pre-SWG-024 interface (check by count, then mutate by OID). Kept only so this file can run
+		-- against the old core.lua and show which checks fail there. The current core never calls it.
 		count = function(oid, cid)
 			local it = w.items[oid]
-			if it == nil then
-				return nil
-			end
-			if it.owner ~= cid then
-				return -1
-			end
+			if it == nil then return nil end
+			if it.owner ~= cid then return -1 end
 			return it.count
 		end,
 		setCount = function(oid, n)
@@ -592,7 +613,22 @@ do
 	eq(#e:reconcile(), 0, "R4 nothing left")
 	check(conserved(w, store, 20000, {}), "R4 credits conserved")
 
-	-- R5: rolled back credits only (the item delete reached the database, the credits did not)
+	-- R5a: the wallet was saved after the debit, before the payment (debit evidence survived)
+	w, store, e, id = setup()
+	addPlayer(w, "101", 0)
+	give(w, "101", MELON, 10)
+	w.crash = { op = "pay", after = 0 }
+	pcall(function() e:submit(id, A, "r") end)
+	e = restart(w, store)
+	rs = e:reconcile()
+	eq(rs[1].code, "settled", "R5a replayed from debit evidence")
+	eq(w.players["101"].bank, 2000, "R5a paid once")
+	eq(units(w, "101", MELON), 0, "R5a no goods returned")
+
+	-- R5b: torn save. The wallet record is from before the delivery (bank, receipt and debit evidence all
+	-- gone) but the item deletion reached the database. Nothing proves the goods went to this order, so
+	-- the receipt is quarantined: no payout, shortfall recorded, goods not invented. (SWG-024/025 trade-off:
+	-- before, the missing item counted as taken and a lost or traded stack was paid.)
 	w, store, e, id = setup()
 	addPlayer(w, "101", 0)
 	give(w, "101", MELON, 10)
@@ -601,9 +637,13 @@ do
 	w.players = Core.copy(snap.players)
 	e = restart(w, store)
 	rs = e:reconcile()
-	eq(rs[1].code, "settled", "R5 replayed")
-	eq(w.players["101"].bank, 2000, "R5 paid once")
-	eq(units(w, "101", MELON), 0, "R5 no goods returned")
+	eq(rs[1].code, "pending_recovery", "R5b quarantined, not replayed")
+	eq(w.players["101"].bank, 0, "R5b no payout without debit evidence")
+	eq(ledger(store).orders[id].receipt.shortfall, 10, "R5b shortfall recorded for review")
+	eq(ledger(store).orders[id].confirmedBoot, nil, "R5b stays unconfirmed")
+	eq(#restart(w, store):reconcile(), 1, "R5b re-checked on a later boot, still unpaid")
+	eq(w.players["101"].bank, 0, "R5b still no payout")
+	check(auditOk(store), "R5b audit clean")
 
 	-- R6: nothing lost: the next boot only confirms
 	w, store, e, id = setup()
@@ -712,7 +752,7 @@ do
 			table.insert(points, { op = op, after = after })
 		end
 	end
-	local runs, good = 0, 0
+	local runs, good, quarantined = 0, 0, 0
 	for _, fee in ipairs({ 0, 0.1 }) do
 		for _, pt in ipairs(points) do
 			for _, rb in ipairs({ "none", "full", "credits" }) do
@@ -737,16 +777,27 @@ do
 				end
 				local net = 2000 - math.floor(2000 * fee)
 				local L = ledger(store)
+				local o = L.orders[id]
+				local bank, melons = w.players["101"].bank, units(w, "101", MELON)
 				local fine
 				if pt.op == "save" and pt.after == 0 then
 					-- crash while saving the intent: nothing may have happened, the order is still open
-					fine = L.orders[id].status == "open" and w.players["101"].bank == 100
-						and units(w, "101", MELON) == 13
-				else
-					fine = L.orders[id].status == "settled" and w.players["101"].bank == 100 + net
-						and units(w, "101", MELON) == 3
+					fine = o.status == "open" and bank == 100 and melons == 13
+						and conserved(w, store, 20000, { ["101"] = 100 })
+				elseif o.status == "settled" and bank == 100 + net and melons == 3 then
+					fine = conserved(w, store, 20000, { ["101"] = 100 })
+				elseif rb == "credits" then
+					-- Torn save (wallet older than the item deletions): debit evidence is gone with the wallet.
+					-- Acceptable only as a quarantine: never paid, never paid twice, no goods returned. Either the
+					-- order went back to the supplier (escrow intact) or its receipt is unconfirmed with a shortfall.
+					local back = (o.status == "claimed" or o.status == "held") and o.escrow.remaining == 2000
+						and conserved(w, store, 20000, { ["101"] = 100 })
+					local flagged = o.status == "settled" and o.receipt.shortfall ~= nil and o.confirmedBoot == nil
+						and conserved(w, store, 20000 - net, { ["101"] = 100 })
+					fine = bank == 100 and (back or flagged)
+					if fine then quarantined = quarantined + 1 end
 				end
-				fine = fine and auditOk(store) and conserved(w, store, 20000, { ["101"] = 100 })
+				fine = fine and auditOk(store)
 				if fine then
 					good = good + 1
 				else
@@ -756,7 +807,8 @@ do
 			end
 		end
 	end
-	eq(good, runs, "every crash point: settled and paid once with 10 taken, or (intent not saved) untouched; credits conserved (" .. runs .. " runs)")
+	eq(good, runs, "every crash point: settled and paid once with 10 taken, (intent not saved) untouched, or (torn save) quarantined unpaid; credits conserved (" .. runs .. " runs)")
+	print(string.format("    %d of %d torn-save runs ended quarantined (no wallet evidence), the rest paid once", quarantined, runs // 3))
 end
 
 section("fees and expiry of a held order")
@@ -1009,6 +1061,110 @@ do
 	eq(ledger(store).orders[id].receipt.shortfall, 10, "ambiguous changed stack recorded")
 end
 
+section("G6 ownership and authorization")
+do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	addPlayer(w, B.id)
+	local oid = give(w, A.id, MELON, 10)
+	w.hook = function() w.items[oid].owner = B.id end
+	e:submit(id, A, "race")
+	eq(units(w, B.id, MELON), 10, "trade winner retains goods")
+	eq(w.players[A.id].bank, 0, "no credit for transferred stock")
+end
+do
+	-- SWG-024 without relying on tick order: a world rollback restores the ten OIDs a settled order used
+	-- (sidecar kept). A second order submitted before recovery must not take them; recovery debits them once.
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	for _ = 1, 10 do give(w, A.id, MELON, 1) end
+	local snap = snapshot(w)
+	eq(e:submit(id, A, "first").code, "settled", "SWG-024 first order settled")
+	local second = e:createOrder(Core.copy(SupplyContractTemplates.mos_eisley_cantina_maroj), "test").orderId
+	rollback(w, snap)
+	e = restart(w, store)
+	eq(e:submit(second, A, "second").code, "insufficient_stock", "SWG-024 restored OIDs stay reserved for the first order")
+	e:reconcile()
+	eq(w.players[A.id].bank, 2000, "SWG-024 one payout for one debit")
+	eq(units(w, A.id, MELON), 0, "SWG-024 restored stock debited once")
+	eq(ledger(store).orders[second].status, "open", "SWG-024 second order not settled")
+	check(auditOk(store), "SWG-024 audit clean")
+end
+do
+	-- Paid, then the final ledger save was lost and the item deletion rolled back while the wallet kept the
+	-- receipt and debit evidence. Finish the settlement (no second payment) and flag the returned goods,
+	-- instead of leaving the order in settling for ever (that would also block keepOpen).
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	give(w, A.id, MELON, 10)
+	local items = Core.copy(w.items)
+	w.crash = { op = "save", after = 1 }
+	pcall(function() e:submit(id, A, "r") end)
+	w.items = items
+	e = restart(w, store)
+	e:reconcile()
+	local o = ledger(store).orders[id]
+	eq(o.status, "settled", "paid settlement with returned goods finishes")
+	eq(o.receipt.shortfall, 10, "returned goods flagged for review")
+	eq(w.players[A.id].bank, 2000, "returned goods: no second payment")
+	eq(units(w, A.id, MELON), 10, "returned goods: not taken twice")
+	local nextOrder = e:createOrder(Core.copy(SupplyContractTemplates.mos_eisley_cantina_maroj), "test").orderId
+	eq(e:submit(nextOrder, A, "again").code, "insufficient_stock", "returned goods cannot fill another order")
+end
+for _, change in ipairs({"missing", "traded", "damaged", "substituted"}) do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	local oid = give(w, A.id, MELON, 10)
+	local before = snapshot(w)
+	e:submit(id, A, "before")
+	rollback(w, before)
+	if change == "missing" then w.items[oid] = nil
+	elseif change == "traded" then w.items[oid].owner = B.id
+	elseif change == "damaged" then w.items[oid].damage = 1
+	else w.items[oid].template = "other" end
+	restart(w, store):reconcile()
+	eq(w.players[A.id].bank, 0, change .. ": no debit, no replay payment")
+	eq(ledger(store).orders[id].confirmedBoot, nil, change .. ": unresolved")
+end
+for _, phase in ipairs({"receipt", "settlement"}) do
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	give(w, A.id, MELON, 10)
+	if phase == "settlement" then w.crash = {op = "destroy"} end
+	pcall(function() e:submit(id, A, "before") end)
+	local saved = ledger(store)
+	w.players[A.id].bank, w.players[A.id].markers = 0, {}
+	for _, field in ipairs({"net", "gross", "fee", "claimantId", "receiptId", "take", "duplicate"}) do
+		local bad = Core.copy(saved)
+		local proof = bad.orders[id][phase]
+		local plan = proof.goods or proof.plan
+		if field == "duplicate" then table.insert(plan, plan[1])
+		elseif field == "take" then plan[1].take = 11
+		else proof[field] = 1000000 end
+		store.save(bad)
+		check(not pcall(function() e:load() end), phase .. " rejects altered " .. field)
+	end
+end
+do -- A settled event must agree with its receipt (a backup tamper drill once changed only the event's net).
+	local w, store, e, id = setup()
+	addPlayer(w, A.id)
+	give(w, A.id, MELON, 10)
+	e:submit(id, A, "before")
+	local saved = ledger(store)
+	check(pcall(function() e:load() end), "untouched settled event loads")
+	for _, field in ipairs({"net", "fee", "units", "claimantId", "receiptId", "orderId"}) do
+		local bad = Core.copy(saved)
+		local found
+		for _, ev in ipairs(bad.events) do
+			if ev.type == "settled" then ev[field] = (field == "orderId") and "sc-99999" or 1000000 found = true end
+		end
+		check(found, "settled event present for " .. field)
+		store.save(bad)
+		check(not pcall(function() e:load() end), "settled event rejects altered " .. field)
+	end
+	store.save(saved)
+end
+
 section("ledger file")
 do
 	local path = os.tmpname()
@@ -1120,6 +1276,24 @@ do
 		return {
 			getPlayerObject = function() return { ghostOf = o } end,
 			getBankCredits = function() return o.bank end,
+			-- Mirrors LuaCreatureObject::debitSupplyItem: the proof shares the wallet map with receipts.
+			debitSupplyItem = function(_, id, oid, template, damage, before, after, verify)
+				o.receipts = o.receipts or {}
+				local key, transition = "debit:" .. id .. ":" .. oid, before .. "/" .. after
+				local it = objects[oid]
+				if o.receipts[key] then
+					local returned = it ~= nil and (after == 0 and it.parent ~= nil or it.count > after)
+					return o.receipts[key] == transition and not returned
+				end
+				if verify or o.receipts[id] or not it or it.parent ~= inv.oid or it.template ~= template or
+					it.damage ~= damage or math.max(1, it.count) ~= before then return false end
+				if after == 0 then
+					removeChild(it)
+					it.parent, deleted[oid] = nil, true
+				else it.count = after end
+				o.receipts[key] = transition
+				return true
+			end,
 			getSupplyReceipt = function(_, id) return o.receipts and o.receipts[id] end,
 			paySupplyContract = function(_, id, receipt, n)
 				o.receipts = o.receipts or {}
@@ -1212,13 +1386,20 @@ do
 	SC:start()
 	SC:tick()
 	eq(player.bank, 2000, "bank survived without screenplay data: no duplicate")
-	-- A surviving screenplay marker alone cannot prove a bank credit.
+	-- A surviving screenplay marker alone cannot prove a bank credit. Full world rollback: wallet record and
+	-- both melon stacks are back as they were before the delivery, only the old marker survived.
 	player.spdata["SupplyContracts:paid:" .. id] = id .. "-r1"
 	player.bank, player.receipts = 0, {}
+	inv.children = {}
+	for _, oid in ipairs({ 9101, 9102 }) do
+		local it = obj({ oid = oid, template = MELON, count = 7, damage = 0, parent = inv.oid })
+		table.insert(inv.children, it)
+	end
 	assert(saved:save(L))
 	SC:start()
 	SC:tick()
 	eq(player.bank, 2000, "marker alone: restore lost bank credit")
+	eq(#inv.children, 1, "marker alone: restored stacks debited again, once")
 	local st = io.open(tmpdir .. "/status.json"):read("*a")
 	check(st:find('"orderId":"' .. id .. '"', 1, true) ~= nil, "status.json lists the order")
 	check(st:find('"audit":{"ok":true', 1, true) ~= nil, "status.json audit ok")

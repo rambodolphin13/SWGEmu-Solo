@@ -31,6 +31,13 @@ class CreditObject extends ManagedObject {
 		return "";
 	}
 
+	// The single settlement worker records the exact stack transition only after
+	// it has succeeded. Debit keys have their own namespace in this wallet.
+	@preLocked
+	public void recordSupplyDebit(final string key, final string transition) {
+		supplyReceipts.put(key, transition);
+	}
+
 	@preLocked
 	public boolean paySupplyContract(final string orderId, final string receiptId, int amount) {
 		if (supplyReceipts.contains(orderId))

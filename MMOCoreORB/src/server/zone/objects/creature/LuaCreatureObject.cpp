@@ -106,6 +106,7 @@ Luna<LuaCreatureObject>::RegType LuaCreatureObject::Register[] = {
 		{ "setFactionRank", &LuaCreatureObject::setFactionRank},
 		{ "getFactionRank", &LuaCreatureObject::getFactionRank},
 		{ "getCashCredits", &LuaCreatureObject::getCashCredits},
+		{ "debitSupplyItem", &LuaCreatureObject::debitSupplyItem },
 		{ "getSupplyReceipt", &LuaCreatureObject::getSupplyReceipt },
 		{ "paySupplyContract", &LuaCreatureObject::paySupplyContract },
 		{ "getBankCredits", &LuaCreatureObject::getBankCredits },
@@ -952,6 +953,75 @@ int LuaCreatureObject::inflictDamage(lua_State* L) {
 	realObject->inflictDamage(attacker, damageType, damage, destroy);
 
 	return 0;
+}
+
+// One worker owns supply intents. An absent item or matching count alone
+// cannot distinguish a completed step from a trade, use or another order.
+int LuaCreatureObject::debitSupplyItem(lua_State* L) {
+	const String orderId = luaL_checkstring(L, -7);
+	const uint64 oid = luaL_checkinteger(L, -6);
+	const String path = luaL_checkstring(L, -5);
+	const auto damage = luaL_checkinteger(L, -4);
+	const auto before = luaL_checkinteger(L, -3);
+	const auto after = luaL_checkinteger(L, -2);
+	const bool verifyOnly = lua_toboolean(L, -1);
+	if (orderId.isEmpty() || !oid || before <= after || after < 0 || before > INT_MAX || damage < 0)
+		return 0;
+
+	const String key = "debit:" + orderId + ":" + String::valueOf(oid);
+	const String transition = String::valueOf((int)before) + "/" + String::valueOf((int)after);
+	Locker playerLock(realObject);
+	auto server = realObject->getZoneServer();
+	if (!server || !realObject->isPlayerCreature())
+		return 0;
+
+	ManagedReference<SceneObject*> object = server->getObject(oid);
+	// Cross-lock may release the claimant. Resolve ownership, session and
+	// inventory again only after that lock has been reacquired.
+	Locker itemLock(object != nullptr ? object.get() : static_cast<SceneObject*>(realObject), realObject);
+	ManagedReference<CreditObject*> wallet = realObject->getCreditObject();
+	auto ghost = realObject->getPlayerObject();
+	if (!wallet || !ghost || !ghost->isOnline() || wallet->getOwnerObjectID() != realObject->getObjectID())
+		return 0;
+
+	auto item = object ? object->asTangibleObject() : nullptr;
+	{
+		Locker walletLock(wallet);
+		const auto proof = wallet->getSupplyReceipt(key);
+		if (!proof.isEmpty()) {
+			// A restored full item or replenished stack is ambiguous. Never take it twice.
+			const bool returned = object && (after == 0 ? object->getParentID() != 0 :
+				!item || item->getUseCount() > after);
+			lua_pushboolean(L, proof == transition && !returned);
+			return 1;
+		}
+		if (verifyOnly || !wallet->getSupplyReceipt(orderId).isEmpty())
+			return 0;
+	}
+
+	auto inventory = realObject->getInventory();
+	if (!item || !inventory || realObject->getActiveSession(SessionFacadeType::TRADE) != nullptr ||
+			inventory->getParentID() != realObject->getObjectID() || item->getObjectID() != oid ||
+			item->getParentID() != inventory->getObjectID() || inventory->getContainerObject(oid) != object ||
+			!item->getObjectTemplate() || item->getObjectTemplate()->getFullTemplateString() != path ||
+			item->getConditionDamage() != damage || Math::max(1, item->getUseCount()) != before)
+		return 0;
+
+	if (after == 0) {
+		item->destroyObjectFromWorld(true);
+		if (item->getParentID() != 0 || inventory->hasObjectInContainer(oid))
+			return 0;
+		item->destroyObjectFromDatabase(true);
+	} else {
+		item->setUseCount((int)after, true);
+		if (item->getUseCount() != after || item->getParentID() != inventory->getObjectID())
+			return 0;
+	}
+
+	Locker walletLock(wallet);
+	wallet->recordSupplyDebit(key, transition);
+	lua_pushboolean(L, true);
+	return 1;
 }
 
 int LuaCreatureObject::getSupplyReceipt(lua_State* L) {

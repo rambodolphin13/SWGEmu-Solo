@@ -114,6 +114,14 @@ How it stays single (each step can be checked after a crash):
    be debited. A changed step is held or rolled back. A fresh submit with a new request ID is
    required to deliver a replacement. A paid receipt never initiates another debit. Record a
    shortfall for mismatches on a finished order without reopening it.
+   Each step is one native call, `CreatureObject:debitSupplyItem(orderId, oid, template, damage, before, after,
+   verifyOnly)` (SWG-025). It takes the player lock, then the item, and re-checks everything after locking:
+   owner, online, no active trade session, item in the top-level inventory, template, damage and
+   `max(1, useCount) == before`. Only then does it destroy the object or set the count. It records the
+   debit proof `debit:<orderId>:<oid> = "before/after"` in the same CreditObject map as the receipt.
+   Trades hold both players' locks while moving items, so a trade and a debit cannot interleave. With
+   `verifyOnly`, or once the order has a receipt, the call only reports whether the proof stands
+   (proof present and the goods not given back). Nothing is paid without a completed debit or its proof.
 4. **Money**. Core3 locks the player's CreditObject, checks capacity and stores the receipt keyed by
    order alongside the bank increment in one serialized object. A repeat returns success for the
    same receipt without paying again. The PlayerObject screenplay marker is a compatibility mirror.
@@ -129,6 +137,16 @@ checks unconfirmed receipts against the wallet. A missing bank record replays th
 or records a debt. A durable credit survives the loss of the entire screenplay mirror. A receipt
 that needs replay keeps its original ID, settlement time, close reason and economics. Events keep
 increasing their seq, with replay and confirmed separate from settled.
+Each tick runs `reconcile()` before it reads `requests.txt` (SWG-024). After a world rollback, the
+interrupted settlement therefore re-takes its saved OIDs before a queued second delivery can count
+them. Until a plan or receipt is resolved, its OIDs are reserved. That covers settling plans, held
+goods of receipt-less orders, and unconfirmed or short receipts from earlier boots. Reserved OIDs are
+excluded from every new submit, so one debit is bound to exactly one order.
+A replay pays only on debit evidence. A paid receipt whose goods came back, or whose wallet lost the
+proof, finishes with `receipt.shortfall` set and is never paid again. A torn save is one where the
+wallet comes from before the delivery but the item deletions survive. It leaves no evidence, so the
+order is quarantined: `pending_recovery`, unpaid, unconfirmed and flagged for review. It is never paid
+blind.
 
 **Concurrency.** core3 runs Lua callbacks in several states and threads. Nobody but the worker tick changes the
 ledger. Players, the board and bots append a request line to `requests.txt`, and the worker handles one line at a
@@ -159,6 +177,9 @@ Events (`ledger.events`, newest last, the last 500 are kept): `order_created`, `
 `claim_lapsed`, `settle_started`, `settled`, `held`, `rolled_back`, `replay`, `confirmed`, `shortfall`,
 `owed_paid`, `cancelled`, `expired`, `income_claimed`, `funded`, `boot`. Each has `seq`, `at`, `type` and `orderId`.
 A consumer keeps its own last `seq`. A `replay` never produces a second `settled` event.
+Orders are never deleted, so `load()` requires each retained `settled` event to match its order's receipt:
+receiptId, claimantId, net, fee and units. The other events are history only. Nothing reads them for payment,
+and the journal records from the order's receipt. They are checked for sequence, not content.
 
 ## 6. Anti-double-income rule
 
@@ -183,7 +204,10 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
 | Repeat submission | 10 repeats with the same or new request ids return the same receipt. One payout, one take, one `settled` event | repeat submission (15) |
 | Full wallet | Refused before anything is taken. In the race, the payout goes to `owed` and `collectOwed` pays it once | full wallet (19) |
 | Restart between delivery and acknowledgment | R1–R11: crash before goods, after goods, after payment, rollback of the game save (full and credits-only), offline supplier, goods changed (held), store failure, partial stack | restart (70) |
-| Every crash point | 5 operations × 4 positions × 3 rollback modes × 2 fee rates = 120 runs. Each ends settled and paid once, or untouched if the intent was never saved. Credits conserved | sweep (1 check, 120 runs) |
+| Every crash point | 5 operations × 4 positions × 3 rollback modes × 2 fee rates = 120 runs. Each ends settled and paid once, untouched if the intent was never saved, or (torn save, wallet older than the deletions) quarantined unpaid. Credits conserved | sweep (1 check, 120 runs; 36 of 40 torn runs quarantine) |
+| Second order after rollback (SWG-024) | Reconcile runs before requests, and reserved OIDs never fill another order. The reviewer's sequence ends with bank 2000, not 4000 | G6 ownership, board `firstTick` |
+| Trade race (SWG-025) | The native debit refuses goods that left the inventory, are in an open trade, or changed. No payout without a debit or its proof | G6 ownership, R5a/R5b, missing/traded/damaged/substituted |
+| Tampered ledger (SWG-026) | Escrow, receipt and plan are bound to payout, quantity, claimant, receiptId, fee and net. No duplicate OIDs. Settled events must match receipts. `load()`, backup capture and restore preflight all reject | G6 ownership (tamper checks), DevKit `test_supply_backup` |
 
 ## 8. Persistence and files
 
@@ -193,7 +217,8 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
   invalid schema, gaps in order or event numbering, bad escrow and inconsistent debts stop loading.
   Writes check write, flush, close, file fsync, rename and directory fsync. The native sync helper
   accepts only the two temporary state files and their directory on Linux. A leftover temporary
-  file has no authority.
+  file has no authority. `ledger_file.lua` decodes the file with a data-only grammar (the serializer's
+  own subset). It never executes the ledger. Only a single `%q` string literal is passed to `load`.
 - `journal.lua` is a rebuildable receipt and standing index. It uses the same replacement protocol.
 - `requests.txt`: `<requestId>|<action>|<orderId>|<playerOid>`, appended by any thread. Actions: `submit`, `claim`,
   `release`, `collect`, plus `create <templateKey>` and `cancel` from the kit or a GM (`playerOid` 0). Requests
@@ -203,25 +228,29 @@ A consumer keeps its own last `seq`. A `replay` never produces a second `settled
 ## 9. Sandbox registration
 
 Build Core3 with the CreditObject IDL, LuaCreatureObject and DirectorManager changes.
-Registration alone is insufficient. Only for a newly provisioned world, create an empty writable
-`bin/supply_contracts/` and run the following once from the sandbox bin directory with Lua 5.3
-after staging the modules. Preserve all four sidecar files on upgrades and restores. Never initialize
-over a missing production ledger. Schema 1 was sandbox-only and has no authoritative bank proof.
-Keep old saves isolated for manual reconciliation.
+Registration alone is insufficient: without the native `debitSupplyItem` the worker refuses to start
+("requires the supply contracts Core3 build"). Provision schema 2 only for a newly provisioned world,
+after staging the modules, from DevKit in WSL as the server's user:
 
-```lua
-local dir = "scripts/custom_scripts/businesses/supply_contracts/"
-dofile(dir .. "core.lua")
-dofile(dir .. "ledger_file.lua")
-local file = SupplyContractsFileStore.new("supply_contracts/ledger.lua")
-assert(not file:load())
-assert(file:save(SupplyContractsCore.emptyLedger()))
 ```
+python3 swgkit/supply_ledger.py provision <core>/bin/supply_contracts <core>
+```
+
+It fails closed. It refuses if any of `ledger.lua`, `journal.lua`, `requests.txt`, `status.json` or a
+leftover `.tmp` exists. It generates the empty ledger with the server's own deployed serializer and
+validates it. It then writes exclusively (`O_EXCL|O_NOFOLLOW`, mode 0700 folder), fsyncs file and
+folder, reads it back and prints its SHA-256. Preserve all four sidecar files on upgrades and
+restores. Never provision over a missing production ledger. Schema 1 was sandbox-only and has no
+authoritative bank proof. Keep old saves isolated for manual reconciliation.
 
 The worker commits the seed and first boot together. A failed start schedules no tick.
 DevKit captures ledger, journal, request queue and status alongside the database backup. A ledger
 change across the snapshot aborts capture. Retry in a quiet period. The manifest covers all captured
-files. Restore validates the sidecar before replacing a sandbox and never borrows the running world's
+files. Capture and restore preflight run the same validation Core3 runs at load
+(`supply_ledger.py validate`: the decoder, `load()` checks and `audit()`, on the server's deployed
+modules, or on the checkout when none are deployed). Validation happens before anything is touched.
+An invalid ledger aborts capture. On restore it is refused and quarantined where it is: the existing
+sandbox and the backup are left untouched, never replaced. Restore never borrows the running world's
 state. Backups from before registration remain usable without G6.
 
 Copy the ten Lua modules into
@@ -316,6 +345,40 @@ flag because the original partial stack disappeared. No replacement was debited.
 and payment refusal exercise server state, not natural foraging, normal stacking or an actual full bank.
 This drill tested process crashes. Host power loss and concurrent inventory trades remain untested.
 
+### SWG-024 through SWG-026 drill, 2026-12-13 (Claude, sandbox only)
+
+**Setup.** The kit restored `20261213-150003-auto` into `codex-g6fix2` slot 6. The build tree was
+`~/claude-g6`: `/opt/swgemu-solo/source` plus the four G6 native files from this change, clang-19
+RelWithDebInfo with ninja. core3 SHA-256 is
+`514930fd4ccd4d99c3503f4d388db5810cd5edae1c05edbba9a61d992af71966`. The old binary was the live
+one, `adc700f0…b606`.
+
+**Method.** All runs used `swg test run <abs path> --sandbox codex-g6fix2 --as claude` with Testclaude
+(bank 100000, one melon). The race used the paired two-client mode with Testpclaude. A sandbox-only
+probe (`DevKit/state/claude-g6/probe.lua`, never shipped) printed bank, units and the wallet receipt
+for r1–r6 at board open. It could also stop the worker before or after the credit. World saves ran
+every 30 s (`engine3.lua`, sandbox conf only). Run folders are under `DevKit/state/tests/20261213-21*claude-g6*`.
+The sandbox and the temporary snapshot were removed afterwards.
+
+| Drill | Result | Observed |
+|---|---|---|
+| Fail-before: real trade race on the new binary with HEAD Lua | expected FAIL at the RACE check | The peer took the 10-melon stack by trade after the plan was saved. HEAD destroyed the traded stack and paid: `bank=102000 receipt=sc-00001-r1 code=settled`. |
+| Full loop: probe0, claim, deliver, repeat, owed, collect | 2 + 38/38 | sc-00001 and sc-00002 paid once, sc-00003 open, audit ok, seq 11. |
+| Graceful restart | 6/6 | Boot 2 confirmed sc-00001 (paid in boot 1). |
+| Real trade race with this change | 13/13 | Same race: the native debit refused (`code=insufficient_stock`). The stack stayed with the peer (`parent=…54396`) and the bank stayed 104000. No receipt. |
+| SIGKILL during settlement, before any save of the debit | stock3, interrupt3, recover3, 2 + 4 + 6 | Plan saved, goods debited in memory, worker paused before the credit, no commit after the debit, SIGKILL. Boot 3 re-ran the plan and paid once: bank 106000, r3, units 1, audit ok. |
+| SIGKILL after the credit commit, before the ledger save | stock5, interrupt5, recover5, 2 + 4 + 6 | Credit made, ledger withheld (`settling`), world commit 10 s later, SIGKILL. Boot 6 found the wallet receipt and finalized without paying again: bank 110000 (not 112000), one `settled` event. |
+| SIGKILL after the debit commit, before the credit | stock6, interrupt6, recover6, 2 + 4 + 6 | Debit made, worker stopped before pay, world commit 17 s later, SIGKILL. Boot 7 verified the debit proofs (`verifyOnly`) and paid once: bank 112000, r6. |
+| Matched backup capture | ok | `backup_wsl.create`, SQL routed to the slot socket. 33/33 BerkeleyDB files verified, 4 sidecars byte-identical. |
+| Tampered restores | 9/9 refused | not Lua, `{}`, schema 1, settled-event net, receipt net, escrow paid, receipt claimant, plan take, `os.execute` injection. Each was refused before the sandbox was touched; the sandbox ledger and the backup were unchanged. |
+| Matched restore | restored 6/6 | After capture, 10 more melons were added (units 11), then the sandbox was stopped and restored. Units back to 1, bank 108000, wallet r1–r4 equal to the restored ledger, journal 4. |
+| Old-binary resave (downgrade) | dowrite 1/1, downgrade 2/2, downgrade2 2/2 | sc-00006 was unconfirmed. The old binary refused to start the worker (ledger untouched, seq 36) and saved the wallet after a +1 GM credit. Back on the new binary, every receipt and proof was gone (r1–r6 none). Bank stayed 112001. sc-00006 got `shortfall = 10` once, stayed unconfirmed and was not paid again on boot 8 or 9. |
+
+An earlier fixed-pattern tamper (`["net"]` in a settled event) was accepted by the first restore preflight. Neither payment nor the journal
+reads that field, but `load()` now requires settled events to match their receipts (6 new checks, failing before).
+One `probe0` run right after switching the probe to race mode timed out (0/2). The next probe0 and the race
+passed. That one run was not investigated.
+
 ### Further board and worker checks
 
 Verify actual SUI line wrapping, cancellation, stale clicks, optional claim, release and automatic claim lapse.
@@ -332,15 +395,30 @@ Test with a configured name and real inventory at the venue. Check that a fresh 
 
 ## 10. Known limits
 
-- **Gone vs consumed.** After a crash, an object missing from a planned full-stack step counts as taken. If the
-  supplier eats or destroys that stack in the seconds between logging in and the next tick's `reconcile()`, they are
-  paid for it. A stack that was traded away or changed is detected (`-1`, or a different count). Closing this fully
-  needs a login hook that runs reconcile before the player can act, or a "contract crate" container.
-- **Durability boundary**. Wallet and authoritative receipt share one record. World objects and the
+- **Gone vs consumed.** After a crash, a planned object that is missing counts as taken only if the
+  wallet holds its debit proof. If the supplier eats or trades it away before the debit, it is a
+  shortfall and is not paid. The cost is the reverse case: a real debit whose proof was lost leaves
+  the supplier unpaid and flagged.
+- **Torn world save.** engine3 commits one master transaction per save, so wallet and item updates
+  normally land together. If a snapshot ever kept the item deletions but an older wallet, there is no
+  evidence. The order is then quarantined (`pending_recovery`, shortfall, unpaid) and needs an
+  operator decision. It is never paid blind. The Lua sweep hits this in 36 of 40 torn-save runs.
+- **Old-binary resave.** A binary without the receipt map drops it (and all debit proofs) the next
+  time it saves a wallet. The old binary will not run the worker. Receipts already confirmed are not
+  re-checked and are safe. An unconfirmed receipt is flagged with a shortfall and never paid twice,
+  but the supplier's real payment then needs a manual check. Don't downgrade while a receipt is
+  unconfirmed: confirmation happens at the next boot.
+- **Durability boundary.** Wallet, receipt and debit proofs share one record. World objects and the
   external ledger have independent checkpoints. An ambiguous changed or moved OID needs review.
-  The adapter still lacks a single trade lock spanning validation and item mutation. There is no
-  automated migration from the earlier sandbox schema or protection against restoring unmatched
-  snapshots outside the kit.
+  There is no automated migration from the earlier sandbox schema. The kit validates every restore,
+  but it cannot stop someone from copying unmatched snapshots by hand.
+- **Wallet map growth.** Each settled order keeps one receipt and up to ten proofs, about 393 bytes.
+  Benchmark (`writeObject` of the CreditObject, RelWithDebInfo): 0 orders 0.15 µs, 100 orders 39 KB
+  and 19 µs, 1,000 orders 393 KB and 172 µs, 10,000 orders 3.9 MB and 1.8 ms per save. The
+  20,000-credit seed funds about 10 orders per city, so v1 does not prune. Prune confirmed entries
+  only if a wallet approaches 1,000 orders.
+- Backup capture refuses while the live ledger is invalid (repair first). `journal.lua` and `status.json` are
+  optional in the manifest (rebuildable). The worker skips request lines already in the queue at start.
 - Only top-level inventory counts. Containers inside the inventory are ignored.
 - Owed payouts are collected through the board. They are not collected on login yet.
 
@@ -371,9 +449,16 @@ lua5.3 docs/businesses/tests/supply_contracts_test.lua
 lua5.3 docs/businesses/tests/supply_contract_board_test.lua
 ```
 
-2026-12-13 SWG-014 through SWG-017. **271 pass, 0 fail** for settlement (239 before)
-and **69 pass, 0 fail** for the board, journal and buyer.
-All ten modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
+2026-12-13 SWG-024 through SWG-026 (Claude). **327 pass, 0 fail** for settlement (271 at `403feb5b8f`)
+and **77 pass, 0 fail** for the board, journal and buyer (69 before). Both ran on WSL liblua5.3.
+All twelve files pass a Lua 5.3 `luaL_loadfile` syntax check.
+The test doubles keep debit proofs in the same wallet map as the receipt, as the native build does,
+so a wallet rollback also loses the proofs.
+**Fail-before:** the HEAD (`403feb5b8f`) modules with these test files give settlement **293 pass, 34 fail**.
+The failures are R5b, the trade winner, the SWG-024 core sequence, returned goods,
+missing/traded/damaged/substituted replay, 14 receipt and plan tamper checks, and 6 settled-event
+checks. The board suite stops on `firstTick`: `one debit on restart, even with a queued second
+delivery: expected 2000, got 4000`.
 
 | Section | Pass | Fail |
 |---|---|---|
@@ -386,16 +471,17 @@ All ten modules and both suites pass a Lua 5.3 `luaL_loadfile` syntax check.
 | simultaneous claims | 18 | 0 |
 | repeat submission | 15 | 0 |
 | full wallet | 20 | 0 |
-| restart between delivery and acknowledgment (R1–R11) | 70 | 0 |
+| restart between delivery and acknowledgment (R1–R11, R5 split into crash-at-pay and torn save) | 77 | 0 |
 | crash at every step (120 runs in one check) | 1 | 0 |
 | fees and expiry of a held order | 14 | 0 |
 | deadline | 3 | 0 |
 | anti-double-income | 5 | 0 |
 | bots and readers | 5 | 0 |
 | ledger file (real file store, atomic replace, restart) | 9 | 0 |
-| core3 binding against API doubles (start, keepOpen, queue, double click, partial line, restart, split saves, failed boot) | 22 | 0 |
+| core3 binding against API doubles | 23 | 0 |
 | G6 recovery regressions | 28 | 0 |
+| G6 ownership and authorization (SWG-024 sequence, trade winner, returned goods, tamper, settled events) | 48 | 0 |
 
-DevKit `8db18a32` adds five supply backup tests. From DevKit run
-`python -B -m unittest discover -s tests -p test_supply_backup.py`. Windows and Debian both passed 5/5.
-The Debian sandbox helper suites passed 11/11. Section 9 records the separate Core3 sandbox checks.
+DevKit supply backup tests: `python -B -m unittest tests.test_supply_backup` from DevKit passes
+**9/9** on Windows and on Debian. Against HEAD `backup_wsl.py`, 4 tests (8 subtests) fail: changed
+receipt, invalid capture ×3, invalid preflight ×3, and provision. Section 9 records the Core3 sandbox drills.

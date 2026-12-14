@@ -84,6 +84,7 @@ namespace creature {
 		int getFactionRank(lua_State* L);
 		int getCashCredits(lua_State* L);
 		int getBankCredits(lua_State *L);
+		int debitSupplyItem(lua_State* L);
 		int getSupplyReceipt(lua_State* L);
 		int paySupplyContract(lua_State* L);
 		int subtractCashCredits(lua_State* L);

@@ -71,33 +71,16 @@ local function inventoryOf(pPlayer)
 	return SceneObject(pPlayer):getSlottedObject("inventory")
 end
 
--- An item counts only while it sits in the top level of the claimant's own inventory.
-local function itemInInventory(oid, cid)
-	local pItem = getSceneObject(tonumber(oid))
-	if pItem == nil then
-		return nil, nil
-	end
-	local p = playerFor(cid)
-	local pInv = p and inventoryOf(p)
-	if pInv == nil or SceneObject(pItem):getParentID() ~= SceneObject(pInv):getObjectID() then
-		return pItem, false
-	end
-	return pItem, true
-end
-
 local function useCount(pItem)
 	local n = TangibleObject(pItem):getUseCount()
 	if n == nil or n < 1 then
 		n = 1
 	end
-	return n
+	return assert(math.tointeger(n))
 end
 
 function SupplyContracts:adapters()
 	local cfg = SupplyContractsConfig
-	-- A destroyed object can still resolve by ID until Core3 releases its references.
-	-- Remember only our own removals for this worker tick, never arbitrary moved goods.
-	local removed = {}
 	local goods = {
 		online = function(cid)
 			return onlinePlayer(cid) ~= nil
@@ -118,41 +101,16 @@ function SupplyContracts:adapters()
 						oid = SceneObject(pItem):getObjectID(),
 						template = path,
 						count = useCount(pItem),
-						conditionDamage = TangibleObject(pItem):getConditionDamage(),
+						conditionDamage = assert(math.tointeger(TangibleObject(pItem):getConditionDamage())),
 					})
 				end
 			end
 			return out
 		end,
-		count = function(oid, cid)
-			if removed[oid] then return nil end
-			local pItem, inside = itemInInventory(oid, cid)
-			if pItem == nil then
-				return nil
-			end
-			if not inside then
-				return -1
-			end
-			return useCount(pItem)
-		end,
-		setCount = function(oid, n)
-			local pItem = getSceneObject(tonumber(oid))
-			if pItem == nil or n < 1 then
-				return false
-			end
-			TangibleObject(pItem):setUseCount(n)
-			return true
-		end,
-		destroy = function(oid)
-			local pItem = getSceneObject(tonumber(oid))
-			if pItem == nil then
-				return true
-			end
-			SceneObject(pItem):destroyObjectFromWorld()
-			if SceneObject(pItem):getParentID() ~= 0 then return false end
-			SceneObject(pItem):destroyObjectFromDatabase()
-			removed[oid] = true
-			return true
+		debit = function(cid, orderId, step, template, verifyOnly)
+			local p = onlinePlayer(cid)
+			return p and CreatureObject(p):debitSupplyItem(orderId, step.oid, template,
+				step.damage or 0, step.before, step.after, verifyOnly)
 		end,
 	}
 	local wallet = {
@@ -237,12 +195,11 @@ end
 
 function SupplyContracts:tickBody()
 	local e = self:engine()
-	local changed = self:handleRequests(e)
+	local changed = #e:reconcile() > 0
+	assert(not e.storageError, e.storageError)
+	changed = self:handleRequests(e) or changed
 	assert(not e.storageError, e.storageError)
 	if e:expireAll() then
-		changed = true
-	end
-	if #e:reconcile() > 0 then
 		changed = true
 	end
 	if self:keepOpen(e) then
@@ -303,8 +260,12 @@ function SupplyContracts:request(pPlayer, action, orderId)
 		self:warn("cannot append request " .. requestId)
 		return nil
 	end
-	f:write(requestId .. "|" .. action .. "|" .. tostring(orderId or "") .. "|" .. tostring(oid) .. "\n")
-	f:close()
+	local wrote = f:write(requestId .. "|" .. action .. "|" .. tostring(orderId or "") .. "|" .. tostring(oid) .. "\n")
+	local closed = f:close()
+	if not wrote or not closed then
+		self:warn("cannot persist request " .. requestId)
+		return nil
+	end
 	return requestId
 end
 
