@@ -73,11 +73,11 @@ found a sequence where two branches combine badly. v2 removes branches.
 (also in the build tree `~/claude-g6` and the Reference Library Ghosts copy):
 
 - `orb/db/DOBObjectManager.cpp:448` `updateModifiedObjectsToDatabase` calls `blockTaskManager()`, which takes every
-  worker's block mutex (`core/TaskManagerImpl.cpp:291–312`). A worker holds that mutex while it runs a task, so the
-  call waits until each running task ends.
-- It then serializes modified objects (`executeUpdateThreads`). `:833–835` and `:917–921` call
-  `signalCopyFinished` and then `waitFinishedWork` on each update thread. Only then does `:494`
-  `unblockTaskManager` run ("copied objects into ram").
+  worker's block mutex (`core/TaskManagerImpl.cpp:291–312`). A worker holds that mutex for the whole of
+  `task->doExecute()` (`core/TaskWorkerThread.cpp:137–173`), so the call waits until each running task ends.
+- It then serializes modified objects: the full path `executeUpdateThreads` (`:807`, `signalCopyFinished` and then
+  `waitFinishedWork` at `:833–835`) or the delta path `executeDeltaUpdateThreads` (`:894`, same pair at
+  `:917–921`). Only then does `:494` `unblockTaskManager` run ("copied objects into ram").
 - The master BerkeleyDB transaction is committed later and as one unit with `DB_TXN_SYNC`
   (Reference Library engine3 digest §3b).
 - Queues created with `blockDuringSaveEvent = false` are not paused: MySQL (`MySqlDatabase.cpp:97`) and NavMesh
@@ -85,7 +85,8 @@ found a sequence where two branches combine badly. v2 removes branches.
   default queue are paused.
 
 **Consequence.** Every object change that one task makes on a paused queue is either entirely in a saved world or
-entirely missing from it. A crash, a SIGKILL or a power loss after a commit cannot leave half of one task's work.
+entirely missing from it. A crash or SIGKILL cannot leave half of one task's work in the saved world. Power loss
+should behave the same, because the commit is one synced BerkeleyDB transaction, but nobody has tested that.
 v1 does all debits, proofs and the payment for one settlement inside a single worker tick, so the "torn save"
 that v1 quarantines (wallet older than the item deletions) cannot come from a crash. It can come only from a
 mismatched restore or from an object change that is never marked dirty.
