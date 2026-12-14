@@ -1,0 +1,32 @@
+{
+ "name": "g2-reuse",
+ "sandboxOnly": true,
+ "steps": [
+  {
+   "do": "mark"
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "probe reuse"
+  },
+  {
+   "do": "wait",
+   "ms": 500
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE reuse 0 1",
+   "since": "mark",
+   "timeout": 1800
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "PROBE reuse 1 0",
+   "since": "mark",
+   "timeout": 1800
+  }
+ ]
+}

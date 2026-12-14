@@ -18,12 +18,16 @@ namespace server {
 
 	class ResultSet : public engine::db::ResultSet {
 		MYSQL *mysql;
+		// Snapshot both counters while executeQuery still holds the connection
+		// lock. Any later statement on this pooled connection overwrites them.
+		const sys::uint64 affectedRows;
+		const sys::uint64 insertId;
 
 		MYSQL_RES *result;
 		MYSQL_ROW row;
 
 	public:
-		ResultSet(MYSQL* db, MYSQL_RES *res) : row(nullptr) {
+		ResultSet(MYSQL* db, MYSQL_RES *res) : affectedRows(mysql_affected_rows(db)), insertId(mysql_insert_id(db)), row(nullptr) {
 			mysql = db;
 			result = res;
 		}
@@ -65,11 +69,11 @@ namespace server {
 		}
 
 		sys::uint64 getRowsAffected() {
-			return mysql_affected_rows(mysql);
+			return affectedRows;
 		}
 
 		sys::uint64 getLastAffectedRow() {
-			return mysql_insert_id(mysql);
+			return insertId;
 		}
 
 		inline sys::uint64 size() {

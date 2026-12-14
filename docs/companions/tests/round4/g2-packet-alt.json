@@ -1,0 +1,41 @@
+{
+ "name": "g2-packet-alt",
+ "sandboxOnly": true,
+ "steps": [
+  {
+   "do": "command",
+   "command": "gmrevive",
+   "args": "{me}"
+  },
+  {
+   "do": "wait",
+   "ms": 1600
+  },
+  {
+   "do": "command",
+   "command": "stand",
+   "args": ""
+  },
+  {
+   "do": "wait",
+   "ms": 1000
+  },
+  {
+   "do": "command",
+   "command": "companion",
+   "args": "status"
+  },
+  {
+   "do": "expect",
+   "kind": "system",
+   "match": "Test[a-z]+reuse",
+   "timeout": 5000
+  }
+ ],
+ "alts": [
+  {
+   "key": "reuse",
+   "profession": "combat_brawler"
+  }
+ ]
+}

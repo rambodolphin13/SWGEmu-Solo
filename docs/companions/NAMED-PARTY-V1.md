@@ -400,3 +400,49 @@ recreation, separate server processes, deletion during active task settlement
 or an existing flight, a real faction change during a delay, and group
 acceptance delayed past the warning. The roster and flight policies above
 are implementation decisions for owner review. No live changes or push.
+
+## Round 5 login deletion fix | 2026-12-14
+
+The round 4 review (NO-GO, SWG-035) found that the deletion handler trusted a
+row count read after `MySqlDatabase::executeQuery` had released the connection
+lock. `ResultSet` asked libmariadb for the connection's current count, so a
+statement another thread ran on the same pooled connection in between replaced
+it. A character that existed only in `characters_dirty` could then be reported
+deleted, lose its only row and get no deletion record.
+
+`server/db/ResultSet.h` now copies `mysql_affected_rows` and `mysql_insert_id`
+in its constructor, which runs while `executeQuery` still holds the lock. This
+fixes the cause for every caller (the login handler, `PlayerManager` and
+`DatabaseCommand` counts, account and bug-report insert IDs) without another
+query or a schema change. Verifying the full deletion record before cleanup
+would also have closed the login case, but costs a read on every delete and
+leaves the other callers exposed. Rebuild only, no IDL, SQL or script change.
+
+Tests are in [tests/round4](tests/round4/README.md), section Round 5. On the
+disposable restore claude-g2fix5 (slot 7, backup 20261213-150003-auto):
+
+| Check | 1a2bdd4e9a database code | Fixed |
+| --- | --- | --- |
+| reuse.py probe in real Core3, forced statement on the same connection | dirty-only reply 0, rows 0/0/0; saved count lost | 2/2, rows 1/0/0 and 0/0/1 |
+| native/run_native.sh, real `ResultSet.h`, two threads, isolated MariaDB | 0/3 | 3/3 |
+| packet_test.py, real delete packets through the login server, clean build | not run | 23/23 |
+
+The packet test made Testclaudereuse through the kit, saved it and found it in
+`sceneobjects.db`. A delete sent before account login and one for another
+account's character were refused with rows unchanged. Its own delete was
+acknowledged with a record and no saved or dirty row, the next login no longer
+listed it and a repeated packet was answered from the record. The purge task
+marked the record, the creature was gone from `sceneobjects.db`, the same name
+was made again with a new ID, saved, and logged in after a restart.
+
+Existing suites on the same sandbox: round 4 decision 5/5 twice, settlement
+6/6, faction 2/2, contents 3/3, names 4/4 and final rows; instrumented 46/46;
+stale restart 8/8; clean scratch 13/13, direct travel 5/5, gameplay 117/117,
+real trade 9/9, simultaneous recall 24/24 and task races 19/19. The first race
+setup was refused while the brawler was still logging out from the busy case
+and passed on rerun.
+
+Not proven: a delete arriving while a real world save is promoting the same
+dirty row (the interleave was forced in the probe and the native test, not met
+in live traffic), the SWGRealms API branch, separate server processes and
+network loss. No live change, deploy or push.

@@ -11,7 +11,12 @@ if (verb == "probe" && owner->getFirstName() == "Testcodex") {
 
 	auto galaxy = owner->getZoneServer()->getGalaxyID();
 	static std::atomic<uint64> storedItem{0};
-	if (rest == "names") {
+	if (rest == "reuse") {
+		for (int i = 0; i < 2; ++i) {
+			int code = g2Delete(9012345, galaxy, 77777777777200ULL + i, 10 + i);
+			owner->sendSystemMessage(String("PROBE reuse ") + String::valueOf(i) + " " + String::valueOf(code));
+		}
+	} else if (rest == "names") {
 		auto pm = owner->getZoneServer()->getPlayerManager();
 		if (!pm->existsName("Gtwoqad"))
 			owner->sendSystemMessage("PROBE released");
