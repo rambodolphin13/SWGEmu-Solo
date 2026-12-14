@@ -17,6 +17,7 @@
 #include "server/zone/ZoneClientSession.h"
 #include "server/zone/Zone.h"
 #include "tasks/CallPetTask.h"
+#include "tasks/StoredPet.h"
 #include "server/zone/objects/region/CityRegion.h"
 #include "server/zone/objects/player/sessions/TradeSession.h"
 #include "server/zone/managers/player/PlayerManager.h"
@@ -395,6 +396,7 @@ int PetControlDeviceImplementation::handleObjectMenuSelect(CreatureObject* playe
 					// spawning a new pet or arming an outdoor call timer.
 					thisReference->cancelSpawnObject(playerReference);
 					petReference->setCreatureLink(nullptr);
+					restoreStoredPetFaction(petReference);
 					thisReference->updateStatus(0);
 				}, "ControlDeviceRepairStore");
 			} else {

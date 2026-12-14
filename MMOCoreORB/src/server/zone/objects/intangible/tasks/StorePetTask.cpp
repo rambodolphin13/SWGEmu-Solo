@@ -1,4 +1,5 @@
 #include "StorePetTask.h"
+#include "StoredPet.h"
 #include "server/zone/managers/companion/AccountCompanionManager.h"
 
 #include "templates/params/creature/CreatureAttribute.h"
@@ -77,16 +78,7 @@ void StorePetTask::run() {
 		controlDevice->setLastCommand(PetManager::FOLLOW);
 	}
 
-	const CreatureTemplate* creoTemp = pet->getCreatureTemplate();
-
-	if (creoTemp != nullptr) {
-		pet->setFaction(creoTemp->getFaction().hashCode());
-		pet->setPvpStatusBitmask(creoTemp->getPvpBitmask(), false);
-	}
-	else {
-		pet->setFaction(0);
-		pet->setPvpStatusBitmask(0, false);
-	}
+	restoreStoredPetFaction(pet);
 
 	ManagedReference<PlayerObject*> ghost = player->getPlayerObject();
 	ghost->removeFromActivePets(pet);
