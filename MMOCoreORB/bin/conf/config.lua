@@ -170,41 +170,16 @@ Core3 = {
 	},
 	TrePath = "/home/swgemu/tre",
 	TreFiles = {
-		"nge_house_signs.tre", -- Solo: NGE event house signs (DevKit/mods/nge_house_signs)
-		"nge_som_decor.tre", -- Solo: NGE stage backdrops, Mustafar decor and trophies (DevKit/mods/nge_som_decor)
-		"nge_tusken_loot.tre", -- Solo: NGE Tusken junk drops (DevKit/mods/nge_tusken_loot)
-		"nge_kashyyyk_npcs.tre", -- Solo: Kashyyyk Wookiee/Trandoshan NPCs (DevKit/mods/nge_kashyyyk_npcs)
-		"nge_mustafar_npcs.tre", -- Solo: Mustafarians, salvage bandits, mining droids (DevKit/mods/nge_mustafar_npcs)
-		"nge_creatures2.tre", -- Solo: 16 more Kashyyyk/Mustafar creatures (DevKit/mods/nge_creatures2)
-		"nge_creature_loot.tre", -- Solo: NGE junk loot from creatures (DevKit/mods/nge_creature_loot); top: carries every row below
-		"nge_tcg_capacity.tre", -- Solo: TCG house capacity items (DevKit/mods/nge_tcg_capacity); top: carries every row below
-		"nge_tcg_decor3.tre", -- Solo: TCG leftover decor (DevKit/mods/nge_tcg_decor3)
-		"nge_tcg_mounts2.tre", -- Solo: TCG armored tauntaun and armored varactyl mounts (DevKit/mods/nge_tcg_mounts2); top: its CRC table, strings and mount tables include every mod below it
-		"nge_tcg_items.tre", -- Solo: TCG consumables, buff items, house pets, familiars and ITVs (DevKit/mods/nge_tcg_items); top: its CRC table and strings include every mod below it
-		"nge_tcg_npcs.tre", -- Solo: TCG vendor contracts and greeters (DevKit/mods/nge_tcg_npcs); top: its CRC table and strings include every mod below it
-		"nge_tcg_decor2.tre", -- Solo: TCG statues, dioramas and props (DevKit/mods/nge_tcg_decor2); top: its CRC table and strings include every mod below it
-		"nge_deeds.tre", -- Solo: elite harvesters, geothermal generator, camps and mines (DevKit/mods/nge_deeds); top: its CRC table and strings include every mod below it
-		"nge_ships_pob.tre", -- Solo: NGE multi-crew ships and the V-wing deed (DevKit/mods/nge_ships_pob); top: its CRC table and strings include every mod below it
-		"nge_tcg_rewards.tre", -- Solo: TCG wearables and TCG creature mounts (DevKit/mods/nge_tcg_rewards); top: its CRC table and strings include every mod below it
-		"nge_pets.tre", -- Solo: NGE droid pets and companion pets (DevKit/mods/nge_pets); top: its CRC table and strings include every mod below it
-		"nge_mounts.tre", -- Solo: NGE creature mounts (DevKit/mods/nge_mounts); top: its CRC table, strings and mount tables include every mod below it
-		"nge_structures.tre", -- Solo: CU/NGE barn, diner, PGC tent, faction city decorations (DevKit/mods/nge_structures); top: its CRC table and strings include every mod below it
-		"space_kashyyyk.tre", -- Solo: space Kashyyyk (DevKit/mods/space_kashyyyk); shares no file with any other mod, so its place does not matter
-		"nge_vehicles3.tre", -- Solo: vehicle batch 3 (DevKit/mods/nge_vehicles3); top: its CRC table, strings and mount tables include every mod below it
-		"planets_registry_hutta.tre", "hutta.tre", -- Solo: Nal Hutta (DevKit/mods/hutta, planets_registry_hutta); above the phase-3 TREs (docs/planets/DEPLOY-PLANETS.md, phase 4)
-		"planets_registry_chandrila.tre", "chandrila.tre", -- Solo: Chandrila (DevKit/mods/chandrila, planets_registry_chandrila); above the phase-2 TREs (docs/planets/DEPLOY-PLANETS.md, phase 3)
-		"planets_registry_hoth.tre", "hoth.tre", -- Solo: Hoth (DevKit/mods/hoth, planets_registry_hoth); above the phase-1 planet TREs (docs/planets/DEPLOY-PLANETS.md, phase 2)
-		"planets_registry.tre", "mustafar.tre", "kashyyyk.tre", "zeltros.tre", -- Solo: Zeltros planet (DevKit/mods/zeltros); enable with "zeltros" in ZonesEnabled; first: its CRC table and shared strings include every mod below it
-		"nge_tcg.tre", -- Solo: decor from the SWG trading card game, 211 pieces (DevKit/mods/nge_tcg, goal 7); first: its CRC table and shared strings include every mod below it
-		"nge_ships.tre", -- Solo: Naboo N-1 starfighter, player ship pilot (DevKit/mods/nge_ships, goal 7); first: its CRC table and shared strings include every mod below it
-		"nge_wearables.tre", -- Solo: 162 CU/NGE clothing and accessories (DevKit/mods/nge_wearables, goal 7); first: its CRC table and shared strings include every mod below it
-		"nge_armor.tre", -- Solo: 355 CU/NGE armor pieces, 23 sets, stock pre-CU stats (DevKit/mods/nge_armor, goal 7); first: its CRC table and shared strings include every mod below it
-		"nge_weapons.tre", -- Solo: 311 CU/NGE weapons, pre-CU stats (DevKit/mods/nge_weapons, goal 7); first: its CRC table and shared strings include every mod below it
-		"nge_decor.tre", -- Solo: 502 CU/NGE furniture and decor pieces (DevKit/mods/nge_decor, goal 7); first: its CRC table and shared strings include every mod below it
-		"nge_vehicles.tre", -- Solo: vehicle batch 2, 16 deeded CU/NGE vehicles (DevKit/mods/nge_vehicles, goal 7); first: its CRC/mount tables, strings and all_m.lat include nge_speeders'
-		"nge_speeders.tre", -- Solo: 14 single-rider CU/NGE speeders (DevKit/mods/nge_speeders, goal 7); first: its CRC/mount tables and all_m.lat include barc_speeder's
-		"barc_speeder.tre", -- Solo: BARC speeder pilot (DevKit/mods/barc_speeder, goal 7); first: its CRC table includes solo_economy's
-		"solo_economy.tre", -- Solo: Resource Depot + businesses (DevKit/mods/solo_economy); first so it wins
+		-- Solo: custom TRE layers (DevKit/mods/LAYERS.toml, written by swg tre cutover); stock TREs below unchanged
+		"solo_index.tre",
+		"solo_core.tre",
+		"solo_decor_collections.tre",
+		"solo_items_gear.tre",
+		"solo_vehicles_mounts.tre",
+		"solo_ships.tre",
+		"solo_structures.tre",
+		"solo_creatures_npcs.tre",
+		"solo_planets.tre",
 		"default_patch.tre",
 		"patch_sku1_14_00.tre",
 		"patch_14_00.tre",
