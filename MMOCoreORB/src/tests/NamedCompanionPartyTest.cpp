@@ -45,3 +45,69 @@ TEST(NamedCompanionPartyTest, FriendTakesLastSlot) {
 	EXPECT_TRUE(NamedCompanionParty::roomForCall(19));
 	EXPECT_FALSE(NamedCompanionParty::roomForCall(20));
 }
+
+#include "server/zone/managers/companion/CompanionSummon.h"
+#include <atomic>
+#include <thread>
+
+TEST(NamedCompanionPartyTest, ConcurrentCallersAndFailureCleanup) {
+	std::atomic<int> ready{0}, checked{0}, winners{0};
+	auto offline = [](uint64) { return false; };
+	auto call = [&]() {
+		CompanionSummon claim;
+		++ready;
+		while (ready < 2)
+			std::this_thread::yield();
+		if (claim.reserve(42, offline))
+			++winners;
+		++checked;
+		while (checked < 2) // neither call has published or returned yet
+			std::this_thread::yield();
+	};
+	std::thread first(call), second(call);
+	first.join();
+	second.join();
+	EXPECT_EQ(1, winners.load());
+
+	{
+		CompanionSummon alreadyOut;
+		EXPECT_FALSE(alreadyOut.reserve(42, [](uint64) { return true; }));
+	}
+	CompanionSummon afterFailure, other;
+	EXPECT_FALSE(CompanionSummon::inProgress(42));
+	EXPECT_TRUE(afterFailure.reserve(42, offline));
+	EXPECT_TRUE(CompanionSummon::inProgress(42));
+	EXPECT_TRUE(other.reserve(43, offline));
+}
+
+TEST(NamedCompanionPartyTest, StaleRoleTargetAfterCrossLock) {
+	EXPECT_TRUE(NamedCompanionParty::canRestore(true, true, false, false, true));
+	EXPECT_FALSE(NamedCompanionParty::canRestore(false, true, false, false, true));
+	EXPECT_FALSE(NamedCompanionParty::canRestore(true, false, false, false, true));
+	EXPECT_FALSE(NamedCompanionParty::canRestore(true, true, false, true, true));
+	EXPECT_FALSE(NamedCompanionParty::canRestore(true, true, true, false, true));
+	EXPECT_FALSE(NamedCompanionParty::canRestore(true, true, false, false, false));
+}
+
+TEST(NamedCompanionPartyTest, DuplicateOrMalformedSavePreservesPreset) {
+	NamedCompanionParty p;
+	p.name = "Dunes";
+	p.members.push_back({42, "First", CompanionSettings()});
+	String saved;
+	ASSERT_TRUE(p.encodeForSave(saved));
+	const String original = saved;
+	p.members.push_back({42, "Second", CompanionSettings()});
+	EXPECT_FALSE(p.encodeForSave(saved));
+	EXPECT_EQ(original, saved);
+	p.members.back().id = 43;
+	p.members.back().settings.leash = 999;
+	EXPECT_FALSE(p.encodeForSave(saved));
+	EXPECT_EQ(original, saved);
+}
+
+TEST(NamedCompanionPartyTest, LostGroupSlotReportsOnlyCurrentStandIn) {
+	EXPECT_TRUE(NamedCompanionParty::missedGroup(true, true, false));
+	EXPECT_FALSE(NamedCompanionParty::missedGroup(true, true, true));
+	EXPECT_FALSE(NamedCompanionParty::missedGroup(false, true, false));
+	EXPECT_FALSE(NamedCompanionParty::missedGroup(true, false, false));
+}

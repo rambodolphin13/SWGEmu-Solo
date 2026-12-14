@@ -26,6 +26,23 @@ struct NamedCompanionParty {
 		return groupSize < 20; // GroupManager::inviteToGroup
 	}
 
+	bool encodeForSave(String& previous) const {
+		const String candidate = encode();
+		NamedCompanionParty decoded;
+		if (!decoded.decode(candidate) || decoded.encode() != candidate)
+			return false;
+		previous = candidate;
+		return true;
+	}
+
+	static bool canRestore(bool sameSession, bool samePet, bool inWorld, bool online, bool sameAccount) {
+		return sameSession && samePet && !inWorld && !online && sameAccount;
+	}
+
+	static bool missedGroup(bool currentSummon, bool active, bool joined) {
+		return currentSummon && active && !joined;
+	}
+
 	String encode() const {
 		std::ostringstream out;
 		out << "1 " << name.toCharArray() << ' ' << members.size();

@@ -31,6 +31,7 @@
 #include "server/zone/objects/creature/commands/QueueCommand.h"
 #include "server/zone/objects/intangible/tasks/PetControlDeviceStoreTask.h"
 #include "server/zone/managers/companion/AccountCompanionManager.h"
+#include "server/zone/managers/companion/CompanionSummon.h"
 
 void PetControlDeviceImplementation::callObject(CreatureObject* player, bool initialCall) {
 	if (player == nullptr) {
@@ -307,7 +308,7 @@ void PetControlDeviceImplementation::callObject(CreatureObject* player, bool ini
 	}
 
 	if (player->getCurrentCamp() == nullptr && player->getCityRegion() == nullptr && !ghost->isPrivileged() && !isBombDroid) {
-		Reference<CallPetTask*> callPet = new CallPetTask(_this.getReferenceUnsafeStaticCast(), player, "call_pet");
+		Reference<CallPetTask*> callPet = new CallPetTask(_this.getReferenceUnsafeStaticCast(), player);
 
 		StringIdChatParameter message("pet/pet_menu", "call_pet_delay"); // Calling pet in %DI seconds. Combat will terminate pet call.
 		message.setDI(15);
@@ -431,10 +432,18 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 	}
 
 	// Solo: rebuild an account companion's stand-in from its character before it enters the world
+	CompanionSummon claim;
 	if (isAccountCompanion()) {
+		auto manager = AccountCompanionManager::instance();
+		auto self = _this.getReferenceUnsafeStaticCast();
 		AiAgent* standIn = controlledObject->asAiAgent();
-
-		if (standIn == nullptr || !AccountCompanionManager::instance()->prepareStandIn(player, _this.getReferenceUnsafeStaticCast(), standIn))
+		if (standIn == nullptr || !manager->canCallCompanion(player, self))
+			return;
+		if (!claim.reserve(getCompanionCharacterID(), [manager](uint64 id) { return manager->isCompanionOut(id); })) {
+			player->sendSystemMessage("That companion is already out or being called.");
+			return;
+		}
+		if (!manager->prepareStandIn(player, self, standIn))
 			return;
 	}
 
@@ -474,10 +483,10 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 
 	ManagedReference<CellObject*> parent = player->getParent().get().castTo<CellObject*>();
 
-	if (parent != nullptr)
-		parent->transferObject(controlledObject, -1, true);
-	else
-		zone->transferObject(controlledObject, -1, true);
+	bool transferred = parent != nullptr ? parent->transferObject(controlledObject, -1, true)
+		: zone->transferObject(controlledObject, -1, true);
+	if (isAccountCompanion() && !transferred)
+		return;
 
 	updateStatus(1);
 
@@ -568,8 +577,8 @@ void PetControlDeviceImplementation::spawnObject(CreatureObject* player) {
 void PetControlDeviceImplementation::cancelSpawnObject(CreatureObject* player) {
 	Reference<Task*> petTask = player->getPendingTask("call_pet");
 
-	if(petTask != nullptr) {
-		petTask->cancel();
+	auto call = dynamic_cast<CallPetTask*>(petTask.get());
+	if (call != nullptr && call->belongsTo(_this.getReferenceUnsafeStaticCast())) {
 		player->removePendingTask("call_pet");
 	}
 

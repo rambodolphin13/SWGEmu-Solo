@@ -3,31 +3,53 @@
 #define CALLPETTASK_H_
 
 #include "server/zone/objects/creature/CreatureObject.h"
-#include "server/zone/objects/intangible/ControlDevice.h"
+#include "server/zone/objects/intangible/PetControlDevice.h"
 
 class CallPetTask : public Task {
 	ManagedReference<CreatureObject*> player;
 	ManagedReference<PetControlDevice*> device;
-	String taskName;
+	bool partyCall = false;
+	bool ready = false;
 
 public:
-	CallPetTask(PetControlDevice* controlDevice, CreatureObject* creo, const String& task) {
-		player = creo;
-		device = controlDevice;
-		taskName = task;
+	CallPetTask(PetControlDevice* controlDevice, CreatureObject* creo)
+		: player(creo), device(controlDevice) {}
+
+	// Bound under the player lock immediately after callObject. A party timer
+	// only signals readiness. Its recall must still authorize this exact call.
+	bool bindParty(PetControlDevice* expected) {
+		if (device != expected || partyCall)
+			return false;
+		partyCall = true;
+		return true;
 	}
 
-	void run() {
+	bool isReady() const { return ready; }
+	bool belongsTo(PetControlDevice* expected) const { return device == expected; }
 
+	void run() override {
 		Locker locker(player);
 
-		player->removePendingTask("call_pet");
-
-		if(player->isInCombat())
+		if (player->getPendingTask("call_pet").get() != this)
 			return;
 
-		Locker locker2(device);
-		Locker clocker(device->getControlledObject(), player);
+		if (partyCall) {
+			ready = true;
+			return;
+		}
+
+		ManagedReference<TangibleObject*> pet = device->getControlledObject();
+		if (pet == nullptr || player->isInCombat()) {
+			device->cancelSpawnObject(player);
+			return;
+		}
+		Locker petLock(pet, player);
+		Locker deviceLock(device);
+		if (player->getPendingTask("call_pet").get() != this)
+			return;
+		device->cancelSpawnObject(player);
+		if (device->getControlledObject() != pet || player->isInCombat())
+			return;
 		device->spawnObject(player);
 	}
 };
