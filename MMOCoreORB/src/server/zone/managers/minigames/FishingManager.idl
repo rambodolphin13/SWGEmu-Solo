@@ -31,6 +31,12 @@ class FishingManager extends Observer implements Logger {
 	@dereferenced
 	protected transient VectorMap<string, float> fishLengths;
 
+	// Solo (goal 7, nge_fish_collection): planet -> loot group for a rare NGE collection fish, and the % chance per fish caught
+	@dereferenced
+	protected transient VectorMap<string, string> collectionFishGroups;
+
+	protected transient int collectionFishChance;
+
 	@dereferenced
 	protected Vector<string> fishingActions;
 
@@ -81,6 +87,7 @@ class FishingManager extends Observer implements Logger {
 	public FishingManager() {
 		Logger.setLoggingName("FishingManager");
 		Logger.setLogging(true);
+		collectionFishChance = 0;
 	}
 
 	public native void initialize();

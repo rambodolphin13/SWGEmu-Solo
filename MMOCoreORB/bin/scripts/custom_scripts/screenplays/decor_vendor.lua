@@ -1278,6 +1278,20 @@ DecorVendor.categories = {
 		{ name = "Creature Figure: Xandank", template = "object/tangible/item/beast/converted_xandank_decoration.iff", price = 15000 },
 		{ name = "Creature Figure: Zucca Boar", template = "object/tangible/item/beast/converted_zucca_boar_decoration.iff", price = 15000 },
 	}},
+	-- Solo (goal 7, nge_gifts_fish mod): NGE's mail gift items. Prices are Claude's.
+	{ name = "NGE Mail Gifts", items = {
+		{ name = "An Ewok Love Day Heart", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_01.iff", price = 10000 },
+		{ name = "A Key to the City", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_02.iff", price = 10000 },
+		{ name = "An Architect's Rendition of a House", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_03.iff", price = 10000 },
+		{ name = "Battlefield Diorama", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_04.iff", price = 10000 },
+		{ name = "Bobble-Head TK-555", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_05.iff", price = 10000 },
+		{ name = "Blueprints for an IG-100 Droid", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_06.iff", price = 10000 },
+		{ name = "Jedi Library Mini-Shelf", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_07.iff", price = 10000 },
+		{ name = "Bobble-Head Death Trooper", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_08.iff", price = 10000 },
+		{ name = "Stuffed AT-AT Toy", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_09.iff", price = 10000 },
+		{ name = "Model of Nym's Ship", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_10.iff", price = 10000 },
+		{ name = "Huj Mat Rug", template = "object/tangible/loot/creature_loot/collections/opt_in_mail_11.iff", price = 10000 },
+	}},
 	-- Solo (goal 7, nge_som_decor mod): NGE stage backdrops and Mustafar decor. Prices are Claude's.
 	{ name = "NGE Stage Backdrops and Mustafar", items = {
 		{ name = "Holographic Backdrop 01", template = "object/tangible/item/entertainer_console/stage_generated_backdrop_01.iff", price = 5000 },

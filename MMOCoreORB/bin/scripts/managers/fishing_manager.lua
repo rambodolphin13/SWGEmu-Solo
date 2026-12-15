@@ -43,3 +43,16 @@ fishingActions = {"None", "Tug Up", "Tug Right", "Tug Left", "Small Reel", "Stop
 fishingStates = {"Nothing", "Waiting.....", "Snagged", "Nibble...", "BITE!", "CAUGHT SOMETHING!"}
 
 baitStatus = {"Fresh", "Soggy", "Mush"}
+
+-- Solo (goal 7, nge_gifts_fish): rare NGE collection fish. With collectionFishChance % per fish caught, the catch also brings
+-- one from this planet's group or the "any" group (half each when the planet has one). 0 switches it off.
+-- Written by DevKit/mods/nge_gifts_fish/tools/content.py.
+collectionFishChance = 5
+collectionFish = {
+	{"naboo", "nge_fish_naboo"},
+	{"endor", "nge_fish_endor"},
+	{"dathomir", "nge_fish_dathomir"},
+	{"yavin4", "nge_fish_yavin4"},
+	{"hutta", "nge_fish_yavin4"},
+	{"any", "nge_fish_rare"},
+}

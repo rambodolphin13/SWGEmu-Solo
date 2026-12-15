@@ -1,0 +1,163 @@
+-- Client templates (swg tre finish)
+
+object_tangible_loot_creature_loot_collections_shared_fish_dathomir_burra = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_dathomir_burra.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_dathomir_burra, "object/tangible/loot/creature_loot/collections/shared_fish_dathomir_burra.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_endor_buzzfish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_endor_buzzfish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_endor_buzzfish, "object/tangible/loot/creature_loot/collections/shared_fish_endor_buzzfish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_endor_trout = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_endor_trout.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_endor_trout, "object/tangible/loot/creature_loot/collections/shared_fish_endor_trout.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_naboo_fatfish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_naboo_fatfish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_naboo_fatfish, "object/tangible/loot/creature_loot/collections/shared_fish_naboo_fatfish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_naboo_gooberfish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_naboo_gooberfish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_naboo_gooberfish, "object/tangible/loot/creature_loot/collections/shared_fish_naboo_gooberfish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_naboo_gumfish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_naboo_gumfish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_naboo_gumfish, "object/tangible/loot/creature_loot/collections/shared_fish_naboo_gumfish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_naboo_mee = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_naboo_mee.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_naboo_mee, "object/tangible/loot/creature_loot/collections/shared_fish_naboo_mee.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_naboo_see = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_naboo_see.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_naboo_see, "object/tangible/loot/creature_loot/collections/shared_fish_naboo_see.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_rare_blackfish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_rare_blackfish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_rare_blackfish, "object/tangible/loot/creature_loot/collections/shared_fish_rare_blackfish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_rare_blowfish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_rare_blowfish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_rare_blowfish, "object/tangible/loot/creature_loot/collections/shared_fish_rare_blowfish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_rare_bluefish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_rare_bluefish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_rare_bluefish, "object/tangible/loot/creature_loot/collections/shared_fish_rare_bluefish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_rare_faa = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_rare_faa.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_rare_faa, "object/tangible/loot/creature_loot/collections/shared_fish_rare_faa.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_rare_laa = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_rare_laa.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_rare_laa, "object/tangible/loot/creature_loot/collections/shared_fish_rare_laa.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_rare_ray = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_rare_ray.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_rare_ray, "object/tangible/loot/creature_loot/collections/shared_fish_rare_ray.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_rare_striped = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_rare_striped.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_rare_striped, "object/tangible/loot/creature_loot/collections/shared_fish_rare_striped.iff")
+
+object_tangible_loot_creature_loot_collections_shared_fish_yavin_crawlfish = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_fish_yavin_crawlfish.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_fish_yavin_crawlfish, "object/tangible/loot/creature_loot/collections/shared_fish_yavin_crawlfish.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_01, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_02, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_03, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_04, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_05, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_06 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_06.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_06, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_06.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_07 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_07.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_07, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_07.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_08 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_08.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_08, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_08.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_09 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_09.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_09, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_09.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_10 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_10.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_10, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_10.iff")
+
+object_tangible_loot_creature_loot_collections_shared_opt_in_mail_11 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_11.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_opt_in_mail_11, "object/tangible/loot/creature_loot/collections/shared_opt_in_mail_11.iff")

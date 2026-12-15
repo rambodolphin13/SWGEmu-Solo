@@ -104,6 +104,25 @@ bool FishingManagerImplementation::loadConfigData() {
 
 	info("Loaded " + String::valueOf(fishLengths.size()) + " fish lengths.");
 
+	// Solo (goal 7, nge_fish_collection): optional rare NGE collection fish (scripts/managers/fishing_manager.lua)
+	collectionFishChance = lua->getGlobalInt("collectionFishChance");
+
+	LuaObject collection = lua->getGlobalObject("collectionFish");
+
+	if (collection.isValidTable()) {
+		for (int i = 1; i <= collection.getTableSize(); ++i) {
+			LuaObject entry = collection.getObjectAt(i);
+
+			if (entry.isValidTable())
+				collectionFishGroups.put(entry.getStringAt(1), entry.getStringAt(2));
+
+			entry.pop();
+		}
+	}
+	collection.pop();
+
+	info("Collection fish: " + String::valueOf(collectionFishGroups.size()) + " entries, " + String::valueOf(collectionFishChance) + "% per fish.");
+
 	LuaObject actions = lua->getGlobalObject("fishingActions");
 
 	if (actions.isValidTable()) {
@@ -668,6 +687,17 @@ void FishingManagerImplementation::success(CreatureObject* player, int fish, Sce
 				}
 
 				lootFishObject->setCustomizationVariable("/private/index_color_1", color);
+
+				// Solo (goal 7, nge_fish_collection): sometimes an NGE collection fish as well, this planet's or the "any" group
+				if (collectionFishChance > 0 && System::random(99) < collectionFishChance) {
+					String group = collectionFishGroups.contains(zoneName) ? collectionFishGroups.get(zoneName) : "";
+
+					if (group.isEmpty() || System::random(1) == 0)
+						group = collectionFishGroups.contains("any") ? collectionFishGroups.get("any") : group;
+
+					if (!group.isEmpty() && lootManager->createLoot(trx, marker, group, 1) > 0)
+						player->sendSystemMessage("You also reel in something rare.");
+				}
 
 				String baitString = "object/tangible/fishing/bait/bait_chum.iff";
 				ManagedReference<TangibleObject*> baitObject = zoneServer->createObject(baitString.hashCode(), 2).castTo<TangibleObject*>();

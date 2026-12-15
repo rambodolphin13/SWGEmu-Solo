@@ -144,3 +144,6 @@ includeFile("../custom_scripts/object/nge_creature_figures/serverobjects.lua")
 
 -- nge_npc_looks (swg tre finish)
 includeFile("../custom_scripts/object/nge_npc_looks/serverobjects.lua")
+
+-- nge_gifts_fish (swg tre finish)
+includeFile("../custom_scripts/object/nge_gifts_fish/serverobjects.lua")
