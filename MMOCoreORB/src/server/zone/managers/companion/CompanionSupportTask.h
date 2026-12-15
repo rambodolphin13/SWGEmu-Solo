@@ -22,6 +22,8 @@
 #include "server/zone/objects/creature/ai/AiAgent.h"
 #include "server/zone/objects/group/GroupObject.h"
 #include "server/zone/objects/intangible/PetControlDevice.h"
+#include "server/zone/objects/player/PlayerObject.h"
+#include "server/zone/objects/player/sui/SuiWindowType.h"
 #include "server/zone/objects/tangible/pharmaceutical/StimPack.h"
 #include "server/zone/objects/tangible/pharmaceutical/CurePack.h"
 #include "server/zone/objects/tangible/pharmaceutical/RevivePack.h"
@@ -390,6 +392,10 @@ private:
 				if (!patient->isDead() || !patient->isResuscitable() || !medicine.usable()
 						|| !canTreat(pet, owner, character, patient, REVIVE_RANGE, REVIVE_MIND_COST))
 					continue;
+
+				// Dismiss the patient's pending clone choice, as with a GM revive.
+				if (auto ghost = patient->getPlayerObject())
+					ghost->removeSuiBoxType(SuiWindowType::CLONE_REQUEST);
 
 				patient->healDamage(pet, CreatureAttribute::HEALTH, Math::max(1, (int) round(pack->getHealthHealed())));
 				patient->healDamage(pet, CreatureAttribute::ACTION, Math::max(1, (int) round(pack->getActionHealed())));
