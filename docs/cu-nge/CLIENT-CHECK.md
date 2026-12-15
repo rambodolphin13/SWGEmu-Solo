@@ -59,6 +59,16 @@ Spawns are random, so look around each stop for a minute (fly or run a little):
       blurrgs, Black Sun gangs (runner, smuggler, enforcer).
 - Look and names OK? Snowtroopers and Rebels wearing their armour? Anything T-posing, invisible or oddly sized?
 
+## 3b. Colours on NGE armour and clothes (about 2 min)
+
+Since 13:17 the NGE armour, clothing, pets, ships and decor carry their colour data (they had none before).
+- [ ] Create an NGE armour piece and a garment and wear them:
+      `/object createitem object/tangible/wearables/armor/assault_trooper/armor_assault_trooper_chest_plate_gcw.iff`
+      `/object createitem object/tangible/wearables/robe/robe_jedi_padawan_generic.iff`
+      Do the colours look right (not flat grey/default)?
+- [ ] If you can, dye or craft one with a colour choice: does the colour take?
+- [ ] On a heavier or more muscular character, does the clothing follow the body shape?
+
 ## 4. Loot (about 2 min, optional)
 
 Drops are rare by design, so a few kills prove little. To see the items directly, GM:
