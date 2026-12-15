@@ -4,6 +4,46 @@
 
 chandrila_world = {
 	lairSpawns = {
+		-- nge_planet_npcs start
+		{
+			lairTemplateName = "chandrila_black_sun_gang",
+			spawnLimit = -1,
+			minDifficulty = 14,
+			maxDifficulty = 24,
+			numberToSpawn = 8,
+			weighting = 6,
+			size = 25
+		},
+		-- nge_planet_npcs end
+		-- nge_creatures3 start
+		{
+			lairTemplateName = "chandrila_murra_group",
+			spawnLimit = -1,
+			minDifficulty = 8,
+			maxDifficulty = 12,
+			numberToSpawn = 12,
+			weighting = 12,
+			size = 25
+		},
+		{
+			lairTemplateName = "chandrila_hawk_bat_group",
+			spawnLimit = -1,
+			minDifficulty = 13,
+			maxDifficulty = 17,
+			numberToSpawn = 12,
+			weighting = 12,
+			size = 25
+		},
+		{
+			lairTemplateName = "chandrila_spiketail_blurrg_group",
+			spawnLimit = -1,
+			minDifficulty = 18,
+			maxDifficulty = 22,
+			numberToSpawn = 12,
+			weighting = 12,
+			size = 25
+		},
+		-- nge_creatures3 end
 		{
 			lairTemplateName = "chandrila_squall_group",
 			spawnLimit = -1,

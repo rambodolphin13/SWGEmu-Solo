@@ -1,0 +1,7 @@
+-- Written by swg tre finish (nge_collections2); body from MTG rare_heavy_corellian_destroyer.lua
+
+object_tangible_collection_rare_heavy_corellian_destroyer = object_tangible_collection_shared_rare_heavy_corellian_destroyer:new {
+gameObjectType = 8211,
+}
+
+ObjectTemplates:addTemplate(object_tangible_collection_rare_heavy_corellian_destroyer, "object/tangible/collection/rare_heavy_corellian_destroyer.iff")

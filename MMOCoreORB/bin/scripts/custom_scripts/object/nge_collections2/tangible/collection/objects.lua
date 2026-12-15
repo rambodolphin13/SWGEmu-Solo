@@ -1,0 +1,889 @@
+-- Client templates (swg tre finish)
+
+object_tangible_collection_shared_rare_carbine_blackscale_hall_sweeper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_blackscale_hall_sweeper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_blackscale_hall_sweeper, "object/tangible/collection/shared_rare_carbine_blackscale_hall_sweeper.iff")
+
+object_tangible_collection_shared_rare_carbine_corestrike_rancor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_corestrike_rancor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_corestrike_rancor, "object/tangible/collection/shared_rare_carbine_corestrike_rancor.iff")
+
+object_tangible_collection_shared_rare_carbine_coynite_sfor_republic = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_coynite_sfor_republic.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_coynite_sfor_republic, "object/tangible/collection/shared_rare_carbine_coynite_sfor_republic.iff")
+
+object_tangible_collection_shared_rare_carbine_crusader_m_x3 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_crusader_m_x3.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_crusader_m_x3, "object/tangible/collection/shared_rare_carbine_crusader_m_x3.iff")
+
+object_tangible_collection_shared_rare_carbine_cy_m = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_cy_m.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_cy_m, "object/tangible/collection/shared_rare_carbine_cy_m.iff")
+
+object_tangible_collection_shared_rare_carbine_darklighter_e11 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_darklighter_e11.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_darklighter_e11, "object/tangible/collection/shared_rare_carbine_darklighter_e11.iff")
+
+object_tangible_collection_shared_rare_carbine_exemplar_mark_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_exemplar_mark_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_exemplar_mark_01, "object/tangible/collection/shared_rare_carbine_exemplar_mark_01.iff")
+
+object_tangible_collection_shared_rare_carbine_firestar_10_k = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_firestar_10_k.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_firestar_10_k, "object/tangible/collection/shared_rare_carbine_firestar_10_k.iff")
+
+object_tangible_collection_shared_rare_carbine_forward_commander = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_forward_commander.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_forward_commander, "object/tangible/collection/shared_rare_carbine_forward_commander.iff")
+
+object_tangible_collection_shared_rare_carbine_grievance_striker = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_grievance_striker.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_grievance_striker, "object/tangible/collection/shared_rare_carbine_grievance_striker.iff")
+
+object_tangible_collection_shared_rare_carbine_hair_trigger = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_hair_trigger.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_hair_trigger, "object/tangible/collection/shared_rare_carbine_hair_trigger.iff")
+
+object_tangible_collection_shared_rare_carbine_hk_47 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_hk_47.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_hk_47, "object/tangible/collection/shared_rare_carbine_hk_47.iff")
+
+object_tangible_collection_shared_rare_carbine_kalranoos = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_kalranoos.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_kalranoos, "object/tangible/collection/shared_rare_carbine_kalranoos.iff")
+
+object_tangible_collection_shared_rare_carbine_kubaza = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_kubaza.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_kubaza, "object/tangible/collection/shared_rare_carbine_kubaza.iff")
+
+object_tangible_collection_shared_rare_carbine_malevolent_bowcaster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_malevolent_bowcaster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_malevolent_bowcaster, "object/tangible/collection/shared_rare_carbine_malevolent_bowcaster.iff")
+
+object_tangible_collection_shared_rare_carbine_modified_x1 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_modified_x1.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_modified_x1, "object/tangible/collection/shared_rare_carbine_modified_x1.iff")
+
+object_tangible_collection_shared_rare_carbine_mustafarian_modified_sfor_republic = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_mustafarian_modified_sfor_republic.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_mustafarian_modified_sfor_republic, "object/tangible/collection/shared_rare_carbine_mustafarian_modified_sfor_republic.iff")
+
+object_tangible_collection_shared_rare_carbine_nym_slugthrower = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_nym_slugthrower.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_nym_slugthrower, "object/tangible/collection/shared_rare_carbine_nym_slugthrower.iff")
+
+object_tangible_collection_shared_rare_carbine_or_5_e5 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_or_5_e5.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_or_5_e5, "object/tangible/collection/shared_rare_carbine_or_5_e5.iff")
+
+object_tangible_collection_shared_rare_carbine_proton = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_proton.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_proton, "object/tangible/collection/shared_rare_carbine_proton.iff")
+
+object_tangible_collection_shared_rare_carbine_sfor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_sfor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_sfor, "object/tangible/collection/shared_rare_carbine_sfor.iff")
+
+object_tangible_collection_shared_rare_carbine_specops_bola = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_specops_bola.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_specops_bola, "object/tangible/collection/shared_rare_carbine_specops_bola.iff")
+
+object_tangible_collection_shared_rare_carbine_white_thranta_e11 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_carbine_white_thranta_e11.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_carbine_white_thranta_e11, "object/tangible/collection/shared_rare_carbine_white_thranta_e11.iff")
+
+object_tangible_collection_shared_rare_heavy_ak_prime_rocket = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_ak_prime_rocket.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_ak_prime_rocket, "object/tangible/collection/shared_rare_heavy_ak_prime_rocket.iff")
+
+object_tangible_collection_shared_rare_heavy_corellian_destroyer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_corellian_destroyer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_corellian_destroyer, "object/tangible/collection/shared_rare_heavy_corellian_destroyer.iff")
+
+object_tangible_collection_shared_rare_heavy_crusader_m_xx = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_crusader_m_xx.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_crusader_m_xx, "object/tangible/collection/shared_rare_heavy_crusader_m_xx.iff")
+
+object_tangible_collection_shared_rare_heavy_devastator_acid_launcher = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_devastator_acid_launcher.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_devastator_acid_launcher, "object/tangible/collection/shared_rare_heavy_devastator_acid_launcher.iff")
+
+object_tangible_collection_shared_rare_heavy_devastator_lava_cannon = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_devastator_lava_cannon.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_devastator_lava_cannon, "object/tangible/collection/shared_rare_heavy_devastator_lava_cannon.iff")
+
+object_tangible_collection_shared_rare_heavy_lava_cannon = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_lava_cannon.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_lava_cannon, "object/tangible/collection/shared_rare_heavy_lava_cannon.iff")
+
+object_tangible_collection_shared_rare_heavy_malevolent_flamethrower = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_malevolent_flamethrower.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_malevolent_flamethrower, "object/tangible/collection/shared_rare_heavy_malevolent_flamethrower.iff")
+
+object_tangible_collection_shared_rare_heavy_oppressor_flame_thrower = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_oppressor_flame_thrower.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_oppressor_flame_thrower, "object/tangible/collection/shared_rare_heavy_oppressor_flame_thrower.iff")
+
+object_tangible_collection_shared_rare_heavy_republic_flame_thrower = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_republic_flame_thrower.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_republic_flame_thrower, "object/tangible/collection/shared_rare_heavy_republic_flame_thrower.iff")
+
+object_tangible_collection_shared_rare_heavy_void = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_heavy_void.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_heavy_void, "object/tangible/collection/shared_rare_heavy_void.iff")
+
+object_tangible_collection_shared_rare_melee_2h_kashyyyk_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_2h_kashyyyk_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_2h_kashyyyk_sword, "object/tangible/collection/shared_rare_melee_2h_kashyyyk_sword.iff")
+
+object_tangible_collection_shared_rare_melee_2h_tulrus_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_2h_tulrus_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_2h_tulrus_sword, "object/tangible/collection/shared_rare_melee_2h_tulrus_sword.iff")
+
+object_tangible_collection_shared_rare_melee_blacksun_executioners_hack = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_blacksun_executioners_hack.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_blacksun_executioners_hack, "object/tangible/collection/shared_rare_melee_blacksun_executioners_hack.iff")
+
+object_tangible_collection_shared_rare_melee_blade_betrayer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_blade_betrayer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_blade_betrayer, "object/tangible/collection/shared_rare_melee_blade_betrayer.iff")
+
+object_tangible_collection_shared_rare_melee_blk_mtl_gaderiffi = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_blk_mtl_gaderiffi.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_blk_mtl_gaderiffi, "object/tangible/collection/shared_rare_melee_blk_mtl_gaderiffi.iff")
+
+object_tangible_collection_shared_rare_melee_blksn_razor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_blksn_razor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_blksn_razor, "object/tangible/collection/shared_rare_melee_blksn_razor.iff")
+
+object_tangible_collection_shared_rare_melee_blksn_stun_stick = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_blksn_stun_stick.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_blksn_stun_stick, "object/tangible/collection/shared_rare_melee_blksn_stun_stick.iff")
+
+object_tangible_collection_shared_rare_melee_bloodshot_ripper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_bloodshot_ripper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_bloodshot_ripper, "object/tangible/collection/shared_rare_melee_bloodshot_ripper.iff")
+
+object_tangible_collection_shared_rare_melee_caller_storms = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_caller_storms.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_caller_storms, "object/tangible/collection/shared_rare_melee_caller_storms.iff")
+
+object_tangible_collection_shared_rare_melee_champion_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_champion_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_champion_sword, "object/tangible/collection/shared_rare_melee_champion_sword.iff")
+
+object_tangible_collection_shared_rare_melee_corsec_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_corsec_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_corsec_sword, "object/tangible/collection/shared_rare_melee_corsec_sword.iff")
+
+object_tangible_collection_shared_rare_melee_cy_m_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_cy_m_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_cy_m_sword, "object/tangible/collection/shared_rare_melee_cy_m_sword.iff")
+
+object_tangible_collection_shared_rare_melee_darstaiis_sickle = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_darstaiis_sickle.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_darstaiis_sickle, "object/tangible/collection/shared_rare_melee_darstaiis_sickle.iff")
+
+object_tangible_collection_shared_rare_melee_doom_bringer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_doom_bringer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_doom_bringer, "object/tangible/collection/shared_rare_melee_doom_bringer.iff")
+
+object_tangible_collection_shared_rare_melee_engineer_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_engineer_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_engineer_sword, "object/tangible/collection/shared_rare_melee_engineer_sword.iff")
+
+object_tangible_collection_shared_rare_melee_eventide_smasher = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_eventide_smasher.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_eventide_smasher, "object/tangible/collection/shared_rare_melee_eventide_smasher.iff")
+
+object_tangible_collection_shared_rare_melee_forward_commander_knuckler = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_forward_commander_knuckler.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_forward_commander_knuckler, "object/tangible/collection/shared_rare_melee_forward_commander_knuckler.iff")
+
+object_tangible_collection_shared_rare_melee_gamorrean_axe = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_gamorrean_axe.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_gamorrean_axe, "object/tangible/collection/shared_rare_melee_gamorrean_axe.iff")
+
+object_tangible_collection_shared_rare_melee_grooved_2h_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_grooved_2h_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_grooved_2h_sword, "object/tangible/collection/shared_rare_melee_grooved_2h_sword.iff")
+
+object_tangible_collection_shared_rare_melee_hammer_miner = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_hammer_miner.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_hammer_miner, "object/tangible/collection/shared_rare_melee_hammer_miner.iff")
+
+object_tangible_collection_shared_rare_melee_hk_47_knuckler = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_hk_47_knuckler.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_hk_47_knuckler, "object/tangible/collection/shared_rare_melee_hk_47_knuckler.iff")
+
+object_tangible_collection_shared_rare_melee_hk_47_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_hk_47_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_hk_47_sword, "object/tangible/collection/shared_rare_melee_hk_47_sword.iff")
+
+object_tangible_collection_shared_rare_melee_hk_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_hk_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_hk_lance, "object/tangible/collection/shared_rare_melee_hk_lance.iff")
+
+object_tangible_collection_shared_rare_melee_kaminoan_staff = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_kaminoan_staff.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_kaminoan_staff, "object/tangible/collection/shared_rare_melee_kaminoan_staff.iff")
+
+object_tangible_collection_shared_rare_melee_kashyyyk_blade_stick = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_kashyyyk_blade_stick.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_kashyyyk_blade_stick, "object/tangible/collection/shared_rare_melee_kashyyyk_blade_stick.iff")
+
+object_tangible_collection_shared_rare_melee_katana_runaway = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_katana_runaway.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_katana_runaway, "object/tangible/collection/shared_rare_melee_katana_runaway.iff")
+
+object_tangible_collection_shared_rare_melee_knuckles_katarn = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_knuckles_katarn.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_knuckles_katarn, "object/tangible/collection/shared_rare_melee_knuckles_katarn.iff")
+
+object_tangible_collection_shared_rare_melee_lance_runaway = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_lance_runaway.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_lance_runaway, "object/tangible/collection/shared_rare_melee_lance_runaway.iff")
+
+object_tangible_collection_shared_rare_melee_lifeblood_cleaver = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_lifeblood_cleaver.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_lifeblood_cleaver, "object/tangible/collection/shared_rare_melee_lifeblood_cleaver.iff")
+
+object_tangible_collection_shared_rare_melee_malevolent_heavy_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_malevolent_heavy_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_malevolent_heavy_sword, "object/tangible/collection/shared_rare_melee_malevolent_heavy_sword.iff")
+
+object_tangible_collection_shared_rare_melee_malevolent_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_malevolent_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_malevolent_lance, "object/tangible/collection/shared_rare_melee_malevolent_lance.iff")
+
+object_tangible_collection_shared_rare_melee_malevolent_obsidian_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_malevolent_obsidian_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_malevolent_obsidian_sword, "object/tangible/collection/shared_rare_melee_malevolent_obsidian_sword.iff")
+
+object_tangible_collection_shared_rare_melee_mustafarian_modified_2h_obsidian_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_mustafarian_modified_2h_obsidian_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_mustafarian_modified_2h_obsidian_sword, "object/tangible/collection/shared_rare_melee_mustafarian_modified_2h_obsidian_sword.iff")
+
+object_tangible_collection_shared_rare_melee_necrosis_nightblade = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_necrosis_nightblade.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_necrosis_nightblade, "object/tangible/collection/shared_rare_melee_necrosis_nightblade.iff")
+
+object_tangible_collection_shared_rare_melee_nightsister_energy_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_nightsister_energy_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_nightsister_energy_lance, "object/tangible/collection/shared_rare_melee_nightsister_energy_lance.iff")
+
+object_tangible_collection_shared_rare_melee_nk_executer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_nk_executer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_nk_executer, "object/tangible/collection/shared_rare_melee_nk_executer.iff")
+
+object_tangible_collection_shared_rare_melee_nyenthioris = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_nyenthioris.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_nyenthioris, "object/tangible/collection/shared_rare_melee_nyenthioris.iff")
+
+object_tangible_collection_shared_rare_melee_obsidian_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_obsidian_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_obsidian_lance, "object/tangible/collection/shared_rare_melee_obsidian_lance.iff")
+
+object_tangible_collection_shared_rare_melee_oppressor_polearm = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_oppressor_polearm.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_oppressor_polearm, "object/tangible/collection/shared_rare_melee_oppressor_polearm.iff")
+
+object_tangible_collection_shared_rare_melee_or5_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_or5_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_or5_sword, "object/tangible/collection/shared_rare_melee_or5_sword.iff")
+
+object_tangible_collection_shared_rare_melee_pestilence = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_pestilence.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_pestilence, "object/tangible/collection/shared_rare_melee_pestilence.iff")
+
+object_tangible_collection_shared_rare_melee_poisonspike = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_poisonspike.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_poisonspike, "object/tangible/collection/shared_rare_melee_poisonspike.iff")
+
+object_tangible_collection_shared_rare_melee_rydels_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_rydels_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_rydels_sword, "object/tangible/collection/shared_rare_melee_rydels_sword.iff")
+
+object_tangible_collection_shared_rare_melee_sayormi_heartstriker = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_sayormi_heartstriker.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_sayormi_heartstriker, "object/tangible/collection/shared_rare_melee_sayormi_heartstriker.iff")
+
+object_tangible_collection_shared_rare_melee_sinew_wrapped_knife = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_sinew_wrapped_knife.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_sinew_wrapped_knife, "object/tangible/collection/shared_rare_melee_sinew_wrapped_knife.iff")
+
+object_tangible_collection_shared_rare_melee_strike_assault_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_strike_assault_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_strike_assault_lance, "object/tangible/collection/shared_rare_melee_strike_assault_lance.iff")
+
+object_tangible_collection_shared_rare_melee_task_master_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_task_master_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_task_master_sword, "object/tangible/collection/shared_rare_melee_task_master_sword.iff")
+
+object_tangible_collection_shared_rare_melee_trando_hunters_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_trando_hunters_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_trando_hunters_lance, "object/tangible/collection/shared_rare_melee_trando_hunters_lance.iff")
+
+object_tangible_collection_shared_rare_melee_tulrus_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_tulrus_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_tulrus_sword, "object/tangible/collection/shared_rare_melee_tulrus_sword.iff")
+
+object_tangible_collection_shared_rare_melee_underworld_blade = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_underworld_blade.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_underworld_blade, "object/tangible/collection/shared_rare_melee_underworld_blade.iff")
+
+object_tangible_collection_shared_rare_melee_urnsoris_soulleecher = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_urnsoris_soulleecher.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_urnsoris_soulleecher, "object/tangible/collection/shared_rare_melee_urnsoris_soulleecher.iff")
+
+object_tangible_collection_shared_rare_melee_valarian_knuckler = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_valarian_knuckler.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_valarian_knuckler, "object/tangible/collection/shared_rare_melee_valarian_knuckler.iff")
+
+object_tangible_collection_shared_rare_melee_white_thranta_katana = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_white_thranta_katana.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_white_thranta_katana, "object/tangible/collection/shared_rare_melee_white_thranta_katana.iff")
+
+object_tangible_collection_shared_rare_melee_white_thranta_knuckler = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_white_thranta_knuckler.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_white_thranta_knuckler, "object/tangible/collection/shared_rare_melee_white_thranta_knuckler.iff")
+
+object_tangible_collection_shared_rare_melee_white_thranta_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_white_thranta_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_white_thranta_lance, "object/tangible/collection/shared_rare_melee_white_thranta_lance.iff")
+
+object_tangible_collection_shared_rare_melee_wke_heartlance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_wke_heartlance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_wke_heartlance, "object/tangible/collection/shared_rare_melee_wke_heartlance.iff")
+
+object_tangible_collection_shared_rare_melee_wke_toothpick = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_wke_toothpick.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_wke_toothpick, "object/tangible/collection/shared_rare_melee_wke_toothpick.iff")
+
+object_tangible_collection_shared_rare_melee_xandank_lance = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_xandank_lance.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_xandank_lance, "object/tangible/collection/shared_rare_melee_xandank_lance.iff")
+
+object_tangible_collection_shared_rare_melee_xris_acid_sword = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_melee_xris_acid_sword.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_melee_xris_acid_sword, "object/tangible/collection/shared_rare_melee_xris_acid_sword.iff")
+
+object_tangible_collection_shared_rare_pistol_blackfalcon = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_blackfalcon.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_blackfalcon, "object/tangible/collection/shared_rare_pistol_blackfalcon.iff")
+
+object_tangible_collection_shared_rare_pistol_blackhand = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_blackhand.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_blackhand, "object/tangible/collection/shared_rare_pistol_blackhand.iff")
+
+object_tangible_collection_shared_rare_pistol_coynite = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_coynite.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_coynite, "object/tangible/collection/shared_rare_pistol_coynite.iff")
+
+object_tangible_collection_shared_rare_pistol_d18_liquidator = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_d18_liquidator.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_d18_liquidator, "object/tangible/collection/shared_rare_pistol_d18_liquidator.iff")
+
+object_tangible_collection_shared_rare_pistol_deathrain = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_deathrain.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_deathrain, "object/tangible/collection/shared_rare_pistol_deathrain.iff")
+
+object_tangible_collection_shared_rare_pistol_dl44_dosh_special = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_dl44_dosh_special.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_dl44_dosh_special, "object/tangible/collection/shared_rare_pistol_dl44_dosh_special.iff")
+
+object_tangible_collection_shared_rare_pistol_dragoneye = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_dragoneye.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_dragoneye, "object/tangible/collection/shared_rare_pistol_dragoneye.iff")
+
+object_tangible_collection_shared_rare_pistol_geonosian_sonic_blaster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_geonosian_sonic_blaster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_geonosian_sonic_blaster, "object/tangible/collection/shared_rare_pistol_geonosian_sonic_blaster.iff")
+
+object_tangible_collection_shared_rare_pistol_grooved_dl44 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_grooved_dl44.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_grooved_dl44, "object/tangible/collection/shared_rare_pistol_grooved_dl44.iff")
+
+object_tangible_collection_shared_rare_pistol_ion_relic = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_ion_relic.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_ion_relic, "object/tangible/collection/shared_rare_pistol_ion_relic.iff")
+
+object_tangible_collection_shared_rare_pistol_ion_stunner = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_ion_stunner.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_ion_stunner, "object/tangible/collection/shared_rare_pistol_ion_stunner.iff")
+
+object_tangible_collection_shared_rare_pistol_jawa_ion = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_jawa_ion.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_jawa_ion, "object/tangible/collection/shared_rare_pistol_jawa_ion.iff")
+
+object_tangible_collection_shared_rare_pistol_kashyyyk_stalker = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_kashyyyk_stalker.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_kashyyyk_stalker, "object/tangible/collection/shared_rare_pistol_kashyyyk_stalker.iff")
+
+object_tangible_collection_shared_rare_pistol_kyd21 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_kyd21.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_kyd21, "object/tangible/collection/shared_rare_pistol_kyd21.iff")
+
+object_tangible_collection_shared_rare_pistol_liquidsilver_l7 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_liquidsilver_l7.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_liquidsilver_l7, "object/tangible/collection/shared_rare_pistol_liquidsilver_l7.iff")
+
+object_tangible_collection_shared_rare_pistol_modified_de10 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_modified_de10.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_modified_de10, "object/tangible/collection/shared_rare_pistol_modified_de10.iff")
+
+object_tangible_collection_shared_rare_pistol_modified_republic_blaster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_modified_republic_blaster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_modified_republic_blaster, "object/tangible/collection/shared_rare_pistol_modified_republic_blaster.iff")
+
+object_tangible_collection_shared_rare_pistol_mustafarian_modified_disruptor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_mustafarian_modified_disruptor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_mustafarian_modified_disruptor, "object/tangible/collection/shared_rare_pistol_mustafarian_modified_disruptor.iff")
+
+object_tangible_collection_shared_rare_pistol_oppressor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_oppressor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_oppressor, "object/tangible/collection/shared_rare_pistol_oppressor.iff")
+
+object_tangible_collection_shared_rare_pistol_or5_de10 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_or5_de10.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_or5_de10, "object/tangible/collection/shared_rare_pistol_or5_de10.iff")
+
+object_tangible_collection_shared_rare_pistol_perfectly_calibrated = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_perfectly_calibrated.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_perfectly_calibrated, "object/tangible/collection/shared_rare_pistol_perfectly_calibrated.iff")
+
+object_tangible_collection_shared_rare_pistol_precise_dl44 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_precise_dl44.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_precise_dl44, "object/tangible/collection/shared_rare_pistol_precise_dl44.iff")
+
+object_tangible_collection_shared_rare_pistol_quicktrigger_countermand = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_quicktrigger_countermand.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_quicktrigger_countermand, "object/tangible/collection/shared_rare_pistol_quicktrigger_countermand.iff")
+
+object_tangible_collection_shared_rare_pistol_red_hydra = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_red_hydra.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_red_hydra, "object/tangible/collection/shared_rare_pistol_red_hydra.iff")
+
+object_tangible_collection_shared_rare_pistol_rhiss_mark20 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_rhiss_mark20.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_rhiss_mark20, "object/tangible/collection/shared_rare_pistol_rhiss_mark20.iff")
+
+object_tangible_collection_shared_rare_pistol_silencer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_silencer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_silencer, "object/tangible/collection/shared_rare_pistol_silencer.iff")
+
+object_tangible_collection_shared_rare_pistol_sr_combat = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_sr_combat.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_sr_combat, "object/tangible/collection/shared_rare_pistol_sr_combat.iff")
+
+object_tangible_collection_shared_rare_pistol_taskmaster_flechette = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_taskmaster_flechette.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_taskmaster_flechette, "object/tangible/collection/shared_rare_pistol_taskmaster_flechette.iff")
+
+object_tangible_collection_shared_rare_pistol_tchotchee = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_tchotchee.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_tchotchee, "object/tangible/collection/shared_rare_pistol_tchotchee.iff")
+
+object_tangible_collection_shared_rare_pistol_trando_suppressor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_trando_suppressor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_trando_suppressor, "object/tangible/collection/shared_rare_pistol_trando_suppressor.iff")
+
+object_tangible_collection_shared_rare_pistol_ur_g8 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_ur_g8.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_ur_g8, "object/tangible/collection/shared_rare_pistol_ur_g8.iff")
+
+object_tangible_collection_shared_rare_pistol_vexa_flechette = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_vexa_flechette.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_vexa_flechette, "object/tangible/collection/shared_rare_pistol_vexa_flechette.iff")
+
+object_tangible_collection_shared_rare_pistol_white_thranta = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_pistol_white_thranta.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_pistol_white_thranta, "object/tangible/collection/shared_rare_pistol_white_thranta.iff")
+
+object_tangible_collection_shared_rare_rifle_ak_prime = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_ak_prime.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_ak_prime, "object/tangible/collection/shared_rare_rifle_ak_prime.iff")
+
+object_tangible_collection_shared_rare_rifle_commander_ld1 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_commander_ld1.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_commander_ld1, "object/tangible/collection/shared_rare_rifle_commander_ld1.iff")
+
+object_tangible_collection_shared_rare_rifle_corsec_e11 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_corsec_e11.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_corsec_e11, "object/tangible/collection/shared_rare_rifle_corsec_e11.iff")
+
+object_tangible_collection_shared_rare_rifle_covert_retaliation = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_covert_retaliation.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_covert_retaliation, "object/tangible/collection/shared_rare_rifle_covert_retaliation.iff")
+
+object_tangible_collection_shared_rare_rifle_coynite_disruptor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_coynite_disruptor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_coynite_disruptor, "object/tangible/collection/shared_rare_rifle_coynite_disruptor.iff")
+
+object_tangible_collection_shared_rare_rifle_cy_m_ink = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_cy_m_ink.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_cy_m_ink, "object/tangible/collection/shared_rare_rifle_cy_m_ink.iff")
+
+object_tangible_collection_shared_rare_rifle_darklighter_sg_82 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_darklighter_sg_82.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_darklighter_sg_82, "object/tangible/collection/shared_rare_rifle_darklighter_sg_82.iff")
+
+object_tangible_collection_shared_rare_rifle_darksting_assassin = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_darksting_assassin.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_darksting_assassin, "object/tangible/collection/shared_rare_rifle_darksting_assassin.iff")
+
+object_tangible_collection_shared_rare_rifle_dawnsorrow = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_dawnsorrow.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_dawnsorrow, "object/tangible/collection/shared_rare_rifle_dawnsorrow.iff")
+
+object_tangible_collection_shared_rare_rifle_dc_15 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_dc_15.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_dc_15, "object/tangible/collection/shared_rare_rifle_dc_15.iff")
+
+object_tangible_collection_shared_rare_rifle_disruptor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_disruptor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_disruptor, "object/tangible/collection/shared_rare_rifle_disruptor.iff")
+
+object_tangible_collection_shared_rare_rifle_doom_bringer_dp_23 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_doom_bringer_dp_23.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_doom_bringer_dp_23, "object/tangible/collection/shared_rare_rifle_doom_bringer_dp_23.iff")
+
+object_tangible_collection_shared_rare_rifle_ewok_crossbow = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_ewok_crossbow.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_ewok_crossbow, "object/tangible/collection/shared_rare_rifle_ewok_crossbow.iff")
+
+object_tangible_collection_shared_rare_rifle_fallann_hyper_rifle = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_fallann_hyper_rifle.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_fallann_hyper_rifle, "object/tangible/collection/shared_rare_rifle_fallann_hyper_rifle.iff")
+
+object_tangible_collection_shared_rare_rifle_hk_47_disruptor = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_hk_47_disruptor.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_hk_47_disruptor, "object/tangible/collection/shared_rare_rifle_hk_47_disruptor.iff")
+
+object_tangible_collection_shared_rare_rifle_ld1 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_ld1.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_ld1, "object/tangible/collection/shared_rare_rifle_ld1.iff")
+
+object_tangible_collection_shared_rare_rifle_lithitanium_rifle = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_lithitanium_rifle.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_lithitanium_rifle, "object/tangible/collection/shared_rare_rifle_lithitanium_rifle.iff")
+
+object_tangible_collection_shared_rare_rifle_naktra_crystal = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_naktra_crystal.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_naktra_crystal, "object/tangible/collection/shared_rare_rifle_naktra_crystal.iff")
+
+object_tangible_collection_shared_rare_rifle_nullifier = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_nullifier.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_nullifier, "object/tangible/collection/shared_rare_rifle_nullifier.iff")
+
+object_tangible_collection_shared_rare_rifle_proton = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_proton.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_proton, "object/tangible/collection/shared_rare_rifle_proton.iff")
+
+object_tangible_collection_shared_rare_rifle_taskmaster_gauss = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_taskmaster_gauss.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_taskmaster_gauss, "object/tangible/collection/shared_rare_rifle_taskmaster_gauss.iff")
+
+object_tangible_collection_shared_rare_rifle_trando_laser = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_trando_laser.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_trando_laser, "object/tangible/collection/shared_rare_rifle_trando_laser.iff")
+
+object_tangible_collection_shared_rare_rifle_vershyi_sharpshooter = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/collection/shared_rare_rifle_vershyi_sharpshooter.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_collection_shared_rare_rifle_vershyi_sharpshooter, "object/tangible/collection/shared_rare_rifle_vershyi_sharpshooter.iff")

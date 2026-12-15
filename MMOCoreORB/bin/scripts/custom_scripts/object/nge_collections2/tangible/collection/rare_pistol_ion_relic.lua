@@ -1,0 +1,7 @@
+-- Written by swg tre finish (nge_collections2); body from MTG rare_pistol_ion_relic.lua
+
+object_tangible_collection_rare_pistol_ion_relic = object_tangible_collection_shared_rare_pistol_ion_relic:new {
+gameObjectType = 8211,
+}
+
+ObjectTemplates:addTemplate(object_tangible_collection_rare_pistol_ion_relic, "object/tangible/collection/rare_pistol_ion_relic.iff")

@@ -1,0 +1,151 @@
+-- Client templates (swg tre finish)
+
+object_tangible_event_perk_shared_empire_day_recruitment_sign = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_empire_day_recruitment_sign.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_empire_day_recruitment_sign, "object/tangible/event_perk/shared_empire_day_recruitment_sign.iff")
+
+object_tangible_event_perk_shared_frn_hologram_data_disk_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_frn_hologram_data_disk_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_frn_hologram_data_disk_s01, "object/tangible/event_perk/shared_frn_hologram_data_disk_s01.iff")
+
+object_tangible_event_perk_shared_frn_hologram_data_disk_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_frn_hologram_data_disk_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_frn_hologram_data_disk_s02, "object/tangible/event_perk/shared_frn_hologram_data_disk_s02.iff")
+
+object_tangible_event_perk_shared_frn_loyalty_award_plaque_gold = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_frn_loyalty_award_plaque_gold.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_frn_loyalty_award_plaque_gold, "object/tangible/event_perk/shared_frn_loyalty_award_plaque_gold.iff")
+
+object_tangible_event_perk_shared_frn_loyalty_award_plaque_silver = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_frn_loyalty_award_plaque_silver.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_frn_loyalty_award_plaque_silver, "object/tangible/event_perk/shared_frn_loyalty_award_plaque_silver.iff")
+
+object_tangible_event_perk_shared_halloween_krayt_dragon_skeleton = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_krayt_dragon_skeleton.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_krayt_dragon_skeleton, "object/tangible/event_perk/shared_halloween_krayt_dragon_skeleton.iff")
+
+object_tangible_event_perk_shared_halloween_painting = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_painting.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_painting, "object/tangible/event_perk/shared_halloween_painting.iff")
+
+object_tangible_event_perk_shared_halloween_sith_o_lantern_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_sith_o_lantern_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_sith_o_lantern_01, "object/tangible/event_perk/shared_halloween_sith_o_lantern_01.iff")
+
+object_tangible_event_perk_shared_halloween_sith_o_lantern_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_sith_o_lantern_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_sith_o_lantern_02, "object/tangible/event_perk/shared_halloween_sith_o_lantern_02.iff")
+
+object_tangible_event_perk_shared_halloween_sith_o_lantern_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_sith_o_lantern_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_sith_o_lantern_03, "object/tangible/event_perk/shared_halloween_sith_o_lantern_03.iff")
+
+object_tangible_event_perk_shared_halloween_sith_o_lantern_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_sith_o_lantern_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_sith_o_lantern_04, "object/tangible/event_perk/shared_halloween_sith_o_lantern_04.iff")
+
+object_tangible_event_perk_shared_halloween_sith_o_lantern_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_sith_o_lantern_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_sith_o_lantern_05, "object/tangible/event_perk/shared_halloween_sith_o_lantern_05.iff")
+
+object_tangible_event_perk_shared_halloween_skull_candle_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_skull_candle_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_skull_candle_01, "object/tangible/event_perk/shared_halloween_skull_candle_01.iff")
+
+object_tangible_event_perk_shared_halloween_skull_candle_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_skull_candle_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_skull_candle_02, "object/tangible/event_perk/shared_halloween_skull_candle_02.iff")
+
+object_tangible_event_perk_shared_halloween_spider_web_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_spider_web_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_spider_web_01, "object/tangible/event_perk/shared_halloween_spider_web_01.iff")
+
+object_tangible_event_perk_shared_halloween_spider_web_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_spider_web_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_spider_web_02, "object/tangible/event_perk/shared_halloween_spider_web_02.iff")
+
+object_tangible_event_perk_shared_halloween_spider_web_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_halloween_spider_web_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_halloween_spider_web_03, "object/tangible/event_perk/shared_halloween_spider_web_03.iff")
+
+object_tangible_event_perk_shared_life_day_presents = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_life_day_presents.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_life_day_presents, "object/tangible/event_perk/shared_life_day_presents.iff")
+
+object_tangible_event_perk_shared_life_day_tree = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_life_day_tree.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_life_day_tree, "object/tangible/event_perk/shared_life_day_tree.iff")
+
+object_tangible_event_perk_shared_life_day_tree_dressed = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_life_day_tree_dressed.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_life_day_tree_dressed, "object/tangible/event_perk/shared_life_day_tree_dressed.iff")
+
+object_tangible_event_perk_shared_lifeday_holo_table = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_lifeday_holo_table.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_lifeday_holo_table, "object/tangible/event_perk/shared_lifeday_holo_table.iff")
+
+object_tangible_event_perk_shared_lifeday_painting = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_lifeday_painting.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_lifeday_painting, "object/tangible/event_perk/shared_lifeday_painting.iff")
+
+object_tangible_event_perk_shared_lifeday_pocket_aquarium = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_lifeday_pocket_aquarium.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_lifeday_pocket_aquarium, "object/tangible/event_perk/shared_lifeday_pocket_aquarium.iff")
+
+object_tangible_event_perk_shared_remembrance_day_defaced_sign = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_remembrance_day_defaced_sign.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_remembrance_day_defaced_sign, "object/tangible/event_perk/shared_remembrance_day_defaced_sign.iff")
+
+object_tangible_event_perk_shared_remembrance_day_resistance_sign = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/event_perk/shared_remembrance_day_resistance_sign.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_event_perk_shared_remembrance_day_resistance_sign, "object/tangible/event_perk/shared_remembrance_day_resistance_sign.iff")

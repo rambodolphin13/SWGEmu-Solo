@@ -102,3 +102,33 @@ includeFile("../custom_scripts/object/nge_som_decor/serverobjects.lua")
 
 -- nge_house_signs (swg tre finish)
 includeFile("../custom_scripts/object/nge_house_signs/serverobjects.lua")
+
+-- nge_storyteller_props (swg tre finish)
+includeFile("../custom_scripts/object/nge_storyteller_props/serverobjects.lua")
+
+-- nge_event_decor (swg tre finish)
+includeFile("../custom_scripts/object/nge_event_decor/serverobjects.lua")
+
+-- nge_collections5 (swg tre finish)
+includeFile("../custom_scripts/object/nge_collections5/serverobjects.lua")
+
+-- nge_tusken_relics (swg tre finish)
+includeFile("../custom_scripts/object/nge_tusken_relics/serverobjects.lua")
+
+-- nge_collections1 (swg tre finish)
+includeFile("../custom_scripts/object/nge_collections1/serverobjects.lua")
+
+-- nge_collections2 (swg tre finish)
+includeFile("../custom_scripts/object/nge_collections2/serverobjects.lua")
+
+-- nge_collections3 (swg tre finish)
+includeFile("../custom_scripts/object/nge_collections3/serverobjects.lua")
+
+-- nge_collections4 (swg tre finish)
+includeFile("../custom_scripts/object/nge_collections4/serverobjects.lua")
+
+-- nge_npc_loot (swg tre finish)
+includeFile("../custom_scripts/object/nge_npc_loot/serverobjects.lua")
+
+-- nge_creatures3 (swg tre finish)
+includeFile("../custom_scripts/object/nge_creatures3/serverobjects.lua")

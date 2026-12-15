@@ -1,0 +1,613 @@
+-- Client templates (swg tre finish)
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_001 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_001.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_001, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_001.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_002 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_002.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_002, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_002.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_003 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_003.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_003, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_003.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_004 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_004.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_004, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_004.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_005 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_005.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_005, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_005.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_006 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_006.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_006, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_006.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_007 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_007.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_007, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_007.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_008 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_008.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_008, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_008.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_009 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_009.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_009, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_009.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_010 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_010.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_010, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_010.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_011 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_011.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_011, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_011.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_012 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_012.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_012, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_012.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_013 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_013.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_013, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_013.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_014 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_014.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_014, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_014.iff")
+
+object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_015 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_015.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_broken_lightsaber_hilt_015, "object/tangible/loot/creature_loot/collections/shared_broken_lightsaber_hilt_015.iff")
+
+object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_carbine = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_carbine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_carbine, "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_carbine.iff")
+
+object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_melee = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_melee.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_melee, "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_melee.iff")
+
+object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_pistol = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_pistol.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_pistol, "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_pistol.iff")
+
+object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_rifle = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_rifle.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_antique_rifle, "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_antique_rifle.iff")
+
+object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_oval_gem = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_oval_gem.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_oval_gem, "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_oval_gem.iff")
+
+object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_trilliant_gem = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_trilliant_gem.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_col_treasure_hunter_trilliant_gem, "object/tangible/loot/creature_loot/collections/shared_col_treasure_hunter_trilliant_gem.iff")
+
+object_tangible_loot_creature_loot_collections_shared_damind_shard_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_damind_shard_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_damind_shard_01, "object/tangible/loot/creature_loot/collections/shared_damind_shard_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_damind_shard_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_damind_shard_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_damind_shard_02, "object/tangible/loot/creature_loot/collections/shared_damind_shard_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_damind_shard_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_damind_shard_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_damind_shard_03, "object/tangible/loot/creature_loot/collections/shared_damind_shard_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_damind_shard_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_damind_shard_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_damind_shard_04, "object/tangible/loot/creature_loot/collections/shared_damind_shard_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_damind_shard_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_damind_shard_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_damind_shard_05, "object/tangible/loot/creature_loot/collections/shared_damind_shard_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_01, "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_02, "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_03, "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_04, "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_dooku_datadisk_05, "object/tangible/loot/creature_loot/collections/shared_dooku_datadisk_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_eralam_shard_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_eralam_shard_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_eralam_shard_01, "object/tangible/loot/creature_loot/collections/shared_eralam_shard_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_eralam_shard_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_eralam_shard_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_eralam_shard_02, "object/tangible/loot/creature_loot/collections/shared_eralam_shard_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_eralam_shard_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_eralam_shard_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_eralam_shard_03, "object/tangible/loot/creature_loot/collections/shared_eralam_shard_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_eralam_shard_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_eralam_shard_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_eralam_shard_04, "object/tangible/loot/creature_loot/collections/shared_eralam_shard_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_eralam_shard_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_eralam_shard_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_eralam_shard_05, "object/tangible/loot/creature_loot/collections/shared_eralam_shard_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t1_dark_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t1_dark_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t1_dark_trooper, "object/tangible/loot/creature_loot/collections/shared_imp_t1_dark_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t1_scout_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t1_scout_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t1_scout_trooper, "object/tangible/loot/creature_loot/collections/shared_imp_t1_scout_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t1_shock_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t1_shock_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t1_shock_trooper, "object/tangible/loot/creature_loot/collections/shared_imp_t1_shock_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t1_snow_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t1_snow_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t1_snow_trooper, "object/tangible/loot/creature_loot/collections/shared_imp_t1_snow_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t1_storm_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t1_storm_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t1_storm_trooper, "object/tangible/loot/creature_loot/collections/shared_imp_t1_storm_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t2_engineer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t2_engineer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t2_engineer, "object/tangible/loot/creature_loot/collections/shared_imp_t2_engineer.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t2_marine = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t2_marine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t2_marine, "object/tangible/loot/creature_loot/collections/shared_imp_t2_marine.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t2_officer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t2_officer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t2_officer, "object/tangible/loot/creature_loot/collections/shared_imp_t2_officer.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t2_pilot = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t2_pilot.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t2_pilot, "object/tangible/loot/creature_loot/collections/shared_imp_t2_pilot.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_maul = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_maul.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_maul, "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_maul.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_plagueis = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_plagueis.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_plagueis, "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_plagueis.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_sidious = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_sidious.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_sidious, "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_sidious.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_tyranus = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_tyranus.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_tyranus, "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_tyranus.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_vader = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_vader.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t3_darth_vader, "object/tangible/loot/creature_loot/collections/shared_imp_t3_darth_vader.iff")
+
+object_tangible_loot_creature_loot_collections_shared_imp_t3_royal_guard = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_imp_t3_royal_guard.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_imp_t3_royal_guard, "object/tangible/loot/creature_loot/collections/shared_imp_t3_royal_guard.iff")
+
+object_tangible_loot_creature_loot_collections_shared_jedi_holocron_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_jedi_holocron_01, "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_jedi_holocron_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_jedi_holocron_02, "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_jedi_holocron_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_jedi_holocron_03, "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_jedi_holocron_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_jedi_holocron_04, "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_jedi_holocron_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_jedi_holocron_05, "object/tangible/loot/creature_loot/collections/shared_jedi_holocron_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_kasha_shard_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_kasha_shard_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_kasha_shard_01, "object/tangible/loot/creature_loot/collections/shared_kasha_shard_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_kasha_shard_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_kasha_shard_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_kasha_shard_02, "object/tangible/loot/creature_loot/collections/shared_kasha_shard_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_kasha_shard_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_kasha_shard_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_kasha_shard_03, "object/tangible/loot/creature_loot/collections/shared_kasha_shard_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_kasha_shard_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_kasha_shard_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_kasha_shard_04, "object/tangible/loot/creature_loot/collections/shared_kasha_shard_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_kasha_shard_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_kasha_shard_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_kasha_shard_05, "object/tangible/loot/creature_loot/collections/shared_kasha_shard_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_luxum_shard_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_luxum_shard_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_luxum_shard_01, "object/tangible/loot/creature_loot/collections/shared_luxum_shard_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_luxum_shard_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_luxum_shard_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_luxum_shard_02, "object/tangible/loot/creature_loot/collections/shared_luxum_shard_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_luxum_shard_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_luxum_shard_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_luxum_shard_03, "object/tangible/loot/creature_loot/collections/shared_luxum_shard_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_luxum_shard_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_luxum_shard_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_luxum_shard_04, "object/tangible/loot/creature_loot/collections/shared_luxum_shard_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_luxum_shard_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_luxum_shard_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_luxum_shard_05, "object/tangible/loot/creature_loot/collections/shared_luxum_shard_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t1_assault_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t1_assault_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t1_assault_trooper, "object/tangible/loot/creature_loot/collections/shared_reb_t1_assault_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t1_battle_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t1_battle_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t1_battle_trooper, "object/tangible/loot/creature_loot/collections/shared_reb_t1_battle_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t1_marine_trooper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t1_marine_trooper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t1_marine_trooper, "object/tangible/loot/creature_loot/collections/shared_reb_t1_marine_trooper.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t1_pilot = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t1_pilot.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t1_pilot, "object/tangible/loot/creature_loot/collections/shared_reb_t1_pilot.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t2_engineer = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t2_engineer.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t2_engineer, "object/tangible/loot/creature_loot/collections/shared_reb_t2_engineer.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t2_fleet_cmdr = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t2_fleet_cmdr.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t2_fleet_cmdr, "object/tangible/loot/creature_loot/collections/shared_reb_t2_fleet_cmdr.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t2_int_operative = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t2_int_operative.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t2_int_operative, "object/tangible/loot/creature_loot/collections/shared_reb_t2_int_operative.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t2_starfighter_cmdr = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t2_starfighter_cmdr.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t2_starfighter_cmdr, "object/tangible/loot/creature_loot/collections/shared_reb_t2_starfighter_cmdr.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t3_chewbacca = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t3_chewbacca.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t3_chewbacca, "object/tangible/loot/creature_loot/collections/shared_reb_t3_chewbacca.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t3_han_solo = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t3_han_solo.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t3_han_solo, "object/tangible/loot/creature_loot/collections/shared_reb_t3_han_solo.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t3_luke_skywalker = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t3_luke_skywalker.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t3_luke_skywalker, "object/tangible/loot/creature_loot/collections/shared_reb_t3_luke_skywalker.iff")
+
+object_tangible_loot_creature_loot_collections_shared_reb_t3_princess_lea = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_reb_t3_princess_lea.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_reb_t3_princess_lea, "object/tangible/loot/creature_loot/collections/shared_reb_t3_princess_lea.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_01, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_02, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_03, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_04, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_05, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_06 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_06.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_06, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_06.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_07 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_07.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_07, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_07.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_08 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_08.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_08, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_08.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_09 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_09.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_09, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_09.iff")
+
+object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_10 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_10.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_shattered_shard_unknown_10, "object/tangible/loot/creature_loot/collections/shared_shattered_shard_unknown_10.iff")
+
+object_tangible_loot_creature_loot_collections_shared_sith_holocron_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_sith_holocron_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_sith_holocron_01, "object/tangible/loot/creature_loot/collections/shared_sith_holocron_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_sith_holocron_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_sith_holocron_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_sith_holocron_02, "object/tangible/loot/creature_loot/collections/shared_sith_holocron_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_sith_holocron_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_sith_holocron_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_sith_holocron_03, "object/tangible/loot/creature_loot/collections/shared_sith_holocron_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_sith_holocron_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_sith_holocron_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_sith_holocron_04, "object/tangible/loot/creature_loot/collections/shared_sith_holocron_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_sith_holocron_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_sith_holocron_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_sith_holocron_05, "object/tangible/loot/creature_loot/collections/shared_sith_holocron_05.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_dolovite_mask = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_dolovite_mask.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_dolovite_mask, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_dolovite_mask.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_hendanyn_mask = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_hendanyn_mask.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_hendanyn_mask, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_hendanyn_mask.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_mandalore_mask = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_mandalore_mask.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_mandalore_mask, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_mandalore_mask.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_sith_mask = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_sith_mask.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_sith_mask, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_sith_mask.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_01, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_01.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_02, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_02.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_03, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_03.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_04, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_04.iff")
+
+object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_treasure_hunter_stone_05, "object/tangible/loot/creature_loot/collections/shared_treasure_hunter_stone_05.iff")

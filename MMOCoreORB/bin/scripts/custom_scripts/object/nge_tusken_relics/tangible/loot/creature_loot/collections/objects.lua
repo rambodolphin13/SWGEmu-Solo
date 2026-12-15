@@ -1,0 +1,67 @@
+-- Client templates (swg tre finish)
+
+object_tangible_loot_creature_loot_collections_shared_tusken_bantha_braid = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_bantha_braid.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_bantha_braid, "object/tangible/loot/creature_loot/collections/shared_tusken_bantha_braid.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_bantha_tooth = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_bantha_tooth.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_bantha_tooth, "object/tangible/loot/creature_loot/collections/shared_tusken_bantha_tooth.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_bracelet = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_bracelet.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_bracelet, "object/tangible/loot/creature_loot/collections/shared_tusken_bracelet.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_gaderffi = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_gaderffi.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_gaderffi, "object/tangible/loot/creature_loot/collections/shared_tusken_gaderffi.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_hubba_gourd = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_hubba_gourd.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_hubba_gourd, "object/tangible/loot/creature_loot/collections/shared_tusken_hubba_gourd.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_massif_thorn = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_massif_thorn.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_massif_thorn, "object/tangible/loot/creature_loot/collections/shared_tusken_massif_thorn.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_metal = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_metal.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_metal, "object/tangible/loot/creature_loot/collections/shared_tusken_metal.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_sand = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_sand.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_sand, "object/tangible/loot/creature_loot/collections/shared_tusken_sand.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_spirit_mask = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_spirit_mask.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_spirit_mask, "object/tangible/loot/creature_loot/collections/shared_tusken_spirit_mask.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_talisman = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_talisman.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_talisman, "object/tangible/loot/creature_loot/collections/shared_tusken_talisman.iff")
+
+object_tangible_loot_creature_loot_collections_shared_tusken_womp_rat_tusk = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/loot/creature_loot/collections/shared_tusken_womp_rat_tusk.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_loot_creature_loot_collections_shared_tusken_womp_rat_tusk, "object/tangible/loot/creature_loot/collections/shared_tusken_womp_rat_tusk.iff")

@@ -1,0 +1,391 @@
+-- Client templates (swg tre finish)
+
+object_tangible_storyteller_prop_shared_pr_all_lair_webweaver = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_all_lair_webweaver.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_all_lair_webweaver, "object/tangible/storyteller/prop/shared_pr_all_lair_webweaver.iff")
+
+object_tangible_storyteller_prop_shared_pr_antenna = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_antenna.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_antenna, "object/tangible/storyteller/prop/shared_pr_antenna.iff")
+
+object_tangible_storyteller_prop_shared_pr_atf_sith_altar = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_atf_sith_altar.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_atf_sith_altar, "object/tangible/storyteller/prop/shared_pr_atf_sith_altar.iff")
+
+object_tangible_storyteller_prop_shared_pr_cave_egg_sac_cluster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_cave_egg_sac_cluster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_cave_egg_sac_cluster, "object/tangible/storyteller/prop/shared_pr_cave_egg_sac_cluster.iff")
+
+object_tangible_storyteller_prop_shared_pr_cave_mushroom_cluster = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_cave_mushroom_cluster.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_cave_mushroom_cluster, "object/tangible/storyteller/prop/shared_pr_cave_mushroom_cluster.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_21bmedical_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_21bmedical_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_21bmedical_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_21bmedical_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_4lom_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_4lom_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_4lom_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_4lom_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_droideka_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_droideka_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_droideka_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_droideka_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_lemedical_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_lemedical_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_lemedical_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_lemedical_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_powerdroid_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_powerdroid_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_powerdroid_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_powerdroid_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_probedroid_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_probedroid_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_probedroid_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_probedroid_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_r2_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_r2_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_r2_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_r2_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_r3_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_r3_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_r3_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_r3_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_r4_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_r4_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_r4_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_r4_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_r5_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_r5_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_r5_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_r5_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_droid_ra7_powerdown = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_droid_ra7_powerdown.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_droid_ra7_powerdown, "object/tangible/storyteller/prop/shared_pr_ch9_droid_ra7_powerdown.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_column_broken = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_column_broken.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_column_broken, "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_column_broken.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_column_complete = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_column_complete.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_column_complete, "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_column_complete.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_torch_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_torch_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_torch_01, "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_torch_01.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_torch_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_torch_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_torch_02, "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_torch_02.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_torture_table = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_torture_table.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_torture_table, "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_torture_table.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_zapper = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_zapper.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_exar_kun_zapper, "object/tangible/storyteller/prop/shared_pr_ch9_exar_kun_zapper.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_generator = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_generator.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_generator, "object/tangible/storyteller/prop/shared_pr_ch9_generator.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_landspeeder_xp34 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_landspeeder_xp34.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_landspeeder_xp34, "object/tangible/storyteller/prop/shared_pr_ch9_landspeeder_xp34.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_corellia_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_corellia_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_corellia_01, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_corellia_01.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_corellia_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_corellia_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_corellia_02, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_corellia_02.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_imp_strong = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_imp_strong.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_imp_strong, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_imp_strong.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_imp_weak = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_imp_weak.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_imp_weak, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_imp_weak.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_reb_strong = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_reb_strong.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_reb_strong, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_reb_strong.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_reb_weak = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_reb_weak.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_military_reb_weak, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_military_reb_weak.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_naboo_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_naboo_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_naboo_01, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_naboo_01.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_naboo_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_naboo_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_naboo_02, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_naboo_02.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_pillar_tatooine_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_pillar_tatooine_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_pillar_tatooine_01, "object/tangible/storyteller/prop/shared_pr_ch9_pillar_tatooine_01.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_scaffolding_short = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_scaffolding_short.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_scaffolding_short, "object/tangible/storyteller/prop/shared_pr_ch9_scaffolding_short.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_scaffolding_tall = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_scaffolding_tall.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_scaffolding_tall, "object/tangible/storyteller/prop/shared_pr_ch9_scaffolding_tall.iff")
+
+object_tangible_storyteller_prop_shared_pr_ch9_worklamp = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_ch9_worklamp.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_ch9_worklamp, "object/tangible/storyteller/prop/shared_pr_ch9_worklamp.iff")
+
+object_tangible_storyteller_prop_shared_pr_edb_all_meat_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_edb_all_meat_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_edb_all_meat_s01, "object/tangible/storyteller/prop/shared_pr_edb_all_meat_s01.iff")
+
+object_tangible_storyteller_prop_shared_pr_emperor_statue = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_emperor_statue.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_emperor_statue, "object/tangible/storyteller/prop/shared_pr_emperor_statue.iff")
+
+object_tangible_storyteller_prop_shared_pr_eqp_bacta_tank_lg = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_eqp_bacta_tank_lg.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_eqp_bacta_tank_lg, "object/tangible/storyteller/prop/shared_pr_eqp_bacta_tank_lg.iff")
+
+object_tangible_storyteller_prop_shared_pr_eqp_bones_must_monster_jaw_large = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_eqp_bones_must_monster_jaw_large.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_eqp_bones_must_monster_jaw_large, "object/tangible/storyteller/prop/shared_pr_eqp_bones_must_monster_jaw_large.iff")
+
+object_tangible_storyteller_prop_shared_pr_eqp_wookiee_gravestone_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_eqp_wookiee_gravestone_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_eqp_wookiee_gravestone_s01, "object/tangible/storyteller/prop/shared_pr_eqp_wookiee_gravestone_s01.iff")
+
+object_tangible_storyteller_prop_shared_pr_eqp_wookiee_gravestone_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_eqp_wookiee_gravestone_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_eqp_wookiee_gravestone_s02, "object/tangible/storyteller/prop/shared_pr_eqp_wookiee_gravestone_s02.iff")
+
+object_tangible_storyteller_prop_shared_pr_eqp_wookiee_gravestone_s03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_eqp_wookiee_gravestone_s03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_eqp_wookiee_gravestone_s03, "object/tangible/storyteller/prop/shared_pr_eqp_wookiee_gravestone_s03.iff")
+
+object_tangible_storyteller_prop_shared_pr_escape_pod = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_escape_pod.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_escape_pod, "object/tangible/storyteller/prop/shared_pr_escape_pod.iff")
+
+object_tangible_storyteller_prop_shared_pr_escape_pod_door = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_escape_pod_door.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_escape_pod_door, "object/tangible/storyteller/prop/shared_pr_escape_pod_door.iff")
+
+object_tangible_storyteller_prop_shared_pr_humanoid_bone_pile = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_humanoid_bone_pile.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_humanoid_bone_pile, "object/tangible/storyteller/prop/shared_pr_humanoid_bone_pile.iff")
+
+object_tangible_storyteller_prop_shared_pr_item_burning_man = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_item_burning_man.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_item_burning_man, "object/tangible/storyteller/prop/shared_pr_item_burning_man.iff")
+
+object_tangible_storyteller_prop_shared_pr_item_wookiee_stick = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_item_wookiee_stick.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_item_wookiee_stick, "object/tangible/storyteller/prop/shared_pr_item_wookiee_stick.iff")
+
+object_tangible_storyteller_prop_shared_pr_kash_imprv_streetlamp_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_kash_imprv_streetlamp_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_kash_imprv_streetlamp_s01, "object/tangible/storyteller/prop/shared_pr_kash_imprv_streetlamp_s01.iff")
+
+object_tangible_storyteller_prop_shared_pr_kash_imprv_streetlamp_s02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_kash_imprv_streetlamp_s02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_kash_imprv_streetlamp_s02, "object/tangible/storyteller/prop/shared_pr_kash_imprv_streetlamp_s02.iff")
+
+object_tangible_storyteller_prop_shared_pr_kashyyyk_cave_plant = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_kashyyyk_cave_plant.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_kashyyyk_cave_plant, "object/tangible/storyteller/prop/shared_pr_kashyyyk_cave_plant.iff")
+
+object_tangible_storyteller_prop_shared_pr_loveday_flowers = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_loveday_flowers.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_loveday_flowers, "object/tangible/storyteller/prop/shared_pr_loveday_flowers.iff")
+
+object_tangible_storyteller_prop_shared_pr_loveday_fountain = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_loveday_fountain.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_loveday_fountain, "object/tangible/storyteller/prop/shared_pr_loveday_fountain.iff")
+
+object_tangible_storyteller_prop_shared_pr_palette_food = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_palette_food.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_palette_food, "object/tangible/storyteller/prop/shared_pr_palette_food.iff")
+
+object_tangible_storyteller_prop_shared_pr_palette_supply_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_palette_supply_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_palette_supply_01, "object/tangible/storyteller/prop/shared_pr_palette_supply_01.iff")
+
+object_tangible_storyteller_prop_shared_pr_palette_supply_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_palette_supply_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_palette_supply_02, "object/tangible/storyteller/prop/shared_pr_palette_supply_02.iff")
+
+object_tangible_storyteller_prop_shared_pr_palette_supply_03 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_palette_supply_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_palette_supply_03, "object/tangible/storyteller/prop/shared_pr_palette_supply_03.iff")
+
+object_tangible_storyteller_prop_shared_pr_palette_supply_04 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_palette_supply_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_palette_supply_04, "object/tangible/storyteller/prop/shared_pr_palette_supply_04.iff")
+
+object_tangible_storyteller_prop_shared_pr_palette_supply_05 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_palette_supply_05.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_palette_supply_05, "object/tangible/storyteller/prop/shared_pr_palette_supply_05.iff")
+
+object_tangible_storyteller_prop_shared_pr_scarecrow_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_scarecrow_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_scarecrow_01, "object/tangible/storyteller/prop/shared_pr_scarecrow_01.iff")
+
+object_tangible_storyteller_prop_shared_pr_scarecrow_02 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_scarecrow_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_scarecrow_02, "object/tangible/storyteller/prop/shared_pr_scarecrow_02.iff")
+
+object_tangible_storyteller_prop_shared_pr_streetlamp_small_01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_streetlamp_small_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_streetlamp_small_01, "object/tangible/storyteller/prop/shared_pr_streetlamp_small_01.iff")
+
+object_tangible_storyteller_prop_shared_pr_thm_all_impl_banner_freestand_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_thm_all_impl_banner_freestand_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_thm_all_impl_banner_freestand_s01, "object/tangible/storyteller/prop/shared_pr_thm_all_impl_banner_freestand_s01.iff")
+
+object_tangible_storyteller_prop_shared_pr_thm_all_rebl_banner_freestand_s01 = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_thm_all_rebl_banner_freestand_s01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_thm_all_rebl_banner_freestand_s01, "object/tangible/storyteller/prop/shared_pr_thm_all_rebl_banner_freestand_s01.iff")
+
+object_tangible_storyteller_prop_shared_pr_yoda_fountain = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/storyteller/prop/shared_pr_yoda_fountain.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_storyteller_prop_shared_pr_yoda_fountain, "object/tangible/storyteller/prop/shared_pr_yoda_fountain.iff")

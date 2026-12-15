@@ -4,6 +4,73 @@
 
 hoth_world = {
 	lairSpawns = {
+		-- nge_planet_npcs start
+		{
+			lairTemplateName = "hoth_snowtrooper_patrol",
+			spawnLimit = -1,
+			minDifficulty = 5,
+			maxDifficulty = 500,
+			numberToSpawn = 10,
+			weighting = 8,
+			size = 25
+		},
+		{
+			lairTemplateName = "hoth_imperial_scouting_party",
+			spawnLimit = -1,
+			minDifficulty = 5,
+			maxDifficulty = 500,
+			numberToSpawn = 6,
+			weighting = 4,
+			size = 25
+		},
+		{
+			lairTemplateName = "hoth_probe_droids",
+			spawnLimit = -1,
+			minDifficulty = 5,
+			maxDifficulty = 500,
+			numberToSpawn = 8,
+			weighting = 6,
+			size = 25
+		},
+		{
+			lairTemplateName = "hoth_rebel_patrol",
+			spawnLimit = -1,
+			minDifficulty = 5,
+			maxDifficulty = 500,
+			numberToSpawn = 10,
+			weighting = 7,
+			size = 25
+		},
+		{
+			lairTemplateName = "hoth_rebel_squad",
+			spawnLimit = -1,
+			minDifficulty = 5,
+			maxDifficulty = 500,
+			numberToSpawn = 6,
+			weighting = 4,
+			size = 25
+		},
+		-- nge_planet_npcs end
+		-- nge_creatures3 start
+		{
+			lairTemplateName = "hoth_wampa_lair",
+			spawnLimit = -1,
+			minDifficulty = 5,
+			maxDifficulty = 500,
+			numberToSpawn = 10,
+			weighting = 10,
+			size = 25
+		},
+		{
+			lairTemplateName = "hoth_cracktooth_narglatch_group",
+			spawnLimit = -1,
+			minDifficulty = 5,
+			maxDifficulty = 500,
+			numberToSpawn = 12,
+			weighting = 12,
+			size = 25
+		},
+		-- nge_creatures3 end
 		{
 			lairTemplateName = "hoth_tauntaun_herd",
 			spawnLimit = -1,

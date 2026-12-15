@@ -1,0 +1,16 @@
+-- nge_tusken_relics: written by swg tre finish
+
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/collection/objects.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/collection/rare_rifle_tusken_king.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/objects.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_bantha_braid.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_bantha_tooth.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_bracelet.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_gaderffi.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_hubba_gourd.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_massif_thorn.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_metal.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_sand.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_spirit_mask.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_talisman.lua")
+includeFile("../custom_scripts/object/nge_tusken_relics/tangible/loot/creature_loot/collections/tusken_womp_rat_tusk.lua")

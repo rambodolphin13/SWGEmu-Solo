@@ -1,0 +1,7 @@
+-- Written by swg tre finish (nge_npc_loot); body from empty (no MTG or like template)
+
+object_tangible_loot_npc_loot_pearl_generic = object_tangible_loot_npc_loot_shared_pearl_generic:new {
+
+}
+
+ObjectTemplates:addTemplate(object_tangible_loot_npc_loot_pearl_generic, "object/tangible/loot/npc_loot/pearl_generic.iff")

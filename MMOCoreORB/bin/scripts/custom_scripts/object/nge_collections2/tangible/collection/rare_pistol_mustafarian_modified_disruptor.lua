@@ -1,0 +1,7 @@
+-- Written by swg tre finish (nge_collections2); body from MTG rare_pistol_mustafarian_modified_disruptor.lua
+
+object_tangible_collection_rare_pistol_mustafarian_modified_disruptor = object_tangible_collection_shared_rare_pistol_mustafarian_modified_disruptor:new {
+gameObjectType = 8211,
+}
+
+ObjectTemplates:addTemplate(object_tangible_collection_rare_pistol_mustafarian_modified_disruptor, "object/tangible/collection/rare_pistol_mustafarian_modified_disruptor.iff")
