@@ -97,3 +97,27 @@ python tests/loadout-faults.py <DevKit>/scenarios/companion/loadouts.json <scrat
 In a private Clang VFS overlay, map only the server's `managers/companion/CompanionLoadouts.h` to the generated header. Recompile `AccountCompanionManager.cpp`, link the sandbox server and run `<scratch>/loadout-failures.json` with `--sandbox <name> --as codex`. Never put this header in the checkout or deploy the test build.
 
 The fixture requests an invalid destination arrangement at each of three moves in both directions. It checks that the real container operation actually detached the item, then checks original object membership, slot placement, encumbrance and maximum attributes after rollback. The final probe blocks the return to hand too. The item must be in the companion's inventory, the player must get a warning and the regular switch must work afterward. The original loadout scenario then tests the same-name replacement and cleans up the test items.
+
+### Crash during companion rewards
+
+Use only an isolated disposable `codex-pay43` sandbox. This drill deliberately terminates its Core3 process without a shutdown save. Keep the test build away from live and other sandboxes. The fixture uses a human novice medic and brawler, the XP settings in `20261215-135003-pre-nge-stage`, `TaskTimeScale = 0.035` and `TaskRewardScale = 0.10`. Each 30-minute job takes 63 seconds. Use the same `--sandbox codex-pay43 --as codex` tester throughout.
+
+1. Run `companion/payout-prepare` with the ordinary server. Verify both jobs are away. Check recent actions, then immediately stop that sandbox cleanly. Leave the saved database in place for the entire drill.
+2. Run `python tests/payout-probe.py <private-build-directory>` from this directory. In the private build only, compile the generated `AccountCompanionManager.cpp` in place of the companion manager translation unit, using a Clang VFS overlay. Link and install the test server in the stopped sandbox. Wait until both assignments are due.
+3. For each row below, start the same sandbox, check recent actions and confirm the test binary digest. In its private bin directory exclusively create a one-line `payout.cut` with the specified contents. Run `companion/payout-login`. The owner login resumes expired assignments. An interrupted client check is expected. Count a cut only if the matching row in `bin/log/payout-proof.tsv` ends in `cut`, the marker was consumed and the sandbox service exited with status 86. Stop the drill on any mismatch.
+
+| File contents | Interruption |
+| --- | --- |
+| `Testcodexcare cleared` | Cleared assignment fields, before rewards |
+| `Testcodexcare xp` | Combat XP credited, before trust |
+| `Testcodexbrawl resource` | First hunting resource transferred |
+| `Testcodexbrawl reported` | XP, resources, trust and report written in memory |
+
+4. Start without a marker, run `companion/payout-recover`, save via a clean sandbox stop, start and run it again. Keep the trace with the second report. Run `python tests/check-payout-recovery.py <payout-proof.tsv>`. This checks that the original task and starting balances returned between attempts, every resource is accounted for, and the last restart kept the same stacks by object ID without running the payout again.
+5. Separately, test an assignment without an intervening manual save. After checking recent actions, set the one-shot marker to `Testcodexcare reported` and run `companion/payout-timer`. Wait for the actual timer and verify the cut. Restart without a marker and run `companion/payout-story` to require one chapter advancement, 572 total Combat XP, six trust and a matching report. Keep the additional trace separately. Compare the result with the last completed world save.
+
+6. If the dashboard shows a complete rollback to the prior patrol with the chapter available again, run `companion/payout-retry` without a marker and then `companion/payout-story`. Keep the failed recovery result and the uninterrupted control as separate reports.
+
+The probe checks the absolute executable and working directory before acting. Its exit affects the server process, leaving the private database service running. A caught exception that lets the process continue and save partial work is a different failure mode (SWG-043).
+
+On 2026-12-15 the saved patrol and hunt recovered once across all four cuts. The accelerated story mission ran entirely between saves and rolled back to the previous patrol after the fifth cut (SWG-100). These results apply to the tested save boundaries. The 63-second timer does not measure how often normal-length missions encounter this window.
