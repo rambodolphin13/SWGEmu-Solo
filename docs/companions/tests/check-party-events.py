@@ -1,0 +1,155 @@
+"""Cross-check ordering, object IDs, charge use and costs in SWG-077 sandbox runs.
+
+Pass one or more DevKit/state/tests/<run> directories. The scenario's own
+required expectations must already have passed. Reads only the event reports.
+"""
+
+import argparse
+import json
+from pathlib import Path
+import re
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def alt(owner, suffix):
+    # DevKit's character_name() caps generated tester and alt names at 15 letters.
+    return (owner + suffix)[:15]
+
+
+def multi_attacker(events, owner):
+    def marker(text):
+        matches = [e['i'] for e in events if e['kind'] == 'system' and e['text'] == text]
+        require(matches, f'missing order: {text}')
+        return matches[0]
+
+    regroup = marker('Companions regrouping: 2.')
+    focus = marker('Companions focusing: 2.')
+    holds = [e['i'] for e in events if e['kind'] == 'system' and e['text'] == 'Companions holding position: 2.']
+    require(len(holds) == 2 and holds[0] < marker('Companions focusing: 1.') < holds[1] < regroup < focus,
+            'expected Hold, single focus, Hold, regroup and party focus in order')
+    # Posture and status announcements also use combat events, without a defender.
+    fighting = [e for e in events if e['kind'] == 'combat' and e.get('defender') and e.get('defenderName')]
+
+    def incoming(enemy, target):
+        hits = [e for e in fighting if e['attackerName'].endswith(':' + enemy)
+                and e['defenderName'].partition(' ')[0] == target and holds[1] < e['i'] < regroup]
+        require(hits, f'no attack on {target} by {enemy} during the second Hold')
+        return hits[-1]
+
+    first = incoming('bantha', alt(owner, 'marks'))
+    other = incoming('dewback', owner)
+    require(first['attacker'] != other['attacker'], 'two attacker IDs required')
+    require(not any(e['kind'] == 'combatAction' and e['attacker'] == first['defender']
+                    and first['i'] < e['i'] < regroup for e in events), 'ally was fighting back before regroup')
+    # A successful taunt may have no combat spam. A later hit or /roles can
+    # already be on the next target. The action carries the actual target ID.
+    actions = [e for e in events if e['kind'] == 'combatAction']
+    ids = {e['attacker'] for e in actions if e['attackerName'] == alt(owner, 'brawl')}
+    require(len(ids) == 1, 'expected one brawler identity during combat')
+    tank = [e for e in actions if e['attacker'] in ids]
+    require(regroup < tank[0]['i'] < focus, 'tank did not wait for regroup')
+    require(tank[0]['defender'] == first['attacker'], 'first action did not protect the hurt ally')
+    require(any(e['attacker'] == other['attacker'] and e['defender'] == other['defender']
+                and regroup < e['i'] < focus for e in fighting), 'owner threat no longer active')
+    directed = [e for e in tank if e['i'] > focus]
+    require(directed and directed[0]['defender'] == other['attacker'],
+            'first action after focus did not engage the other attacker')
+    return f"first tank target {first['attacker']}, then {other['attacker']} under focus"
+
+
+def competing_medics(events, owner):
+    treatments = []
+    supplies = {alt(owner, suffix): [] for suffix in ('care', 'aid')}
+    brawler = alt(owner, 'brawl')
+    for event in events:
+        if event['kind'] == 'sui':
+            text = event['text']
+            for medic, inventory in supplies.items():
+                if f"{medic}'s gear and inventory" in text:
+                    packs = [line.strip() for line in text.split('|') if 'Carrying: Small Stimpack' in line]
+                    inventory.append(packs)
+        if event['kind'] != 'system':
+            continue
+        m = re.fullmatch(r'(\w+) (heals|tends) (\w+) for (\d+)\.', event['text'])
+        if m:
+            require(m[2] == 'heals' and int(m[4]) > 0, 'unexpected fallback or empty treatment')
+            treatments.append((m[1], m[3], event['ms']))
+    require(len(treatments) == 4, f'expected four treatments, got {treatments}')
+    for pair in (treatments[:2], treatments[2:]):
+        require({t[0] for t in pair} == set(supplies), 'expected both medics in each round')
+        require({t[1] for t in pair} == {brawler, 'you'}, 'same patient twice')
+        require(pair[1][2] - pair[0][2] < 5000, 'treatments crossed a full healer cooldown')
+    require(treatments[2][1] == brawler, 'wrong patient for the first final dose')
+    pack = 'Carrying: Small Stimpack (System Generated)'
+    for medic, inventory in supplies.items():
+        require(inventory == [[], [pack + ' (2 charges)'], [pack + ' (1 charge)'], []],
+                f'wrong supply history for {medic}: {inventory}')
+    return ', '.join(f'{medic} to {patient} at {ms} ms' for medic, patient, ms in treatments)
+
+
+def training_stale(events, owner):
+    student = alt(owner, 'study')
+    pages = []
+    answers = []
+    balances = []
+    points = []
+    unarmed = []
+    purchases = []
+    for event in events:
+        text = event.get('text', '')
+        if event['kind'] == 'step':
+            m = re.match(r'SUI (\d+) picked 0 Learn Unarmed I:', text)
+            if m:
+                answers.append(int(m[1]))
+        elif event['kind'] == 'system' and text.startswith(f'{student} learned Unarmed I:'):
+            purchases.append(text)
+        elif event['kind'] == 'sui':
+            if f'Train {student}?' in text:
+                pages.append(event['page'])
+            m = re.search(r'Cash Credits:\s*(\d+)\s+Bank Credits:\s*(\d+)', text)
+            if m:
+                balances.append(tuple(map(int, m.groups())))
+            m = re.search(r'Progress and training .*?has (\d+) skill points', text)
+            if m:
+                points.append(int(m[1]))
+                xp = re.search(r'Unarmed Combat XP: (\d+)\.', text)
+                require(xp, 'missing Unarmed XP in progress window')
+                unarmed.append(int(xp[1]))
+    require(len(pages) == len(set(pages)) == 4, f'expected four distinct confirmations, got {pages}')
+    require(answers == [pages[0], pages[1], pages[3], pages[2]], f'wrong dialogs answered: {answers}')
+    require(len(purchases) == 1, 'expected exactly one learned skill')
+    require(unarmed == [2000] * 4 + [1000] * 2, f'unexpected Unarmed XP balances: {unarmed}')
+    require(len(points) == 6 and points == [points[0]] * 4 + [points[0] - 2] * 2,
+            f'unexpected skill point deltas: {points}')
+    require(len(balances) == 8 and sum(balances[0]) >= 1000 and balances == [balances[0]] * 2 + [(600, 399)] * 2 +
+            [(600, 400), (0, 0)] + [balances[0]] * 2, f'unexpected balances: {balances}')
+    return f'answered pages {answers}, one lesson, 1000 XP, two skill points, 600 cash and 400 bank'
+
+
+CHECKS = {'multi-attacker': multi_attacker, 'competing-medics': competing_medics,
+          'training-stale': training_stale}
+
+
+def check(folder):
+    report = json.loads((folder / 'report.json').read_text(encoding='utf-8'))
+    require(report['target'].startswith('sandbox:') and report['ok'] and report['matched'] > 0,
+            'expected a passing sandbox report with matched expectations')
+    scenario = report['scenario'].split('/')[-1]
+    require(scenario in CHECKS, f'unsupported scenario {scenario}')
+    with (folder / 'events.jsonl').open(encoding='utf-8') as handle:
+        events = [json.loads(line) for line in handle if line.strip()]
+    return CHECKS[scenario](events, report['character'])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('runs', nargs='+', type=Path)
+    for run in parser.parse_args().runs:
+        try:
+            print(run.name, check(run))
+        except (KeyError, ValueError, OSError) as error:
+            parser.error(f'{run.name}: {error}')

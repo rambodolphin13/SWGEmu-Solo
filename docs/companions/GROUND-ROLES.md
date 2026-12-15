@@ -1,16 +1,16 @@
 # Ground companion roles and training
 
-SWG-077 · Private server tests · December 15, 2026
+SWG-077, SWG-085, SWG-087 and SWG-089 · Private server tests · December 15, 2026
 
 Use `/companion roles` to see what your active companions are doing. During a fight, each line includes the current target and distance in metres. A medic can also be a tank, a ranged fighter or a melee fighter.
 
 ## Set up the party
 
-- **Tank** — Turn on Tanking under Behavior for a companion with a learned threat ability. The tank looks for enemies attacking nearby group members and gives priority to whoever has the lowest fraction of health. The owner gets a slight preference on close calls. The tank avoids pulling an enemy off another account companion that is already tanking.
+- **Tank** — Turn on Tanking under Behavior for a companion with a learned threat ability. The tank looks for enemies attacking nearby group members, even when an ally has stopped fighting back. It protects whoever has the lowest fraction of health. The owner gets a slight preference on close calls. The tank avoids pulling an enemy off another account companion that is already tanking.
 - **Ranged** — Equip the companion through Gear and inventory. Outdoors, a ranged companion without tank duty tries to leave room between itself and the enemy. It aims for about 10–16 metres, adjusted for its equipment, and tolerates a three-metre gap before backing up again. It uses ordinary pathfinding and skips the backstep if the destination exceeds the owner's distance setting or involves a steep drop or climb. Indoors it uses normal combat movement.
 - **Medic** — Enable healing and give the companion medicine it can use. A medic first looks for an incapacitated ally it can stabilize, then anyone at or below 25% of recoverable health or action. Revives, bleeding and cures come before routine injury care. The personal **Heal at** setting applies to routine care and defaults to 80%. Wounds reduce the recoverable pool. Injury stims cannot repair wounds or treat a Mind-only incap.
 
-The medic checks the patient's condition and its own supplies again before spending a charge. A brief patient cooldown gives other medics a chance to move on. A companion that knows Tend Damage can still help without a suitable stim.
+The medic checks the patient's condition and its own supplies again before spending a charge. A brief patient cooldown gives other medics a chance to move on. A companion that knows Tend Damage can still help without a suitable stim. **Gear and inventory** shows remaining charges on carried medicine. A stim, cure pack or revive kit leaves the stored character's inventory when the medic uses its last charge.
 
 [Ground orders](GROUND-ORDERS.md) still take precedence. Hold and retreat suspend attacks. Focus selects the enemy for the party. Regroup resumes normal behavior. A nearby medic can still help while holding.
 
@@ -36,7 +36,24 @@ Use a disposable sandbox, a funded tester and a fresh novice for the progression
 | `companion/roles` | The enemy attacks the owner first, turns to the tank after regroup, and the marksman moves away and earns pistol XP. |
 | `companion/triage` | The medic ignores a wound-only deficit, treats action damage, stabilizes a health incap and earns Medical XP. |
 | `companion/progression` | Check the owner's two balance windows in the event log. Canceling is free. One confirmed lesson costs 1,000 credits, 1,000 Unarmed XP and two points. The next window offers Unarmed II. |
+| `companion/multi-attacker` | The owner and the injured marksman are each under attack. Hold stops the marksman from fighting back. Regroup releases the tank, whose first action targets the marksman's attacker. Focus then directs it to the owner's attacker. |
+| `companion/competing-medics` | Two medics split two injuries. On the last doses they first see only one patient. The second medic still has a dose for the next injury. Both packs go from two charges to one to absent. |
+| `companion/training-stale` | Keep a confirmation open while calling the student, while dropping to 999 credits, and while completing another copy of the same lesson. The owner pays exactly once. |
 | [Combat decisions](tests/ground-combat.cpp) | Standalone C++17 assertions for health fractions, tank exclusion, spacing, leash and coincident positions. |
+
+### Check the three party scenarios
+
+Use a fresh sandbox with default behaviors, an untrained `study` brawler, a tester with at least 1,000 credits and no generated Small Stimpacks. The scenarios create their alts. Run from the project root with the rebuilt server and headless client. Supply your own `$actor`, `$sandbox` and `$clientRoot`. The last command takes the three report directories printed by the runner.
+
+```powershell
+$env:SWG_ACTOR = $actor
+DevKit/swg.cmd test run companion/competing-medics companion/multi-attacker companion/training-stale --sandbox $sandbox --client-root $clientRoot --as $actor
+python -B SWGEmu-Solo/docs/companions/tests/check-party-events.py $medicRun $tankRun $trainingRun
+```
+
+The [event checker](tests/check-party-events.py) verifies the tank's actual target IDs, the treatment order and inventory counts, and the confirmation page IDs, balances, XP and skill points. An opening taunt can draw attention before any damage text or role report appears. The headless client's `combatAction` event records the first defender of a targeted action. The training test uses `since: mark` with a named SUI match to answer a dialog left open across commands.
+
+The training scenario changes the sandbox tester's cash and bank balances temporarily, then restores both before answering the duplicate. The student keeps the lesson. Use a fresh restore to repeat it or recover from an interrupted run.
 
 ## Private results
 
@@ -44,4 +61,21 @@ The final build `c77ed90c37a6` on `codex-roles77` passed 61/61 gameplay checks w
 
 A separate restart check passed 6/6. The companion panel still showed Unarmed II with 1,000 of 5,000 XP. Unarmed I was no longer offered. The owner's balances persisted, and the trained companion could be called, checked with `/companion roles` and stored.
 
-The group priority math has standalone coverage. A fight with several simultaneous attackers, competing medics using their final charges and a training confirmation left open during a summon still need gameplay checks. The headless client's next command moves its event cursor past the old dialog.
+On `codex-party77`, a second fight with Tanking switched off passed 32/32 checks. The same brawler assisted the owner against the dewback. With Tanking on, the first taunt targeted the bantha attacking the injured marksman. A later role report could already show the dewback.
+
+Holding the marksman again during the fight exposed a separate problem. The bantha kept attacking the marksman after the marksman's own target list emptied. The tank only saw the dewback. With the incoming threat check, that case went from 34/35 to 35/35. The variant with the marksman fighting back passed 31/31.
+
+Before the inventory fix, both packs remained visible with zero charges until server restart. Both call orders passed 48/48 after the fix, including a 550 ms stagger on the second call. The inventory check after restart passed 5/5. These runs used stims. The cure and revive paths share the same final-dose code and have no separate gameplay result here.
+
+A separate C++ stress check gave two medics the same injury assessment and one dose each. It used the actual assessment, healing and medicine-lock methods with test doubles for the engine, inventory, patient and cooldowns. In 2,000 synchronized trials each patient received one heal. Only the treating medic used a dose, paid the Mind cost and earned XP. With the patient cooldown omitted in the test harness, both medics spent a dose in all 250 control trials.
+
+### Fresh restore on December 15
+
+Server `3bf84cb5c2de` included `c4a7966a6c` and `f4ccdedd8b`. The test client included `20df2fede8`. DevKit `5d5f90c` ran against a fresh copy of `20261215-135003-pre-nge-stage` in `codex-party77`. All three event audits passed. The runner reported 120 checks passed, including 119 matched required expectations.
+
+| Scenario | Passed | Evidence |
+|---|---:|---|
+| Competing medics | 48/48 | The opening treatments came 73 ms apart. The medics treated different patients in each round. Neither pack remained. |
+| Multiple attackers | 35/35 | The held marksman had 68% health. The brawler targeted the bantha 418 ms after regroup. It then acted on the dewback under focus. |
+| Stale confirmations | 37/37 | Four distinct confirmation pages. Calling the student and dropping to 999 credits both blocked payment. The newer of two quotes spent 600 cash, 400 bank, two points and 1,000 XP. The older one could not buy the lesson again after funds were restored. |
+| Separate restart probe | 9/9 | The student kept Unarmed I, the two-point deduction and 1,000 remaining Unarmed XP. Both original owner balances and both empty medicine slots persisted. |
