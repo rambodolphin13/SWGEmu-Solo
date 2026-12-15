@@ -19,6 +19,7 @@ class LoginClient;
 
 class LoginSession : public Mutex, public Runnable, public Logger, public Object {
 	Condition sessionFinalized;
+	bool finalized; // SWG-040: set under the lock, so a completion before run() waits is not lost
 
 	uint32 accountID;
 	String sessionID;
@@ -54,6 +55,7 @@ public:
 
 	void signalCompletion() {
 		lock();
+		finalized = true;
 		sessionFinalized.signal(this);
 		unlock();
 	}

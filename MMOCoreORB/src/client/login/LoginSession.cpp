@@ -21,6 +21,7 @@ LoginSession::LoginSession(const String& username, const String& password) : Log
 	loginThread = nullptr;
 
 	accountID = 0;
+	finalized = false;
 	sessionID = "";
 	lastError = "";
 	lastErrorCode = 0;
@@ -78,7 +79,9 @@ void LoginSession::run() {
 	lock();
 	Time timeout;
 	timeout.addMiliTime(ClientCore::getLoginTimeout() * 1000);
-	bool timedOut = (sessionFinalized.timedWait(this, &timeout) != 0);
+	bool timedOut = false;
+	while (!finalized && !timedOut) // SWG-040: the server's packets may all be handled before this wait starts
+		timedOut = (sessionFinalized.timedWait(this, &timeout) != 0);
 	unlock();
 
 	if (timedOut) {

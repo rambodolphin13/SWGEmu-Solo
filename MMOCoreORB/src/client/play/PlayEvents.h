@@ -5,6 +5,9 @@
  * that appeared, and command result, in order. The play action waits on this to check expectations.
  * Each event is also printed as one JSON line starting with "@@EV " when echo is on, so a driver
  * (the DevKit's `swg test`) can read them from stdout between the ordinary log lines.
+ * SWG-023: with CORE3_EVENTS_FD=<n> in the environment the event lines go to that descriptor instead, written whole
+ * under this class's mutex, so log lines from other threads can never split one. The kit looks for that name in
+ * the binary before it asks for it; an older client keeps writing to stdout.
  */
 
 #ifndef PLAYEVENTS_H_
@@ -12,6 +15,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cerrno>
+#include <cstdlib>
 #include <cstring>
 #include <cmath>
 #include <condition_variable>
@@ -21,6 +26,7 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include <unistd.h>
 
 #include "system/lang.h"
 #include "engine/util/JSONSerializationType.h"
@@ -51,9 +57,34 @@ class PlayEvents {
 	std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 	bool echo = false;
 	bool echoObjects = false;
+	int eventsFd = eventsFdFromEnv();
 	uint32 objectSeq = 0;
 	std::map<int, uint64> shipIds;
 	std::map<std::string, std::string> vars;
+
+	static int eventsFdFromEnv() {
+		const char* v = getenv("CORE3_EVENTS_FD");
+		if (v == nullptr || *v == 0)
+			return -1;
+		char* end = nullptr;
+		long fd = strtol(v, &end, 10);
+		return (*end == 0 && fd > 2 && fd < 1024) ? (int)fd : -1;
+	}
+
+	// One event line, all of it, on the events descriptor. Called with the mutex held.
+	void writeEvent(const std::string& line) {
+		const char* p = line.data();
+		size_t left = line.size();
+		while (left > 0) {
+			ssize_t n = ::write(eventsFd, p, left);
+			if (n < 0 && errno == EINTR)
+				continue;
+			if (n <= 0)
+				return; // the reader is gone: nothing useful left to do with the event line
+			p += n;
+			left -= (size_t)n;
+		}
+	}
 
 public:
 	uint64 self = 0;
@@ -79,7 +110,11 @@ public:
 		ev["ms"] = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
 		bool quiet = !echoObjects && (strcmp(kind, "object") == 0 || strcmp(kind, "name") == 0 || strcmp(kind, "gone") == 0);
 		if (echo && !quiet) {
-			std::cout << "@@EV " << ev.dump(-1, ' ', false, JSONSerializationType::error_handler_t::replace) << std::endl;
+			std::string line = "@@EV " + ev.dump(-1, ' ', false, JSONSerializationType::error_handler_t::replace);
+			if (eventsFd >= 0)
+				writeEvent(line + "\n");
+			else
+				std::cout << line << std::endl;
 		}
 		events.push_back(std::move(ev));
 		changed.notify_all();

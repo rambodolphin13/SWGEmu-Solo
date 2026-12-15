@@ -182,9 +182,10 @@ void LoginPacketHandler::handleEnumerateCharacterId(Message* pack) {
 	if (loginSession == nullptr)
 		return;
 
+	// SWG-040: no loginComplete() here. Packets are handled as separate tasks, so LoginClientToken (the account ID)
+	// can still be pending; handleMessage() completes once all four packets are in.
 	if (characters == 0) {
 		info(true) << "** No characters found **" ;
-		loginComplete();
 		return;
 	}
 
