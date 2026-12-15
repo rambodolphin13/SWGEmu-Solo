@@ -390,6 +390,7 @@ void ZonePacketHandler::handleObjectControllerMessage(Message* pack) {
 
 	switch (header2) {
 	case 0xF4: PlayParse::spatialChat(pack); break;
+	case 0xCC: PlayParse::combatAction(pack); break;
 	case 0x134: PlayParse::combatSpam(pack); break;
 	case 0x1BD: PlayParse::flyText(pack); break;
 	case 0xDF: PlayParse::npcSays(pack); break;

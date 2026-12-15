@@ -26,7 +26,8 @@
  *   find     {"crc": 0, "name": "regex", "since": "mark", "ship": false, "in": "self"|<oid>, "var": "scd", "target": false,
  *             "timeout": 5000}   any known object (inventory, datapad, space), newest first; sets {var} for later steps
  *   use      {"target": ..., "radial": 20}   radial menu pick (ObjectMenuSelect; 20 = use)
- *   sui      {"pick": "regex" | "index": n, "button": 0, "timeout": 8000}   answer the newest SUI list window
+ *   sui      {"pick": "regex" | "index": n, "button": 0, "timeout": 8000}   answer the first matching window
+ *            "since":"mark" with "match" can select a dialog left open across another command
  *            {"input": "text", ...}   answer an input box with this text instead of a row
  *   ship     {"timeout": 15000}   wait until we sit in a ship; sets {ship}
  *   fly      {"forward": 300 | "x","z","y" | "toward": "target", "stop": 150, "speed": 60, "maxMs": 60000}
@@ -591,7 +592,10 @@ private:
 		// machine's payout table and its game window); without it, the first window that came.
 		std::string match = s(step, "match");
 		std::regex matchRe(match.empty() ? std::string(".*") : match, std::regex::ECMAScript | std::regex::icase);
-		long hit = events.waitFor(cursor, [&](const JSONSerializationType& ev) {
+		// A command advances cursor even if the player still has a dialog open.
+		// Only go back to the mark for a deliberately named window.
+		size_t from = !match.empty() && s(step, "since") == "mark" ? markCursor : cursor;
+		long hit = events.waitFor(from, [&](const JSONSerializationType& ev) {
 			return ev.value("kind", "") == "sui" && (match.empty() || std::regex_search(ev.value("text", std::string()), matchRe));
 		}, timeout);
 		if (hit < 0) {

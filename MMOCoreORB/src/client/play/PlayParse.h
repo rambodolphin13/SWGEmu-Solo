@@ -162,6 +162,36 @@ inline void spatialChat(Message* pack) {
 	PlayEvents::instance().add("chat", ev);
 }
 
+// CombatAction (0xCC) can identify a target even when a state-only action
+// generates no combat spam. Record the first defender, not a damage result.
+inline void combatAction(Message* pack) {
+	// The common header is 25 bytes, followed by at least 11 per defender.
+	if (!more(pack, 36))
+		return;
+
+	uint32 animation = pack->parseInt();
+	uint64 attacker = pack->parseLong();
+	pack->parseLong(); // weapon
+	pack->parseByte(); // posture
+	pack->parseByte(); // trails
+	pack->parseByte();
+	if (pack->parseShort() == 0)
+		return;
+	uint64 defender = pack->parseLong();
+	if (!attacker || !defender)
+		return;
+
+	PlayEvents& pe = PlayEvents::instance();
+	JSONSerializationType ev;
+	ev["animation"] = animation;
+	ev["attacker"] = attacker;
+	ev["defender"] = defender;
+	ev["attackerName"] = pe.nameOf(attacker);
+	ev["defenderName"] = pe.nameOf(defender);
+	ev["text"] = "TU=" + ev["attackerName"].get<std::string>() + " TT=" + ev["defenderName"].get<std::string>();
+	pe.add("combatAction", ev);
+}
+
 // CombatSpam (0x134): attacker, defender, weapon, damage, string id, colour, unicode text.
 inline void combatSpam(Message* pack) {
 	JSONSerializationType ev;
