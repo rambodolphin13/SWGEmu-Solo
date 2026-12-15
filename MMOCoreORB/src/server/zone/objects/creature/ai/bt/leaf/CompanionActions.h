@@ -19,6 +19,7 @@
 #include "server/zone/managers/companion/CompanionCombat.h"
 #include "server/zone/managers/objectcontroller/ObjectController.h"
 #include "server/zone/objects/creature/commands/CombatQueueCommand.h"
+#include "server/zone/objects/tangible/threat/ThreatMap.h"
 #include "server/zone/objects/tangible/weapon/WeaponObject.h"
 #include "templates/params/creature/CreatureAttribute.h"
 
@@ -50,10 +51,11 @@ static inline bool otherCompanionTank(CreatureObject* victim) {
 /*
  * Picks the companion's target, like a player in the group would:
  *   1. the target of an attack command, while it lasts
- *   2. the owner's own target, when the owner is fighting it (assist)
- *   3. whatever the owner is fighting or is attacked by (protect)
- *   4. whatever a group member near the owner is fighting, the weakest first (defend the group)
- *   5. whatever is attacking the companion itself
+ *   2. for a tank, an enemy targeting the group member with the lowest health fraction
+ *   3. the owner's own target, when the owner is fighting it (assist)
+ *   4. whatever the owner is fighting (protect)
+ *   5. whatever a group member near the owner is fighting, the weakest first (defend the group)
+ *   6. whatever is attacking the companion itself
  * Nothing farther than "leash" metres (default 64) from the owner is chosen. Peaceful creatures are
  * never picked: only things already in combat with the group, or an explicit command target.
  * Writes "targetProspect" like the other GetProspect leaves.
@@ -140,11 +142,12 @@ public:
 			return FAILURE;
 
 		Vector<ManagedReference<SceneObject*> > candidates;
+		Vector<ManagedReference<TangibleObject*> > incoming;
 
 		{
 			Locker olock(owner, agent);
 
-			// 2. assist: the owner's own target, if the owner is fighting it
+			// Assist the owner's current target before other outgoing attacks.
 			if (owner->isInCombat()) {
 				ManagedReference<SceneObject*> ownerTarget = owner->getZoneServer()->getObject(owner->getTargetID());
 
@@ -152,8 +155,9 @@ public:
 					candidates.add(ownerTarget);
 			}
 
-			// 3. protect: what the owner fights or is attacked by
 			addDefenders(owner, candidates);
+			if (tank)
+				owner->getThreatMap()->copyActiveThreatsTo(incoming);
 		}
 
 		// Preserve ordinary assist order as the fallback. Tanks check the whole group
@@ -168,7 +172,7 @@ public:
 			}
 		}
 
-		// 4. the group: everything fighting a member near the owner, the weakest enemy first
+		// The group: collect outgoing targets and, for tanks, incoming threats.
 		if (!tank)
 			candidates.removeAll();
 
@@ -198,7 +202,19 @@ public:
 
 				if (member->isInCombat())
 					addDefenders(member, candidates);
+				if (tank)
+					member->getThreatMap()->copyActiveThreatsTo(incoming);
 			}
+		}
+
+		// A member can have no defenders after Hold while still taking hits.
+		// Incoming entries must pass the current-victim checks below and must
+		// never become ordinary assist targets on the strength of old aggro.
+		const int outgoingCount = candidates.size();
+		for (int i = 0; i < incoming.size(); ++i) {
+			TangibleObject* attacker = incoming.get(i);
+			if (attacker != nullptr && attacker->isAiAgent() && attacker->asAiAgent()->isInCombat())
+				candidates.add(attacker);
 		}
 
 		ManagedReference<SceneObject*> weakest;
@@ -232,7 +248,7 @@ public:
 				}
 			}
 
-			if (share < weakestShare) {
+			if (i < outgoingCount && share < weakestShare) {
 				weakestShare = share;
 				weakest = candidate;
 			}
@@ -245,7 +261,7 @@ public:
 		if (weakest != nullptr)
 			return choose(agent, weakest);
 
-		// 5. whatever is attacking the companion
+		// Finally, whatever is attacking the companion.
 		ManagedReference<SceneObject*> own = agent->getThreatMap()->getHighestThreatAttacker();
 
 		if (own == nullptr)

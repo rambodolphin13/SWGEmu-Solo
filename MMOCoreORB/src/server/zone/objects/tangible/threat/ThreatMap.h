@@ -228,6 +228,17 @@ public:
 	ShipObject* getHighestDamageGroupShip();
 
 	TangibleObject* getHighestThreatAttacker();
+	// Reading another creature's incoming threats should not select or cache
+	// a target for that creature. Leave expired damage-only entries behind.
+	void copyActiveThreatsTo(Vector<ManagedReference<TangibleObject*> >& out) {
+		Locker locker(&lockMutex);
+		for (int i = 0; i < size(); ++i) {
+			auto& entry = elementAt(i);
+			if (entry.getValue().getAggroMod() > 0)
+				out.add(entry.getKey());
+		}
+	}
+
 	uint32 getTotalDamage();
 
 	void addAggro(TangibleObject* target, int value, uint64 duration = 0);
