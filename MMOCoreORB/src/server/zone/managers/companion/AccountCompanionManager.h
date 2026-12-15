@@ -13,10 +13,9 @@
 
 		The character can also be sent off on a task (hunting, surveying) from
 		the device's radial menu. Until the task ends it can be neither called
-		nor played. The task's state lives in the character's own PlayerObject
-		(screenplay data "account_companion"), so it survives restarts; what it
-		brought back goes to the character's inventory and experience when the
-		task is settled (when it ends, or the next time anything checks on it).
+		nor played. The companion task journal records assignments and reward
+		plans before they take effect. The character's PlayerObject carries
+		progress and the paid sequence in the same world save as its inventory.
 
 		While out, the stand-in fights with the specials its character knows,
 		and a character with medic skills heals the group.

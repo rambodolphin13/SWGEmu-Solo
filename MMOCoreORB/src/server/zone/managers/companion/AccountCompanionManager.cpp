@@ -44,6 +44,7 @@
 #include "server/zone/managers/companion/CompanionCombat.h"
 #include "server/zone/managers/companion/CompanionGearAdvice.h"
 #include "server/zone/managers/companion/CompanionCrew.h"
+#include "CompanionTaskJournal.h"
 #include "server/zone/managers/companion/CompanionLoadouts.h"
 #include "server/zone/managers/companion/CompanionGunnerTask.h"
 #include "server/zone/managers/companion/CompanionWingmanTask.h"
@@ -57,6 +58,7 @@
 #include "server/chat/StringIdChatParameter.h"
 
 const String AccountCompanionManager::MOBILE_TEMPLATE = "account_companion";
+static void payoutBoundary(CreatureObject*, const char*) {}
 std::mutex CompanionSummon::mutex;
 std::unordered_set<uint64> CompanionSummon::pending;
 
@@ -1399,6 +1401,17 @@ int64 AccountCompanionManager::getTaskEnd(CreatureObject* character) {
 	if (ghost == nullptr)
 		return 0;
 
+	// Unlocked UI checks are advisory. Restore under the character lock at
+	// login and again before any operation that needs an idle character.
+	if (character->isLockedByCurrentThread() && (getTaskNumber(ghost, "task_end") == 0 ||
+			(getTaskNumber(ghost, "task_seq") && getTaskNumber(ghost, "task_seq") <= getTaskNumber(ghost, "task_paid")))) {
+		try {
+			CompanionTasks::Journal(character).restore();
+		} catch (...) {
+			error() << "Cannot read companion task journal for " << character->getObjectID();
+			return -1; // keep the character reserved until the journal can be read
+		}
+	}
 	return getTaskNumber(ghost, "task_end");
 }
 
@@ -1436,23 +1449,15 @@ String AccountCompanionManager::getPlayRefusal(CreatureObject* character) {
 	if (CompanionSummon::inProgress(character->getObjectID()) || isCompanionOut(character->getObjectID()))
 		return character->getFirstName() + " is out as a companion right now. Store them from your other character's datapad first.";
 
-	int64 end = getTaskEnd(character);
-
-	if (end == 0)
-		return "";
-
-	if (now() < end)
-		return character->getFirstName() + " is away " + describeTask(character) + " and will be back in " + formatDuration(end - now()) + ".";
-
-	auto report = finishTask(character, false);
-
 	auto ghost = character->getPlayerObject();
-
-	if (!report)
-		return pendingTaskMessage(character);
-
-	if (ghost != nullptr)
+	while (int64 end = getTaskEnd(character)) {
+		if (now() < end && getTaskValue(ghost, "task_progress").isEmpty())
+			return character->getFirstName() + " is away " + describeTask(character) + " and will be back in " + formatDuration(end - now()) + ".";
+		auto report = finishTask(character, false);
+		if (!report)
+			return pendingTaskMessage(character);
 		notifyOwner(getTaskNumber(ghost, "last_owner"), *report);
+	}
 
 	return "";
 }
@@ -1566,7 +1571,7 @@ void AccountCompanionManager::showTaskStatus(CreatureObject* owner, PetControlDe
 
 	int64 end = getTaskEnd(character);
 
-	if (end != 0 && now() < end) {
+	if (end != 0 && now() < end && getTaskValue(ghost, "task_progress").isEmpty()) {
 		owner->sendSystemMessage(character->getFirstName() + " is away " + describeTask(character) + " and will be back in " + formatDuration(end - now()) + ".");
 		return;
 	}
@@ -3593,6 +3598,8 @@ void AccountCompanionManager::useGearItem(CreatureObject* owner, PetControlDevic
 	{
 		Locker clock(character, owner);
 
+		if (getTaskEnd(character) != 0 || CompanionSummon::inProgress(character->getObjectID()))
+			return;
 		SceneObject* inventory = character->getInventory();
 		SceneObject* ownerInventory = owner->getInventory();
 
@@ -3681,6 +3688,8 @@ void AccountCompanionManager::giveItem(CreatureObject* owner, PetControlDevice* 
 	{
 		Locker clock(character, owner);
 
+		if (getTaskEnd(character) != 0 || CompanionSummon::inProgress(character->getObjectID()))
+			return;
 		SceneObject* inventory = character->getInventory();
 
 		if (item == nullptr || inventory == nullptr || item->getParent().get() != ownerInventory) {
@@ -4252,13 +4261,19 @@ void AccountCompanionManager::startTask(CreatureObject* owner, PetControlDevice*
 	int64 start = now();
 	int64 end = start + seconds;
 
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "task", kind);
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_spawn", spawnName);
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_zone", zone->getZoneName());
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_minutes", String::valueOf(minutes));
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_start", String::valueOf(start));
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "task_end", String::valueOf(end));
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "last_owner", String::valueOf(owner->getObjectID()));
+	try {
+		CompanionTasks::Journal ledger(character);
+		ledger.append({{"task", kind.toCharArray()}, {"task_spawn", spawnName.toCharArray()},
+			{"task_zone", zone->getZoneName().toCharArray()}, {"task_minutes", std::to_string(minutes)},
+			{"task_start", std::to_string(start)}, {"task_end", std::to_string(end)},
+			{"last_owner", std::to_string(owner->getObjectID())}});
+		ledger.commit();
+		ledger.restore();
+	} catch (...) {
+		error() << "Could not confirm assignment for " << character->getObjectID();
+		owner->sendSystemMessage("Unable to confirm dispatch. Check task status before trying again.");
+		return;
+	}
 
 	scheduleTaskTimer(character->getObjectID(), end);
 
@@ -4288,12 +4303,14 @@ void AccountCompanionManager::resumeTask(uint64 characterID) {
 
 	CreatureObject* character = object->asCreatureObject();
 
+	Locker locker(character);
 	int64 end = getTaskEnd(character);
-
-	if (end == 0)
+	if (end <= 0)
 		return;
 
-	if (now() < end)
+	bool started = !getTaskValue(character->getPlayerObject(), "task_progress").isEmpty();
+	locker.release();
+	if (now() < end && !started)
 		scheduleTaskTimer(characterID, end);
 	else
 		onTaskTimer(characterID, end);
@@ -4321,12 +4338,15 @@ void AccountCompanionManager::onTaskTimer(uint64 characterID, int64 taskEnd) {
 	uint64 ownerID = ghost != nullptr ? getTaskNumber(ghost, "last_owner") : 0;
 
 	auto report = finishTask(character, false);
+	bool more = report && getTaskEnd(character) > 0;
 	if (!report)
 		report = pendingTaskMessage(character);
 
 	locker.release();
 
 	notifyOwner(ownerID, *report);
+	if (more)
+		resumeTask(characterID);
 }
 
 void AccountCompanionManager::notifyOwner(uint64 ownerID, const String& message) {
@@ -4362,13 +4382,17 @@ int AccountCompanionManager::giveResource(CreatureObject* character, ResourceSpa
 		Reference<ResourceContainer*> container = spawn->createResource(amount);
 
 		if (container == nullptr)
-			break;
+			throw std::runtime_error("creating companion resource stack");
 
 		Locker rlocker(container, character);
 
-		if (!inventory->transferObject(container, -1, false)) {
-			container->destroyObjectFromDatabase(true);
-			break;
+		try {
+			if (!inventory->transferObject(container, -1, false))
+				throw std::runtime_error("transferring companion resource stack");
+		} catch (...) {
+			if (container->getParent().get() != inventory)
+				container->destroyObjectFromDatabase(true);
+			throw;
 		}
 
 		spawn->extractResource("", amount);
@@ -4392,125 +4416,225 @@ Optional<String> AccountCompanionManager::finishTask(CreatureObject* character, 
 			!onAccountRoster(ghost->getAccountID(), zoneServer->getGalaxyID(), character->getObjectID()))
 		return {};
 
-	String kind = getTaskValue(ghost, "task");
-	String spawnName = getTaskValue(ghost, "task_spawn");
-	String zoneName = getTaskValue(ghost, "task_zone");
-	int64 minutes = getTaskNumber(ghost, "task_minutes");
-	int64 start = getTaskNumber(ghost, "task_start");
-	int64 end = getTaskNumber(ghost, "task_end");
-	String where = describeTask(character);
+	try {
+		using namespace CompanionTasks;
+		Journal ledger(character);
+		ledger.restore();
+		String kind = field(ghost, "task");
+		auto mission = CompanionCrew::mission(kind);
+		uint64 leader = number(ghost, "last_owner");
+		int64 end = number(ghost, "task_end");
+		if (!end || (!mission && kind != TASK_HUNT && kind != TASK_SURVEY))
+			return {};
 
-	const char* keys[] = { "task", "task_spawn", "task_zone", "task_minutes", "task_start", "task_end" };
+		payoutBoundary(character, "entry");
+		if (!ledger.pending()) {
+			// An assignment saved by the previous server has no sequence yet.
+			if (number(ghost, "task_seq"))
+				throw std::runtime_error("missing journaled assignment");
+			Json old;
+			for (const char* k : {"task", "task_spawn", "task_zone", "task_minutes", "task_start", "task_end", "last_owner"})
+				old[k] = field(ghost, k).toCharArray();
+			ledger.append(std::move(old));
+		}
 
-	for (const char* key : keys)
-		ghost->deleteScreenPlayData(TASK_SCREENPLAY, key);
+		auto playerManager = zoneServer->getPlayerManager();
+		auto resources = zoneServer->getResourceManager();
+		auto& job = ledger.current();
+		if (!job.count("plan")) {
+			// Freeze the recall fraction, risk roll, XP inputs and spawn choices
+			// before the first side effect. A retry must not roll a new route.
+			int64 start = number(ghost, "task_start");
+			float done = early && end > start ? Math::min(1.f, Math::max(0.f, (now() - start) / (float)(end - start))) : 1.f;
+			float work = number(ghost, "task_minutes") * done * ConfigManager::instance()->getFloat("Core3.AccountCompanions.TaskRewardScale", 1.f);
+			int level = Math::max(1, playerManager->calculatePlayerLevel(character));
+			Json plan = {{"early", early}, {"resources", Json::array()}};
+			auto addResource = [&](ResourceSpawn* spawn, int amount) {
+				if (spawn)
+					plan["resources"].push_back({{"name", spawn->getName().toCharArray()}, {"amount", amount},
+							{"class", spawn->getFinalClass().toCharArray()}});
+			};
 
-	// Called back early: rewards for the part that was done
-	float done = 1.f;
+			if (work >= 1.f && mission && leader) {
+				int risk = CompanionCrew::risk(*mission, CompanionCrew::read(character, leader, "trust"));
+				bool setback = risk > 0 && System::random(99) < risk;
+				int xp = (int)(work * (10 + 3 * level));
+				if (kind == "salvage")
+					xp *= 2;
+				plan["setback"] = setback;
+				plan["xp"] = setback ? xp / 2 : xp;
+				plan["type"] = kind == "relief" ? "medical" : "combat_general";
+				if (!early && !setback) {
+					plan["trust"] = mission->reward;
+					if (mission->chapter >= 0)
+						plan["chapter"] = mission->chapter + 1;
+				}
+			} else if (work >= 1.f && kind == TASK_HUNT) {
+				int kills = Math::max(1, (int)(work / 4.f));
+				ManagedReference<WeaponObject*> weapon = character->getWeapon();
+				String type = weapon != nullptr ? weapon->getXpType() : "";
+				plan["type"] = type.isEmpty() ? "combat_meleespecialize_unarmed" : type.toCharArray();
+				plan["kills"] = kills;
+				plan["xp"] = kills * (40 + level * 12);
+				for (const char* prefix : HUNT_RESOURCES) {
+					ManagedReference<ResourceSpawn*> spawn = resources->getCurrentSpawn(prefix, field(ghost, "task_zone"));
+					addResource(spawn, kills * (15 + level));
+				}
+			} else if (work >= 1.f && kind == TASK_SURVEY) {
+				ManagedReference<ResourceSpawn*> spawn = resources->getResourceSpawn(field(ghost, "task_spawn"));
+				if (!spawn)
+					throw std::runtime_error("survey spawn unavailable");
+				addResource(spawn, (int)(work * (10 + character->getSkillMod("surveying") / 2)));
+				plan["xp"] = (int)(work * 15);
+				plan["type"] = "resource_harvesting_inorganic";
+			}
+			if (plan.count("xp") && !mission && !early && leader)
+				plan["trust"] = 1;
+			job["plan"] = std::move(plan);
+			ledger.commit();
+			ledger.restore();
+		}
 
-	if (early && end > start)
-		done = Math::min(1.f, Math::max(0.f, (now() - start) / (float)(end - start)));
+		const auto& plan = job.at("plan");
+		auto saved = field(ghost, "task_progress");
+		Json progress = saved.isEmpty() ? Json::object() : Json::parse(saved.toCharArray());
+		auto save = [&] { put(ghost, "task_progress", String(progress.dump().c_str())); };
+		payoutBoundary(character, "planned");
 
-	float rewardScale = ConfigManager::instance()->getFloat("Core3.AccountCompanions.TaskRewardScale", 1.f);
-	float workMinutes = minutes * done * rewardScale;
+		// Progress lives in the same world snapshot as the affected objects.
+		// A grant may throw after mutation (e.g. from an XP observer). Record
+		// its baseline first and reconcile before calling the grant again.
+		auto grantXP = [&](const char* key, const String& type, float multiplier) {
+			auto& step = progress[key];
+			if (!step.count("granted")) {
+				int current = ghost->getExperience(type);
+				if (!step.count("before")) {
+					step["before"] = current;
+					save();
+				}
+				int gained = current - step.at("before").get<int>();
+				if (gained < 0)
+					throw std::runtime_error("companion experience changed during payout");
+				if (gained == 0) {
+					gained = playerManager->awardExperience(character, type, plan.at("xp").get<int>(), false, multiplier);
+					payoutBoundary(character, "xp");
+				}
+				step["granted"] = gained;
+				save();
+			}
+			return step.at("granted").get<int>();
+		};
 
-	String name = character->getFirstName();
-	StringBuffer report;
-	report << name << " is back from " << where << (early ? " (called back early)" : "") << ".";
+		auto grantResource = [&](size_t index) {
+			const auto& item = plan.at("resources").at(index);
+			auto& step = progress["stack" + std::to_string(index)];
+			if (!step.count("granted")) {
+				auto name = text(item.at("name"));
+				ManagedReference<ResourceSpawn*> spawn = resources->getResourceSpawn(name);
+				auto bag = character->getInventory();
+				if (!spawn || !bag)
+					throw std::runtime_error("companion resource or inventory unavailable");
+				int64 current = 0;
+				for (int i = 0; i < bag->getContainerObjectsSize(); ++i) {
+					SceneObject* object = bag->getContainerObject(i);
+					if (!object || !object->isResourceContainer())
+						continue;
+					auto stack = cast<ResourceContainer*>(object);
+					if (stack->getSpawnName() == name)
+						current += stack->getQuantity();
+				}
+				if (!step.count("before")) {
+					step["before"] = current;
+					save();
+				}
+				int64 granted = current - step.at("before").get<int64>();
+				int amount = item.at("amount").get<int>();
+				if (granted < 0 || granted > amount)
+					throw std::runtime_error("companion inventory changed during payout");
+				if (granted < amount) {
+					granted += giveResource(character, spawn, amount - granted);
+					payoutBoundary(character, "resource");
+				}
+				step["granted"] = granted;
+				save();
+			}
+			return step.at("granted").get<int>();
+		};
 
-	PlayerManager* playerManager = zoneServer->getPlayerManager();
-	ResourceManager* resourceManager = zoneServer->getResourceManager();
-
-	int level = Math::max(1, playerManager->calculatePlayerLevel(character));
-	bool gotSomething = false;
-
-	const auto mission = CompanionCrew::mission(kind);
-	uint64 leader = getTaskNumber(ghost, "last_owner");
-	if (mission && leader && workMinutes >= 1.f) {
-		const int risk = CompanionCrew::risk(*mission, CompanionCrew::read(character, leader, "trust"));
-		const bool setback = risk > 0 && System::random(99) < risk;
-		int xp = (int)(workMinutes * (10 + 3 * level));
-		if (kind == "salvage")
-			xp *= 2;
-		if (setback)
-			xp /= 2;
-		String xpType = kind == "relief" ? "medical" : "combat_general";
-		int gained = playerManager->awardExperience(character, xpType, xp, false);
-		if (setback)
-			report << " A route closure cut the job short. Half XP, no trust.";
-		report << " " << gained << " " << xpName(xpType) << " experience.";
-		if (!early && !setback) {
-			int earned = CompanionCrew::gain(character, leader, mission->reward, true);
-			report << " Trust +" << earned << ".";
-			if (mission->chapter >= 0) {
-				ghost->setScreenPlayData(TASK_SCREENPLAY, CompanionCrew::key(leader, "chapter"), String::valueOf(mission->chapter + 1));
-				report << (mission->chapter == 0 ? " A voice answered the beacon. Ask me about it." : " Everyone made it home. Let's talk.");
+		StringBuffer report;
+		report << character->getFirstName() << " is back from " << describeTask(character)
+				<< (plan.at("early").get<bool>() ? " (called back early)" : "") << ".";
+		if (!plan.count("xp")) {
+			report << " They didn't have time to find anything.";
+		} else {
+			String type = text(plan.at("type"));
+			if (mission) {
+				int gained = grantXP("primary", type, 1.f);
+				if (plan.at("setback").get<bool>())
+					report << " A route closure cut the job short. Half XP, no trust.";
+				report << " " << gained << " " << xpName(type) << " experience.";
+			} else if (kind == TASK_HUNT) {
+				int gained = grantXP("primary", type, 1.f);
+				grantXP("secondary", "combat_general", 0.1f);
+				report << " " << plan.at("kills").get<int>() << " kills, " << gained << " " << xpName(type) << " experience";
+				const auto& items = plan.at("resources");
+				for (size_t i = 0; i < items.size(); ++i) {
+					int amount = grantResource(i);
+					if (amount > 0)
+						report << ", " << amount << " " << text(items[i].at("name")) << " (" << text(items[i].at("class")) << ")";
+				}
+				report << ".";
+			} else {
+				const auto& item = plan.at("resources").at(0);
+				int amount = grantResource(0);
+				int gained = grantXP("primary", type, 1.f);
+				report << " " << amount << " " << text(item.at("name")) << " (" << text(item.at("class")) << ")";
+				report << ", " << gained << " " << xpName(type) << " experience.";
+				if (amount < item.at("amount").get<int>())
+					report << " Their inventory was too full to carry it all.";
 			}
 		}
-		gotSomething = true;
-	} else if (workMinutes >= 1.f && kind == TASK_HUNT) {
-		// About one kill every four minutes
-		int kills = Math::max(1, (int)(workMinutes / 4.f));
 
-		ManagedReference<WeaponObject*> weapon = character->getWeapon();
-		String xpType = weapon != nullptr ? weapon->getXpType() : "";
-
-		if (xpType.isEmpty())
-			xpType = "combat_meleespecialize_unarmed";
-
-		int xp = kills * (40 + level * 12);
-
-		int gained = playerManager->awardExperience(character, xpType, xp, false);
-		playerManager->awardExperience(character, "combat_general", xp, false, 0.1f);
-
-		report << " " << kills << " kills, " << gained << " " << xpName(xpType) << " experience";
-		gotSomething = true;
-
-		for (const char* prefix : HUNT_RESOURCES) {
-			ManagedReference<ResourceSpawn*> spawn = resourceManager->getCurrentSpawn(prefix, zoneName);
-
-			if (spawn == nullptr)
-				continue;
-
-			int amount = giveResource(character, spawn, kills * (15 + level));
-
-			if (amount > 0)
-				report << ", " << amount << " " << spawn->getName() << " (" << spawn->getFinalClass() << ")";
+		if (plan.count("trust")) {
+			if (!progress.count("trust")) {
+				progress["trust"] = CompanionCrew::read(character, leader, "trust");
+				save();
+			}
+			int before = progress.at("trust").get<int>();
+			int target = Math::min(100, before + plan.at("trust").get<int>());
+			put(ghost, CompanionCrew::key(leader, "trust"), String::valueOf(target));
+			report << " Trust +" << target - before << ".";
+			if (plan.count("chapter")) {
+				int chapter = plan.at("chapter").get<int>();
+				put(ghost, CompanionCrew::key(leader, "chapter"), String::valueOf(chapter));
+				report << (chapter == 1 ? " A voice answered the beacon. Ask me about it." : " Everyone made it home. Let's talk.");
+			}
 		}
 
-		report << ".";
-	} else if (workMinutes >= 1.f && kind == TASK_SURVEY) {
-		ManagedReference<ResourceSpawn*> spawn = resourceManager->getResourceSpawn(spawnName);
-
-		int surveying = character->getSkillMod("surveying");
-		int amount = (int)(workMinutes * (10 + surveying / 2));
-		int xp = (int)(workMinutes * 15);
-
-		int given = giveResource(character, spawn, amount);
-		int gained = playerManager->awardExperience(character, "resource_harvesting_inorganic", xp, false);
-
-		report << " " << given << " " << spawnName;
-
-		if (spawn != nullptr)
-			report << " (" << spawn->getFinalClass() << ")";
-
-		report << ", " << gained << " " << xpName("resource_harvesting_inorganic") << " experience.";
-		gotSomething = true;
-
-		if (given < amount)
-			report << " Their inventory was too full to carry it all.";
+		String result = report.toString();
+		put(ghost, "last_report", result);
+		payoutBoundary(character, "reported");
+		put(ghost, "task_paid", String::valueOf(job.at("seq").get<uint64>()));
+		clearTask(ghost);
+		payoutBoundary(character, "cleared");
+		info(true) << result;
+		return result;
+	} catch (const std::exception& e) {
+		error() << "Companion payout interrupted for " << character->getObjectID() << ": " << e.what();
+	} catch (...) {
+		error() << "Companion payout interrupted for " << character->getObjectID();
 	}
 
-	if (!mission && gotSomething && !early && leader)
-		report << " Trust +" << CompanionCrew::gain(character, leader, 1, true) << ".";
-	if (!gotSomething)
-		report << " They didn't have time to find anything.";
-
-	String result = report.toString();
-
-	ghost->setScreenPlayData(TASK_SCREENPLAY, "last_report", result);
-
-	info(true) << result;
-
-	return result;
+	// Keep the original assignment and all partial receipts for manual
+	// collection even if automatic retries are exhausted.
+	int64 end = getTaskNumber(ghost, "task_end");
+	int attempts = getTaskNumber(ghost, "task_attempts");
+	if (end > 0 && attempts < 3) {
+		CompanionTasks::put(ghost, "task_attempts", String::valueOf(attempts + 1));
+		uint64 id = character->getObjectID();
+		Core::getTaskManager()->scheduleTask([id, end] {
+			AccountCompanionManager::instance()->onTaskTimer(id, end);
+		}, "CompanionPayoutRetry", 2000);
+	}
+	return {};
 }

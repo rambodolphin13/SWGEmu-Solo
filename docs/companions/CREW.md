@@ -100,7 +100,11 @@ The fixture requests an invalid destination arrangement at each of three moves i
 
 ### Crash during companion rewards
 
-Use only an isolated disposable `codex-pay43` sandbox. This drill deliberately terminates its Core3 process without a shutdown save. Keep the test build away from live and other sandboxes. The fixture uses a human novice medic and brawler, the XP settings in `20261215-135003-pre-nge-stage`, `TaskTimeScale = 0.035` and `TaskRewardScale = 0.10`. Each 30-minute job takes 63 seconds. Use the same `--sandbox codex-pay43 --as codex` tester throughout.
+The server commits dispatch to the local Berkeley DB `companion_tasks` before confirming it. At settlement it commits a plan with the work fraction reflected in XP and quantities, the setback decision, the exact resource spawns, and trust and chapter awards. The player, inventory, partial progress and paid sequence travel together in world saves. On login, replay starts with the first job beyond the saved sequence. This preserves consecutive assignments between saves. Entries known to be paid at first access after boot are compacted on a subsequent write. Keep this database with the same world backup. Never restore it independently.
+
+A caught payout exception leaves the companion reserved. Up to three automatic retries run two seconds apart. Task status can retry later. Each retry checks the recorded XP and stack baselines before granting a missing reward. A full bag still limits collection. Trust and chapter updates use absolute targets. Existing assignments without sequence numbers are adopted at first settlement.
+
+Use only an isolated disposable `codex-durable100` sandbox. This drill deliberately terminates its Core3 process without a shutdown save. Keep the test build away from live and other sandboxes. The fixture uses a human novice medic and brawler, the XP settings in `20261215-135003-pre-nge-stage`, `TaskTimeScale = 0.035` and `TaskRewardScale = 0.10`. Each 30-minute job takes 63 seconds. Use the same `--sandbox codex-durable100 --as codex` tester throughout.
 
 1. Run `companion/payout-prepare` with the ordinary server. Verify both jobs are away. Check recent actions, then immediately stop that sandbox cleanly. Leave the saved database in place for the entire drill.
 2. Run `python tests/payout-probe.py <private-build-directory>` from this directory. In the private build only, compile the generated `AccountCompanionManager.cpp` in place of the companion manager translation unit, using a Clang VFS overlay. Link and install the test server in the stopped sandbox. Wait until both assignments are due.
@@ -108,16 +112,28 @@ Use only an isolated disposable `codex-pay43` sandbox. This drill deliberately t
 
 | File contents | Interruption |
 | --- | --- |
-| `Testcodexcare cleared` | Cleared assignment fields, before rewards |
+| `Testcodexcare cleared` | After recording completion and clearing assignment fields |
 | `Testcodexcare xp` | Combat XP credited, before trust |
 | `Testcodexbrawl resource` | First hunting resource transferred |
 | `Testcodexbrawl reported` | XP, resources, trust and report written in memory |
 
-4. Start without a marker, run `companion/payout-recover`, save via a clean sandbox stop, start and run it again. Keep the trace with the second report. Run `python tests/check-payout-recovery.py <payout-proof.tsv>`. This checks that the original task and starting balances returned between attempts, every resource is accounted for, and the last restart kept the same stacks by object ID without running the payout again.
+4. For the combined drill, start and verify the digest. Create the following one-shot files in the same private bin directory before logging in. These exceptions leave the process running.
+
+| File | Contents |
+| --- | --- |
+| `payout.throw.xp` | `Testcodexcare xp` |
+| `payout.throw.reported` | `Testcodexcare reported` |
+| `payout.throw.resource` | `Testcodexbrawl resource` |
+
+Run `companion/payout-recover`, save via a clean sandbox stop, start and run it again. Keep the trace with the second report. Run `python tests/check-payout-recovery.py <payout-proof.tsv> --combined`. This checks that the original task and starting balances returned between attempts, every resource is accounted for, and the last restart kept the same stacks by object ID without running the payout again.
+For a crash-only control omit the three throw files and `--combined`. For a fresh exception-only drill skip the four exits and use `--exceptions`.
+
 5. Separately, test an assignment without an intervening manual save. After checking recent actions, set the one-shot marker to `Testcodexcare reported` and run `companion/payout-timer`. Wait for the actual timer and verify the cut. Restart without a marker and run `companion/payout-story` to require one chapter advancement, 572 total Combat XP, six trust and a matching report. Keep the additional trace separately. Compare the result with the last completed world save.
 
-6. If the dashboard shows a complete rollback to the prior patrol with the chapter available again, run `companion/payout-retry` without a marker and then `companion/payout-story`. Keep the failed recovery result and the uninterrupted control as separate reports.
+6. After a successful story recovery, before saving, arm `Testcodexbrawl planned` and run `companion/payout-chain`. The brawler's patrol reaches its plan while the medic's second chapter has only a dispatch record. Verify the exit and run `companion/payout-chain-recover` after restart. Require both chapters in order, 858 Combat XP and 12 trust on the medic, plus one additional patrol on the brawler. Save the trace starting at the first beacon entry from step 5. Run `python tests/check-payout-recovery.py <story.tsv> --story` to verify replay order, XP, trust and the original hunt stack IDs.
 
-The probe checks the absolute executable and working directory before acting. Its exit affects the server process, leaving the private database service running. A caught exception that lets the process continue and save partial work is a different failure mode (SWG-043).
+If the dashboard shows a complete rollback to the prior patrol with the chapter available again, run `companion/payout-retry` without a marker and then `companion/payout-story`. Keep the failed recovery result and the uninterrupted control as separate reports.
 
-On 2026-12-15 the saved patrol and hunt recovered once across all four cuts. The accelerated story mission ran entirely between saves and rolled back to the previous patrol after the fifth cut (SWG-100). These results apply to the tested save boundaries. The 63-second timer does not measure how often normal-length missions encounter this window.
+The probe checks the absolute executable and working directory before acting. Its exit affects the server process, leaving the private database service running. The exception drill covers SWG-043. The timed story and dispatch drills cover SWG-100.
+
+Before the fix the accelerated story mission rolled back to the previous patrol after the fifth exit (SWG-100). On 2026-12-15 the journal build recovered the story with 572 Combat XP and 6 trust, then recovered both chapters in order with 858 XP and 12 trust. The level-two brawler's patrol added 352 Combat XP to the 47 earned while hunting. All three original resource stacks survived. These tests cover six process exits and three caught exceptions, including a clean save after retries completed. They do not cover a shutdown save between an exception and its retry, or loss of the database itself.
