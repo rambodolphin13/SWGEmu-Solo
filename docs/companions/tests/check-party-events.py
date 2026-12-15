@@ -1,4 +1,4 @@
-"""Cross-check ordering, object IDs, charge use and costs in SWG-077 sandbox runs.
+"""Cross-check ordering, object IDs, charge use and costs in companion sandbox runs.
 
 Pass one or more DevKit/state/tests/<run> directories. The scenario's own
 required expectations must already have passed. Reads only the event reports.
@@ -91,6 +91,70 @@ def competing_medics(events, owner):
     return ', '.join(f'{medic} to {patient} at {ms} ms' for medic, patient, ms in treatments)
 
 
+def check_packs(events, doctor, pack, expected):
+    history = []
+    for event in events:
+        if event['kind'] != 'sui' or event['title'] != f"{doctor}'s gear and inventory":
+            continue
+        require(not event.get('partial') and event['rows'], 'incomplete inventory window')
+        history.append([row for row in event['rows'] if row.startswith('Carrying: ' + pack)])
+    # Verify each whole window, including duplicate packs and spent items with zero charges.
+    counts = {2: '2 charges', 1: '1 charge'}
+    rows = [[f'Carrying: {pack} (System Generated) ({counts[n]})'] if n else [] for n in expected]
+    require(history == rows, f'unexpected {pack} inventory history: {history}')
+
+
+def cures(events, owner):
+    doctor = alt(owner, 'cure')
+    check_packs(events, doctor, 'Cure Poison Medicine', [2, 2, 1, 1, 0, 0, 0])
+    check_packs(events, doctor, 'Cure Disease Medpack', [2, 2, 2, 1, 1, 0, 0])
+    system = [e for e in events if e['kind'] == 'system']
+    starts = [e for e in system if e['text'].startswith('@dot_message:start_')]
+    stops = [e for e in system if e['text'].startswith('@dot_message:stop_')]
+    care = [e for e in system if re.match(r'\w+ (treats|reduces|cures) your ', e['text'])]
+    effects = ['bleeding', 'poisoned', 'diseased', 'poisoned', 'diseased']
+    require(len(starts) == len(stops) == len(care) == len(effects), 'missing or duplicate effects or cures')
+    treatments = {'bleeding': 'treats your bleeding', 'poisoned': 'cures your poison',
+                  'diseased': 'cures your disease'}
+    for i, effect in enumerate(effects):
+        start, stop, treatment = starts[i], stops[i], care[i]
+        require(start['text'] == '@dot_message:start_' + effect and stop['text'] == '@dot_message:stop_' + effect,
+                f'wrong effect at treatment {i + 1}')
+        require(treatment['text'] == f'{doctor} {treatments[effect]}.', 'wrong treatment')
+        # The state change and the doctor's message can arrive in either order on the same tick.
+        require(start['i'] < min(stop['i'], treatment['i']) and abs(stop['ms'] - treatment['ms']) < 1000
+                and max(stop['ms'], treatment['ms']) - start['ms'] < 12000,
+                f'{effect} did not clear promptly')
+        if i:
+            require(max(care[i - 1]['i'], stops[i - 1]['i']) < start['i'], 'overlapping effects')
+    return 'first aid, two poison cures and two disease cures, both packs consumed'
+
+
+def revive(events, owner):
+    doctor = alt(owner, 'rev')
+    check_packs(events, doctor, 'Resuscitation Kit', [2, 1, 0, 0])
+    opened = [e for e in events if e['kind'] == 'sui' and e['title'] == '@base_player:revive_title']
+    closed = [e for e in events if e['kind'] == 'suiClose' and e['page'] & 0xffff == 2]
+    pages = [e['page'] for e in opened]
+    require(len(pages) == len(set(pages)) == 3 and pages == [e['page'] for e in closed],
+            f'expected exactly one close per cloning dialog: {pages}')
+    revived = [e for e in events if e['kind'] == 'system' and e['text'] == f'{doctor} revives you.']
+    walks = [e for e in events if e['kind'] == 'step' and e['do'] == 'move' and e['ok']]
+    require(len(revived) == len(walks) == 2, 'expected two revivals followed by successful walks')
+    for i in range(2):
+        require(opened[i]['i'] < closed[i]['i'] < walks[i]['i'] < opened[i + 1]['i']
+                and opened[i]['i'] < revived[i]['i'] < walks[i]['i'],
+                'clone prompt did not close with the correct revival')
+    delay = revived[1]['ms'] - revived[0]['ms']
+    # Allow for packet delivery jitter around the server's ten-second cooldown.
+    require(opened[1]['ms'] - revived[0]['ms'] < 5000 and delay >= 9750, 'revive cooldown not exercised')
+    require(opened[2]['ms'] - revived[1]['ms'] >= 10000, 'empty kit checked during cooldown')
+    recovery = [e for e in events if e['kind'] == 'step' and e.get('command') == 'gmrevive'
+                and opened[2]['i'] < e['i'] < closed[2]['i']]
+    require(len(recovery) == 1 and recovery[0]['ms'] - opened[2]['ms'] >= 4400, 'missing no-kit control')
+    return f'closed clone pages {pages}, revives {delay} ms apart, GM recovery after kit depletion'
+
+
 def training_stale(events, owner):
     student = alt(owner, 'study')
     pages = []
@@ -131,7 +195,7 @@ def training_stale(events, owner):
 
 
 CHECKS = {'multi-attacker': multi_attacker, 'competing-medics': competing_medics,
-          'training-stale': training_stale}
+          'training-stale': training_stale, 'cures': cures, 'revive': revive}
 
 
 def check(folder):

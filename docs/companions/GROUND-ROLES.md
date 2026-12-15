@@ -65,7 +65,7 @@ On `codex-party77`, a second fight with Tanking switched off passed 32/32 checks
 
 Holding the marksman again during the fight exposed a separate problem. The bantha kept attacking the marksman after the marksman's own target list emptied. The tank only saw the dewback. With the incoming threat check, that case went from 34/35 to 35/35. The variant with the marksman fighting back passed 31/31.
 
-Before the inventory fix, both packs remained visible with zero charges until server restart. Both call orders passed 48/48 after the fix, including a 550 ms stagger on the second call. The inventory check after restart passed 5/5. These runs used stims. The cure and revive paths share the same final-dose code and have no separate gameplay result here.
+Before the inventory fix, both stims remained visible with zero charges until server restart. Both call orders passed 48/48 after the fix, including a 550 ms stagger on the second call. The inventory check after restart passed 5/5. [Cure and revive checks](#cures-and-revives) cover the other packs.
 
 A separate C++ stress check gave two medics the same injury assessment and one dose each. It used the actual assessment, healing and medicine-lock methods with test doubles for the engine, inventory, patient and cooldowns. In 2,000 synchronized trials each patient received one heal. Only the treating medic used a dose, paid the Mind cost and earned XP. With the patient cooldown omitted in the test harness, both medics spent a dose in all 250 control trials.
 
@@ -79,3 +79,28 @@ Server `3bf84cb5c2de` included `c4a7966a6c` and `f4ccdedd8b`. The test client in
 | Multiple attackers | 35/35 | The held marksman had 68% health. The brawler targeted the bantha 418 ms after regroup. It then acted on the dewback under focus. |
 | Stale confirmations | 37/37 | Four distinct confirmation pages. Calling the student and dropping to 999 credits both blocked payment. The newer of two quotes spent 600 cash, 400 bank, two points and 1,000 XP. The older one could not buy the lesson again after funds were restored. |
 | Separate restart probe | 9/9 | The student kept Unarmed I, the two-point deduction and 1,000 remaining Unarmed XP. Both original owner balances and both empty medicine slots persisted. |
+
+### Cures and revives
+
+Use a fresh disposable ground sandbox with room for two new Doctors. These checks give the alts skills and medicine, apply timed effects and kill the sandbox tester three times. The last death uses GM recovery as a control. Restore the sandbox before repeating the pair.
+
+Use a matching server and headless client. Run from the workspace root with the same tester throughout. Set `$reviveRun` and `$cureRun` to the two result directories printed by the first command.
+
+```powershell
+$env:SWG_ACTOR = $actor
+DevKit/swg.cmd test run companion/revive companion/cures --sandbox $sandbox --client-root $clientRoot --as $actor
+python -B SWGEmu-Solo/docs/companions/tests/check-party-events.py $reviveRun $cureRun
+DevKit/swg.cmd backup sandbox stop $sandbox
+DevKit/swg.cmd backup sandbox start $sandbox --wait
+DevKit/swg.cmd test run companion/medical-restart --sandbox $sandbox --client-root $clientRoot --as $actor
+```
+
+**SWG-090**. A successful companion revive used to leave the cloning request open. The next death closed the old dialog just before opening a new one. Checking only the window type gave a false pass. The headless client saves the opening page ID with `pageVar` and records the server's `suiClose` event. Each revive must dismiss that exact page before the tester walks away.
+
+Private server `6e01b46156aa` with Solo `45577239d2` and headless client `8ad859088a` used the December 15 pre-NGE snapshot. The event checker rejected the original stale-dialog trace and 17 modified traces.
+
+| Scenario | Passed | Observed result |
+| --- | ---: | --- |
+| Cures | 53/53 | Healing stayed off for three seconds of bleeding. After enabling healing, first aid stopped it without spending medicine. Two poison effects and two disease effects ended within four seconds each. Only the matching pack lost a charge. |
+| Revive | 30/30 | Two revives 9,994 ms apart closed the correct dialogs. The tester walked after each. After the cooldown and with the kit depleted, the third death required GM recovery. |
+| Medical restart | 7/7 | After a server restart, the stored Doctors still had no spent packs. Comparing the reports showed all nine inventory rows for each Doctor were unchanged. The reviving Doctor kept 3,674 Medical XP. |
