@@ -25,6 +25,7 @@
 #include "server/zone/managers/objectcontroller/ObjectController.h"
 #include "server/zone/managers/creature/CreatureManager.h"
 #include "server/zone/managers/creature/PetManager.h"
+#include "server/zone/managers/companion/CompanionCombat.h"
 #include "server/zone/managers/planet/PlanetManager.h"
 #include "server/zone/managers/reaction/ReactionManager.h"
 #include "server/zone/objects/cell/CellObject.h"
@@ -2740,6 +2741,36 @@ bool AiAgentImplementation::findNextPosition(float maxDistance, bool walk) {
 	Vector3 currentPosition = getPosition();
 	Vector3 currentWorldPos = getWorldPosition();
 	PatrolPoint endMovementPosition = getNextPosition();
+
+	// Only the account companion target tree requests spacing. Keep the real
+	// follow target for combat and let the normal pathfinder take each step.
+	// getMaxDistance returns 1 when sight is blocked: close in normally then.
+	if (movementState == AiAgent::FOLLOWING && isInCombat() && isPet() && maxDistance > 1.f &&
+			getParentID() == 0 && !isSwimming() && peekBlackboard("companionRangeLeash")) {
+		auto owner = getLinkedCreature().get();
+		auto enemy = getFollowObject().get();
+		Reference<WeaponObject*> weapon = getCurrentWeapon();
+		auto zone = getZoneUnsafe();
+		if (owner != nullptr && enemy != nullptr && enemy != owner && zone != nullptr &&
+				owner->getZoneUnsafe() == zone && enemy->getZoneUnsafe() == zone &&
+				enemy->getParentID() == 0 && owner->getParentID() == 0 && !zone->isSpaceZone() &&
+				weapon != nullptr && weapon == getPrimaryWeapon() && weapon->isRangedWeapon()) {
+			const float range = CompanionCombat::firingDistance(weapon->getIdealRange(), weapon->getMaxRange());
+			if (range > 0.f) {
+				maxDistance = range;
+				float x, y;
+				if (CompanionCombat::backstep(currentWorldPos.getX(), currentWorldPos.getY(),
+						enemy->getPositionX(), enemy->getPositionY(), owner->getPositionX(), owner->getPositionY(),
+						readBlackboard("companionRangeLeash").get<float>(), range, x, y)) {
+					const float z = zone->getHeight(x, y);
+					if (fabs(z - currentWorldPos.getZ()) <= 4.f) {
+						endMovementPosition.setPosition(x, z, y);
+						maxDistance = 0.75f;
+					}
+				}
+			}
+		}
+	}
 
 	Vector3 endDistDiff(currentWorldPos - endMovementPosition.getWorldPosition());
 	float endDistanceSq = (endDistDiff.getX() * endDistDiff.getX() + endDistDiff.getY() * endDistDiff.getY());

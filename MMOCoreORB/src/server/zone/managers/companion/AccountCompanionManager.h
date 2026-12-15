@@ -197,7 +197,7 @@ public:
 	// --- Tasks ---
 
 	// Steps of the "send on a task" windows
-	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR, STAGE_ROSTER, STAGE_PANEL, STAGE_INFO };
+	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR, STAGE_ROSTER, STAGE_PANEL, STAGE_INFO, STAGE_TRAINING, STAGE_LEARN };
 
 	/**
 	 * The companion window (step 3): every companion on the account with its status, and one companion's
@@ -282,6 +282,8 @@ private:
 	void changeBehavior(CreatureObject* owner, PetControlDevice* device, uint64 row);
 	// Pre: character locked.
 	CompanionSettings readSettings(CreatureObject* character);
+	void training(CreatureObject* owner, PetControlDevice* device, int stage = 0, uint64 choice = 0,
+			const String& characterID = "", const String& lessonQuote = "");
 	void cacheSettings(uint64 standInID, const CompanionSettings& settings);
 
 	// --- Gear and inventory: what the character wears and carries, changed for real ---

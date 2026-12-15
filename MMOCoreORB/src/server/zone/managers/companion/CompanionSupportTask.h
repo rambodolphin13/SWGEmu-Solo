@@ -3,10 +3,10 @@
 
 		Every couple of seconds while a stand-in is out it looks after its group the way its
 		character would, with the character's real abilities and real medicine:
-		  1. revive a dead group member (revivePlayer + a resuscitation kit)
-		  2. stop bleeding (firstAid / stopBleeding)
-		  3. cure poison or disease (curePoison / cureDisease + a cure pack)
-		  4. heal the most hurt (healDamage + a stimpack, or tendDamage without one)
+		  1. stabilize incapacitated or critically injured group members
+		  2. revive a dead player (revivePlayer + a resuscitation kit)
+		  3. stop bleeding or treat poison and disease with the right cure pack
+		  4. treat routine injuries (healDamage + a stimpack, or learned tendDamage)
 		  5. after a fight, sit down to rest when tired
 		Medicine comes from the character's own inventory and is used up as a player's would be.
 		Numbers follow the real commands (HealDamageCommand, TendCommand, FirstAidCommand,
@@ -16,6 +16,8 @@
 #ifndef COMPANIONSUPPORTTASK_H_
 #define COMPANIONSUPPORTTASK_H_
 
+#include <algorithm>
+#include <vector>
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/creature/ai/AiAgent.h"
 #include "server/zone/objects/group/GroupObject.h"
@@ -54,6 +56,7 @@ class CompanionSupportTask : public Task {
 
 	// How often each kind of help can be given
 	static const int HEAL_DELAY_MS = 5000;
+	static const int PATIENT_DELAY_MS = 1500;
 	static const int CURE_DELAY_MS = 4000;
 	static const int REVIVE_DELAY_MS = 10000;
 
@@ -142,16 +145,30 @@ private:
 	}
 
 	static float getHurtFraction(CreatureObject* creature, int pool) {
-		int max = creature->getMaxHAM(pool);
+		// healDamage caps each pool at max minus wounds. Ordinary stims cannot fix wounds.
+		int max = creature->getMaxHAM(pool) - creature->getWounds(pool);
 
 		if (max <= 0)
 			return 0.f;
 
-		return (max - creature->getHAM(pool)) / (float)max;
+		return Math::max(0.f, (max - creature->getHAM(pool)) / (float)max);
 	}
 
 	static bool inReach(AiAgent* pet, CreatureObject* patient, float range) {
-		return patient->getZone() == pet->getZone() && pet->isInRange(patient, range);
+		return patient->getZone() != nullptr && patient->getZone() == pet->getZone() && pet->isInRange(patient, range)
+			&& !patient->isDroidObject() && !patient->isVehicleObject() && !patient->isRidingMount();
+	}
+
+	// The party, active device and patient may have changed during inventory lookup or a cross-lock.
+	bool canTreat(AiAgent* pet, CreatureObject* owner, CreatureObject* character, CreatureObject* patient, float range, int cost) {
+		auto device = deviceRef.get();
+		auto manager = AccountCompanionManager::instance();
+		return device != nullptr && device->getStatus() == 1 && device->getControlledObject() == pet
+			&& device->getCompanionCharacterID() == character->getObjectID() && pet->getLinkedCreature().get() == owner
+			&& owner->getZone() == pet->getZone() && !pet->isDead() && !pet->isIncapacitated()
+			&& manager->isCurrentSupport(pet->getObjectID(), token) && manager->getSettings(pet->getObjectID()).heal
+			&& (patient == owner || patient == pet || (owner->isGrouped() && owner->getGroupID() == patient->getGroupID()))
+			&& inReach(pet, patient, range) && hasMind(pet, cost);
 	}
 
 	static bool hasMind(AiAgent* pet, int cost) {
@@ -173,7 +190,7 @@ private:
 	// --- medicine from the character's own inventory ---
 
 	template <class T>
-	static ManagedReference<T*> findPack(CreatureObject* character, AiAgent* pet, bool (*matches)(PharmaceuticalObject*, int)) {
+	static ManagedReference<T*> findPack(CreatureObject* character, bool (*matches)(PharmaceuticalObject*, int), int pools = 0) {
 		// Callers hold no lock here, so a plain lock: a cross-lock needs the pet held, and with it unheld the engine
 		// unlocks and relocks a lock this thread never took (and can leave the pet locked for good).
 		Locker clock(character);
@@ -193,15 +210,22 @@ private:
 
 			PharmaceuticalObject* pharma = cast<PharmaceuticalObject*>(item);
 
-			if (pharma->getUseCount() > 0 && pharma->getMedicineUseRequired() <= medicineUse && matches(pharma, medicineUse))
+			if (pharma->getUseCount() > 0 && pharma->getMedicineUseRequired() <= medicineUse && matches(pharma, pools))
 				return cast<T*>(pharma);
 		}
 
 		return nullptr;
 	}
 
-	static bool isStim(PharmaceuticalObject* pharma, int) {
-		return pharma->isStimPack() && !pharma->isRangedStimPack() && !pharma->isPetStimPack() && !pharma->isDroidRepairKit();
+	enum { HEALTH_POOL = 1, ACTION_POOL = 2 };
+
+	static bool isStim(PharmaceuticalObject* pharma, int pools) {
+		if (!pharma->isStimPack() || pharma->isRangedStimPack() || pharma->isPetStimPack() || pharma->isDroidRepairKit())
+			return false;
+
+		auto attributes = cast<StimPack*>(pharma)->getAttributes();
+		return ((pools & HEALTH_POOL) && attributes.contains(CreatureAttribute::HEALTH))
+			|| ((pools & ACTION_POOL) && attributes.contains(CreatureAttribute::ACTION));
 	}
 
 	static bool isPoisonCure(PharmaceuticalObject* pharma, int) {
@@ -216,10 +240,27 @@ private:
 		return pharma->isRevivePack();
 	}
 
-	static void usePack(PharmaceuticalObject* pack, AiAgent* pet) {
-		Locker plock(pack, pet);
-		pack->decreaseUseCount(1, false);
-	}
+	// Do not cross-lock a third object while holding medic and patient. If a pack
+	// is being transferred, skip it. Keep it locked from final check to debit.
+	class MedicineLock {
+		PharmaceuticalObject* held = nullptr;
+	public:
+		explicit MedicineLock(PharmaceuticalObject* pack) {
+			if (pack != nullptr && pack->tryWLock())
+				held = pack;
+		}
+		MedicineLock(const MedicineLock&) = delete;
+		MedicineLock& operator=(const MedicineLock&) = delete;
+		~MedicineLock() {
+			if (held != nullptr)
+				held->unlock();
+		}
+		bool usable(CreatureObject* character) const {
+			return held != nullptr && held->getUseCount() > 0 && character->getInventory() != nullptr
+				&& held->getParent().get() == character->getInventory()
+				&& held->getMedicineUseRequired() <= character->getSkillMod("healing_ability");
+		}
+	};
 
 	static void awardMedicalXp(CreatureObject* character, AiAgent* pet, int amount) {
 		if (amount <= 0)
@@ -236,9 +277,64 @@ private:
 
 	// --- the brain ---
 
+	struct Injury {
+		CreatureObject* patient;
+		float severity;
+		int pools;
+		bool urgent() const { return severity >= 0.75f; }
+	};
+
+	// Caller holds the patient. A mind-only incap needs other help. Only
+	// spend an injury stim on an incap if it restores a depleted pool.
+	static Injury assess(CreatureObject* patient, float threshold) {
+		Injury result{patient, 0.f, 0};
+		if (patient->isDead() || (!patient->isIncapacitated() && !patient->checkCooldownRecovery("companion_treated")))
+			return result;
+
+		const float health = getHurtFraction(patient, CreatureAttribute::HEALTH);
+		const float action = getHurtFraction(patient, CreatureAttribute::ACTION);
+		const float minimum = patient->isIncapacitated() ? 1.f : threshold;
+		if (health >= minimum)
+			result.pools |= HEALTH_POOL;
+		if (action >= minimum)
+			result.pools |= ACTION_POOL;
+		if (result.pools != 0)
+			result.severity = patient->isIncapacitated() ? 2.f : Math::max(health, action);
+		return result;
+	}
+
 	bool support(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionAbilities& kit) {
 		Vector<ManagedReference<CreatureObject*> > patients;
 		getPatients(pet, owner, patients);
+
+		std::vector<Injury> injuries;
+		float threshold = 0.f;
+		if ((kit.knows("healDamage") || kit.knows("tendDamage")) && pet->checkCooldownRecovery("companion_heal")) {
+			// Check the personal preference once per pass. The patients vector
+			// keeps every candidate alive until treatment finishes.
+			{
+				Locker clock(character);
+				threshold = (100 - AccountCompanionManager::healingThreshold(character)) / 100.f;
+			}
+			for (int i = 0; i < patients.size(); ++i) {
+				CreatureObject* patient = patients.get(i);
+				if (!inReach(pet, patient, RANGE))
+					continue;
+				Locker tlock(patient);
+				auto injury = assess(patient, threshold);
+				if (injury.pools != 0)
+					injuries.push_back(injury);
+			}
+			std::stable_sort(injuries.begin(), injuries.end(), [](const Injury& a, const Injury& b) {
+				return a.severity > b.severity;
+			});
+			for (const auto& injury : injuries) {
+				if (!injury.urgent())
+					break;
+				if (heal(pet, owner, character, kit, injury, threshold))
+					return true;
+			}
+		}
 
 		if (kit.knows("revivePlayer") && pet->checkCooldownRecovery("companion_revive") && revive(pet, owner, character, patients))
 			return true;
@@ -246,8 +342,9 @@ private:
 		if (pet->checkCooldownRecovery("companion_cure") && cure(pet, owner, character, kit, patients))
 			return true;
 
-		if ((kit.knows("healDamage") || kit.knows("tendDamage")) && pet->checkCooldownRecovery("companion_heal") && heal(pet, owner, character, kit, patients))
-			return true;
+		for (const auto& injury : injuries)
+			if (!injury.urgent() && heal(pet, owner, character, kit, injury, threshold))
+				return true;
 
 		return false;
 	}
@@ -268,33 +365,30 @@ private:
 			tlock.release();
 			plock.release();
 
-			ManagedReference<RevivePack*> pack = findPack<RevivePack>(character, pet, isRevive);
+			ManagedReference<RevivePack*> pack = findPack<RevivePack>(character, isRevive);
 
 			if (pack == nullptr)
 				return false;
 
-			Locker plock2(pet);
-			Locker tlock2(patient, pet);
+			{
+				Locker plock2(pet);
+				Locker tlock2(patient, pet);
+				MedicineLock medicine(pack);
+				if (!patient->isDead() || !patient->isResuscitable() || !medicine.usable(character)
+						|| !canTreat(pet, owner, character, patient, REVIVE_RANGE, REVIVE_MIND_COST))
+					continue;
 
-			if (!patient->isDead())
-				return false;
-
-			patient->healDamage(pet, CreatureAttribute::HEALTH, Math::max(1, (int) round(pack->getHealthHealed())));
-			patient->healDamage(pet, CreatureAttribute::ACTION, Math::max(1, (int) round(pack->getActionHealed())));
-			patient->healDamage(pet, CreatureAttribute::MIND, Math::max(1, (int) round(pack->getMindHealed())));
-			patient->setPosture(CreaturePosture::UPRIGHT);
-			patient->removeFeignedDeath();
-			patient->notifyObservers(ObserverEventType::CREATUREREVIVED, pet, 0);
-
-			payMind(pet, REVIVE_MIND_COST);
-			pet->doAnimation("heal_other");
-			pet->updateCooldownTimer("companion_revive", REVIVE_DELAY_MS);
-
-			tlock2.release();
-
-			usePack(pack, pet);
-
-			plock2.release();
+				patient->healDamage(pet, CreatureAttribute::HEALTH, Math::max(1, (int) round(pack->getHealthHealed())));
+				patient->healDamage(pet, CreatureAttribute::ACTION, Math::max(1, (int) round(pack->getActionHealed())));
+				patient->healDamage(pet, CreatureAttribute::MIND, Math::max(1, (int) round(pack->getMindHealed())));
+				patient->setPosture(CreaturePosture::UPRIGHT);
+				patient->removeFeignedDeath();
+				patient->notifyObservers(ObserverEventType::CREATUREREVIVED, pet, 0);
+				payMind(pet, REVIVE_MIND_COST);
+				pet->doAnimation("heal_other");
+				pet->updateCooldownTimer("companion_revive", REVIVE_DELAY_MS);
+				pack->decreaseUseCount(1, false);
+			}
 
 			awardMedicalXp(character, pet, 250);
 
@@ -331,13 +425,13 @@ private:
 			// Bleeding: first aid needs no medicine
 			if (bleeding && firstAid) {
 				Locker plock(pet);
-
-				if (!hasMind(pet, FIRST_AID_MIND_COST))
-					return false;
-
 				Locker tlock(patient, pet);
+				int power = pet->getSkillMod("healing_injury_treatment") * 3;
+				if (patient->isDead() || !patient->isBleeding() || power <= 0 ||
+						!canTreat(pet, owner, character, patient, RANGE, FIRST_AID_MIND_COST))
+					continue;
 
-				patient->healDot(CreatureState::BLEEDING, pet->getSkillMod("healing_injury_treatment") * 3);
+				patient->healDot(CreatureState::BLEEDING, power);
 				payMind(pet, FIRST_AID_MIND_COST);
 				pet->doAnimation("heal_other");
 				pet->updateCooldownTimer("companion_cure", CURE_DELAY_MS);
@@ -352,120 +446,99 @@ private:
 
 			if (poisoned && poison) {
 				state = CreatureState::POISONED;
-				pack = findPack<CurePack>(character, pet, isPoisonCure);
+				pack = findPack<CurePack>(character, isPoisonCure);
 			}
 
 			if (pack == nullptr && diseased && disease) {
 				state = CreatureState::DISEASED;
-				pack = findPack<CurePack>(character, pet, isDiseaseCure);
+				pack = findPack<CurePack>(character, isDiseaseCure);
 			}
 
 			if (pack == nullptr)
 				continue;
 
-			Locker plock(pet);
+			bool cleared;
+			{
+				Locker plock(pet);
+				Locker tlock(patient, pet);
+				MedicineLock medicine(pack);
+				if (patient->isDead() || !medicine.usable(character)
+						|| !(state == CreatureState::POISONED ? patient->isPoisoned() : patient->isDiseased())
+						|| !canTreat(pet, owner, character, patient, RANGE, CURE_MIND_COST))
+					continue;
+				int power = pack->calculatePower(pet);
+				if (power <= 0)
+					continue;
 
-			if (!hasMind(pet, CURE_MIND_COST))
-				return false;
-
-			Locker tlock(patient, pet);
-
-			patient->healDot(state, pack->calculatePower(pet));
-			payMind(pet, CURE_MIND_COST);
-			pet->doAnimation("heal_other");
-			pet->updateCooldownTimer("companion_cure", CURE_DELAY_MS);
-
-			tlock.release();
-
-			usePack(pack, pet);
+				cleared = patient->healDot(state, power);
+				payMind(pet, CURE_MIND_COST);
+				pet->doAnimation("heal_other");
+				pet->updateCooldownTimer("companion_cure", CURE_DELAY_MS);
+				pack->decreaseUseCount(1, false);
+			}
 
 			String what = state == CreatureState::POISONED ? "poison" : "disease";
-			tell(pet, owner, patient, pet->getDisplayedName() + " cures your " + what + ".", pet->getDisplayedName() + " cures " + patient->getDisplayedName() + "'s " + what + ".");
+			String treatment = cleared ? " cures " : " reduces ";
+			tell(pet, owner, patient, pet->getDisplayedName() + treatment + "your " + what + ".", pet->getDisplayedName() + treatment + patient->getDisplayedName() + "'s " + what + ".");
 			return true;
 		}
 
 		return false;
 	}
 
-	bool heal(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionAbilities& kit, Vector<ManagedReference<CreatureObject*> >& patients) {
-		ManagedReference<CreatureObject*> target;
-		float worst = 0.f;
-
-		for (int i = 0; i < patients.size(); ++i) {
-			CreatureObject* patient = patients.get(i);
-
-			if (!inReach(pet, patient, RANGE) || patient->isDead())
-				continue;
-
-			float hurt = Math::max(getHurtFraction(patient, CreatureAttribute::HEALTH), getHurtFraction(patient, CreatureAttribute::ACTION));
-
-			if (hurt >= worst) {
-				worst = hurt;
-				target = patient;
-			}
-		}
-
-		if (target == nullptr || worst <= 0.f)
-			return false;
-
-		// Look up the medic's personal preference only for an injured patient.
-		// Urgent cures and revival are handled independently before routine healing.
-		{
-			Locker clock(character);
-			int threshold = AccountCompanionManager::healingThreshold(character);
-			if (worst < (100 - threshold) / 100.f)
-				return false;
-		}
-
-		// A stimpack if the character has one it may use, else tend without medicine
+	bool heal(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionAbilities& kit, const Injury& injury, float threshold) {
+		CreatureObject* target = injury.patient;
 		ManagedReference<StimPack*> stim;
-
 		if (kit.knows("healDamage"))
-			stim = findPack<StimPack>(character, pet, isStim);
+			stim = findPack<StimPack>(character, isStim, injury.pools);
 
 		if (stim == nullptr && !kit.knows("tendDamage"))
 			return false;
 
-		int mindCost = stim != nullptr ? HEAL_MIND_COST : TEND_MIND_COST;
-
-		Locker plock(pet);
-
-		if (!hasMind(pet, mindCost))
-			return false;
-
-		Locker tlock(target, pet);
-
 		int healed = 0;
+		{
+			int mindCost = stim != nullptr ? HEAL_MIND_COST : TEND_MIND_COST;
+			Locker plock(pet);
+			Locker tlock(target, pet);
+			MedicineLock medicine(stim);
+			if (!canTreat(pet, owner, character, target, RANGE, mindCost))
+				return false;
 
-		if (stim != nullptr) {
-			uint32 power = stim->calculatePower(pet, target);
-			Vector<byte> atts = stim->getAttributes();
+			// A second medic can finish the job between assessment and this lock.
+			// Retry the next patient if the original need or medicine disappeared.
+			const auto current = assess(target, threshold);
+			if (current.pools == 0 || (injury.urgent() && !current.urgent()))
+				return false;
 
-			if (atts.contains(CreatureAttribute::HEALTH))
+			int power;
+			bool health = true, action = true;
+			if (stim != nullptr) {
+				if (!medicine.usable(character) || !isStim(stim, current.pools))
+					return false;
+				power = stim->calculatePower(pet, target);
+				auto attributes = stim->getAttributes();
+				health = attributes.contains(CreatureAttribute::HEALTH);
+				action = attributes.contains(CreatureAttribute::ACTION);
+			} else {
+				power = round((pet->getSkillMod("healing_injury_treatment") / 3.f + 20.f) * target->calculateBFRatio());
+			}
+			if (power <= 0)
+				return false;
+
+			if (health && getHurtFraction(target, CreatureAttribute::HEALTH) > 0.f)
 				healed += target->healDamage(pet, CreatureAttribute::HEALTH, power);
+			if (action && getHurtFraction(target, CreatureAttribute::ACTION) > 0.f)
+				healed += target->healDamage(pet, CreatureAttribute::ACTION, power, true, healed == 0);
+			if (healed <= 0)
+				return false;
 
-			if (atts.contains(CreatureAttribute::ACTION))
-				healed += target->healDamage(pet, CreatureAttribute::ACTION, power, true, false);
-		} else {
-			int power = round(((float) pet->getSkillMod("healing_injury_treatment") / 3.f + 20.f) * target->calculateBFRatio());
-
-			healed += target->healDamage(pet, CreatureAttribute::HEALTH, power);
-			healed += target->healDamage(pet, CreatureAttribute::ACTION, power, true, false);
+			target->updateCooldownTimer("companion_treated", PATIENT_DELAY_MS);
+			payMind(pet, mindCost);
+			pet->doAnimation(target == pet ? "heal_self" : "heal_other");
+			pet->updateCooldownTimer("companion_heal", HEAL_DELAY_MS);
+			if (stim != nullptr)
+				stim->decreaseUseCount(1, false);
 		}
-
-		if (healed <= 0)
-			return false;
-
-		payMind(pet, mindCost);
-		pet->doAnimation(target == pet ? "heal_self" : "heal_other");
-		pet->updateCooldownTimer("companion_heal", HEAL_DELAY_MS);
-
-		tlock.release();
-
-		if (stim != nullptr)
-			usePack(stim, pet);
-
-		plock.release();
 
 		awardMedicalXp(character, pet, healed);
 

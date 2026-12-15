@@ -16,6 +16,7 @@
 #include "server/zone/managers/creature/PetManager.h"
 #include "server/zone/ZoneServer.h"
 #include "server/zone/managers/companion/AccountCompanionManager.h"
+#include "server/zone/managers/companion/CompanionCombat.h"
 #include "server/zone/managers/objectcontroller/ObjectController.h"
 #include "server/zone/objects/creature/commands/CombatQueueCommand.h"
 #include "server/zone/objects/tangible/weapon/WeaponObject.h"
@@ -30,15 +31,20 @@ namespace bt {
 namespace leaf {
 
 // The one an enemy is fighting: an NPC's current target, or a player's main defender.
-static inline bool isCompanionVictim(AiAgent* agent, CreatureObject* enemy) {
-	ManagedReference<SceneObject*> victim;
-
+static inline ManagedReference<SceneObject*> companionVictim(CreatureObject* enemy) {
 	if (enemy->isAiAgent())
-		victim = enemy->asAiAgent()->getFollowObject().get();
-	else
-		victim = enemy->getMainDefender();
+		return enemy->asAiAgent()->getFollowObject().get();
+	return enemy->getMainDefender();
+}
 
-	return victim == agent;
+static inline bool otherCompanionTank(CreatureObject* victim) {
+	if (!victim->isPet())
+		return false;
+	auto device = victim->getControlDevice().get().castTo<PetControlDevice*>();
+	auto manager = AccountCompanionManager::instance();
+	return device != nullptr && device->isAccountCompanion() &&
+		manager->getSettings(victim->getObjectID()).tank &&
+		manager->getKit(victim->getObjectID()).has(CompanionAbilities::THREAT);
 }
 
 /*
@@ -90,6 +96,7 @@ public:
 			return FAILURE;
 
 		agent->eraseBlackboard("targetProspect");
+		agent->eraseBlackboard("companionRangeLeash");
 
 		ManagedReference<CreatureObject*> owner = agent->getLinkedCreature().get();
 
@@ -100,6 +107,7 @@ public:
 		CompanionSettings settings = AccountCompanionManager::instance()->getSettings(agent->getObjectID());
 		float reach = Math::min(leash, (float) settings.leash);
 		bool defensive = settings.fight == CompanionSettings::DEFENSIVE;
+		const bool tank = settings.tank && AccountCompanionManager::instance()->getKit(agent->getObjectID()).has(CompanionAbilities::THREAT);
 
 		auto canFight = [&](SceneObject* object) {
 			return isEnemy(agent, owner, object, reach) && (!defensive || isAttackingUs(agent, owner, object->asCreatureObject()));
@@ -115,6 +123,9 @@ public:
 			// The target tree runs ExitCombat when no prospect is selected.
 			if (command == PetManager::STAY || (command == PetManager::FOLLOW && agent->peekBlackboard("companionRetreat")))
 				return FAILURE;
+
+			if (!tank && agent->hasRangedWeapon())
+				agent->writeBlackboard("companionRangeLeash", reach);
 
 			if (command == PetManager::ATTACK || command == PetManager::SPECIAL_ATTACK1 || command == PetManager::SPECIAL_ATTACK2) {
 				ManagedReference<SceneObject*> commanded = device->getLastCommandTarget().get();
@@ -145,25 +156,21 @@ public:
 			addDefenders(owner, candidates);
 		}
 
-		// A tank first goes for whatever is fighting the owner instead of it.
-		bool tank = settings.tank && AccountCompanionManager::instance()->getKit(agent->getObjectID()).has(CompanionAbilities::THREAT);
-
-		if (tank) {
-			for (int i = 0; i < candidates.size(); ++i) {
-				SceneObject* candidate = candidates.get(i);
-
-				if (canFight(candidate) && !isCompanionVictim(agent, candidate->asCreatureObject()))
-					return choose(agent, candidate);
+		// Preserve ordinary assist order as the fallback. Tanks check the whole group
+		// before committing to it, even if the owner already has a target.
+		ManagedReference<SceneObject*> assist;
+		for (int i = 0; i < candidates.size(); ++i) {
+			if (canFight(candidates.get(i))) {
+				assist = candidates.get(i);
+				if (!tank)
+					return choose(agent, assist);
+				break;
 			}
 		}
 
-		for (int i = 0; i < candidates.size(); ++i) {
-			if (canFight(candidates.get(i)))
-				return choose(agent, candidates.get(i));
-		}
-
 		// 4. the group: everything fighting a member near the owner, the weakest enemy first
-		candidates.removeAll();
+		if (!tank)
+			candidates.removeAll();
 
 		ManagedReference<GroupObject*> group = owner->getGroup();
 
@@ -195,6 +202,8 @@ public:
 		}
 
 		ManagedReference<SceneObject*> weakest;
+		ManagedReference<SceneObject*> threat;
+		float priority = 2.f;
 		float weakestShare = 3.f;
 
 		for (int i = 0; i < candidates.size(); ++i) {
@@ -206,9 +215,22 @@ public:
 			CreatureObject* creo = candidate->asCreatureObject();
 			float share = creo->getMaxHAM(CreatureAttribute::HEALTH) > 0 ? (float) creo->getHAM(CreatureAttribute::HEALTH) / creo->getMaxHAM(CreatureAttribute::HEALTH) : 1.f;
 
-			// a tank peels: enemies already on it count as if at full health
-			if (tank && isCompanionVictim(agent, creo))
-				share += 1.f;
+			if (tank && creo->isAiAgent() && creo->asAiAgent()->isTauntable()) {
+				auto victim = companionVictim(creo);
+				if (victim != nullptr && victim != agent && victim->isCreatureObject()) {
+					auto ally = victim->asCreatureObject();
+					if ((ally == owner || (group != nullptr && ally->getGroup() == group)) &&
+							ally->getZone() == owner->getZone() && ally->isInRange(owner, reach) &&
+							!ally->isDead() && !ally->isIncapacitated()) {
+						float score = CompanionCombat::protectionPriority(ally->getHAM(CreatureAttribute::HEALTH),
+							ally->getMaxHAM(CreatureAttribute::HEALTH), ally == owner, otherCompanionTank(ally));
+						if (score < priority) {
+							priority = score;
+							threat = candidate;
+						}
+					}
+				}
+			}
 
 			if (share < weakestShare) {
 				weakestShare = share;
@@ -216,6 +238,10 @@ public:
 			}
 		}
 
+		if (threat != nullptr)
+			return choose(agent, threat);
+		if (assist != nullptr)
+			return choose(agent, assist);
 		if (weakest != nullptr)
 			return choose(agent, weakest);
 
@@ -270,12 +296,7 @@ private:
 		if (enemy == nullptr)
 			return false;
 
-		ManagedReference<SceneObject*> victim;
-
-		if (enemy->isAiAgent())
-			victim = enemy->asAiAgent()->getFollowObject().get();
-		else
-			victim = enemy->getMainDefender();
+		auto victim = companionVictim(enemy);
 
 		if (victim == nullptr)
 			return false;
@@ -337,15 +358,11 @@ public:
 		CompanionSettings settings = AccountCompanionManager::instance()->getSettings(agent->getObjectID());
 
 		// 1. pull it off the group
-		if (settings.tank && kit.has(CompanionAbilities::THREAT) && agent->checkCooldownRecovery("companion_taunt")) {
-			bool onMe;
-
-			{
-				Locker tlock(target, agent);
-				onMe = isCompanionVictim(agent, target);
-			}
-
-			if (!onMe && pick(agent, objectController, kit.get(CompanionAbilities::THREAT))) {
+		if (settings.tank && kit.has(CompanionAbilities::THREAT) && agent->checkCooldownRecovery("companion_taunt") &&
+				target->isAiAgent() && target->asAiAgent()->isTauntable() && agent->checkLineOfSight(target)) {
+			auto victim = companionVictim(target);
+			if (victim != agent && !(victim != nullptr && victim->isCreatureObject() && otherCompanionTank(victim->asCreatureObject())) &&
+					pick(agent, objectController, kit.get(CompanionAbilities::THREAT))) {
 				agent->updateCooldownTimer("companion_taunt", TAUNT_COOLDOWN_MS);
 				return SUCCESS;
 			}

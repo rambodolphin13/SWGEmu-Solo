@@ -1414,6 +1414,25 @@ int CombatManager::calculatePoolsToDamage(int poolsToDamage) const {
 	return poolsToDamage;
 }
 
+// Record the discipline at hit time. A companion can switch equipment before
+// the kill, and its unarmed stand-in uses an NPC default attack.
+static String combatExperienceType(TangibleObject* attacker, WeaponObject* weapon, const CreatureAttackData& data) {
+	if (data.isForceAttack())
+		return "jedi_general";
+	if (!attacker->isPet())
+		return weapon->getXpType();
+
+	auto pet = attacker->asCreatureObject();
+	if (pet == nullptr)
+		return "creaturehandler";
+	auto device = pet->getControlDevice().get().castTo<PetControlDevice*>();
+	if (device == nullptr || !device->isAccountCompanion())
+		return "creaturehandler";
+	if (weapon == pet->getDefaultWeapon())
+		return "combat_meleespecialize_unarmed";
+	return weapon->getXpType();
+}
+
 int CombatManager::applyDamage(TangibleObject* attacker, WeaponObject* weapon, CreatureObject* defender, DefenderHitList* defenderHitList, int damage, float damageMultiplier, int poolsToDamage, uint8& hitLocation, const CreatureAttackData& data) const {
 	if (poolsToDamage == 0 || damageMultiplier == 0 || defenderHitList == nullptr || weapon == nullptr) {
 		return 0;
@@ -1426,14 +1445,7 @@ int CombatManager::applyDamage(TangibleObject* attacker, WeaponObject* weapon, C
 		return 0;
 	}
 
-	String xpType;
-	if (data.isForceAttack()) {
-		xpType = "jedi_general";
-	} else if (attacker->isPet()) {
-		xpType = "creaturehandler";
-	} else {
-		xpType = weapon->getXpType();
-	}
+	const String xpType = combatExperienceType(attacker, weapon, data);
 
 	bool healthDamaged = (!!(poolsToDamage & HEALTH) && data.getHealthDamageMultiplier() > 0.0f);
 	bool actionDamaged = (!!(poolsToDamage & ACTION) && data.getActionDamageMultiplier() > 0.0f);
@@ -1638,13 +1650,7 @@ int CombatManager::applyDamage(CreatureObject* attacker, WeaponObject* weapon, T
 
 	defenderHitList->setInitialDamage(damage);
 
-	String xpType;
-	if (data.isForceAttack())
-		xpType = "jedi_general";
-	else if (attacker->isPet())
-		xpType = "creaturehandler";
-	else
-		xpType = weapon->getXpType();
+	const String xpType = combatExperienceType(attacker, weapon, data);
 
 	if (defender->isTurret()) {
 		int damageType = 0, armorPiercing = 1;

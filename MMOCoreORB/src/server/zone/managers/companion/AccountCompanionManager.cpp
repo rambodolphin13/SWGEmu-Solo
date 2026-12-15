@@ -48,6 +48,7 @@
 #include "server/zone/managers/companion/CompanionAbilities.h"
 #include "server/ServerCore.h"
 #include "server/zone/managers/skill/SkillModManager.h"
+#include "server/zone/managers/skill/SkillManager.h"
 #include "server/zone/objects/scene/TransferErrorCode.h"
 #include "server/chat/StringIdChatParameter.h"
 
@@ -1274,7 +1275,7 @@ namespace {
 	const int MENU_ROSTER = RadialOptions::SERVER_MENU7;
 
 	// Rows of one companion's window (the roster's rows are device object ids)
-	enum PanelRow { PANEL_ROSTER = 1, PANEL_CALL, PANEL_STORE, PANEL_SEND, PANEL_STATUS, PANEL_RECALL, PANEL_BEHAVIOR, PANEL_GEAR, PANEL_ABILITIES, PANEL_REFRESH };
+	enum PanelRow { PANEL_ROSTER = 1, PANEL_CALL, PANEL_STORE, PANEL_SEND, PANEL_STATUS, PANEL_RECALL, PANEL_BEHAVIOR, PANEL_GEAR, PANEL_ABILITIES, PANEL_REFRESH, PANEL_TRAINING };
 
 	// Novice skill box -> profession name, for the roster. Elite professions are listed first.
 	const char* const PROFESSIONS[][2] = {
@@ -2144,6 +2145,25 @@ namespace {
 					pet->isDead() || pet->isIncapacitated() || pet->hasRidingCreature())
 				continue;
 			++active;
+			if (verb == "roles") {
+				auto manager = AccountCompanionManager::instance();
+				auto settings = manager->getSettings(pet->getObjectID());
+				auto kit = manager->getKit(pet->getObjectID());
+				auto primary = pet->getPrimaryWeapon();
+				String role = "Melee";
+				if (settings.tank && kit.has(CompanionAbilities::THREAT))
+					role = "Tank";
+				else if (primary != nullptr && primary->isRangedWeapon())
+					role = "Ranged";
+				String line = pet->getDisplayedName() + " - " + role;
+				auto target = pet->getFollowObject().get();
+				if (pet->isInCombat() && target != nullptr && target != owner && target->isCreatureObject())
+					line += " | Target " + target->getDisplayedName() + " (" + String::valueOf((int)round(pet->getDistanceTo(target))) + " m)";
+				if (settings.heal && kit.has(CompanionAbilities::HEAL))
+					line += " | Medic";
+				owner->sendSystemMessage(line);
+				continue;
+			}
 			if (verb == "orders") {
 				owner->sendSystemMessage(describeGroundOrder(owner, pet, device));
 				continue;
@@ -2186,7 +2206,7 @@ namespace {
 
 		if (!active)
 			owner->sendSystemMessage("No active ground companions.");
-		else if (verb == "orders")
+		else if (verb == "orders" || verb == "roles")
 			return;
 		else if (!applied)
 			owner->sendSystemMessage(invalidFocus);
@@ -2227,13 +2247,27 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		owner->sendSystemMessage("/companion: all companions. /companion <name>: that companion's window. "
 			"/companion call <name>, /companion store [<name>|all], /companion status. Names can be shortened. "
 			"/companion party for saved party commands.");
-		owner->sendSystemMessage("Ground orders: /companion hold, regroup, focus, retreat, orders or formation wedge|column|off.");
+		owner->sendSystemMessage("Ground orders: /companion hold, regroup, focus, retreat, orders, roles or formation wedge|column|off.");
+		owner->sendSystemMessage("/companion progress <name> shows training choices and earned XP.");
 		return;
 	}
 
 	Vector<ManagedReference<PetControlDevice*> > devices = getCompanionDevices(owner);
 
-	if (verb == "orders" || verb == "hold" || verb == "regroup" || verb == "focus" || verb == "retreat" || verb == "formation") {
+	if (verb == "progress") {
+		if (rest.isEmpty()) {
+			owner->sendSystemMessage("Use /companion progress <name>.");
+			return;
+		}
+		ManagedReference<PetControlDevice*> device = findCompanion(owner, rest);
+		if (device != nullptr) {
+			setPanelReturn(owner, device);
+			training(owner, device);
+		}
+		return;
+	}
+
+	if (verb == "orders" || verb == "roles" || verb == "hold" || verb == "regroup" || verb == "focus" || verb == "retreat" || verb == "formation") {
 		orderGroundParty(owner, devices, verb, rest.toLowerCase(), targetID);
 		return;
 	}
@@ -2453,6 +2487,7 @@ void AccountCompanionManager::showPanel(CreatureObject* owner, PetControlDevice*
 		box->addMenuItem("Gear and inventory", PANEL_GEAR);
 
 	box->addMenuItem("Abilities", PANEL_ABILITIES);
+	box->addMenuItem("Progress and training", PANEL_TRAINING);
 	box->addMenuItem("Refresh", PANEL_REFRESH);
 
 	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_PANEL));
@@ -2515,6 +2550,10 @@ void AccountCompanionManager::handlePanel(CreatureObject* owner, PetControlDevic
 		setPanelReturn(owner, device);
 		showAbilities(owner, device);
 		break;
+	case PANEL_TRAINING:
+		setPanelReturn(owner, device);
+		training(owner, device);
+		break;
 	}
 }
 
@@ -2574,6 +2613,173 @@ void AccountCompanionManager::sendTaskKindMenu(CreatureObject* owner, PetControl
 
 	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_KIND));
 
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
+namespace {
+	// Only offer the regular ground trainers' published lessons. Keep quest,
+	// Force, admin and space skills out of this path.
+	const std::vector<String>& groundLessons() {
+		static const auto lessons = [] {
+			std::vector<String> names;
+			Lua lua;
+			lua.init();
+			if (!lua.runFile("scripts/screenplays/trainers/trainerData.lua"))
+				return names;
+			auto trainers = lua.getGlobalObject("trainerSkills");
+			if (trainers.isValidTable()) {
+				for (auto profession : {"brawler", "marksman", "medic", "scout", "artisan", "1hsword", "2hsword",
+						"bountyhunter", "carbine", "combatmedic", "commando", "creaturehandler", "doctor",
+						"pistol", "polearm", "ranger", "rifleman", "smuggler", "squadleader", "unarmed"}) {
+					auto list = trainers.getObjectField(String("trainer_") + profession);
+					if (list.isValidTable()) {
+						for (int i = 1; i <= list.getTableSize(); ++i)
+							names.push_back(list.getStringAt(i));
+					}
+					list.pop();
+				}
+			}
+			trainers.pop();
+			return names;
+		}();
+		return lessons;
+	}
+
+	String lessonName(const String& key) {
+		String label = StringIdManager::instance()->getStringId("@skl_n:" + key).toString();
+		return label.isEmpty() ? key : label;
+	}
+}
+
+// The selected row is a server-side skill id. Rebuild eligibility and price on
+// both selection and confirmation, including when the window outlives a call.
+void AccountCompanionManager::training(CreatureObject* owner, PetControlDevice* device, int stage,
+		uint64 choice, const String& characterID, const String& lessonQuote) {
+	auto ghost = owner->getPlayerObject();
+	auto server = owner->getZoneServer();
+	auto character = getCompanionCharacter(device);
+	if (ghost == nullptr || server == nullptr || character == nullptr || character == owner ||
+			!ghost->isOnline() || ghost->isLoggingOut() || owner->getZone() == nullptr || owner->getZone()->isSpaceZone())
+		return;
+
+	const uint64 id = character->getObjectID();
+	const String identity = String::valueOf(id);
+	if (stage && characterID != identity)
+		return;
+
+	TryCompanionLock lock(character);
+	if (!character->isLockedByCurrentThread()) {
+		owner->sendSystemMessage("That companion is busy. Try again in a moment.");
+		return;
+	}
+	auto alt = character->getPlayerObject();
+	if (alt == nullptr || alt->getAccountID() != ghost->getAccountID() ||
+			getOwnedDevice(owner, device->getObjectID()) != device || device->getCompanionCharacterID() != id)
+		return;
+
+	String name = character->getFirstName();
+	auto manager = SkillManager::instance();
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setUsingObject(device);
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+	box->setPromptTitle(name + " - Progress and training");
+	StringBuffer summary;
+	summary << name << " has " << alt->getSkillPoints() << " skill points available.";
+	auto experience = alt->getExperienceList();
+	for (int i = 0; i < experience->size(); ++i) {
+		const auto& type = experience->getKeyAt(i);
+		int xp = alt->getExperience(type);
+		if (xp > 0 && (type.beginsWith("combat_") || type.beginsWith("resource_") ||
+				type == "medical" || type == "scout" || type == "camp"))
+			summary << " " << xpName(type) << " XP: " << xp << ".";
+	}
+	box->setPromptText(summary.toString() + "\nStore " + name + " to train. Choose a skill to review. "
+		"Your companion spends XP and skill points. You pay after confirming.");
+
+	int options = 0;
+	for (const auto& key : groundLessons()) {
+		if (stage && choice != key.hashCode())
+			continue;
+		auto skill = manager->getSkill(key);
+		if (skill == nullptr || skill->getSkillName() != key || skill->isGodOnly() || skill->isHidden() ||
+				skill->getXpCost() <= 0 || skill->getMoneyRequired() < 0 || skill->getSkillPointsRequired() < 0 ||
+				character->hasSkill(key) || !manager->fulfillsSkillPrerequisites(key, character))
+			continue;
+
+		const String& type = skill->getXpType();
+		int xp = alt->getExperience(type);
+		int cost = skill->getXpCost();
+		int points = skill->getSkillPointsRequired();
+		int discount = Math::clamp(0, character->getSkillMod("force_persuade"), 100);
+		int fee = (int)((int64)skill->getMoneyRequired() * (100 - discount) / 100);
+		String lesson = lessonName(key);
+		StringBuffer details;
+		details << lesson << " - " << xp << "/" << cost << " " << xpName(type) << " XP, "
+			<< points << " points, " << fee << " credits";
+		bool ready = manager->canLearnSkill(key, character, false);
+		if (!stage) {
+			box->addMenuItem(String(ready ? "Ready - " : "") + details.toString(), key.hashCode());
+			++options;
+			continue;
+		}
+
+		if (!ready) {
+			owner->sendSystemMessage(name + " needs more XP or skill points. " + details.toString());
+			return;
+		}
+		if (device->getStatus() == 1 || getTaskEnd(character) != 0 || character->getZone() != nullptr ||
+				alt->isOnline() || owner->isInCombat() || isCompanionOut(id)) {
+			owner->sendSystemMessage("Finish combat and store " + name + " before training. They must be off duty.");
+			return;
+		}
+		const String price = key + " " + String::valueOf(fee);
+		if (stage == STAGE_TRAINING) {
+			box->setPromptTitle("Train " + name + "?");
+			box->setPromptText(details.toString() + ". You pay the fee. " + name + " has "
+				+ String::valueOf(alt->getSkillPoints()) + " skill points available.");
+			box->addMenuItem("Learn " + lesson + " for " + String::valueOf(fee) + " credits", key.hashCode());
+			box->setCallback(new AccountCompanionSuiCallback(server, device->getObjectID(), STAGE_LEARN, identity, price));
+			ghost->addSuiBox(box);
+			owner->sendMessage(box->generateMessage());
+			return;
+		}
+		CompanionSummon reservation;
+		if (stage != STAGE_LEARN || price != lessonQuote || !reservation.reserve(id) ||
+				!onAccountRoster(ghost->getAccountID(), server->getGalaxyID(), id)) {
+			owner->sendSystemMessage("Training is unavailable. Reopen the companion's progress window.");
+			return;
+		}
+		// subtractCredits draws cash first and then the outstanding balance from the bank.
+		int cash = Math::clamp(0, owner->getCashCredits(), fee);
+		if (fee > 0 && !owner->subtractCredits(fee)) {
+			owner->sendSystemMessage("You need " + String::valueOf(fee) + " credits for this lesson.");
+			return;
+		}
+		// The normal skill manager spends XP and points and updates the real
+		// character. Never auto-grant a prerequisite or bypass the XP cost.
+		if (!manager->awardSkill(key, character, false, false, false)) {
+			if (cash > 0)
+				owner->addCashCredits(cash);
+			if (fee > cash)
+				owner->addBankCredits(fee - cash);
+			owner->sendSystemMessage("Training failed. No fee was kept.");
+			return;
+		}
+		owner->sendSystemMessage(name + " learned " + lesson + " for " + String::valueOf(cost) + " XP and "
+			+ String::valueOf(fee) + " credits. Remaining " + xpName(type) + " XP: " + String::valueOf(alt->getExperience(type)) + ".");
+		return;
+	}
+	if (stage) {
+		owner->sendSystemMessage("No matching ground lesson is available for " + name + ".");
+		return;
+	}
+	if (!options) {
+		owner->sendSystemMessage(summary.toString() + " No ground lessons available.");
+		return;
+	}
+	box->setCallback(new AccountCompanionSuiCallback(server, device->getObjectID(), STAGE_TRAINING, identity));
 	ghost->addSuiBox(box);
 	owner->sendMessage(box->generateMessage());
 }
@@ -3343,6 +3549,10 @@ void AccountCompanionManager::handleTaskSui(CreatureObject* owner, uint64 device
 
 	case STAGE_BEHAVIOR:
 		changeBehavior(owner, device, choice);
+		break;
+	case STAGE_TRAINING:
+	case STAGE_LEARN:
+		training(owner, device, stage, choice, kind, spawnName);
 		break;
 	}
 }
