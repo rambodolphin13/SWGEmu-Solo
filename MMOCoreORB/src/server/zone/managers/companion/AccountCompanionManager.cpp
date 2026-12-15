@@ -21,6 +21,8 @@
 #include "server/zone/managers/creature/CreatureManager.h"
 #include "server/zone/managers/creature/CreatureTemplateManager.h"
 #include "server/zone/managers/creature/PetManager.h"
+#include "server/zone/managers/collision/CollisionManager.h"
+#include "server/zone/objects/cell/CellObject.h"
 #include "server/zone/managers/group/GroupManager.h"
 #include "server/zone/managers/object/ObjectManager.h"
 #include "server/zone/managers/player/PlayerManager.h"
@@ -1203,6 +1205,9 @@ static void checkCompanionGroup(Reference<CreatureObject*> owner, Reference<AiAg
 }
 
 void AccountCompanionManager::onStandInSpawned(CreatureObject* owner, PetControlDevice* device, AiAgent* pet) {
+	// A stored stand-in can be reused, including after travel. Orders are for this call only.
+	pet->eraseBlackboard("companionRetreat");
+	pet->eraseBlackboard("formationOffset");
 	uint64 characterID = device->getCompanionCharacterID();
 
 	const auto deviceID = device->getObjectID();
@@ -1295,7 +1300,7 @@ namespace {
 	};
 
 	// Rows of the Behavior window
-	enum BehaviorRow { ROW_FIGHT = 1, ROW_TANK, ROW_SPECIALS, ROW_HEAL, ROW_REST, ROW_LEASH, ROW_LOOT, ROW_GATHER };
+	enum BehaviorRow { ROW_FIGHT = 1, ROW_TANK, ROW_SPECIALS, ROW_HEAL, ROW_REST, ROW_LEASH, ROW_LOOT, ROW_GATHER, ROW_THRESHOLD };
 
 	// Rows of the gear window that aren't items
 	const uint64 GEAR_GIVE = 1;
@@ -1945,10 +1950,56 @@ void AccountCompanionManager::handleParty(CreatureObject* owner, const String& a
 	int space = args.indexOf(" ");
 	String action = (space < 0 ? args : args.subString(0, space)).toLowerCase();
 	String name = space < 0 ? String("") : args.subString(space + 1).trim();
-	const String key = "party_v1";
-	NamedCompanionParty party;
+	bool saving = action == "save";
+	if ((action != "list" && action != "recall" && action != "delete" && !saving) ||
+			((saving || action == "delete" || !name.isEmpty()) && !NamedCompanionParty::validName(name))) {
+		owner->sendSystemMessage("/companion party save <name>, list [name], recall [name], delete <name>. "
+			"Up to 5 parties. Reuse a name to update it. Names take 1-24 letters, digits, _ or -.");
+		return;
+	}
 
-	if (action == "save" && NamedCompanionParty::validName(name)) {
+	// Slot one is the original save. Each party remains a single, independent
+	// value, so no migration or separately persisted name index is needed.
+	String key, emptyKey;
+	int saved = 0;
+	NamedCompanionParty party;
+	for (int slot = 1; slot <= 5; ++slot) {
+		String slotKey = "party_v1";
+		if (slot > 1)
+			slotKey += "_" + String::valueOf(slot);
+		String data = ghost->getScreenPlayData(TASK_SCREENPLAY, slotKey);
+		if (data.isEmpty()) {
+			if (emptyKey.isEmpty())
+				emptyKey = slotKey;
+			continue;
+		}
+
+		NamedCompanionParty candidate;
+		if (!candidate.decode(data)) {
+			owner->sendSystemMessage("Could not read companion party slot " + String::valueOf(slot) + ". Its save was preserved.");
+			continue;
+		}
+		++saved;
+		if (!name.isEmpty() && name.toLowerCase() != candidate.name.toLowerCase())
+			continue;
+		key = slotKey;
+		if (action == "list") {
+			owner->sendSystemMessage("Saved party " + candidate.name + ":");
+			for (const auto& m : candidate.members)
+				owner->sendSystemMessage(m.name + ": " + CompanionSettings::getFightName(m.settings.fight)
+					+ ", tank " + onOff(m.settings.tank) + ", heal " + onOff(m.settings.heal) + ".");
+		} else if (!saving) {
+			party = candidate;
+		}
+	}
+
+	if (saving) {
+		if (key.isEmpty())
+			key = emptyKey;
+		if (key.isEmpty()) {
+			owner->sendSystemMessage("All 5 party slots are in use. Update an existing name or delete a party first.");
+			return;
+		}
 		party.name = name;
 		auto devices = getCompanionDevices(owner);
 		for (int i = 0; i < devices.size(); ++i) {
@@ -1981,27 +2032,19 @@ void AccountCompanionManager::handleParty(CreatureObject* owner, const String& a
 			return;
 		}
 		ghost->setScreenPlayData(TASK_SCREENPLAY, key, candidate);
-		owner->sendSystemMessage("Saved party " + name + " with " + String::valueOf((int)party.members.size()) + " companions.");
+		owner->sendSystemMessage("Saved party " + name + " with " + String::valueOf((int)party.members.size())
+			+ (party.members.size() == 1 ? " companion." : " companions."));
 		return;
 	}
 
-	if (action != "list" && action != "recall" && action != "delete") {
-		owner->sendSystemMessage("/companion party save <name> (replaces your party, 1-24 letters, digits, _ or -), list, recall [name], delete <name>.");
-		return;
-	}
-	if (!party.decode(ghost->getScreenPlayData(TASK_SCREENPLAY, key))) {
+	if (!saved) {
 		owner->sendSystemMessage("No saved companion party.");
+	} else if (key.isEmpty()) {
+		owner->sendSystemMessage("No saved party named " + name + ". Use /companion party list.");
+	} else if (action == "list") {
 		return;
-	}
-	if ((!name.isEmpty() || action == "delete") && name.toLowerCase() != party.name.toLowerCase()) {
-		owner->sendSystemMessage("Your saved party is " + party.name + ". Use that name.");
-		return;
-	}
-	if (action == "list") {
-		owner->sendSystemMessage("Saved party " + party.name + ":");
-		for (const auto& m : party.members)
-			owner->sendSystemMessage(m.name + ": " + CompanionSettings::getFightName(m.settings.fight)
-				+ ", tank " + onOff(m.settings.tank) + ", heal " + onOff(m.settings.heal) + ".");
+	} else if (name.isEmpty() && saved > 1) {
+		owner->sendSystemMessage("Choose a party by name. Use /companion party list, then /companion party recall <name>.");
 	} else if (action == "delete") {
 		ghost->deleteScreenPlayData(TASK_SCREENPLAY, key);
 		owner->sendSystemMessage("Deleted party " + party.name + ".");
@@ -2013,7 +2056,153 @@ void AccountCompanionManager::handleParty(CreatureObject* owner, const String& a
 	}
 }
 
-void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, const String& arguments) {
+namespace {
+	// Keep formation independent of combat stance. The ordinary pet follow code rotates
+	// these local offsets with the owner and uses normal pathfinding.
+	void setCompanionFormation(AiAgent* pet, const String& shape, int slot) {
+		if (shape == "off") {
+			pet->eraseBlackboard("formationOffset");
+			return;
+		}
+
+		Vector3 offset;
+		if (shape == "column") {
+			offset.setY(-3.f * (slot + 1));
+		} else {
+			float distance = 3.f * (slot / 2 + 1);
+			offset.setX(slot % 2 == 0 ? distance : -distance);
+			offset.setY(-distance);
+		}
+		pet->writeBlackboard("formationOffset", offset);
+	}
+
+	String describeGroundOrder(CreatureObject* owner, AiAgent* pet, PetControlDevice* device) {
+		String order = "Follow";
+		uint32 command = device->getLastCommand();
+		if (command == PetManager::STAY)
+			order = "Hold";
+		else if (command == PetManager::FOLLOW && pet->peekBlackboard("companionRetreat"))
+			order = "Retreat";
+		else if (command == PetManager::ATTACK) {
+			auto target = device->getLastCommandTarget().get();
+			if (target != nullptr && target != owner && target->isCreatureObject() && !target->asCreatureObject()->isDead())
+				order = "Focus";
+		}
+
+		String line = pet->getDisplayedName() + " - " + order + " (" + String::valueOf((int)round(pet->getDistanceTo(owner))) + " m)";
+		if (pet->peekBlackboard("formationOffset"))
+			line += pet->readBlackboard("formationOffset").get<Vector3>().getX() == 0.f ? " column" : " wedge";
+		return line;
+	}
+
+	// Mirror the player-side checks of PetAttackCommand. The companion tree still
+	// checks attackability and the individual leash each time it chooses a target.
+	bool validFocus(CreatureObject* owner, CreatureObject* enemy) {
+		if (!enemy || enemy == owner || enemy->getZone() != owner->getZone() ||
+				enemy->isDead() || enemy->isIncapacitated() || owner->isSwimming() ||
+				!enemy->isInRange(owner, 64.f) || (owner->isGrouped() && enemy->getGroup() == owner->getGroup()) ||
+				(enemy->isPet() && enemy->getLinkedCreature().get() == owner) || !enemy->isAttackableBy(owner))
+			return false;
+
+		auto controller = owner->getZoneServer()->getObjectController();
+		auto command = controller != nullptr ? controller->getQueueCommand("companion") : nullptr;
+		return command != nullptr && command->playerEntryCheck(owner, enemy) && CollisionManager::checkLineOfSight(owner, enemy);
+	}
+
+	void orderGroundParty(CreatureObject* owner, const Vector<ManagedReference<PetControlDevice*> >& devices,
+			const String& verb, const String& option, uint64 targetID) {
+		if (!owner->getZone() || owner->getZone()->isSpaceZone() || !owner->getZoneServer())
+			return;
+		if (verb == "formation" ? (option != "wedge" && option != "column" && option != "off") : !option.isEmpty()) {
+			owner->sendSystemMessage("/companion hold, regroup, focus, retreat, orders or formation wedge|column|off.");
+			return;
+		}
+
+		const String invalidFocus = "Select an attackable enemy within your companions' range and in sight.";
+		ManagedReference<CreatureObject*> enemy;
+		if (verb == "focus") {
+			uint64 id = targetID != 0 ? targetID : owner->getTargetID();
+			if (id != 0)
+				enemy = owner->getZoneServer()->getObject(id).castTo<CreatureObject*>();
+			if (!validFocus(owner, enemy)) {
+				owner->sendSystemMessage(invalidFocus);
+				return;
+			}
+		}
+
+		int active = 0, applied = 0;
+		for (int i = 0; i < devices.size(); ++i) {
+			auto device = devices.get(i);
+			ManagedReference<TangibleObject*> body = device->getControlledObject();
+			if (!isActiveCompanion(owner, device, body))
+				continue;
+
+			auto pet = body->asAiAgent();
+			Locker petLock(pet, owner);
+			Locker deviceLock(device);
+			if (!device->isAccountCompanion() || !device->isASubChildOf(owner) || !isActiveCompanion(owner, device, body) ||
+					pet->isDead() || pet->isIncapacitated() || pet->hasRidingCreature())
+				continue;
+			++active;
+			if (verb == "orders") {
+				owner->sendSystemMessage(describeGroundOrder(owner, pet, device));
+				continue;
+			}
+			if (verb == "formation") {
+				setCompanionFormation(pet, option, applied++);
+				continue;
+			}
+
+			if (enemy != nullptr && (pet->isSwimming() || enemy->isDead() ||
+					enemy->getZone() != owner->getZone() || !pet->validateTarget(enemy) ||
+					!enemy->isInRange(owner, AccountCompanionManager::instance()->getSettings(pet->getObjectID()).leash)))
+				continue;
+
+			++applied;
+			device->setLastCommander(owner);
+			device->setLastCommandTarget(enemy);
+			device->setLastCommand(verb == "hold" ? PetManager::STAY : enemy != nullptr ? PetManager::ATTACK : PetManager::FOLLOW);
+			deviceLock.release();
+
+			pet->eraseBlackboard("companionRetreat");
+			pet->eraseBlackboard("targetProspect");
+			pet->clearQueueActions(true);
+			pet->clearCurrentPath();
+			if (verb == "hold") {
+				auto cell = pet->getParent().get().castTo<CellObject*>();
+				const auto& pos = pet->getPosition();
+				pet->setHomeLocation(pos.getX(), pos.getZ(), pos.getY(), cell);
+				pet->setOblivious();
+			} else {
+				if (verb == "retreat")
+					pet->writeBlackboard("companionRetreat", true);
+				if (pet->isSitting())
+					pet->setPosture(CreaturePosture::UPRIGHT, true);
+				pet->setMovementState(AiAgent::FOLLOWING);
+				pet->setFollowObject(owner);
+			}
+			pet->storeFollowObject();
+		}
+
+		if (!active)
+			owner->sendSystemMessage("No active ground companions.");
+		else if (verb == "orders")
+			return;
+		else if (!applied)
+			owner->sendSystemMessage(invalidFocus);
+		else {
+			String message;
+			if (verb == "formation") message = "Companion formation " + option;
+			else if (verb == "hold") message = "Companions holding position";
+			else if (verb == "retreat") message = "Companions retreating";
+			else if (verb == "focus") message = "Companions focusing";
+			else message = "Companions regrouping";
+			owner->sendSystemMessage(message + ": " + String::valueOf(applied) + ".");
+		}
+	}
+}
+
+void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, const String& arguments, uint64 targetID) {
 	if (!isEnabled()) {
 		owner->sendSystemMessage("Companions are turned off on this server.");
 		return;
@@ -2038,10 +2227,16 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		owner->sendSystemMessage("/companion: all companions. /companion <name>: that companion's window. "
 			"/companion call <name>, /companion store [<name>|all], /companion status. Names can be shortened. "
 			"/companion party for saved party commands.");
+		owner->sendSystemMessage("Ground orders: /companion hold, regroup, focus, retreat, orders or formation wedge|column|off.");
 		return;
 	}
 
 	Vector<ManagedReference<PetControlDevice*> > devices = getCompanionDevices(owner);
+
+	if (verb == "orders" || verb == "hold" || verb == "regroup" || verb == "focus" || verb == "retreat" || verb == "formation") {
+		orderGroundParty(owner, devices, verb, rest.toLowerCase(), targetID);
+		return;
+	}
 
 	if (devices.size() == 0) {
 		owner->sendSystemMessage("You have no companions yet: every other character on your account becomes one.");
@@ -2833,6 +3028,15 @@ CompanionSettings AccountCompanionManager::readSettings(CreatureObject* characte
 	return settings;
 }
 
+int AccountCompanionManager::healingThreshold(CreatureObject* character) {
+	auto ghost = character->getPlayerObject();
+	String value = ghost != nullptr ? ghost->getScreenPlayData(TASK_SCREENPLAY, "heal_at") : String("");
+	if (value == "90") return 90;
+	if (value == "65") return 65;
+	if (value == "50") return 50;
+	return 80; // original 20% damage threshold
+}
+
 void AccountCompanionManager::showBehavior(CreatureObject* owner, PetControlDevice* device) {
 	Reference<CreatureObject*> character = getCompanionCharacter(device);
 	auto ghost = owner->getPlayerObject();
@@ -2843,10 +3047,12 @@ void AccountCompanionManager::showBehavior(CreatureObject* owner, PetControlDevi
 	}
 
 	CompanionSettings settings;
+	int threshold;
 
 	{
 		Locker clock(character, owner);
 		settings = readSettings(character);
+		threshold = healingThreshold(character);
 	}
 
 	String name = character->getFirstName();
@@ -2874,6 +3080,7 @@ void AccountCompanionManager::showBehavior(CreatureObject* owner, PetControlDevi
 	box->addMenuItem("Stays within: " + String::valueOf(settings.leash) + " m of you", ROW_LEASH);
 	box->addMenuItem("Looting: " + onOff(settings.loot) + " (loots your and your group's kills into your inventory)", ROW_LOOT);
 	box->addMenuItem("Gathering: " + onOff(settings.gather) + " (harvests corpses and samples beside you, for you)", ROW_GATHER);
+	box->addMenuItem("Heal at: " + String::valueOf(threshold) + "% health or action (personal setting for all parties)", ROW_THRESHOLD);
 
 	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_BEHAVIOR));
 
@@ -2929,6 +3136,14 @@ void AccountCompanionManager::changeBehavior(CreatureObject* owner, PetControlDe
 			write("set_heal", settings.heal ? "on" : "off");
 			message = name + "'s healing is now " + onOff(settings.heal) + ".";
 			break;
+
+		case ROW_THRESHOLD: {
+			int current = healingThreshold(character);
+			int next = current == 90 ? 80 : current == 80 ? 65 : current == 65 ? 50 : 90;
+			write("heal_at", String::valueOf(next));
+			message = name + " will heal at " + String::valueOf(next) + "% health or action.";
+			break;
+		}
 
 		case ROW_REST:
 			settings.rest = !settings.rest;

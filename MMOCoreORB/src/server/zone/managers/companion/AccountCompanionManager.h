@@ -182,6 +182,9 @@ public:
 	 */
 	CompanionSettings getSettings(uint64 standInID);
 
+	// Personal preference, independent of party role. Pre: character locked.
+	static int healingThreshold(CreatureObject* character);
+
 	// A new support task for this stand-in: returns its token; older tasks see they are stale.
 	uint32 startSupport(uint64 standInID);
 	bool isCurrentSupport(uint64 standInID, uint32 token);
@@ -205,7 +208,7 @@ public:
 	/**
 	 * /companion [name] | call [name] | store [name|all] | status | help. Pre: owner locked.
 	 */
-	void handleCompanionCommand(CreatureObject* owner, const String& arguments);
+	void handleCompanionCommand(CreatureObject* owner, const String& arguments, uint64 targetID);
 
 	/**
 	 * One of the companion windows was closed (Cancel, or OK on an information window): reopens the companion

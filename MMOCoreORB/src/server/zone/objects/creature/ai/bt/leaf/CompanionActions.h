@@ -111,6 +111,11 @@ public:
 		if (device != nullptr) {
 			uint32 command = device->getLastCommand();
 
+			// Stand down before considering assist, threat or group targets.
+			// The target tree runs ExitCombat when no prospect is selected.
+			if (command == PetManager::STAY || (command == PetManager::FOLLOW && agent->peekBlackboard("companionRetreat")))
+				return FAILURE;
+
 			if (command == PetManager::ATTACK || command == PetManager::SPECIAL_ATTACK1 || command == PetManager::SPECIAL_ATTACK2) {
 				ManagedReference<SceneObject*> commanded = device->getLastCommandTarget().get();
 

@@ -25,6 +25,7 @@
 #include "server/zone/objects/tangible/pharmaceutical/RevivePack.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/companion/AccountCompanionManager.h"
+#include "server/zone/managers/creature/PetManager.h"
 #include "server/zone/Zone.h"
 #include "server/zone/objects/creature/ai/Creature.h"
 #include "server/zone/managers/resource/ResourceManager.h"
@@ -43,7 +44,6 @@ class CompanionSupportTask : public Task {
 	static const int INTERVAL_MS = 2000;
 	static constexpr float RANGE = 32.f;
 	static constexpr float REVIVE_RANGE = 10.f;
-	static constexpr float HURT_FRACTION = 0.2f;
 
 	// Mind costs of the real commands (bin/scripts/commands and the command classes)
 	static const int HEAL_MIND_COST = 50;
@@ -389,7 +389,7 @@ private:
 
 	bool heal(AiAgent* pet, CreatureObject* owner, CreatureObject* character, const CompanionAbilities& kit, Vector<ManagedReference<CreatureObject*> >& patients) {
 		ManagedReference<CreatureObject*> target;
-		float worst = HURT_FRACTION;
+		float worst = 0.f;
 
 		for (int i = 0; i < patients.size(); ++i) {
 			CreatureObject* patient = patients.get(i);
@@ -405,8 +405,17 @@ private:
 			}
 		}
 
-		if (target == nullptr)
+		if (target == nullptr || worst <= 0.f)
 			return false;
+
+		// Look up the medic's personal preference only for an injured patient.
+		// Urgent cures and revival are handled independently before routine healing.
+		{
+			Locker clock(character);
+			int threshold = AccountCompanionManager::healingThreshold(character);
+			if (worst < (100 - threshold) / 100.f)
+				return false;
+		}
 
 		// A stimpack if the character has one it may use, else tend without medicine
 		ManagedReference<StimPack*> stim;
@@ -471,7 +480,9 @@ private:
 		Locker plock(pet);
 		Locker olock(owner, pet);
 
-		if (pet->getZone() != owner->getZone() || pet->isInCombat() || owner->isInCombat() || pet->isSitting()) {
+		auto device = deviceRef.get();
+		if (device == nullptr || device->getLastCommand() == PetManager::STAY ||
+				pet->getZone() != owner->getZone() || pet->isInCombat() || owner->isInCombat() || pet->isSitting()) {
 			behindTicks = 0;
 			return;
 		}

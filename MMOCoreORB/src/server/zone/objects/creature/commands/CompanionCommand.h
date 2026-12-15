@@ -6,6 +6,8 @@
 		/companion call <name>         call it
 		/companion store [<name>|all]  store one, or every companion that is out
 		/companion status              one chat line per companion
+		/companion orders              current ground orders and distances
+		/companion hold | regroup | focus | retreat | formation wedge|column|off
 */
 
 #ifndef COMPANIONCOMMAND_H_
@@ -33,7 +35,7 @@ public:
 		if (!creature->isPlayerCreature())
 			return GENERALERROR;
 
-		server::zone::managers::companion::AccountCompanionManager::instance()->handleCompanionCommand(creature, arguments.toString());
+		server::zone::managers::companion::AccountCompanionManager::instance()->handleCompanionCommand(creature, arguments.toString(), target);
 
 		return SUCCESS;
 	}
