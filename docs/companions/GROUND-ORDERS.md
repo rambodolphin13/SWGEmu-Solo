@@ -17,7 +17,11 @@ Call companions from your datapad or with `/companion call <name>`. These orders
 
 Formation changes affect follow spacing outside combat. They leave hold, focus and retreat in place. Reissue the formation after changing the roster to rearrange the slots. Storing and calling a companion resets its orders and formation.
 
+Indoors, wedge and column slots shrink to 45% of their outdoor offsets, up to 2.5 metres. Companions follow your path through doors. In the same room they check for a visible floor and space around doorways, try a rotated slot if blocked, then fall back to your path.
+
 ## Save different crews
+
+New saves include each member's [preferred role, ability priority and crowd control setting](PARTY-MANAGEMENT.md#choose-a-specialization). The five slots keep their original keys. New entries use version 2 and the reader still accepts version 1.
 
 1. Call a team and set each member's Behavior. Use `/companion party save Hunt`.
 2. Use `/companion store all`, wait for the party to return to the datapad, and call another team. Use `/companion party save Survey`.

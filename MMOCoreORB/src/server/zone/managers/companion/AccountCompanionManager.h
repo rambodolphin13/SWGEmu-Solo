@@ -197,7 +197,7 @@ public:
 	// --- Tasks ---
 
 	// Steps of the "send on a task" windows
-	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR, STAGE_ROSTER, STAGE_PANEL, STAGE_INFO, STAGE_TRAINING, STAGE_LEARN };
+	enum TaskSuiStage { STAGE_KIND = 1, STAGE_SURVEY_CLASS, STAGE_SURVEY_SPAWN, STAGE_LENGTH, STAGE_GEAR, STAGE_GEAR_ITEM, STAGE_GIVE, STAGE_BEHAVIOR, STAGE_ROSTER, STAGE_PANEL, STAGE_INFO, STAGE_TRAINING, STAGE_LEARN, STAGE_DASHBOARD };
 
 	/**
 	 * The companion window (step 3): every companion on the account with its status, and one companion's
@@ -255,6 +255,7 @@ private:
 
 	// --- Companion window ---
 	void showPanel(CreatureObject* owner, PetControlDevice* device);
+	void showDashboard(CreatureObject* owner, PetControlDevice* selected = nullptr);
 	void handlePanel(CreatureObject* owner, PetControlDevice* device, uint64 row);
 	// One line about where the companion is and what it is doing. Pre: nothing of the character locked.
 	String describeStatus(CreatureObject* owner, PetControlDevice* device, CreatureObject* character, bool full);

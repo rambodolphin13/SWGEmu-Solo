@@ -27,6 +27,12 @@
 #include "server/zone/objects/tangible/pharmaceutical/StimPack.h"
 #include "server/zone/objects/tangible/pharmaceutical/CurePack.h"
 #include "server/zone/objects/tangible/pharmaceutical/RevivePack.h"
+#include "server/zone/objects/tangible/pharmaceutical/WoundPack.h"
+#include "server/zone/objects/tangible/pharmaceutical/EnhancePack.h"
+#include "server/zone/objects/creature/BuffAttribute.h"
+#include "server/zone/objects/creature/buffs/BuffCRC.h"
+#include "server/zone/managers/skill/SkillModManager.h"
+#include "server/zone/managers/collision/CollisionManager.h"
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/companion/AccountCompanionManager.h"
 #include "server/zone/managers/creature/PetManager.h"
@@ -248,19 +254,55 @@ private:
 		return pharma->isRevivePack();
 	}
 
-	static int64 doses(CreatureObject* character, PackFilter matches) {
+	static bool isWoundMedicine(PharmaceuticalObject* pharma, int attribute) {
+		if (!pharma->isWoundPack())
+			return false;
+		auto pack = cast<WoundPack*>(pharma);
+		return !pack->isDroidReconstructionKit() && pack->getAttribute() == attribute && pack->getEffectiveness() > 0;
+	}
+
+	static bool isEnhancement(PharmaceuticalObject* pharma, int attribute) {
+		if (!pharma->isEnhancePack())
+			return false;
+		auto pack = cast<EnhancePack*>(pharma);
+		return pack->getAttribute() == attribute && pack->getEffectiveness() > 0 && pack->getDuration() > 0;
+	}
+
+	static int64 doses(CreatureObject* character, PackFilter matches, int selection = HEALTH_POOL | ACTION_POOL) {
 		auto inventory = character->getInventory();
 		int medicineUse = character->getSkillMod("healing_ability");
 		int64 total = 0;
 		for (int i = 0; inventory != nullptr && i < inventory->getContainerObjectsSize(); ++i) {
 			auto pack = usablePack(inventory->getContainerObject(i), medicineUse);
-			if (pack != nullptr && matches(pack, HEALTH_POOL | ACTION_POOL))
+			if (pack != nullptr && matches(pack, selection))
 				total += pack->getUseCount();
 		}
 		return total;
 	}
 
 public:
+	// Show the exact packs needed for the enabled treatments, including
+	// a zero when a selected enhancement needs resupplying.
+	static String describeDoctorCare(CreatureObject* character, const CompanionSettings& settings) {
+		String care = settings.wounds ? "Wound care On" : "Wound care Off";
+		if (settings.wounds) {
+			String stock;
+			for (int attr = 0; attr < CreatureAttribute::MIND; ++attr) {
+				auto count = doses(character, isWoundMedicine, attr);
+				if (count > 0) {
+					if (!stock.isEmpty())
+						stock += ", ";
+					stock += CreatureAttribute::getName(attr, true) + " " + String::valueOf(count);
+				}
+			}
+			care += stock.isEmpty() ? String(" (no packs)") : " (" + stock + ")";
+		}
+		for (int attr = 0; attr < CreatureAttribute::MIND; ++attr)
+			if (settings.buffMask & (1 << attr))
+				care += " | Buff " + CreatureAttribute::getName(attr, true) + " " + String::valueOf(doses(character, isEnhancement, attr));
+		return care;
+	}
+
 	// Called on demand with the stored character locked, never on the support timer.
 	static String describeMedicine(CreatureObject* character, const CompanionAbilities& kit, bool healing) {
 		String supplies;
@@ -287,10 +329,18 @@ private:
 	// Gear transfers hold the stored character. Never wait for it or the pack
 	// while holding medic and patient. Keep both locked from final check to debit.
 	class MedicineLock {
+		CreatureObject* siteOwner = nullptr;
 		CreatureObject* character = nullptr;
 		PharmaceuticalObject* held = nullptr;
 	public:
-		MedicineLock(CreatureObject* source, PharmaceuticalObject* pack) {
+		MedicineLock(CreatureObject* source, PharmaceuticalObject* pack, CreatureObject* owner = nullptr) {
+			// A doctor treating someone else also checks the owner's
+			// location. Never wait for a third creature under two locks.
+			if (owner != nullptr && !owner->isLockedByCurrentThread()) {
+				if (!owner->tryWLock())
+					return;
+				siteOwner = owner;
+			}
 			if (pack == nullptr || !source->tryWLock())
 				return;
 			character = source;
@@ -304,6 +354,8 @@ private:
 				held->unlock();
 			if (character != nullptr)
 				character->unlock();
+			if (siteOwner != nullptr)
+				siteOwner->unlock();
 		}
 		bool usable() const {
 			return held != nullptr && held->getUseCount() > 0 && character->getInventory() != nullptr
@@ -312,8 +364,8 @@ private:
 		}
 		// Only scan the other packs at the end of a stack. Decide under the
 		// same lock as the debit so swapping supplies can't cause a false alert.
-		bool consume(PackFilter matches) const {
-			bool last = held->getUseCount() == 1 && doses(character, matches) == 1;
+		bool consume(PackFilter matches, int selection = HEALTH_POOL | ACTION_POOL) const {
+			bool last = held->getUseCount() == 1 && doses(character, matches, selection) == 1;
 			// decreaseUseCount destroys a spent pack, but destroyObjectFromWorld
 			// cannot unlink it from an offline character with no zone.
 			if (held->getUseCount() == 1 && held->getZone() == nullptr)
@@ -407,7 +459,137 @@ private:
 			if (!injury.urgent() && heal(pet, owner, character, kit, injury, threshold))
 				return true;
 
+		const auto settings = AccountCompanionManager::instance()->getSettings(pet->getObjectID());
+		const bool wounds = settings.wounds && kit.knows("healWound");
+		int buffs = settings.buffMask && kit.knows("healEnhance") ? settings.buffMask : 0;
+		if (!settings.heal || (!wounds && !buffs) || pet->isInCombat() || !pet->checkCooldownRecovery("companion_doctor"))
+			return false;
+
+		// Skip inventory searches in the field. Snapshot under creature
+		// locks, then release them before looking for a matching pack.
+		uint64 room;
+		{
+			Locker lock(owner);
+			room = owner->getParentID();
+			if (owner->isInCombat() || owner->isDead() || owner->isIncapacitated() || !inReach(pet, owner, 7.f)
+					|| pet->getParentID() != room || medicalRating(owner) <= 0)
+				return false;
+			for (int attr = 0; attr < CreatureAttribute::MIND; ++attr)
+				if ((buffs & (1 << attr)) && owner->hasBuff(BuffCRC::getMedicalBuff(attr)))
+					buffs &= ~(1 << attr);
+		}
+
+		// getPatients puts the owner first. Save optional enhancements for
+		// the owner, after treating wounds and all more urgent needs.
+		if (wounds && pet->isInRange(owner, 6.f)) {
+			for (int i = 0; i < patients.size(); ++i) {
+				auto patient = patients.get(i).get();
+				int needed = 0;
+				{
+					Locker lock(patient);
+					if (!inReach(pet, patient, 6.f) || patient->getParentID() != room || patient->isInCombat()
+							|| patient->isDead() || patient->isIncapacitated())
+						continue;
+					for (int attr = 0; attr < CreatureAttribute::MIND; ++attr)
+						if (patient->getWounds(attr) > 0)
+							needed |= 1 << attr;
+				}
+				for (int attr = 0; attr < CreatureAttribute::MIND; ++attr)
+					if ((needed & (1 << attr)) && doctor(pet, owner, character, patient, attr, false))
+						return true;
+			}
+		}
+		for (int attr = 0; attr < CreatureAttribute::MIND; ++attr)
+			if ((buffs & (1 << attr)) && doctor(pet, owner, character, owner, attr, true))
+				return true;
 		return false;
+	}
+
+	// Structures and medical droids grant their rating to players only. Use
+	// the owner's location, requiring the doctor and patient in the same
+	// room. City bonuses by themselves never qualify as a treatment site.
+	static int medicalRating(CreatureObject* owner) {
+		const int building = owner->getSkillModOfType("private_medical_rating", SkillModManager::STRUCTURE);
+		auto root = owner->getRootParent();
+		if (building <= 0 && root != nullptr && root->isClientObject())
+			return 0;
+		const int site = building > 0 ? building : owner->getSkillModOfType("private_medical_rating", SkillModManager::DROID);
+		return site > 0 ? site + owner->getSkillModOfType("private_medical_rating", SkillModManager::CITY) : 0;
+	}
+
+	bool doctor(AiAgent* pet, CreatureObject* owner, CreatureObject* character, CreatureObject* patient, int attr, bool enhance) {
+		const float range = enhance ? 7.f : 6.f;
+		const int cost = enhance ? 150 : 50;
+		const auto matches = enhance ? isEnhancement : isWoundMedicine;
+		auto pack = findPack<PharmaceuticalObject>(character, matches, attr);
+		if (pack == nullptr)
+			return false;
+
+		int amount = 0;
+		bool depleted = false;
+		{
+			Locker plock(pet);
+			Locker tlock(patient, pet);
+			MedicineLock medicine(character, pack, owner);
+			if (!medicine.usable() || !matches(pack, attr) || !canTreat(pet, owner, character, patient, range, cost)
+					|| owner->isDead() || owner->isIncapacitated() || owner->isInCombat() || pet->isInCombat()
+					|| patient->isDead() || patient->isIncapacitated() || patient->isInCombat()
+					|| !inReach(pet, owner, range) || pet->getParentID() != owner->getParentID()
+					|| patient->getParentID() != owner->getParentID() || !patient->isHealableBy(owner)
+					|| !pet->checkCooldownRecovery("companion_doctor") || !patient->checkCooldownRecovery("companion_aftercare")
+					|| (patient != pet && !CollisionManager::checkLineOfSight(pet, patient)))
+				return false;
+
+			const int rating = medicalRating(owner);
+			if (rating <= 0)
+				return false;
+			const auto settings = AccountCompanionManager::instance()->getSettings(pet->getObjectID());
+			if (!settings.heal || (enhance ? !(settings.buffMask & (1 << attr)) : !settings.wounds))
+				return false;
+			// Match WoundPack / EnhancePack power, using the real doctor's
+			// skill and the player's facility without changing either object.
+			const float scale = patient->calculateBFRatio() * (100 + character->getSkillMod("healing_wound_treatment")) / 100.f;
+			if (enhance) {
+				if (patient != owner || patient->hasBuff(BuffCRC::getMedicalBuff(attr)))
+					return false;
+				auto buff = cast<EnhancePack*>(pack.get());
+				const int power = (int)(buff->getEffectiveness() * scale * rating / 100.f);
+				if (power <= 0)
+					return false;
+				amount = pet->getZoneServer()->getPlayerManager()->healEnhance(pet, patient, attr, power, buff->getDuration(), buff->getAbsorption());
+			} else {
+				if (patient->getWounds(attr) <= 0)
+					return false;
+				auto wound = cast<WoundPack*>(pack.get());
+				const int power = (int)(wound->getEffectiveness() * scale * (1.f + rating / 100.f));
+				if (power <= 0)
+					return false;
+				amount = patient->healWound(pet, attr, power);
+			}
+			if (amount <= 0)
+				return false;
+
+			const int delay = Math::max(3, (int)round(20.f - character->getSkillMod("healing_wound_speed") * 0.08f));
+			pet->updateCooldownTimer("companion_doctor", delay * 1000);
+			patient->updateCooldownTimer("companion_aftercare", PATIENT_DELAY_MS);
+			payMind(pet, cost);
+			depleted = medicine.consume(matches, attr);
+			pet->doAnimation(patient == pet ? "heal_self" : "heal_other");
+			patient->playEffect(enhance ? "clienteffect/healing_healenhance.cef" : "clienteffect/healing_healwound.cef", "");
+		}
+
+		awardMedicalXp(character, pet, (int)round(amount * 2.5f));
+		const String attribute = CreatureAttribute::getName(attr, true);
+		if (enhance) {
+			owner->sendSystemMessage(pet->getDisplayedName() + " enhances your " + attribute + " by " + String::valueOf(amount) + ".");
+		} else {
+			const String suffix = String::valueOf(amount) + " " + attribute + " wound damage.";
+			tell(pet, owner, patient, pet->getDisplayedName() + " heals you for " + suffix,
+				pet->getDisplayedName() + " heals " + patient->getDisplayedName() + " for " + suffix);
+		}
+		if (depleted)
+			owner->sendSystemMessage(pet->getDisplayedName() + " is out of " + attribute + (enhance ? " enhancement packs." : " wound packs."));
+		return true;
 	}
 
 	bool revive(AiAgent* pet, CreatureObject* owner, CreatureObject* character, Vector<ManagedReference<CreatureObject*> >& patients) {

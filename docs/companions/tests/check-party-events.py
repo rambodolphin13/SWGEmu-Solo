@@ -20,7 +20,7 @@ def alt(owner, suffix):
     return (owner + suffix)[:15]
 
 
-def multi_attacker(events, owner):
+def multi_attacker(events, owner, *, control=False):
     def marker(text):
         matches = [e['i'] for e in events if e['kind'] == 'system' and e['text'] == text]
         require(matches, f'missing order: {text}')
@@ -58,6 +58,13 @@ def multi_attacker(events, owner):
     directed = [e for e in tank if e['i'] > focus]
     require(directed and directed[0]['defender'] == other['attacker'],
             'first action after focus did not engage the other attacker')
+    if control:
+        moves = [e for e in fighting if e['attacker'] in ids and e['defender'] == first['attacker']
+                 and regroup < e['i'] < focus]
+        require(moves and re.match(r'^@cbt_spam:(intim|warcry)_', moves[0]['sid']),
+                'the first move against the second attacker must be a control ability')
+        require(all(e['damage'] == 0 for e in moves), 'controller damaged the secondary target')
+        return f"{moves[0]['sid']} on {first['attacker']}, then {other['attacker']} under focus"
     return f"first tank target {first['attacker']}, then {other['attacker']} under focus"
 
 
@@ -102,6 +109,21 @@ def check_packs(events, doctor, pack, expected):
     counts = {2: '2 charges', 1: '1 charge'}
     rows = [[f'Carrying: {pack} (System Generated) ({counts[n]})'] if n else [] for n in expected]
     require(history == rows, f'unexpected {pack} inventory history: {history}')
+
+
+def doctor_care(events, owner):
+    doctor = alt(owner, 'ward')
+    check_packs(events, doctor, 'Health Wound Medpack', [2, 1])
+    check_packs(events, doctor, 'Enhance Health Medpack', [2, 1])
+    check_packs(events, doctor, 'Enhance Action Medpack', [2, 2])
+    messages = [e for e in events if e['kind'] == 'system' and e['text'].startswith(doctor)]
+    on = [e for e in messages if e['text'] == f"{doctor}'s healing is now On."]
+    treatments = [e for e in messages if e['text'].startswith((doctor + ' heals ', doctor + ' enhances '))]
+    require(len(on) == 1 and len(treatments) == 2, 'expected exactly one wound treatment and one enhancement')
+    wound, buff = treatments
+    require(on[0]['i'] < wound['i'] < buff['i'] and 'Health wound damage' in wound['text']
+            and 'enhances your Health' in buff['text'], 'unexpected treatment order or attribute')
+    return f"{wound['text']} {buff['text']} Action doses intact."
 
 
 def check_warnings(events, medic, expected):
@@ -236,6 +258,8 @@ def training_stale(events, owner):
 
 
 CHECKS = {'multi-attacker': multi_attacker, 'competing-medics': competing_medics,
+          'control-add': lambda events, owner: multi_attacker(events, owner, control=True),
+          'doctor-care': doctor_care,
           'training-stale': training_stale, 'cures': cures, 'revive': revive, 'medical-supplies': medical_supplies}
 
 

@@ -44,8 +44,8 @@ static inline bool otherCompanionTank(CreatureObject* victim) {
 	auto device = victim->getControlDevice().get().castTo<PetControlDevice*>();
 	auto manager = AccountCompanionManager::instance();
 	return device != nullptr && device->isAccountCompanion() &&
-		manager->getSettings(victim->getObjectID()).tank &&
-		manager->getKit(victim->getObjectID()).has(CompanionAbilities::THREAT);
+		CompanionCombat::effectiveRole(manager->getSettings(victim->getObjectID()),
+			manager->getKit(victim->getObjectID()), false) == CompanionSettings::TANK;
 }
 
 /*
@@ -99,6 +99,9 @@ public:
 
 		agent->eraseBlackboard("targetProspect");
 		agent->eraseBlackboard("companionRangeLeash");
+		agent->eraseBlackboard("companionControlAdd");
+		agent->eraseBlackboard("companionFocus");
+		agent->eraseBlackboard("companionAvoidArea");
 
 		ManagedReference<CreatureObject*> owner = agent->getLinkedCreature().get();
 
@@ -109,10 +112,22 @@ public:
 		CompanionSettings settings = AccountCompanionManager::instance()->getSettings(agent->getObjectID());
 		float reach = Math::min(leash, (float) settings.leash);
 		bool defensive = settings.fight == CompanionSettings::DEFENSIVE;
-		const bool tank = settings.tank && AccountCompanionManager::instance()->getKit(agent->getObjectID()).has(CompanionAbilities::THREAT);
+		auto kit = AccountCompanionManager::instance()->getKit(agent->getObjectID());
+		const int role = CompanionCombat::effectiveRole(settings, kit, agent->hasRangedWeapon());
+		const bool tank = role == CompanionSettings::TANK;
+		const bool control = CompanionCombat::controlAdds(settings, role, kit.has(CompanionAbilities::CONTROL) &&
+			agent->checkCooldownRecovery("companion_control") && agent->getCommandQueueSize() == 0);
 
 		auto canFight = [&](SceneObject* object) {
-			return isEnemy(agent, owner, object, reach) && (!defensive || isAttackingUs(agent, owner, object->asCreatureObject()));
+			if (!isEnemy(agent, owner, object, reach))
+				return false;
+			auto enemy = object->asCreatureObject();
+			if (enemy->hasAttackDelay()) {
+				agent->writeBlackboard("companionAvoidArea", true);
+				return false;
+			}
+			return (!defensive || isAttackingUs(agent, owner, enemy)) &&
+				(role != CompanionSettings::SUPPORT || enemy->isInRange(owner, 12.f));
 		};
 
 		// 1. an attack command
@@ -132,14 +147,23 @@ public:
 			if (command == PetManager::ATTACK || command == PetManager::SPECIAL_ATTACK1 || command == PetManager::SPECIAL_ATTACK2) {
 				ManagedReference<SceneObject*> commanded = device->getLastCommandTarget().get();
 
-				if (isEnemy(agent, owner, commanded, reach))
+				if (isEnemy(agent, owner, commanded, reach)) {
+					agent->writeBlackboard("companionFocus", commanded->getObjectID());
 					return choose(agent, commanded);
+				}
 			}
 		}
 
 		// Passive: only what you command it to fight
 		if (settings.fight == CompanionSettings::PASSIVE)
 			return FAILURE;
+
+		// A damaging hit breaks Warcry. Do not keep queued swings against a
+		// newly delayed target. Direct focus above is the owner's override.
+		auto previous = agent->getFollowObject().get();
+		if (previous != nullptr && previous != owner && previous->isCreatureObject() &&
+				previous->asCreatureObject()->hasAttackDelay())
+			agent->clearQueueActions(true);
 
 		Vector<ManagedReference<SceneObject*> > candidates;
 		Vector<ManagedReference<TangibleObject*> > incoming;
@@ -156,7 +180,7 @@ public:
 			}
 
 			addDefenders(owner, candidates);
-			if (tank)
+			if (tank || control)
 				owner->getThreatMap()->copyActiveThreatsTo(incoming);
 		}
 
@@ -166,14 +190,14 @@ public:
 		for (int i = 0; i < candidates.size(); ++i) {
 			if (canFight(candidates.get(i))) {
 				assist = candidates.get(i);
-				if (!tank)
+				if (!tank && !control && !kit.has(CompanionAbilities::AREA_ATTACK))
 					return choose(agent, assist);
 				break;
 			}
 		}
 
 		// The group: collect outgoing targets and, for tanks, incoming threats.
-		if (!tank)
+		if (!tank && !control && !kit.has(CompanionAbilities::AREA_ATTACK))
 			candidates.removeAll();
 
 		ManagedReference<GroupObject*> group = owner->getGroup();
@@ -202,7 +226,7 @@ public:
 
 				if (member->isInCombat())
 					addDefenders(member, candidates);
-				if (tank)
+				if (tank || control)
 					member->getThreatMap()->copyActiveThreatsTo(incoming);
 			}
 		}
@@ -219,6 +243,7 @@ public:
 
 		ManagedReference<SceneObject*> weakest;
 		ManagedReference<SceneObject*> threat;
+		ManagedReference<SceneObject*> add;
 		float priority = 2.f;
 		float weakestShare = 3.f;
 
@@ -229,6 +254,11 @@ public:
 				continue;
 
 			CreatureObject* creo = candidate->asCreatureObject();
+			if (control && assist != nullptr && candidate != assist && add == nullptr &&
+					creo->isAiAgent() && creo->isInCombat() && isAttackingUs(agent, owner, creo) &&
+					!creo->isIntimidated() && !creo->isKnockedDown() && !creo->isStunned() &&
+					creo->isInRange(agent, 24.f) && agent->checkLineOfSight(creo))
+				add = candidate;
 			float share = creo->getMaxHAM(CreatureAttribute::HEALTH) > 0 ? (float) creo->getHAM(CreatureAttribute::HEALTH) / creo->getMaxHAM(CreatureAttribute::HEALTH) : 1.f;
 
 			if (tank && creo->isAiAgent() && creo->asAiAgent()->isTauntable()) {
@@ -254,6 +284,10 @@ public:
 			}
 		}
 
+		if (add != nullptr) {
+			agent->writeBlackboard("companionControlAdd", add->getObjectID());
+			return choose(agent, add);
+		}
 		if (threat != nullptr)
 			return choose(agent, threat);
 		if (assist != nullptr)
@@ -267,7 +301,7 @@ public:
 		if (own == nullptr)
 			own = agent->getMainDefender();
 
-		if (isEnemy(agent, owner, own, reach))
+		if (canFight(own))
 			return choose(agent, own);
 
 		return FAILURE;
@@ -373,37 +407,67 @@ public:
 		CompanionAbilities kit = AccountCompanionManager::instance()->getKit(agent->getObjectID());
 		CompanionSettings settings = AccountCompanionManager::instance()->getSettings(agent->getObjectID());
 
-		// 1. pull it off the group
-		if (settings.tank && kit.has(CompanionAbilities::THREAT) && agent->checkCooldownRecovery("companion_taunt") &&
+		const int role = CompanionCombat::effectiveRole(settings, kit, agent->hasRangedWeapon());
+		const bool tank = role == CompanionSettings::TANK;
+		const bool focused = agent->peekBlackboard("companionFocus") &&
+			agent->readBlackboard("companionFocus").get<uint64>() == target->getObjectID();
+		if (!focused && target->hasAttackDelay())
+			return FAILURE;
+
+		auto useControl = [&]() {
+			if (!settings.crowdControl || !kit.has(CompanionAbilities::CONTROL) ||
+					!agent->checkCooldownRecovery("companion_control") || !agent->checkLineOfSight(target))
+				return false;
+			if (!pick(agent, objectController, kit.get(CompanionAbilities::CONTROL), target, true))
+				return false;
+			agent->updateCooldownTimer("companion_control", CONTROL_COOLDOWN_MS);
+			return true;
+		};
+
+		// Never substitute damage if a secondary control target moved or
+		// became invalid between selection and execution.
+		if (agent->peekBlackboard("companionControlAdd")) {
+			if (agent->readBlackboard("companionControlAdd").get<uint64>() == target->getObjectID() && useControl())
+				return SUCCESS;
+			agent->updateCooldownTimer("companion_control", 1000);
+			return FAILURE;
+		}
+		const bool controlFirst = settings.priority == CompanionSettings::CONTROL_FIRST ||
+			(role == CompanionSettings::CONTROL && settings.priority == CompanionSettings::BALANCED);
+		if (controlFirst && useControl())
+			return SUCCESS;
+
+		auto useDamage = [&]() {
+			const CreatureAttackMap* attackMap = agent->getAttackMap();
+			if (!settings.specials || attackMap == nullptr || attackMap->size() == 0)
+				return false;
+			Vector<String> specials;
+			for (int i = 0; i < attackMap->size(); ++i)
+				specials.add(attackMap->getCommand(i));
+			return pick(agent, objectController, specials, target);
+		};
+		const bool damageFirst = settings.priority == CompanionSettings::DAMAGE_FIRST;
+		if (damageFirst && useDamage())
+			return SUCCESS;
+
+		if (tank && agent->checkCooldownRecovery("companion_taunt") &&
 				target->isAiAgent() && target->asAiAgent()->isTauntable() && agent->checkLineOfSight(target)) {
 			auto victim = companionVictim(target);
 			if (victim != agent && !(victim != nullptr && victim->isCreatureObject() && otherCompanionTank(victim->asCreatureObject())) &&
-					pick(agent, objectController, kit.get(CompanionAbilities::THREAT))) {
+					pick(agent, objectController, kit.get(CompanionAbilities::THREAT), target)) {
 				agent->updateCooldownTimer("companion_taunt", TAUNT_COOLDOWN_MS);
 				return SUCCESS;
 			}
 		}
 
-		// 2. hold it
-		if (settings.tank && kit.has(CompanionAbilities::CONTROL) && agent->checkCooldownRecovery("companion_control")) {
-			agent->updateCooldownTimer("companion_control", CONTROL_COOLDOWN_MS);
-
-			if (pick(agent, objectController, kit.get(CompanionAbilities::CONTROL)))
-				return SUCCESS;
-		}
-
-		// 3. a special it can afford
-		const CreatureAttackMap* attackMap = agent->getAttackMap();
-
-		if (settings.specials && attackMap != nullptr && attackMap->size() > 0 && System::random(1) == 0) {
-			Vector<String> specials;
-
-			for (int i = 0; i < attackMap->size(); ++i)
-				specials.add(attackMap->getCommand(i));
-
-			if (pick(agent, objectController, specials))
-				return SUCCESS;
-		}
+		// Between taunts, threat-first tanks keep building hate with damage.
+		const bool threatFirst = tank && settings.priority == CompanionSettings::THREAT_FIRST;
+		if (threatFirst && useDamage())
+			return SUCCESS;
+		if (!controlFirst && (tank || role == CompanionSettings::CONTROL) && useControl())
+			return SUCCESS;
+		if (!damageFirst && !threatFirst && System::random(1) == 0 && useDamage())
+			return SUCCESS;
 
 		// 4. a plain attack
 		return agent->selectDefaultAttack() ? SUCCESS : FAILURE;
@@ -411,7 +475,7 @@ public:
 
 private:
 	// Chooses one of the commands, starting at a random one, that the companion can pay for.
-	static bool pick(AiAgent* agent, ObjectController* objectController, const Vector<String>& commands) {
+	static bool pick(AiAgent* agent, ObjectController* objectController, const Vector<String>& commands, CreatureObject* target, bool control = false) {
 		if (objectController == nullptr || commands.size() == 0)
 			return false;
 
@@ -421,7 +485,10 @@ private:
 			const String& name = commands.get((start + i) % commands.size());
 			const CombatQueueCommand* command = dynamic_cast<const CombatQueueCommand*>(objectController->getQueueCommand(name));
 
-			if (command == nullptr || !canAfford(agent, command))
+			if (command == nullptr || !canAfford(agent, command) ||
+					(command->getRange() > 0 && !target->isInRange(agent, command->getRange())) ||
+					(agent->peekBlackboard("companionAvoidArea") && (command->isAreaAction() || command->isConeAction())) ||
+					(control && !agent->validateStateAttack(target, name.hashCode())))
 				continue;
 
 			agent->setNextAction(name, "");
@@ -434,7 +501,7 @@ private:
 	static bool canAfford(AiAgent* agent, const CombatQueueCommand* command) {
 		ManagedReference<WeaponObject*> weapon = agent->getWeapon();
 
-		if (weapon == nullptr)
+		if (weapon == nullptr || !(command->getWeaponType() & weapon->getWeaponBitmask()))
 			return false;
 
 		float health = agent->calculateCostAdjustment(CreatureAttribute::STRENGTH, weapon->getHealthAttackCost() * command->getHealthCostMultiplier());

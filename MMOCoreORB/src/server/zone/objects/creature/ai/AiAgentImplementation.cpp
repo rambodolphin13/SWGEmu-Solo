@@ -26,6 +26,7 @@
 #include "server/zone/managers/creature/CreatureManager.h"
 #include "server/zone/managers/creature/PetManager.h"
 #include "server/zone/managers/companion/CompanionCombat.h"
+#include "templates/appearance/PortalLayout.h"
 #include "server/zone/managers/planet/PlanetManager.h"
 #include "server/zone/managers/reaction/ReactionManager.h"
 #include "server/zone/objects/cell/CellObject.h"
@@ -3485,6 +3486,9 @@ float AiAgentImplementation::getMaxDistance() {
 					// Scale arrival distance with creature size for herd creatures
 					float minArrival = getTemplateRadius() * 0.5f;
 					return Math::max(minArrival, 0.5f);
+				} else if (isPet() && customAiMap == STRING_HASHCODE("accountCompanion") &&
+						(getParentID() != 0 || followCopy->getParentID() != 0) && peekBlackboard("formationOffset")) {
+					return 0.6f;
 				} else if (peekBlackboard("formationOffset")) {
 					if (isPet()) {
 						return 0.1f;
@@ -3580,6 +3584,45 @@ static bool sendPetToOwner(AiAgentImplementation* agent) {
 	agent->setMovementState(AiAgent::FOLLOWING);
 
 	return true;
+}
+
+// Cell-local formation positions must have a visible floor in the same room.
+// Leave a walking lane on either side of each portal. Portal bounds use Y-up.
+static bool companionIndoorSlot(SceneObject* leader, float x, float y, PatrolPoint& next) {
+	auto cell = leader->getParent().get().castTo<CellObject*>();
+	if (cell == nullptr)
+		return false;
+	auto root = cell->getRootParent();
+	if (root == nullptr || !root->isBuildingObject() || root->getObjectTemplate() == nullptr)
+		return false;
+	const PortalLayout* layout = root->getObjectTemplate()->getPortalLayout();
+	const int index = cell->getCellNumber();
+	if (layout == nullptr || index < 0 || index >= layout->getFloorMeshNumber())
+		return false;
+	const auto room = layout->getCellProperty(index);
+	if (room == nullptr)
+		return false;
+	for (int i = 0; i < room->getNumberOfPortals(); ++i) {
+		const auto portal = room->getPortal(i);
+		if (portal == nullptr || portal->getGeometryIndex() < 0)
+			continue;
+		const auto& box = layout->getPortalBounds(portal->getGeometryIndex());
+		if (fabs(x - box.center().getX()) < box.extents().getX() + 0.9f &&
+				fabs(y - box.center().getZ()) < box.extents().getZ() + 0.9f)
+			return false;
+	}
+	UniqueReference<Vector<float>*> floors(CollisionManager::getCellFloorCollision(x, y, cell));
+	if (floors == nullptr)
+		return false;
+	for (int i = 0; i < floors->size(); ++i) {
+		const float height = floors->get(i);
+		Vector3 end(x, y, height);
+		if (fabs(height - leader->getPositionZ()) <= 0.5f && CollisionManager::checkLineOfSightInParentCell(leader, end)) {
+			next.setPosition(x, height, y);
+			return true;
+		}
+	}
+	return false;
 }
 
 int AiAgentImplementation::setDestination() {
@@ -3721,8 +3764,20 @@ int AiAgentImplementation::setDestination() {
 					float xRotated = (formationOffset.getX() * Math::cos(directionAngle) + formationOffset.getY() * Math::sin(directionAngle));
 					float yRotated = (-formationOffset.getX() * Math::sin(directionAngle) + formationOffset.getY() * Math::cos(directionAngle));
 
-					nextPos.setPositionX(nextPos.getPositionX() + xRotated);
-					nextPos.setPositionY(nextPos.getPositionY() + yRotated);
+					if (isPet() && customAiMap == STRING_HASHCODE("accountCompanion") &&
+							(getParentID() != 0 || followCopy->getParentID() != 0) && getZoneUnsafe() != nullptr &&
+							!getZoneUnsafe()->isSpaceZone()) {
+						// File through transitions before fanning out. Rotate a blocked slot
+						// a quarter turn, falling back to the leader's path through tight rooms.
+						const bool sameCell = getParentID() == followCopy->getParentID();
+						CompanionCombat::indoorOffset(xRotated, yRotated, sameCell);
+						const float x = nextPos.getPositionX(), y = nextPos.getPositionY();
+						if (sameCell && !companionIndoorSlot(followCopy, x + xRotated, y + yRotated, nextPos))
+							companionIndoorSlot(followCopy, x - yRotated, y + xRotated, nextPos);
+					} else {
+						nextPos.setPositionX(nextPos.getPositionX() + xRotated);
+						nextPos.setPositionY(nextPos.getPositionY() + yRotated);
+					}
 				}
 			} else {
 				checkNewAngle();

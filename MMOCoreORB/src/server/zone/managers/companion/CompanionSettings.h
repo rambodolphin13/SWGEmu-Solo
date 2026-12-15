@@ -10,6 +10,25 @@
 
 class CompanionSettings {
 public:
+	enum Role { AUTO, TANK, RANGED, MELEE, SUPPORT, CONTROL, ROLE_COUNT };
+	enum Priority { BALANCED, DAMAGE_FIRST, CONTROL_FIRST, THREAT_FIRST, PRIORITY_COUNT };
+
+	static String roleName(int value) {
+		static const char* const names[] = { "Auto", "Tank", "Ranged", "Melee", "Support", "Control" };
+		return names[value >= 0 && value < ROLE_COUNT ? value : AUTO];
+	}
+
+	static String priorityName(int value) {
+		static const char* const names[] = { "Balanced", "Damage first", "Control first", "Threat first" };
+		return names[value >= 0 && value < PRIORITY_COUNT ? value : BALANCED];
+	}
+
+	int role = AUTO;
+	int priority = BALANCED;
+	bool crowdControl = true;
+	bool wounds = false;
+	int buffMask = 0; // One bit per selected physical CreatureAttribute, personal to the Doctor.
+
 	enum Fight {
 		AGGRESSIVE, // joins any fight of yours or the group's
 		DEFENSIVE,  // fights only what is attacking you, the group or itself

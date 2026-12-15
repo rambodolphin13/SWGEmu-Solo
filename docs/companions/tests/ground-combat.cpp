@@ -4,8 +4,48 @@
 #include <cassert>
 #include <iostream>
 
+// Stand in for settings and learned abilities without engine headers.
+struct Preferences {
+	enum Role { AUTO, TANK, RANGED, MELEE, SUPPORT, CONTROL };
+	enum Priority { BALANCED, DAMAGE_FIRST, CONTROL_FIRST, THREAT_FIRST };
+	int role = AUTO, priority = BALANCED;
+	bool tank = true, heal = true, crowdControl = true;
+};
+
+struct Abilities {
+	enum Role { THREAT = 1, HEAL = 2, CONTROL = 4 };
+	int mask;
+	bool has(int role) const { return (mask & role) != 0; }
+};
+
 int main() {
 	using namespace CompanionCombat;
+	Preferences p;
+	const Abilities brawler{Abilities::THREAT | Abilities::CONTROL}, medic{Abilities::HEAL}, none{0};
+	assert(effectiveRole(p, brawler, false) == Preferences::TANK);
+	p.tank = false;
+	assert(effectiveRole(p, brawler, false) == Preferences::MELEE);
+	p.role = Preferences::RANGED;
+	assert(effectiveRole(p, brawler, false) == Preferences::MELEE);
+	p.role = Preferences::SUPPORT;
+	assert(effectiveRole(p, medic, true) == Preferences::SUPPORT);
+	assert(effectiveRole(p, none, true) == Preferences::RANGED);
+	p.heal = false;
+	assert(effectiveRole(p, medic, false) == Preferences::MELEE);
+	p.role = Preferences::CONTROL;
+	assert(effectiveRole(p, brawler, false) == Preferences::CONTROL);
+	assert(!controlAdds(p, Preferences::CONTROL, false));
+	assert(controlAdds(p, Preferences::CONTROL, true));
+	p.priority = Preferences::DAMAGE_FIRST;
+	assert(!controlAdds(p, Preferences::CONTROL, true));
+	p.priority = Preferences::THREAT_FIRST;
+	assert(!controlAdds(p, Preferences::TANK, true));
+	p.priority = Preferences::CONTROL_FIRST;
+	assert(controlAdds(p, Preferences::TANK, true));
+	p.crowdControl = false;
+	assert(!controlAdds(p, Preferences::CONTROL, true));
+	assert(effectiveRole(p, brawler, false) == Preferences::MELEE);
+
 	const float owner = protectionPriority(800, 1000, true, false);
 	assert(protectionPriority(2000, 5000, false, false) < owner);  // compare fractions, not raw HAM
 	assert(protectionPriority(400, 500, false, false) > owner);   // owner wins ties
@@ -20,6 +60,17 @@ int main() {
 	assert(firingDistance(14, 10) == 8.f);
 
 	float x = 0.f, y = 0.f;
+	x = 3.f;
+	y = -3.f;
+	indoorOffset(x, y, true);
+	assert(std::abs(x - 1.35f) < 0.001f && x == -y);
+	x = 0.f;
+	y = -12.f;
+	indoorOffset(x, y, true);
+	assert(x == 0.f && y == -2.5f);
+	indoorOffset(x, y, false);
+	assert(x == 0.f && y == 0.f);
+
 	assert(backstep(13, 24, 10, 20, 10, 20, 32, 10, x, y));
 	assert(x == 16.f && y == 28.f);
 	assert(!backstep(17, 20, 10, 20, 10, 20, 32, 10, x, y));  // inside the dead band
@@ -29,5 +80,5 @@ int main() {
 	assert(x == 20.f && y == 0.f);
 	assert(backstep(0, 0, 0, 0, 0, 0, 32, 10, x, y));
 	assert(x == 10.f && y == 0.f);  // coincident positions never divide by zero
-	std::cout << "Companion combat decisions passed (19 assertions)\n";
+	std::cout << "Companion combat decisions passed\n";
 }

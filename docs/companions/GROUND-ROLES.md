@@ -6,6 +6,8 @@ Use `/companion roles` to see what your active companions are doing. During a fi
 
 ## Set up the party
 
+See [Managing a ground party](PARTY-MANAGEMENT.md) for the dashboard, specialization choices, gear advice and optional doctor treatments.
+
 - **Tank** — Turn on Tanking under Behavior for a companion with a learned threat ability. The tank looks for enemies attacking nearby group members, even when an ally has stopped fighting back. It protects whoever has the lowest fraction of health. The owner gets a slight preference on close calls. The tank avoids pulling an enemy off another account companion that is already tanking.
 - **Ranged** — Equip the companion through Gear and inventory. Outdoors, a ranged companion without tank duty tries to leave room between itself and the enemy. It aims for about 10–16 metres, adjusted for its equipment, and tolerates a three-metre gap before backing up again. It uses ordinary pathfinding and skips the backstep if the destination exceeds the owner's distance setting or involves a steep drop or climb. Indoors it uses normal combat movement.
 - **Medic** — Enable healing and give the companion medicine it can use. A medic first looks for an incapacitated ally it can stabilize, then anyone at or below 25% of recoverable health or action. Revives, bleeding and cures come before routine injury care. The personal **Heal at** setting applies to routine care and defaults to 80%. Wounds reduce the recoverable pool. Injury stims cannot repair wounds or treat a Mind-only incap.

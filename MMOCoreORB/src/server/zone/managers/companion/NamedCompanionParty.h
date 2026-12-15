@@ -15,6 +15,7 @@ struct NamedCompanionParty {
 
 	String name;
 	std::vector<Member> members;
+	bool hasRoleSettings = true;
 
 	static bool validName(const String& label) {
 		const std::string value(label.toCharArray());
@@ -45,11 +46,13 @@ struct NamedCompanionParty {
 
 	String encode() const {
 		std::ostringstream out;
-		out << "1 " << name.toCharArray() << ' ' << members.size();
+		out << (hasRoleSettings ? "2 " : "1 ") << name.toCharArray() << ' ' << members.size();
 		for (const auto& m : members) {
 			const auto& s = m.settings;
 			out << ' ' << m.id << ' ' << m.name.toCharArray() << ' ' << s.fight << ' ' << s.leash
 				<< ' ' << s.tank << ' ' << s.specials << ' ' << s.heal << ' ' << s.rest << ' ' << s.loot << ' ' << s.gather;
+			if (hasRoleSettings)
+				out << ' ' << s.role << ' ' << s.priority << ' ' << s.crowdControl;
 		}
 		return String(out.str().c_str());
 	}
@@ -58,10 +61,11 @@ struct NamedCompanionParty {
 		std::istringstream in(data.toCharArray());
 		std::string label;
 		int version, count;
-		if (!(in >> version >> label >> count) || version != 1 || !validName(String(label.c_str())) || count < 1 || count > 10)
+		if (!(in >> version >> label >> count) || (version != 1 && version != 2) || !validName(String(label.c_str())) || count < 1 || count > 10)
 			return false;
 
 		NamedCompanionParty parsed;
+		parsed.hasRoleSettings = version == 2;
 		parsed.name = label.c_str();
 		for (int i = 0; i < count; ++i) {
 			Member m;
@@ -70,6 +74,10 @@ struct NamedCompanionParty {
 			if (!(in >> m.id >> first >> s.fight >> s.leash >> s.tank >> s.specials >> s.heal >> s.rest >> s.loot >> s.gather)
 					|| !m.id || first.size() > 64 || s.fight < 0 || s.fight >= CompanionSettings::FIGHT_COUNT
 					|| s.leash < 16 || s.leash > 64)
+				return false;
+			if (parsed.hasRoleSettings && (!(in >> s.role >> s.priority >> s.crowdControl)
+					|| s.role < 0 || s.role >= CompanionSettings::ROLE_COUNT
+					|| s.priority < 0 || s.priority >= CompanionSettings::PRIORITY_COUNT))
 				return false;
 			for (const auto& other : parsed.members)
 				if (other.id == m.id)

@@ -41,6 +41,8 @@
 #include "server/zone/objects/tangible/tool/SurveyTool.h"
 #include "server/zone/managers/companion/AccountCompanionSuiCallback.h"
 #include "server/zone/managers/companion/CompanionSupportTask.h"
+#include "server/zone/managers/companion/CompanionCombat.h"
+#include "server/zone/managers/companion/CompanionGearAdvice.h"
 #include "server/zone/managers/companion/CompanionGunnerTask.h"
 #include "server/zone/managers/companion/CompanionWingmanTask.h"
 #include "server/zone/managers/ship/ShipAgentTemplateManager.h"
@@ -1301,7 +1303,12 @@ namespace {
 	};
 
 	// Rows of the Behavior window
-	enum BehaviorRow { ROW_FIGHT = 1, ROW_TANK, ROW_SPECIALS, ROW_HEAL, ROW_REST, ROW_LEASH, ROW_LOOT, ROW_GATHER, ROW_THRESHOLD };
+	enum BehaviorRow { ROW_FIGHT = 1, ROW_TANK, ROW_SPECIALS, ROW_HEAL, ROW_REST, ROW_LEASH, ROW_LOOT, ROW_GATHER,
+		ROW_THRESHOLD, ROW_ROLE, ROW_PRIORITY, ROW_CONTROL, ROW_WOUNDS, ROW_BUFF };
+	const char* const BUFF_NAMES[] = { "Health", "Strength", "Constitution", "Action", "Quickness", "Stamina" };
+	constexpr int BUFF_COUNT = sizeof(BUFF_NAMES) / sizeof(BUFF_NAMES[0]);
+	// Device IDs are world objects. These small values are local menu actions.
+	enum DashboardRow { DASH_OPEN = 1, DASH_MANAGE, DASH_REFRESH, DASH_ROSTER };
 
 	// Rows of the gear window that aren't items
 	const uint64 GEAR_GIVE = 1;
@@ -1707,7 +1714,7 @@ uint64 AccountCompanionManager::takePanelReturn(CreatureObject* owner) {
 }
 
 void AccountCompanionManager::handleSuiClosed(CreatureObject* owner, uint64 deviceID, int stage) {
-	if (!isEnabled() || stage == STAGE_ROSTER || stage == STAGE_PANEL)
+	if (!isEnabled() || stage == STAGE_ROSTER || stage == STAGE_PANEL || stage == STAGE_DASHBOARD)
 		return;
 
 	uint64 returnTo = takePanelReturn(owner);
@@ -1786,7 +1793,14 @@ class AccountCompanionManager::PartyRecall : public Task {
 		toggle("set_rest", s.rest);
 		toggle("set_loot", s.loot);
 		toggle("set_gather", s.gather);
-		manager->cacheSettings(pet->getObjectID(), s);
+		if (party.hasRoleSettings) {
+			alt->setScreenPlayData(TASK_SCREENPLAY, "set_role", String::valueOf(s.role));
+			alt->setScreenPlayData(TASK_SCREENPLAY, "set_priority", String::valueOf(s.priority));
+			toggle("set_control", s.crowdControl);
+		}
+		// Old parties have no specialization. Wounds and buffs always use the
+		// character's current opt-ins rather than a snapshot of spending choices.
+		manager->cacheSettings(pet->getObjectID(), manager->readSettings(character));
 		owner->sendSystemMessage("Restored " + character->getFirstName() + ": " + CompanionSettings::getFightName(s.fight)
 			+ ", tank " + onOff(s.tank) + ", heal " + onOff(s.heal) + ".");
 		return true;
@@ -2150,12 +2164,15 @@ namespace {
 				auto settings = manager->getSettings(pet->getObjectID());
 				auto kit = manager->getKit(pet->getObjectID());
 				auto primary = pet->getPrimaryWeapon();
-				String role = "Melee";
-				if (settings.tank && kit.has(CompanionAbilities::THREAT))
-					role = "Tank";
-				else if (primary != nullptr && primary->isRangedWeapon())
-					role = "Ranged";
+				int effective = CompanionCombat::effectiveRole(settings, kit, primary != nullptr && primary->isRangedWeapon());
+				String role = CompanionSettings::roleName(effective);
 				String line = pet->getDisplayedName() + " - " + role;
+				if (settings.role != CompanionSettings::AUTO && settings.role != effective)
+					line += " (preferred " + CompanionSettings::roleName(settings.role) + ")";
+				if (settings.priority != CompanionSettings::BALANCED)
+					line += " | " + CompanionSettings::priorityName(settings.priority);
+				if (!settings.crowdControl)
+					line += " | Crowd control off";
 				auto target = pet->getFollowObject().get();
 				if (pet->isInCombat() && target != nullptr && target != owner && target->isCreatureObject())
 					line += " | Target " + target->getDisplayedName() + " (" + String::valueOf((int)round(pet->getDistanceTo(target))) + " m)";
@@ -2259,6 +2276,33 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 			"/companion party for saved party commands.");
 		owner->sendSystemMessage("Ground orders: /companion hold, regroup, focus, retreat, orders, roles or formation wedge|column|off.");
 		owner->sendSystemMessage("/companion progress <name> shows training choices and earned XP.");
+		owner->sendSystemMessage("/companion dashboard [name] reviews the party. /companion advice <name> checks equipment. Choose roles and care under Behavior.");
+		return;
+	}
+
+	if (verb == "dashboard" || verb == "advice") {
+		if (rest.isEmpty()) {
+			if (verb == "dashboard")
+				showDashboard(owner);
+			else
+				owner->sendSystemMessage("Use /companion advice <name>.");
+			return;
+		}
+		ManagedReference<PetControlDevice*> device = findCompanion(owner, rest);
+		if (device == nullptr)
+			return;
+		if (verb == "dashboard") {
+			showDashboard(owner, device);
+			return;
+		}
+		auto character = getCompanionCharacter(device);
+		if (character == nullptr)
+			return;
+		Locker lock(character, owner);
+		if (owner->getPlayerObject() == nullptr || getOwnedDevice(owner, device->getObjectID()) != device || character->getPlayerObject() == nullptr
+				|| character->getPlayerObject()->getAccountID() != owner->getPlayerObject()->getAccountID())
+			return;
+		owner->sendSystemMessage(character->getFirstName() + " - " + CompanionGearAdvice::describe(owner, character, readSettings(character)));
 		return;
 	}
 
@@ -2399,6 +2443,94 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		showPanel(owner, device);
 }
 
+// One compact row per member. The selected member's inventory and XP are
+// read only when requested. Never keep two companion characters locked.
+void AccountCompanionManager::showDashboard(CreatureObject* owner, PetControlDevice* selected) {
+	auto ghost = owner->getPlayerObject();
+	auto server = owner->getZoneServer();
+	if (ghost == nullptr || server == nullptr)
+		return;
+
+	takePanelReturn(owner);
+	auto devices = getCompanionDevices(owner);
+	ManagedReference<PetControlDevice*> current = selected;
+	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
+	box->setPromptTitle("Party dashboard");
+	box->setForceCloseDistance(0);
+	box->setCancelButton(true, "@cancel");
+	for (int i = 0; i < devices.size(); ++i) {
+		auto device = devices.get(i);
+		auto character = getCompanionCharacter(device);
+		if (character == nullptr)
+			continue;
+		if (current == nullptr || (selected == nullptr && current->getStatus() != 1 && device->getStatus() == 1))
+			current = device;
+		String status = describeStatus(owner, device, character, false);
+		box->addMenuItem(character->getFirstName() + " | " + status, device->getObjectID());
+	}
+
+	auto character = getCompanionCharacter(current);
+	if (character == nullptr || getOwnedDevice(owner, current->getObjectID()) != current) {
+		showRoster(owner);
+		return;
+	}
+
+	StringBuffer detail;
+	detail << describeStatus(owner, current, character, true) << "\n";
+	{
+		Locker lock(character, owner);
+		auto alt = character->getPlayerObject();
+		if (alt == nullptr || alt->getAccountID() != ghost->getAccountID()
+				|| getOwnedDevice(owner, current->getObjectID()) != current || current->getCompanionCharacterID() != character->getObjectID())
+			return;
+		auto settings = readSettings(character);
+		auto kit = CompanionAbilities::sort(character, server->getObjectController());
+		auto weapon = character->getWeapon();
+		auto role = CompanionCombat::effectiveRole(settings, kit, weapon != nullptr && weapon->isRangedWeapon());
+		detail << "Role: " << CompanionSettings::roleName(role);
+		if (settings.role != CompanionSettings::AUTO && settings.role != role)
+			detail << " (preferred " << CompanionSettings::roleName(settings.role) << ")";
+		detail << " | " << CompanionSettings::priorityName(settings.priority) << " | Crowd control " << onOff(settings.crowdControl);
+		String care = CompanionSupportTask::describeMedicine(character, kit, settings.heal);
+		if (!care.isEmpty())
+			detail << "\n" << care;
+		if (settings.wounds || settings.buffMask)
+			detail << "\n" << CompanionSupportTask::describeDoctorCare(character, settings);
+		VectorMap<String, ManagedReference<SceneObject*> > slotted;
+		character->getSlottedObjects(slotted);
+		SortedVector<uint64> armor;
+		armor.setNoDuplicateInsertPlan();
+		for (int i = 0; i < slotted.size(); ++i) {
+			auto item = slotted.elementAt(i).getValue();
+			if (item != nullptr && item->isArmorObject())
+				armor.put(item->getObjectID());
+		}
+		detail << "\nGear: " << (weapon == nullptr || weapon == character->getDefaultWeapon() ? String("Unarmed") : weapon->getDisplayedName())
+			<< " | Armor pieces: " << armor.size();
+		detail << "\nSkill points: " << alt->getSkillPoints() << " | Medical XP: " << alt->getExperience("medical");
+		auto xp = alt->getExperienceList();
+		int best = 0;
+		String skill;
+		for (int i = 0; i < xp->size(); ++i) {
+			auto type = xp->getKeyAt(i);
+			int value = alt->getExperience(type);
+			if (value > best && type != "medical" && (type.beginsWith("combat_") || type.beginsWith("resource_") || type == "scout" || type == "camp")) {
+				best = value;
+				skill = type;
+			}
+		}
+		if (best > 0)
+			detail << " | " << xpName(skill) << " XP: " << best;
+	}
+	box->setPromptText(detail.toString());
+	box->addMenuItem("Manage " + character->getFirstName(), DASH_MANAGE);
+	box->addMenuItem("Refresh", DASH_REFRESH);
+	box->addMenuItem("All companions", DASH_ROSTER);
+	box->setCallback(new AccountCompanionSuiCallback(server, current->getObjectID(), STAGE_DASHBOARD));
+	ghost->addSuiBox(box);
+	owner->sendMessage(box->generateMessage());
+}
+
 void AccountCompanionManager::showRoster(CreatureObject* owner) {
 	auto ghost = owner->getPlayerObject();
 
@@ -2441,6 +2573,7 @@ void AccountCompanionManager::showRoster(CreatureObject* owner) {
 		return;
 	}
 
+	box->addMenuItem("Party dashboard", DASH_OPEN);
 	box->setPromptText("Your other characters. " + String::valueOf(out) + " out with you now. Pick one to call, store, send on a task or change how they act.");
 	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), 0, STAGE_ROSTER));
 
@@ -2460,6 +2593,7 @@ void AccountCompanionManager::showPanel(CreatureObject* owner, PetControlDevice*
 	int64 end = 0;
 	String professions;
 	String medicine;
+	String advice;
 
 	{
 		Locker clock(character, owner);
@@ -2467,7 +2601,9 @@ void AccountCompanionManager::showPanel(CreatureObject* owner, PetControlDevice*
 		professions = describeProfessions(character);
 		if (end == 0 && owner->getZoneServer() != nullptr) {
 			auto kit = CompanionAbilities::sort(character, owner->getZoneServer()->getObjectController());
-			medicine = CompanionSupportTask::describeMedicine(character, kit, readSettings(character).heal);
+			auto settings = readSettings(character);
+			medicine = CompanionSupportTask::describeMedicine(character, kit, settings.heal);
+			advice = CompanionGearAdvice::describe(owner, character, settings);
 		}
 	}
 
@@ -2478,7 +2614,9 @@ void AccountCompanionManager::showPanel(CreatureObject* owner, PetControlDevice*
 	box->setPromptTitle(name + " (" + professions + ")");
 	String status = describeStatus(owner, device, character, true);
 	if (!medicine.isEmpty())
-		status += "\n" + medicine;
+		status += " | " + medicine;
+	if (!advice.isEmpty())
+		status += " | " + advice;
 	box->setPromptText(status);
 	box->setUsingObject(device);
 	box->setForceCloseDistance(0);
@@ -2843,6 +2981,8 @@ void AccountCompanionManager::showAbilities(CreatureObject* owner, PetControlDev
 
 			if (ability.force)
 				line << " (Force)";
+			else if (ability.name.toLowerCase() == "healwound" || ability.name.toLowerCase() == "healenhance")
+				line << " (after combat, enable in Behavior)";
 			else if (!CompanionAbilities::isUsedInFights(role))
 				line << " (later)";
 
@@ -2906,7 +3046,11 @@ void AccountCompanionManager::showGear(CreatureObject* owner, PetControlDevice* 
 
 	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
 	box->setPromptTitle(name + "'s gear and inventory");
-	box->setPromptText("What " + name + " wears and carries. Pick something worn to take it off, or something carried to wear it or take it. Changes are made to " + name + " for real; their items don't wear out while they fight beside you.");
+	{
+		Locker lock(character, owner);
+		box->setPromptText("What " + name + " wears and carries. Pick something worn to take it off, or something carried to wear it or take it. "
+			+ CompanionGearAdvice::describe(owner, character, readSettings(character)));
+	}
 	box->setUsingObject(device);
 	box->setForceCloseDistance(0);
 	box->setCancelButton(true, "@cancel");
@@ -3242,6 +3386,20 @@ CompanionSettings AccountCompanionManager::readSettings(CreatureObject* characte
 	settings.rest = read("set_rest") != "off";
 	settings.loot = read("set_loot") == "on";
 	settings.gather = read("set_gather") != "off";
+	settings.crowdControl = read("set_control") != "off";
+	settings.wounds = read("set_wounds") == "on";
+	auto choice = [&](const String& key, int count) {
+		String value = read(key);
+		for (int i = 1; i < count; ++i)
+			if (value == String::valueOf(i))
+				return i;
+		return 0;
+	};
+	settings.role = choice("set_role", CompanionSettings::ROLE_COUNT);
+	settings.priority = choice("set_priority", CompanionSettings::PRIORITY_COUNT);
+	for (int i = 0; i < BUFF_COUNT; ++i)
+		if (read("buff_" + String::valueOf(i)) == "on")
+			settings.buffMask |= 1 << i;
 
 	String leash = read("set_leash");
 
@@ -3275,11 +3433,13 @@ void AccountCompanionManager::showBehavior(CreatureObject* owner, PetControlDevi
 
 	CompanionSettings settings;
 	int threshold;
+	CompanionAbilities kit;
 
 	{
 		Locker clock(character, owner);
 		settings = readSettings(character);
 		threshold = healingThreshold(character);
+		kit = CompanionAbilities::sort(character, owner->getZoneServer()->getObjectController());
 	}
 
 	String name = character->getFirstName();
@@ -3300,14 +3460,22 @@ void AccountCompanionManager::showBehavior(CreatureObject* owner, PetControlDevi
 	}
 
 	box->addMenuItem("Fighting: " + CompanionSettings::getFightName(settings.fight) + " (" + fightHelp + ")", ROW_FIGHT);
-	box->addMenuItem("Tanking: " + onOff(settings.tank) + " (taunt, intimidate, warcry; pulls enemies off you)", ROW_TANK);
-	box->addMenuItem("Specials: " + onOff(settings.specials) + " (uses its specials; they cost action and mind)", ROW_SPECIALS);
+	box->addMenuItem("Tanking: " + onOff(settings.tank) + " (taunt enemies attacking allies)", ROW_TANK);
+	box->addMenuItem("Specials: " + onOff(settings.specials) + " (use damage specials)", ROW_SPECIALS);
 	box->addMenuItem("Healing: " + onOff(settings.heal) + " (heals, cures and revives the group)", ROW_HEAL);
 	box->addMenuItem("Resting: " + onOff(settings.rest) + " (sits down to recover between fights)", ROW_REST);
 	box->addMenuItem("Stays within: " + String::valueOf(settings.leash) + " m of you", ROW_LEASH);
 	box->addMenuItem("Looting: " + onOff(settings.loot) + " (loots your and your group's kills into your inventory)", ROW_LOOT);
 	box->addMenuItem("Gathering: " + onOff(settings.gather) + " (harvests corpses and samples beside you, for you)", ROW_GATHER);
 	box->addMenuItem("Heal at: " + String::valueOf(threshold) + "% health or action (personal setting for all parties)", ROW_THRESHOLD);
+	box->addMenuItem("Preferred role: " + CompanionSettings::roleName(settings.role) + " (uses learned skills and equipped gear)", ROW_ROLE);
+	box->addMenuItem("Ability priority: " + CompanionSettings::priorityName(settings.priority), ROW_PRIORITY);
+	box->addMenuItem("Crowd control: " + onOff(settings.crowdControl) + " (use learned delays and debuffs)", ROW_CONTROL);
+	if (kit.knows("healWound") || settings.wounds)
+		box->addMenuItem("Wound care: " + onOff(settings.wounds) + " (uses medicine after combat)", ROW_WOUNDS);
+	if (kit.knows("healEnhance") || settings.buffMask != 0)
+		for (int i = 0; i < BUFF_COUNT; ++i)
+			box->addMenuItem(String("Buff ") + BUFF_NAMES[i] + ": " + onOff(settings.buffMask & (1 << i)) + " (uses medicine on you)", ROW_BUFF + i);
 
 	box->setCallback(new AccountCompanionSuiCallback(owner->getZoneServer(), device->getObjectID(), STAGE_BEHAVIOR));
 
@@ -3340,6 +3508,26 @@ void AccountCompanionManager::changeBehavior(CreatureObject* owner, PetControlDe
 		};
 
 		switch (row) {
+		case ROW_ROLE:
+			settings.role = (settings.role + 1) % CompanionSettings::ROLE_COUNT;
+			write("set_role", String::valueOf(settings.role));
+			message = name + "'s preferred role is now " + CompanionSettings::roleName(settings.role) + ".";
+			break;
+		case ROW_PRIORITY:
+			settings.priority = (settings.priority + 1) % CompanionSettings::PRIORITY_COUNT;
+			write("set_priority", String::valueOf(settings.priority));
+			message = name + "'s ability priority is now " + CompanionSettings::priorityName(settings.priority) + ".";
+			break;
+		case ROW_CONTROL:
+			settings.crowdControl = !settings.crowdControl;
+			write("set_control", settings.crowdControl ? "on" : "off");
+			message = name + "'s crowd control is now " + onOff(settings.crowdControl) + ".";
+			break;
+		case ROW_WOUNDS:
+			settings.wounds = !settings.wounds;
+			write("set_wounds", settings.wounds ? "on" : "off");
+			message = name + "'s wound care is now " + onOff(settings.wounds) + ".";
+			break;
 		case ROW_FIGHT:
 			settings.fight = (settings.fight + 1) % CompanionSettings::FIGHT_COUNT;
 			write("set_fight", CompanionSettings::getFightKey(settings.fight));
@@ -3404,8 +3592,16 @@ void AccountCompanionManager::changeBehavior(CreatureObject* owner, PetControlDe
 			message = name + "'s gathering is now " + onOff(settings.gather) + ".";
 			break;
 
-		default:
-			return;
+		default: {
+			if (row < ROW_BUFF || row >= ROW_BUFF + BUFF_COUNT)
+				return;
+			int index = row - ROW_BUFF;
+			settings.buffMask ^= 1 << index;
+			bool enabled = settings.buffMask & (1 << index);
+			write("buff_" + String::valueOf(index), enabled ? "on" : "off");
+			message = name + "'s " + BUFF_NAMES[index] + " buff is now " + onOff(enabled) + ".";
+			break;
+		}
 		}
 	}
 
@@ -3503,6 +3699,10 @@ void AccountCompanionManager::handleTaskSui(CreatureObject* owner, uint64 device
 
 	// The roster's rows are devices: open that companion's window
 	if (stage == STAGE_ROSTER) {
+		if (choice == DASH_OPEN) {
+			showDashboard(owner);
+			return;
+		}
 		ManagedReference<PetControlDevice*> picked = getOwnedDevice(owner, choice);
 
 		if (picked != nullptr)
@@ -3517,6 +3717,19 @@ void AccountCompanionManager::handleTaskSui(CreatureObject* owner, uint64 device
 		return;
 
 	switch (stage) {
+	case STAGE_DASHBOARD:
+		if (choice == DASH_MANAGE)
+			showPanel(owner, device);
+		else if (choice == DASH_REFRESH)
+			showDashboard(owner, device);
+		else if (choice == DASH_ROSTER)
+			showRoster(owner);
+		else {
+			ManagedReference<PetControlDevice*> picked = getOwnedDevice(owner, choice);
+			if (picked != nullptr)
+				showDashboard(owner, picked);
+		}
+		break;
 	case STAGE_PANEL:
 		handlePanel(owner, device, choice);
 		break;

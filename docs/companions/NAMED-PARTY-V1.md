@@ -1,5 +1,7 @@
 # One named companion party
 
+This document describes the original version 1 slot. For the current five slots and the version 2 role settings, see [Save different crews](GROUND-ORDERS.md#save-different-crews).
+
 Call the companions you want and choose their roles in each device's **Behavior** window. Then use chat.
 
 | Command | Effect |

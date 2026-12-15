@@ -5,6 +5,40 @@
 #include <cmath>
 
 namespace CompanionCombat {
+	// Resolve preferences against the actual kit. A missing requirement always
+	// falls back to a weapon role without changing the saved preference.
+	template<class Settings, class Kit>
+	inline int effectiveRole(const Settings& s, const Kit& kit, bool ranged) {
+		if ((s.role == Settings::AUTO || s.role == Settings::TANK) && s.tank && kit.has(Kit::THREAT))
+			return Settings::TANK;
+		if (s.role == Settings::SUPPORT && s.heal && kit.has(Kit::HEAL))
+			return Settings::SUPPORT;
+		if (s.role == Settings::CONTROL && s.crowdControl && kit.has(Kit::CONTROL))
+			return Settings::CONTROL;
+		return ranged ? Settings::RANGED : Settings::MELEE;
+	}
+
+	// Pick a secondary threat only while a real control action is available.
+	template<class Settings>
+	inline bool controlAdds(const Settings& s, int role, bool ready) {
+		return ready && s.crowdControl && s.priority != Settings::DAMAGE_FIRST &&
+			(s.priority == Settings::CONTROL_FIRST || (role == Settings::CONTROL && s.priority == Settings::BALANCED));
+	}
+
+	// Compress outdoor slots indoors. No lateral offsets on door transitions.
+	inline void indoorOffset(float& x, float& y, bool sameCell) {
+		if (!sameCell) {
+			x = y = 0.f;
+			return;
+		}
+		const float length = std::sqrt(x * x + y * y);
+		if (length > 0.01f) {
+			const float scale = std::min(0.45f, 2.5f / length);
+			x *= scale;
+			y *= scale;
+		}
+	}
+
 	// Lower is more urgent. Keep a stable target on ties unless the owner is in danger.
 	inline float protectionPriority(int health, int maximum, bool owner, bool otherTank) {
 		if (otherTank || health <= 0 || maximum <= 0)
