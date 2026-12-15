@@ -12,7 +12,8 @@
  *   wait     {"ms": 1000}
  *   expect   {"match": "regex", "kind": "system"|["system","combat"], "from": "speaker regex", "timeout": 5000, "not": false, "since": "last"|"start"|"mark",
  *             "optional": false, "var": "name", "capture": "name"}   (optional: a probe that never fails; var: set to 1
- *             when it matched; capture: set to the regex's first group in the matching text)
+ *             when it matched; capture: set to the regex's first group in the matching text;
+ *             pageVar: save a matched SUI page ID for an exact suiClose expectation)
  *   target   {"oid": 123} | {"crc": 123, "name": "regex", "radius": 64, "timeout": 3000, "label": "..."}   (nearest
  *             match; with a label it is a check: finding nothing counts as a failure)
  *   move     {"x": 0, "y": 0, "z": 5, "speed": 5, "label": "..."}   (walks there in short hops; fails, and counts,
@@ -347,6 +348,11 @@ private:
 		std::string label = s(step, "label", (negate ? "no " : "") + pattern);
 		std::string var = s(step, "var");
 		if (!var.empty()) events.setVar(var, ok ? "1" : "");
+		std::string pageVar = s(step, "pageVar");
+		if (!pageVar.empty()) {
+			bool hasPage = hit >= 0 && !negate && extra["event"].contains("page");
+			events.setVar(pageVar, hasPage ? std::to_string(extra["event"]["page"].get<int>()) : "");
+		}
 		// "capture": store the match's first group (or the whole match) in {capture}, e.g. a resource's name.
 		std::string capture = s(step, "capture");
 		if (!capture.empty() && hit >= 0 && !negate) {

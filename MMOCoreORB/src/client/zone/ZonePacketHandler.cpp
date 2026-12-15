@@ -36,6 +36,15 @@ void ZonePacketHandler::handleMessage(Message* pack) {
 	case 0x5C680884: what = "DestroyShipMessage"; PlayParse::shipDestroyed(pack); break;
 	case STRING_HASHCODE("DestroyShipComponentMessage"): what = "DestroyShipComponentMessage"; PlayParse::shipComponentDestroyed(pack); break;
 	case 0xD44B7259: what = "SuiCreatePageMessage"; PlayParse::suiPage(pack); break;
+	case 0x990B5DE0: {
+		what = "SuiForceClosePage";
+		if (PlayParse::more(pack, 4)) {
+			int page = (int) pack->parseInt();
+			// The low 16 bits identify the window type. Keep the full ID to pair with the opening event.
+			PlayEvents::instance().add("suiClose", {{"page", page}, {"text", "window " + std::to_string(page & 0xffff) + " page " + std::to_string(page)}});
+		}
+		break;
+	}
 	case 0xB88AF9A5: what = "CreateProjectileMessage"; PlayParse::shipShot(pack); break;
 	case 0x08A1C126: {
 		what = "UpdatePVPStatusMessage";
