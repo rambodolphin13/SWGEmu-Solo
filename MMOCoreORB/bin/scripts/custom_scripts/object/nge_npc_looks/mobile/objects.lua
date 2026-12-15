@@ -1,0 +1,109 @@
+-- Client templates (swg tre finish)
+
+object_mobile_shared_dressed_myyydril_refugee_f_01 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_myyydril_refugee_f_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_myyydril_refugee_f_01, "object/mobile/shared_dressed_myyydril_refugee_f_01.iff")
+
+object_mobile_shared_dressed_myyydril_refugee_f_02 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_myyydril_refugee_f_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_myyydril_refugee_f_02, "object/mobile/shared_dressed_myyydril_refugee_f_02.iff")
+
+object_mobile_shared_dressed_myyydril_refugee_f_03 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_myyydril_refugee_f_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_myyydril_refugee_f_03, "object/mobile/shared_dressed_myyydril_refugee_f_03.iff")
+
+object_mobile_shared_dressed_myyydril_refugee_f_04 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_myyydril_refugee_f_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_myyydril_refugee_f_04, "object/mobile/shared_dressed_myyydril_refugee_f_04.iff")
+
+object_mobile_shared_dressed_myyydril_refugee_m_01 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_myyydril_refugee_m_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_myyydril_refugee_m_01, "object/mobile/shared_dressed_myyydril_refugee_m_01.iff")
+
+object_mobile_shared_dressed_myyydril_refugee_m_02 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_myyydril_refugee_m_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_myyydril_refugee_m_02, "object/mobile/shared_dressed_myyydril_refugee_m_02.iff")
+
+object_mobile_shared_dressed_myyydril_refugee_m_03 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_myyydril_refugee_m_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_myyydril_refugee_m_03, "object/mobile/shared_dressed_myyydril_refugee_m_03.iff")
+
+object_mobile_shared_dressed_pirate_deckhand_of_tatooine = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_pirate_deckhand_of_tatooine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_pirate_deckhand_of_tatooine, "object/mobile/shared_dressed_pirate_deckhand_of_tatooine.iff")
+
+object_mobile_shared_dressed_pirate_firstmate_of_tatooine = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_pirate_firstmate_of_tatooine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_pirate_firstmate_of_tatooine, "object/mobile/shared_dressed_pirate_firstmate_of_tatooine.iff")
+
+object_mobile_shared_dressed_pirate_plunderer_of_tatooine = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_pirate_plunderer_of_tatooine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_pirate_plunderer_of_tatooine, "object/mobile/shared_dressed_pirate_plunderer_of_tatooine.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_f_01 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_f_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_f_01, "object/mobile/shared_dressed_rebel_snow_echo_base_f_01.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_f_02 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_f_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_f_02, "object/mobile/shared_dressed_rebel_snow_echo_base_f_02.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_f_03 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_f_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_f_03, "object/mobile/shared_dressed_rebel_snow_echo_base_f_03.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_f_04 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_f_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_f_04, "object/mobile/shared_dressed_rebel_snow_echo_base_f_04.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_m_01 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_m_01.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_m_01, "object/mobile/shared_dressed_rebel_snow_echo_base_m_01.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_m_02 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_m_02.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_m_02, "object/mobile/shared_dressed_rebel_snow_echo_base_m_02.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_m_03 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_m_03.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_m_03, "object/mobile/shared_dressed_rebel_snow_echo_base_m_03.iff")
+
+object_mobile_shared_dressed_rebel_snow_echo_base_m_04 = SharedCreatureObjectTemplate:new {
+	clientTemplateFileName = "object/mobile/shared_dressed_rebel_snow_echo_base_m_04.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_mobile_shared_dressed_rebel_snow_echo_base_m_04, "object/mobile/shared_dressed_rebel_snow_echo_base_m_04.iff")

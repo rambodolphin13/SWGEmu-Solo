@@ -27,8 +27,7 @@ hoth_rebel_trooper = Creature:new {
 	optionsBitmask = AIENABLED,
 	diet = HERBIVORE,
 
-	outfit = "hoth_rebel_snow_outfit",
-	templates = {"object/mobile/human_male.iff","object/mobile/human_female.iff"},
+	templates = {"object/mobile/dressed_rebel_snow_echo_base_m_01.iff","object/mobile/dressed_rebel_snow_echo_base_m_02.iff","object/mobile/dressed_rebel_snow_echo_base_m_03.iff","object/mobile/dressed_rebel_snow_echo_base_m_04.iff","object/mobile/dressed_rebel_snow_echo_base_f_01.iff","object/mobile/dressed_rebel_snow_echo_base_f_02.iff","object/mobile/dressed_rebel_snow_echo_base_f_03.iff","object/mobile/dressed_rebel_snow_echo_base_f_04.iff"},
 	lootGroups = {
 		{
 			groups = {

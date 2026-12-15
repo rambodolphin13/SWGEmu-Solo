@@ -28,6 +28,7 @@ must_xandank_onyx_plated = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/som/xandank_onyx_plated.iff"},
+	hues = { 0 },
 	lootGroups = {
 		{
 			groups = {

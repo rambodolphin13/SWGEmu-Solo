@@ -28,6 +28,7 @@ must_jundak_devourer = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/som/jundak_devourer.iff"},
+	hues = { 42, 48, 50 },
 	lootGroups = {
 		{
 			groups = {

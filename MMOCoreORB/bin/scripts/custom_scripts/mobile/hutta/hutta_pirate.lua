@@ -1,5 +1,5 @@
 -- Solo: Nal Hutta (docs/planets/NAL-HUTTA.md). Adapted from Stardust 3 (AGPL-3.0, github: Stardust Core3 fork,
--- bin/scripts/mobile/hutta/hutta_pirate.lua); changes: none.
+-- bin/scripts/mobile/hutta/hutta_pirate.lua); changes: + NGE Tatooine pirate looks (nge_npc_looks, Claude 2026-12-15).
 
 hutta_pirate = Creature:new {
 	objectName = "",
@@ -39,7 +39,10 @@ hutta_pirate = Creature:new {
 		"object/mobile/dressed_marooned_pirate_nikto_m.iff",
 		"object/mobile/dressed_marooned_pirate_rod_f.iff",
 		"object/mobile/dressed_marooned_pirate_rod_m.iff",
-		"object/mobile/dressed_marooned_pirate_tran_m.iff"
+		"object/mobile/dressed_marooned_pirate_tran_m.iff",
+		"object/mobile/dressed_pirate_deckhand_of_tatooine.iff",
+		"object/mobile/dressed_pirate_firstmate_of_tatooine.iff",
+		"object/mobile/dressed_pirate_plunderer_of_tatooine.iff"
 	},
 	lootGroups = {
 		{

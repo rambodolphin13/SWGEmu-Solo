@@ -28,6 +28,7 @@ must_xandank_patriarch = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/som/xandank_patriarch.iff"},
+	hues = { 1, 2, 3, 4, 5, 6, 7 },
 	lootGroups = {
 		{
 			groups = {

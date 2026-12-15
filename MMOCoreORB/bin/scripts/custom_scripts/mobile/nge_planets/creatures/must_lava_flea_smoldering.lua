@@ -28,6 +28,7 @@ must_lava_flea_smoldering = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/som/lava_flea_smoldering.iff"},
+	hues = { 60, 61, 62, 63 },
 	lootGroups = {
 		{
 			groups = {

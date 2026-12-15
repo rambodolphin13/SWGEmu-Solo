@@ -1,5 +1,5 @@
 -- Solo: Nal Hutta (docs/planets/NAL-HUTTA.md). Adapted from Stardust 3 (AGPL-3.0, github: Stardust Core3 fork,
--- bin/scripts/mobile/hutta/hutta_evocii_refugee.lua); changes: none.
+-- bin/scripts/mobile/hutta/hutta_evocii_refugee.lua); changes: NGE Myyydril refugee looks (nge_npc_looks, Claude 2026-12-15).
 
 -- Human appearances approximate Evocii; no dedicated Evocii client template is used.
 hutta_evocii_refugee = Creature:new {
@@ -33,8 +33,13 @@ hutta_evocii_refugee = Creature:new {
 	optionsBitmask = AIENABLED,
 	diet = HERBIVORE,
 
-	templates = {"object/mobile/dressed_commoner_naboo_human_male_02.iff",
-		"object/mobile/dressed_quest_farmer.iff"},
+	templates = {"object/mobile/dressed_myyydril_refugee_f_01.iff",
+		"object/mobile/dressed_myyydril_refugee_f_02.iff",
+		"object/mobile/dressed_myyydril_refugee_f_03.iff",
+		"object/mobile/dressed_myyydril_refugee_f_04.iff",
+		"object/mobile/dressed_myyydril_refugee_m_01.iff",
+		"object/mobile/dressed_myyydril_refugee_m_02.iff",
+		"object/mobile/dressed_myyydril_refugee_m_03.iff"},
 	lootGroups = {},
 
 	primaryWeapon = "unarmed",

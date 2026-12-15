@@ -28,6 +28,7 @@ must_blistmok_trampler = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/som/blistmok_trampler.iff"},
+	hues = { 32, 33, 34, 35 },
 	lootGroups = {
 		{
 			groups = {

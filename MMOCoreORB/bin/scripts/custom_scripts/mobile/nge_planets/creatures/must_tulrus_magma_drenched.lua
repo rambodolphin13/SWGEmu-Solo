@@ -28,6 +28,7 @@ must_tulrus_magma_drenched = Creature:new {
 	diet = HERBIVORE,
 
 	templates = {"object/mobile/som/tulrus_magma_drenched.iff"},
+	hues = { 12, 13, 14, 15 },
 	lootGroups = {
 		{
 			groups = {

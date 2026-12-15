@@ -28,6 +28,7 @@ must_blistmok_shrieker = Creature:new {
 	diet = CARNIVORE,
 
 	templates = {"object/mobile/som/blistmok_shrieker.iff"},
+	hues = { 16, 17 },
 	lootGroups = {
 		{
 			groups = {
