@@ -1,6 +1,6 @@
 # Ground companion roles and training
 
-SWG-077, SWG-085, SWG-087 and SWG-089 · Private server tests · December 15, 2026
+SWG-077, SWG-085, SWG-087, SWG-089, SWG-090 and SWG-091 · Private server tests · December 15, 2026
 
 Use `/companion roles` to see what your active companions are doing. During a fight, each line includes the current target and distance in metres. A medic can also be a tank, a ranged fighter or a melee fighter.
 
@@ -13,6 +13,14 @@ Use `/companion roles` to see what your active companions are doing. During a fi
 The medic checks the patient's condition and its own supplies again before spending a charge. A brief patient cooldown gives other medics a chance to move on. A companion that knows Tend Damage can still help without a suitable stim. **Gear and inventory** shows remaining charges on carried medicine. A stim, cure pack or revive kit leaves the stored character's inventory when the medic uses its last charge.
 
 [Ground orders](GROUND-ORDERS.md) still take precedence. Hold and retreat suspend attacks. Focus selects the enemy for the party. Regroup resumes normal behavior. A nearby medic can still help while holding.
+
+## Check medical supplies
+
+Open a companion's panel before calling them, or use `/companion roles` to check the active party. A Doctor might show `Medic | Heal at 80% | Stims 4 | Tend Damage | First aid | Revives 2`. If automatic healing is disabled, the line starts with **Healing off**. Turn it back on under **Behavior**.
+
+The numbers count doses across the character's usable packs. A pair of two-charge stimpacks gives four doses. The count excludes items inside bags, packs above the character's medicine skill, and pet, droid and ranged stims. A stim that can heal both Health and Action counts once. The actual treatment still depends on which pool is hurt, distance, Mind and cooldowns. Only learned treatments appear. First aid and Tend Damage need no packs.
+
+When a companion uses the last dose of a kind, you get one message naming the companion and what ran out. To resupply, store the companion, open **Gear and inventory** and give them medicine. Reopen the panel to check the new total.
 
 ## Train a companion
 
@@ -104,3 +112,21 @@ Private server `6e01b46156aa` with Solo `45577239d2` and headless client `8ad859
 | Cures | 53/53 | Healing stayed off for three seconds of bleeding. After enabling healing, first aid stopped it without spending medicine. Two poison effects and two disease effects ended within four seconds each. Only the matching pack lost a charge. |
 | Revive | 30/30 | Two revives 9,994 ms apart closed the correct dialogs. The tester walked after each. After the cooldown and with the kit depleted, the third death required GM recovery. |
 | Medical restart | 7/7 | After a server restart, the stored Doctors still had no spent packs. Comparing the reports showed all nine inventory rows for each Doctor were unchanged. The reviving Doctor kept 3,674 Medical XP. |
+
+### Medical supply checks
+
+On a fresh ground sandbox with room for a novice medic and two Doctors, run these checks with a matching headless client and server. Use the three scenario report directories for the audit. As above, the revive scenario deliberately kills the sandbox tester.
+
+```powershell
+$env:SWG_ACTOR = $actor
+DevKit/swg.cmd test run companion/medical-supplies companion/revive companion/cures --sandbox $sandbox --client-root $clientRoot --as $actor
+python -B SWGEmu-Solo/docs/companions/tests/check-party-events.py $supplyRun $reviveRun $cureRun
+```
+
+SWG-091 on private server `c1c3f2d51893`, Solo `43ddabc12a`. The event audit also rejected 12 altered traces with missing, early or repeated warnings.
+
+| Scenario | Passed | Observed result |
+| --- | ---: | --- |
+| Medical supplies | 46/46 | Two two-dose stims yielded four heals and one warning. A seven-dose Small Stimpack E and a three-dose resuscitation kit were beyond the novice's skills and stayed untouched. After Tend Damage the stored panel showed five replacement doses and a 65% healing threshold. |
+| Revive | 35/35 | Two doses, one dose, zero. The only warning came with the second revive. |
+| Cures | 63/63 | Healing off kept stock visible. First aid spent no medicine. Each type of cure ran out separately and generated its own warning. |

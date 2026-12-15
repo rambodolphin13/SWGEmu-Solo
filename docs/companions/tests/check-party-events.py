@@ -104,6 +104,45 @@ def check_packs(events, doctor, pack, expected):
     require(history == rows, f'unexpected {pack} inventory history: {history}')
 
 
+def check_warnings(events, medic, expected):
+    # Archived SWG-085 scenarios predate supply reports. New scenarios request roles.
+    if not any(e.get('command') == 'companion' and e.get('args') == 'roles' for e in events):
+        return
+    prefix = f'{medic} is out of '
+    warnings = [e for e in events if e['kind'] == 'system' and e['text'].startswith(prefix)]
+    require(len(warnings) == len(expected), 'missing or repeated depletion warning')
+    for warning, (kind, treatment) in zip(warnings, expected):
+        require(warning['text'].startswith(prefix + kind + '.') and abs(warning['ms'] - treatment['ms']) < 1000,
+                f'expected one {kind} warning with the last treatment')
+
+
+def medical_supplies(events, owner):
+    medic = alt(owner, 'supply')
+    system = [e for e in events if e['kind'] == 'system']
+    roles = [e for e in system if e['text'].startswith(medic + ' - ')]
+    heals = [e for e in system if e['text'].startswith(medic + ' heals you for ')]
+    require(len(roles) == 5 and len(heals) == 4, 'expected five reports and four treatments')
+    for i, role in enumerate(roles):
+        require(re.search(rf'\bStims {4 - i}\b', role['text']) and 'Revives' not in role['text'],
+                'count included unusable supplies')
+        if i:
+            require(roles[i - 1]['i'] < heals[i - 1]['i'] < role['i'], 'missing treatment between reports')
+    gear = [e for e in events if e['kind'] == 'sui' and e['title'] == f"{medic}'s gear and inventory"]
+    require(len(gear) == 2, 'expected inventories before and after restocking')
+    for window in gear:
+        require('Carrying: Small Stimpack - E (System Generated) (7 charges)' in window['rows']
+                and 'Carrying: Resuscitation Kit (System Generated) (3 charges)' in window['rows'],
+                'medic used a pack above its skill or an unlearned ability')
+    require('Carrying: Small Stimpack (System Generated) (5 charges)' in gear[-1]['rows'], 'restock missing')
+    check_warnings(events, medic, [('stimpacks', heals[-1])])
+    fallback = [e for e in system if e['text'].startswith(medic + ' tends you for ')]
+    require(len(fallback) == 1 and roles[-1]['i'] < fallback[0]['i'] < gear[0]['i'],
+            'expected Tend Damage while out of usable stims')
+    require(any(e['text'] == medic + ' is out of stimpacks. Tend Damage is still available.' for e in system),
+            'missing Tend Damage reminder')
+    return 'four usable doses across two packs, one depletion warning, Tend Damage and restock'
+
+
 def cures(events, owner):
     doctor = alt(owner, 'cure')
     check_packs(events, doctor, 'Cure Poison Medicine', [2, 2, 1, 1, 0, 0, 0])
@@ -127,6 +166,7 @@ def cures(events, owner):
                 f'{effect} did not clear promptly')
         if i:
             require(max(care[i - 1]['i'], stops[i - 1]['i']) < start['i'], 'overlapping effects')
+    check_warnings(events, doctor, [('poison cures', care[-2]), ('disease cures', care[-1])])
     return 'first aid, two poison cures and two disease cures, both packs consumed'
 
 
@@ -141,6 +181,7 @@ def revive(events, owner):
     revived = [e for e in events if e['kind'] == 'system' and e['text'] == f'{doctor} revives you.']
     walks = [e for e in events if e['kind'] == 'step' and e['do'] == 'move' and e['ok']]
     require(len(revived) == len(walks) == 2, 'expected two revivals followed by successful walks')
+    check_warnings(events, doctor, [('resuscitation kits', revived[-1])])
     for i in range(2):
         require(opened[i]['i'] < closed[i]['i'] < walks[i]['i'] < opened[i + 1]['i']
                 and opened[i]['i'] < revived[i]['i'] < walks[i]['i'],
@@ -195,7 +236,7 @@ def training_stale(events, owner):
 
 
 CHECKS = {'multi-attacker': multi_attacker, 'competing-medics': competing_medics,
-          'training-stale': training_stale, 'cures': cures, 'revive': revive}
+          'training-stale': training_stale, 'cures': cures, 'revive': revive, 'medical-supplies': medical_supplies}
 
 
 def check(folder):
