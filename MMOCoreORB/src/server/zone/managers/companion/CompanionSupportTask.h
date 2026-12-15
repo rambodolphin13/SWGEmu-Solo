@@ -191,8 +191,20 @@ private:
 
 	// --- medicine from the character's own inventory ---
 
+	// Callers hold the stored character. Treatment and the supply display
+	// both use only directly carried packs within the character's skill.
+	static PharmaceuticalObject* usablePack(SceneObject* item, int medicineUse) {
+		if (item == nullptr || !item->isPharmaceuticalObject())
+			return nullptr;
+
+		auto pack = cast<PharmaceuticalObject*>(item);
+		return pack->getUseCount() > 0 && pack->getMedicineUseRequired() <= medicineUse ? pack : nullptr;
+	}
+
+	using PackFilter = bool (*)(PharmaceuticalObject*, int);
+
 	template <class T>
-	static ManagedReference<T*> findPack(CreatureObject* character, bool (*matches)(PharmaceuticalObject*, int), int pools = 0) {
+	static ManagedReference<T*> findPack(CreatureObject* character, PackFilter matches, int pools = 0) {
 		// Callers hold no lock here, so a plain lock: a cross-lock needs the pet held, and with it unheld the engine
 		// unlocks and relocks a lock this thread never took (and can leave the pet locked for good).
 		Locker clock(character);
@@ -205,14 +217,8 @@ private:
 		int medicineUse = character->getSkillMod("healing_ability");
 
 		for (int i = 0; i < inventory->getContainerObjectsSize(); ++i) {
-			SceneObject* item = inventory->getContainerObject(i);
-
-			if (item == nullptr || !item->isPharmaceuticalObject())
-				continue;
-
-			PharmaceuticalObject* pharma = cast<PharmaceuticalObject*>(item);
-
-			if (pharma->getUseCount() > 0 && pharma->getMedicineUseRequired() <= medicineUse && matches(pharma, pools))
+			auto pharma = usablePack(inventory->getContainerObject(i), medicineUse);
+			if (pharma != nullptr && matches(pharma, pools))
 				return cast<T*>(pharma);
 		}
 
@@ -242,6 +248,42 @@ private:
 		return pharma->isRevivePack();
 	}
 
+	static int64 doses(CreatureObject* character, PackFilter matches) {
+		auto inventory = character->getInventory();
+		int medicineUse = character->getSkillMod("healing_ability");
+		int64 total = 0;
+		for (int i = 0; inventory != nullptr && i < inventory->getContainerObjectsSize(); ++i) {
+			auto pack = usablePack(inventory->getContainerObject(i), medicineUse);
+			if (pack != nullptr && matches(pack, HEALTH_POOL | ACTION_POOL))
+				total += pack->getUseCount();
+		}
+		return total;
+	}
+
+public:
+	// Called on demand with the stored character locked, never on the support timer.
+	static String describeMedicine(CreatureObject* character, const CompanionAbilities& kit, bool healing) {
+		String supplies;
+		if (kit.knows("healDamage"))
+			supplies += " | Stims " + String::valueOf(doses(character, isStim));
+		if (kit.knows("tendDamage"))
+			supplies += " | Tend Damage";
+		if (kit.knows("firstAid") || kit.knows("stopBleeding"))
+			supplies += " | First aid";
+		if (kit.knows("curePoison"))
+			supplies += " | Poison cures " + String::valueOf(doses(character, isPoisonCure));
+		if (kit.knows("cureDisease"))
+			supplies += " | Disease cures " + String::valueOf(doses(character, isDiseaseCure));
+		if (kit.knows("revivePlayer"))
+			supplies += " | Revives " + String::valueOf(doses(character, isRevive));
+		if (supplies.isEmpty())
+			return "";
+		if (!healing)
+			return "Healing off" + supplies;
+		return "Medic | Heal at " + String::valueOf(AccountCompanionManager::healingThreshold(character)) + "%" + supplies;
+	}
+
+private:
 	// Gear transfers hold the stored character. Never wait for it or the pack
 	// while holding medic and patient. Keep both locked from final check to debit.
 	class MedicineLock {
@@ -268,12 +310,16 @@ private:
 				&& held->getParent().get() == character->getInventory()
 				&& held->getMedicineUseRequired() <= character->getSkillMod("healing_ability");
 		}
-		void consume() const {
+		// Only scan the other packs at the end of a stack. Decide under the
+		// same lock as the debit so swapping supplies can't cause a false alert.
+		bool consume(PackFilter matches) const {
+			bool last = held->getUseCount() == 1 && doses(character, matches) == 1;
 			// decreaseUseCount destroys a spent pack, but destroyObjectFromWorld
 			// cannot unlink it from an offline character with no zone.
 			if (held->getUseCount() == 1 && held->getZone() == nullptr)
 				character->getInventory()->removeObject(held, nullptr, false);
 			held->decreaseUseCount(1, false);
+			return last;
 		}
 	};
 
@@ -385,6 +431,7 @@ private:
 			if (pack == nullptr)
 				return false;
 
+			bool depleted;
 			{
 				Locker plock2(pet);
 				Locker tlock2(patient, pet);
@@ -406,12 +453,14 @@ private:
 				payMind(pet, REVIVE_MIND_COST);
 				pet->doAnimation("heal_other");
 				pet->updateCooldownTimer("companion_revive", REVIVE_DELAY_MS);
-				medicine.consume();
+				depleted = medicine.consume(isRevive);
 			}
 
 			awardMedicalXp(character, pet, 250);
 
 			tell(pet, owner, patient, pet->getDisplayedName() + " revives you.", pet->getDisplayedName() + " revives " + patient->getDisplayedName() + ".");
+			if (depleted)
+				owner->sendSystemMessage(pet->getDisplayedName() + " is out of resuscitation kits.");
 			return true;
 		}
 
@@ -476,7 +525,7 @@ private:
 			if (pack == nullptr)
 				continue;
 
-			bool cleared;
+			bool cleared, depleted;
 			{
 				Locker plock(pet);
 				Locker tlock(patient, pet);
@@ -493,12 +542,14 @@ private:
 				payMind(pet, CURE_MIND_COST);
 				pet->doAnimation("heal_other");
 				pet->updateCooldownTimer("companion_cure", CURE_DELAY_MS);
-				medicine.consume();
+				depleted = medicine.consume(state == CreatureState::POISONED ? isPoisonCure : isDiseaseCure);
 			}
 
 			String what = state == CreatureState::POISONED ? "poison" : "disease";
 			String treatment = cleared ? " cures " : " reduces ";
 			tell(pet, owner, patient, pet->getDisplayedName() + treatment + "your " + what + ".", pet->getDisplayedName() + treatment + patient->getDisplayedName() + "'s " + what + ".");
+			if (depleted)
+				owner->sendSystemMessage(pet->getDisplayedName() + " is out of " + what + " cures.");
 			return true;
 		}
 
@@ -515,6 +566,7 @@ private:
 			return false;
 
 		int healed = 0;
+		bool depleted = false;
 		{
 			int mindCost = stim != nullptr ? HEAL_MIND_COST : TEND_MIND_COST;
 			Locker plock(pet);
@@ -556,13 +608,15 @@ private:
 			pet->doAnimation(target == pet ? "heal_self" : "heal_other");
 			pet->updateCooldownTimer("companion_heal", HEAL_DELAY_MS);
 			if (stim != nullptr)
-				medicine.consume();
+				depleted = medicine.consume(isStim);
 		}
 
 		awardMedicalXp(character, pet, healed);
 
 		String how = stim != nullptr ? " heals " : " tends ";
 		tell(pet, owner, target, pet->getDisplayedName() + how + "you for " + String::valueOf(healed) + ".", pet->getDisplayedName() + how + target->getDisplayedName() + " for " + String::valueOf(healed) + ".");
+		if (depleted)
+			owner->sendSystemMessage(pet->getDisplayedName() + " is out of stimpacks." + (kit.knows("tendDamage") ? " Tend Damage is still available." : ""));
 		return true;
 	}
 

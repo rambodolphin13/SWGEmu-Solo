@@ -2159,8 +2159,18 @@ namespace {
 				auto target = pet->getFollowObject().get();
 				if (pet->isInCombat() && target != nullptr && target != owner && target->isCreatureObject())
 					line += " | Target " + target->getDisplayedName() + " (" + String::valueOf((int)round(pet->getDistanceTo(target))) + " m)";
-				if (settings.heal && kit.has(CompanionAbilities::HEAL))
-					line += " | Medic";
+				if (kit.has(CompanionAbilities::HEAL) || kit.has(CompanionAbilities::CURE) || kit.has(CompanionAbilities::REVIVE)) {
+					// Already holding owner, pet and device. Never wait on a gear transfer.
+					auto character = manager->getCompanionCharacter(device);
+					if (character != nullptr) {
+						TryCompanionLock lock(character);
+						String supplies = character->isLockedByCurrentThread()
+							? CompanionSupportTask::describeMedicine(character, kit, settings.heal)
+							: String("Medicine check busy");
+						if (!supplies.isEmpty())
+							line += " | " + supplies;
+					}
+				}
 				owner->sendSystemMessage(line);
 				continue;
 			}
@@ -2449,11 +2459,16 @@ void AccountCompanionManager::showPanel(CreatureObject* owner, PetControlDevice*
 
 	int64 end = 0;
 	String professions;
+	String medicine;
 
 	{
 		Locker clock(character, owner);
 		end = getTaskEnd(character);
 		professions = describeProfessions(character);
+		if (end == 0 && owner->getZoneServer() != nullptr) {
+			auto kit = CompanionAbilities::sort(character, owner->getZoneServer()->getObjectController());
+			medicine = CompanionSupportTask::describeMedicine(character, kit, readSettings(character).heal);
+		}
 	}
 
 	String name = character->getFirstName();
@@ -2461,7 +2476,10 @@ void AccountCompanionManager::showPanel(CreatureObject* owner, PetControlDevice*
 
 	ManagedReference<SuiListBox*> box = new SuiListBox(owner, SuiWindowType::NONE);
 	box->setPromptTitle(name + " (" + professions + ")");
-	box->setPromptText(describeStatus(owner, device, character, true));
+	String status = describeStatus(owner, device, character, true);
+	if (!medicine.isEmpty())
+		status += "\n" + medicine;
+	box->setPromptText(status);
 	box->setUsingObject(device);
 	box->setForceCloseDistance(0);
 	box->setCancelButton(true, "@cancel");
