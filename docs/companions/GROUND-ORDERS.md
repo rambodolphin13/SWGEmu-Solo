@@ -1,12 +1,29 @@
 # Ground companion orders
 
-SWG-076 · Private test build · December 15, 2026
+SWG-076 and SWG-095 · Private test build · December 15, 2026
 
 Call companions from your datapad or with `/companion call <name>`. These orders apply to your active account companions in the same ground zone, including those already fighting. They leave other players, ordinary pets and space crew alone.
 
+## Give one companion an order
+
+Add a name after **hold**, **retreat**, **regroup**, **focus**, **orders** or **roles**. For example, with a medic named Sela and a tank named Torin, try this sequence.
+
+1. Use `/companion hold Sela` to keep Sela near the entrance. She can still treat allies in reach.
+2. Select an enemy and use `/companion focus Torin`. Only Torin receives the order. Other companions keep their existing orders and can still assist according to their Behavior settings.
+3. Use `/companion orders Torin` to see his order, distance from you, formation and focus target. Use `/companion roles Torin` to check his active role and combat target.
+4. Use `/companion retreat Torin` to bring him back while Sela holds. Use `/companion regroup` to release both.
+
+Names ignore case. A full first name wins over a longer match. Otherwise a prefix must identify just one companion in the entire roster, including stored characters. An unknown, ambiguous or unavailable name leaves the party's orders unchanged.
+
+You can also open `/companion dashboard Sela`. Select **Hold position**, **Retreat** or **Regroup** for the displayed active companion. If you store and recall her while the window is open, the old buttons cannot change her new orders. Choose again from the refreshed window.
+
+## Give the whole party an order
+
+Leave out the name to address all eligible companions. Formation changes always apply to the whole party.
+
 | Command | What happens |
 |---|---|
-| `/companion orders` | Show each companion's current order, distance in metres and formation. |
+| `/companion orders` | Show each companion's current order, distance in metres, formation and any focus target. |
 | `/companion hold` | Stop where you are and stop attacking. The catch-up timer won't pull companions away. Nearby medical support continues. |
 | `/companion retreat` | Withdraw toward the owner and stop attacking, even while the group fights. Remain withdrawn until another movement or attack order. |
 | `/companion regroup` | Follow the owner and resume the usual Behavior settings. An aggressive companion can immediately help in an ongoing fight. |
@@ -37,16 +54,20 @@ In **Behavior**, select **Heal at** to cycle through 80%, 65%, 50% and 90%. The 
 
 ## Repeat the checks
 
-Run the scenarios in DevKit on a disposable sandbox with a fresh tester. They summon two alts, start fights, and overwrite and delete named test presets. Keep them off live. Run the range check after either of the other scenarios so the brawler already exists. The headless client sends commands directly. A graphical client needs the existing custom command support.
+Run the scenarios in DevKit on a disposable sandbox with a fresh tester. They summon two alts, start fights, and overwrite and delete named test presets. Keep them off live. Run the range check after the other scenarios so the brawler already exists. The headless client sends commands directly. A graphical client needs the existing custom command support.
 
 ```powershell
 $env:SWG_ACTOR = 'codex'
-.\swg.cmd test run companion/presets companion/orders-range companion/orders --as codex --sandbox codex-orders76 --client-root /home/nate/claude-swg040/v3
+.\swg.cmd test run companion/individual-orders companion/orders companion/orders-range companion/presets --as codex --sandbox $sandbox --client-root $clientRoot
 ```
 
-The example uses the private test client with separate event logging (SWG-023). Substitute the name of your running sandbox with this server build. The ordinary client may interleave log text with test results. The private client logs missing Lua template lookups, so use the explicit server replies, reported distances and named combat events for these checks.
+Set `$sandbox` to the name of the running sandbox with this server build and `$clientRoot` to the matching headless client root. The individual test needs named combat actions and the ability to answer an earlier window. Check that a held medic stays out of the attack and that an old dashboard button gets a new window after recall. The range test exercises both party and individual Focus.
 
 ## Private verification, December 15
+
+On `codex-orders95` (SWG-095, server `2ed9a0d7e680`), individual orders passed 49/49. The held medic stayed out of combat while the brawler attacked. An old dashboard button was rejected after storing and recalling the same brawler. Party orders passed 40/40, including two proximity checks. The expanded range test passed 11/11. The brawler held at 150 metres after both rejected Focus orders and returned to zero metres on Regroup.
+
+### Earlier party-wide checks
 
 The test build used the existing Codex release tree with the changed companion manager, support task, AI and command code compiled in isolation. Server binary SHA-256 starts with `90020df8d813`. Sandbox `codex-orders76` ran on slot 3.
 

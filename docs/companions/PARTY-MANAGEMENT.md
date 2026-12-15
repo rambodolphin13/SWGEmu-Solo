@@ -6,6 +6,8 @@ The list shows who is out, stored or away on assignment. Select an active compan
 
 ## Choose a specialization
 
+To change one member's order while keeping the rest of the party in place, see [Give one companion an order](GROUND-ORDERS.md#give-one-companion-an-order).
+
 In **Behavior**, select **Preferred role** to cycle through these choices. Check `/companion roles` after changing gear or settings. If a requirement is missing, the companion fights with its current equipment and keeps your preference for later.
 
 | Role | How it works |

@@ -1308,7 +1308,7 @@ namespace {
 	const char* const BUFF_NAMES[] = { "Health", "Strength", "Constitution", "Action", "Quickness", "Stamina" };
 	constexpr int BUFF_COUNT = sizeof(BUFF_NAMES) / sizeof(BUFF_NAMES[0]);
 	// Device IDs are world objects. These small values are local menu actions.
-	enum DashboardRow { DASH_OPEN = 1, DASH_MANAGE, DASH_REFRESH, DASH_ROSTER };
+	enum DashboardRow { DASH_OPEN = 1, DASH_MANAGE, DASH_REFRESH, DASH_ROSTER, DASH_HOLD, DASH_RETREAT, DASH_REGROUP };
 
 	// Rows of the gear window that aren't items
 	const uint64 GEAR_GIVE = 1;
@@ -2093,6 +2093,7 @@ namespace {
 
 	String describeGroundOrder(CreatureObject* owner, AiAgent* pet, PetControlDevice* device) {
 		String order = "Follow";
+		String focus;
 		uint32 command = device->getLastCommand();
 		if (command == PetManager::STAY)
 			order = "Hold";
@@ -2100,14 +2101,16 @@ namespace {
 			order = "Retreat";
 		else if (command == PetManager::ATTACK) {
 			auto target = device->getLastCommandTarget().get();
-			if (target != nullptr && target != owner && target->isCreatureObject() && !target->asCreatureObject()->isDead())
+			if (target != nullptr && target != owner && target->isCreatureObject() && !target->asCreatureObject()->isDead()) {
 				order = "Focus";
+				focus = " | Target " + target->getDisplayedName();
+			}
 		}
 
 		String line = pet->getDisplayedName() + " - " + order + " (" + String::valueOf((int)round(pet->getDistanceTo(owner))) + " m)";
 		if (pet->peekBlackboard("formationOffset"))
 			line += pet->readBlackboard("formationOffset").get<Vector3>().getX() == 0.f ? " column" : " wedge";
-		return line;
+		return line + focus;
 	}
 
 	// Mirror the player-side checks of PetAttackCommand. The companion tree still
@@ -2125,11 +2128,11 @@ namespace {
 	}
 
 	void orderGroundParty(CreatureObject* owner, const Vector<ManagedReference<PetControlDevice*> >& devices,
-			const String& verb, const String& option, uint64 targetID) {
+			const String& verb, const String& option, uint64 targetID, bool individual = false, const String& expectedToken = "") {
 		if (!owner->getZone() || owner->getZone()->isSpaceZone() || !owner->getZoneServer())
 			return;
-		if (verb == "formation" ? (option != "wedge" && option != "column" && option != "off") : !option.isEmpty()) {
-			owner->sendSystemMessage("/companion hold, regroup, focus, retreat, orders or formation wedge|column|off.");
+		if (verb == "formation" && option != "wedge" && option != "column" && option != "off") {
+			owner->sendSystemMessage("Use /companion formation wedge|column|off for the whole party.");
 			return;
 		}
 
@@ -2158,6 +2161,11 @@ namespace {
 			if (!device->isAccountCompanion() || !device->isASubChildOf(owner) || !isActiveCompanion(owner, device, body) ||
 					pet->isDead() || pet->isIncapacitated() || pet->hasRidingCreature())
 				continue;
+			// A dashboard can outlive a store and recall of this same device.
+			if (!expectedToken.isEmpty() && !AccountCompanionManager::instance()->isCurrentSupport(pet->getObjectID(), Long::valueOf(expectedToken))) {
+				owner->sendSystemMessage("That companion was called again. Choose an order from the refreshed dashboard.");
+				return;
+			}
 			++active;
 			if (verb == "roles") {
 				auto manager = AccountCompanionManager::instance();
@@ -2229,10 +2237,14 @@ namespace {
 				pet->setFollowObject(owner);
 			}
 			pet->storeFollowObject();
+			if (individual) {
+				owner->sendSystemMessage(describeGroundOrder(owner, pet, device));
+				return;
+			}
 		}
 
 		if (!active)
-			owner->sendSystemMessage("No active ground companions.");
+			owner->sendSystemMessage(individual ? "That companion is unavailable for ground orders." : "No active ground companions.");
 		else if (verb == "orders" || verb == "roles")
 			return;
 		else if (!applied)
@@ -2246,6 +2258,13 @@ namespace {
 			else message = "Companions regrouping";
 			owner->sendSystemMessage(message + ": " + String::valueOf(applied) + ".");
 		}
+	}
+
+	void orderOneCompanion(CreatureObject* owner, PetControlDevice* device, const String& verb, uint64 targetID,
+			const String& expectedToken = "") {
+		Vector<ManagedReference<PetControlDevice*> > one;
+		one.add(device);
+		orderGroundParty(owner, one, verb, "", targetID, true, expectedToken);
 	}
 }
 
@@ -2274,7 +2293,7 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		owner->sendSystemMessage("/companion: all companions. /companion <name>: that companion's window. "
 			"/companion call <name>, /companion store [<name>|all], /companion status. Names can be shortened. "
 			"/companion party for saved party commands.");
-		owner->sendSystemMessage("Ground orders: /companion hold, regroup, focus, retreat, orders, roles or formation wedge|column|off.");
+		owner->sendSystemMessage("Use /companion hold, regroup, focus, retreat, orders or roles. Add a companion name for just one member. /companion formation wedge|column|off affects the party.");
 		owner->sendSystemMessage("/companion progress <name> shows training choices and earned XP.");
 		owner->sendSystemMessage("/companion dashboard [name] reviews the party. /companion advice <name> checks equipment. Choose roles and care under Behavior.");
 		return;
@@ -2306,8 +2325,6 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		return;
 	}
 
-	Vector<ManagedReference<PetControlDevice*> > devices = getCompanionDevices(owner);
-
 	if (verb == "progress") {
 		if (rest.isEmpty()) {
 			owner->sendSystemMessage("Use /companion progress <name>.");
@@ -2322,10 +2339,17 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 	}
 
 	if (verb == "orders" || verb == "roles" || verb == "hold" || verb == "regroup" || verb == "focus" || verb == "retreat" || verb == "formation") {
-		orderGroundParty(owner, devices, verb, rest.toLowerCase(), targetID);
+		if (verb == "formation" || rest.isEmpty())
+			orderGroundParty(owner, getCompanionDevices(owner), verb, rest.toLowerCase(), targetID);
+		else {
+			ManagedReference<PetControlDevice*> member = findCompanion(owner, rest);
+			if (member != nullptr)
+				orderOneCompanion(owner, member, verb, targetID);
+		}
 		return;
 	}
 
+	Vector<ManagedReference<PetControlDevice*> > devices = getCompanionDevices(owner);
 	if (devices.size() == 0) {
 		owner->sendSystemMessage("You have no companions yet: every other character on your account becomes one.");
 		return;
@@ -2522,11 +2546,31 @@ void AccountCompanionManager::showDashboard(CreatureObject* owner, PetControlDev
 		if (best > 0)
 			detail << " | " << xpName(skill) << " XP: " << best;
 	}
+	// Keep the summon identity on the server. A stored member has no order buttons.
+	String summonToken;
+	ManagedReference<TangibleObject*> body = current->getControlledObject();
+	if (isActiveCompanion(owner, current, body) && !owner->getZone()->isSpaceZone()) {
+		auto pet = body->asAiAgent();
+		Locker petLock(pet, owner);
+		Locker deviceLock(current);
+		if (isActiveCompanion(owner, current, body) && !pet->isDead() && !pet->isIncapacitated() && !pet->hasRidingCreature()) {
+			detail << "\n" << describeGroundOrder(owner, pet, current);
+			Locker lock(&mutex);
+			int index = supportTokens.find(pet->getObjectID());
+			if (index >= 0)
+				summonToken = String::valueOf(supportTokens.elementAt(index).getValue());
+		}
+	}
 	box->setPromptText(detail.toString());
 	box->addMenuItem("Manage " + character->getFirstName(), DASH_MANAGE);
+	if (!summonToken.isEmpty()) {
+		box->addMenuItem("Hold position - " + character->getFirstName(), DASH_HOLD);
+		box->addMenuItem("Retreat - " + character->getFirstName(), DASH_RETREAT);
+		box->addMenuItem("Regroup - " + character->getFirstName(), DASH_REGROUP);
+	}
 	box->addMenuItem("Refresh", DASH_REFRESH);
 	box->addMenuItem("All companions", DASH_ROSTER);
-	box->setCallback(new AccountCompanionSuiCallback(server, current->getObjectID(), STAGE_DASHBOARD));
+	box->setCallback(new AccountCompanionSuiCallback(server, current->getObjectID(), STAGE_DASHBOARD, summonToken));
 	ghost->addSuiBox(box);
 	owner->sendMessage(box->generateMessage());
 }
@@ -3724,6 +3768,11 @@ void AccountCompanionManager::handleTaskSui(CreatureObject* owner, uint64 device
 			showDashboard(owner, device);
 		else if (choice == DASH_ROSTER)
 			showRoster(owner);
+		else if (choice == DASH_HOLD || choice == DASH_RETREAT || choice == DASH_REGROUP) {
+			if (!kind.isEmpty())
+				orderOneCompanion(owner, device, choice == DASH_HOLD ? "hold" : choice == DASH_RETREAT ? "retreat" : "regroup", 0, kind);
+			showDashboard(owner, device);
+		}
 		else {
 			ManagedReference<PetControlDevice*> picked = getOwnedDevice(owner, choice);
 			if (picked != nullptr)
