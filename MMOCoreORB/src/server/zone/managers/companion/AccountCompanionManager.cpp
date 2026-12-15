@@ -672,6 +672,7 @@ Vector<uint64> AccountCompanionManager::getCompanionsOut(CreatureObject* owner) 
 	// Both ground and space departures take this snapshot before storing pets.
 	// Invalidate even a round trip to the same zone between two recall ticks.
 	cancelPartyRecall(owner);
+	owner->removePendingTask("companion_travel");
 	auto timer = owner->getPendingTask("call_pet");
 	if (auto call = dynamic_cast<CallPetTask*>(timer.get()))
 		call->cancelCompanionTravel();
@@ -702,28 +703,43 @@ namespace {
 	// Calls the owner's companions again once the owner is in the world after travel.
 	class RecallAfterTravelTask : public Task {
 		ManagedWeakReference<CreatureObject*> ownerRef;
+		Reference<ZoneClientSession*> session;
 		Vector<uint64> deviceIDs;
 		int tries = 0;
+		int next = 0;
 
 		static const int RETRY_MS = 2000;
 		static const int MAX_TRIES = 15;
 
 	public:
-		RecallAfterTravelTask(CreatureObject* owner, const Vector<uint64>& ids) : ownerRef(owner), deviceIDs(ids) {
+		RecallAfterTravelTask(CreatureObject* owner, const Vector<uint64>& ids)
+			: ownerRef(owner), session(owner->getClient()), deviceIDs(ids) {
 		}
 
-		void run() {
+		void run() override {
 			ManagedReference<CreatureObject*> owner = ownerRef.get();
 
 			if (owner == nullptr)
 				return;
 
 			Locker locker(owner);
+			if (owner->getPendingTask("companion_travel").get() != this)
+				return;
+			int delay = recall(owner);
+			if (owner->getPendingTask("companion_travel").get() != this)
+				return;
+			owner->removePendingTask("companion_travel");
+			if (delay > 0)
+				owner->addPendingTask("companion_travel", this, delay);
+		}
 
+	private:
+		int recall(CreatureObject* owner) {
 			auto ghost = owner->getPlayerObject();
 
-			if (ghost == nullptr || !ghost->isOnline())
-				return;
+			if (session == nullptr || owner->getClient() != session || ghost == nullptr ||
+					!ghost->isOnline() || ghost->isLoggingOut() || !AccountCompanionManager::instance()->isEnabled())
+				return 0;
 
 			Zone* arrived = owner->getZone();
 
@@ -735,32 +751,28 @@ namespace {
 			if (arrived != nullptr && (arrived->isSpaceZone() || (flying != nullptr && flying->isShipObject()))) {
 				ManagedReference<SceneObject*> root = owner->getRootParent();
 
-				if (root == nullptr || !root->isShipObject()) {
-					if (++tries < MAX_TRIES)
-						reschedule(RETRY_MS);
-
-					return;
-				}
+				if (root == nullptr || !root->isShipObject())
+					return ++tries < MAX_TRIES ? RETRY_MS : 0;
 
 				AccountCompanionManager::instance()->boardShip(owner, deviceIDs);
-				return;
+				return 0;
 			}
 
 			// Still on the loading screen: try again shortly
-			if (arrived == nullptr || ghost->isOnLoadScreen() || ghost->isTeleporting()) {
-				if (++tries < MAX_TRIES)
-					reschedule(RETRY_MS);
+			if (arrived == nullptr || ghost->isOnLoadScreen() || ghost->isTeleporting())
+				return ++tries < MAX_TRIES ? RETRY_MS : 0;
 
-				return;
-			}
+			// One outdoor timer and one owner cooldown are shared by every device.
+			if (owner->getPendingTask("call_pet") != nullptr || !owner->checkCooldownRecovery("petCallOrStoreCooldown"))
+				return ++tries < MAX_TRIES ? RETRY_MS : 0;
 
 			SceneObject* datapad = owner->getSlottedObject("datapad");
 
 			if (datapad == nullptr)
-				return;
+				return 0;
 
-			for (int i = 0; i < deviceIDs.size(); ++i) {
-				ManagedReference<SceneObject*> object = datapad->getContainerObject(deviceIDs.get(i));
+			while (next < deviceIDs.size()) {
+				ManagedReference<SceneObject*> object = datapad->getContainerObject(deviceIDs.get(next++));
 
 				if (object == nullptr || !object->isPetControlDevice())
 					continue;
@@ -773,12 +785,18 @@ namespace {
 
 				Locker petLock(controlled, owner);
 				Locker dlock(device);
+				if (owner->getPendingTask("companion_travel").get() != this || owner->getClient() != session ||
+						ghost->isLoggingOut() || owner->isInCombat())
+					return 0;
 				if (owner->getZone() != arrived || owner->getPlayerObject() != ghost || !ghost->isOnline() ||
 						owner->getSlottedObject("datapad") != datapad || device->getParent().get() != datapad ||
-						device->getControlledObject() != controlled || controlled->getZone() != nullptr)
+						!device->isAccountCompanion() || device->getControlledObject() != controlled || controlled->getZone() != nullptr)
 					continue;
 				device->callObject(owner);
+				tries = 0;
+				return next < deviceIDs.size() ? 1250 : 0;
 			}
+			return 0;
 		}
 	};
 }
@@ -788,7 +806,7 @@ void AccountCompanionManager::recallAfterTravel(CreatureObject* owner, const Vec
 		return;
 
 	Reference<RecallAfterTravelTask*> task = new RecallAfterTravelTask(owner, deviceIDs);
-	task->schedule(3000);
+	owner->addPendingTask("companion_travel", task, 3000);
 }
 
 Vector<ManagedReference<AiAgent*> > AccountCompanionManager::getCompanionsNear(CreatureObject* owner, float range) {
@@ -2055,6 +2073,11 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		bool call = verb == "call";
 
 		if (!call && (rest.isEmpty() || rest.toLowerCase() == "all")) {
+			owner->removePendingTask("companion_travel");
+			cancelPartyRecall(owner);
+			auto pending = owner->getPendingTask("call_pet");
+			if (auto call = dynamic_cast<CallPetTask*>(pending.get()))
+				call->cancelCompanionTravel();
 			// Store uses the same one-second owner cooldown as Call. Keep the
 			// ordinary radial checks and space out the remaining requests.
 			int requested = 0;

@@ -10,7 +10,11 @@ Call the companions you want and choose their roles in each device's **Behavior*
 | `/companion party delete Dunes` | Forget the preset. Leave current companions and group alone. |
 
 Names accept 1–24 ASCII letters, digits, underscores or hyphens. Matching ignores case.
-Use recall after travel or login to reapply the snapshot. There is no automatic summon.
+Use recall after travel or login to reapply the saved settings. The preset does not summon
+members at login. Companions who were already out when you changed planets return separately.
+Ground travel starts recalling them after loading and spaces the calls 1.25 seconds apart.
+Outside a city or camp, each companion can also require the normal 15-second call timer.
+A second trip cancels pending recalls from the first trip.
 Recall adds to the current group. It never removes a friend or an unrelated pet. Each call
 checks group capacity and follows normal pet restrictions, including outdoor delays.
 A zone change or logout ends the queue and cancels its pending outdoor call. A new login
@@ -22,6 +26,8 @@ The group command spaces dismissal requests 1.25 seconds apart. Allow about four
 for four members. Stay in the same zone and wait before issuing another pet command.
 Normal combat and cooldown restrictions apply. Check `/companion status` to see who
 is back in the datapad. Storing companions leaves the saved party intact.
+The group command also cancels unfinished travel and party calls. If you give a new pet
+command during dismissal, the shared cooldown can leave another companion out.
 
 ## Storage and deployment
 
