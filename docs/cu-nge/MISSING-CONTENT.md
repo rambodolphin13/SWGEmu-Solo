@@ -301,3 +301,42 @@ Owner: "Go ahead and start on 1-3 now".
   vendor in `nge_collections4`, so the owner can see how a creature model looks placed still before the rest.
 
 `nge_collections4`: built, sandbox 7/7 (all four collection batches together, 308 checks), not installed.
+
+## Re-scan 2026-12-15 16:30 (Claude, owner: "refresh the missing-content report")
+
+Script [scan/gap_1215.py](scan/gap_1215.py), per template [nge-object-gap-1215.csv](nge-object-gap-1215.csv) (columns
+`status_1215`, `live_in`). It re-checks the **11,370 NGE templates missing on 12-12** against today's live client chain
+(the 9 condensed `solo_*` layers). **1,599 are live now; 9,771 are still missing.**
+
+| category | live since 12-12 | still missing | of those, full asset set traced |
+|---|---:|---:|---:|
+| furniture / decor | 692 | 451 | 450 |
+| other tangible (collections, loot, props) | 812 | 3,001 | (not traced) |
+| creatures / NPCs | 93 | 2,500 | (not traced) |
+| schematics | 0 | 1,780 | (not traced) |
+| other (quest, static, buildings content) | 2 | 1,247 | (not traced) |
+| ships / ship components | 0 | 381 / 191 | (not traced; JTL is Codex's lane) |
+| houses / house deeds | 0 | 36 / 19 | 31 / 19 |
+| vehicles / vehicle deeds | 0 | 19 / 7 | (not traced) / 7 |
+| wearables | 0 | 48 | 47 (all cybernetics) |
+| TCG | 0 | 49 | (not traced) |
+| weapons / armour | 0 | 25 / 13 | (creature and droid weapons, armour base templates: not player items) |
+
+"Full asset set traced" comes from the 12-12 trace, which only covered some families: elsewhere it is unknown, not
+missing. Most of what is left is not player content: schematics, quest items, static world props, ship parts, NPC
+bodies, food and components that need NGE's crafting and quest systems.
+
+**What is left that a player would see, and could be built with the existing pattern:**
+1. **Creature-loot collection pieces: 309** (`object/tangible/loot/creature_loot/collections` 260 + `generic` 49, e.g.
+   bondar crystals and shards), every asset present. NGE's collection drops from creatures; here they would be
+   loot drops plus decor, like nge_collections1/2.
+2. **Houses: 36 + 19 deeds** (31 and 19 with full assets): AT-AT house, hangar, Jabba's sail barge, Jedi and Sith
+   meditation rooms, TCG Emperor's and Rebel spires, relaxation pool, windowed generic houses, city gardens.
+3. **Vehicles: 19 + 7 deeds** (assets not traced): crafted Flare-S swoop and hoverlifter, XP-38, STAP, pod racer,
+   TCG air speeders, a walker, plus two "instant travel terminal" deeds.
+4. **Cybernetics: 47**, every asset present, left out on 12-07 on purpose (no cybernetics in pre-CU; the server test of
+   12-12 above found the hand slot missing). Needs a design decision first.
+5. **Loot schematics: 30**, every asset present; they unlock NGE schematics, so each needs a pre-CU equivalent.
+6. Small leftovers: Beast Master egg, dye and DNA storage (no Beast Master system here), costume kits, kubaza beetle
+   figure (its skeleton exists nowhere).
+
