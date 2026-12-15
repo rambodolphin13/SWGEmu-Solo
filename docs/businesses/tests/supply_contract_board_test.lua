@@ -41,27 +41,50 @@ local function player(id, name)
 	function p:isOnline() return true end
 	function p:getBankCredits() return self.bank end
 	p.receipts = {}
-	-- Mirrors LuaCreatureObject::debitSupplyItem: the proof shares the wallet map with receipts.
-	function p:debitSupplyItem(id, oid, template, damage, before, after, verify)
-		local key, transition = "debit:" .. id .. ":" .. oid, before .. "/" .. after
-		local item = objects[oid]
-		if self.receipts[key] then
-			local returned = item ~= nil and (after == 0 and item.parent ~= nil or (item.n or 1) > after)
-			return self.receipts[key] == transition and not returned
+	-- Mirrors LuaCreatureObject::debitSupplyPlan (v2, design §17 [A-10]): proofs and the store stamp share the
+	-- wallet's receipt map with the payment marker.
+	function p:debitSupplyPlan(stampKey, stampValue, template, plan, verify)
+		local function state(s)
+			local proof = self.receipts[s.key]
+			if proof then return proof == s.before .. "/" .. s.after and "proof" or "mismatch" end
+			local item = objects[s.oid]
+			if not item or item.parent ~= self.inv then return "absent" end
+			if item.path ~= template or item.damage ~= s.damage or math.max(1, item.n) ~= s.before then return "changed" end
+			return "before"
 		end
-		if verify or self.receipts[id] or not item or item.parent ~= self.inv or item.path ~= template or
-			item.damage ~= damage or math.max(1, item.n) ~= before then return false end
-		if after == 0 then
-			item:destroyObjectFromWorld()
-			item:destroyObjectFromDatabase()
-		else item.n = after end
-		self.receipts[key] = transition
-		return true
+		local steps, changed = {}, false
+		for i, s in ipairs(plan) do steps[i] = state(s) end
+		if verify then return "ok", steps end
+		for i, st in ipairs(steps) do
+			if st ~= "proof" and st ~= "before" then
+				for j = 1, #plan do steps[j] = steps[j] == "proof" and "proof" or (j == i and "refused" or "notrun") end
+				return "refused", steps
+			end
+		end
+		for i, s in ipairs(plan) do
+			if steps[i] == "before" then
+				if state(s) ~= "before" then
+					steps[i] = "refused"
+					for j = i + 1, #plan do if steps[j] == "before" then steps[j] = "notrun" end end
+					return changed and "partial" or "refused", steps
+				end
+				local item = objects[s.oid]
+				if s.after == 0 then
+					item:destroyObjectFromWorld()
+					item:destroyObjectFromDatabase()
+				else item.n = s.after end
+				if not self.receipts[stampKey] then self.receipts[stampKey] = stampValue end
+				self.receipts[s.key], steps[i], changed = s.before .. "/" .. s.after, "done", true
+				if self.onDebit then self.onDebit(s.oid) end
+			end
+		end
+		return "done", steps
 	end
-	function p:getSupplyReceipt(id) return self.receipts[id] end
-	function p:paySupplyContract(id, receipt, amount)
-		if self.receipts[id] then return self.receipts[id] == receipt end
-		self.receipts[id], self.bank = receipt, self.bank + amount
+	function p:getSupplyReceipt(key) return self.receipts[key] or "" end
+	function p:paySupplyContract(key, marker, amount, stampKey, stampValue)
+		if self.receipts[key] then return self.receipts[key] == marker end
+		if stampKey and not self.receipts[stampKey] then self.receipts[stampKey] = stampValue end
+		self.receipts[key], self.bank = marker, self.bank + amount
 		return true
 	end
 	function p:getSlottedObject(slot) if slot == "inventory" then return self.inv end end
@@ -118,6 +141,7 @@ local function contains(page, fragment)
 	return false
 end
 
+supplyContractsVersion = function() return 2 end
 for _, file in ipairs({"config","core","ledger_file","supply_contracts","journal","buyer","board"}) do
 	dofile(dir .. file .. ".lua")
 end
@@ -131,23 +155,38 @@ local function edit(fn)
 	fn(l)
 	assert(ledger:save(l))
 end
+-- A real partial delivery: the second stack leaves the inventory after the first is taken, so the order is held
+-- with `units` counted (v2 [A-4]).
+local heldN = 0
 local function held(id, units)
-	edit(function(l)
-		local o = l.orders[id]
-		local oid = 900 + l.seq
-		o.status, o.takenUnits = "held", units
-		o.heldGoods = {{oid = oid, before = units, after = 0, take = units, damage = 0}}
-		ana.receipts["debit:" .. id .. ":" .. oid] = units .. "/0"
-		o.claimant = sc:claimantFor(ana.id)
-		sc:engine():event(l, "held", o)
-	end)
+	heldN = heldN + 1
+	for _, it in ipairs(ana.inv.children) do it.parent = room end -- leftovers go to the bank vault
+	ana.inv.children = {}
+	local first = stack(ana.inv, 9000 + heldN * 10, units)
+	local second = stack(ana.inv, 9000 + heldN * 10 + 1, 10)
+	ana.onDebit = function()
+		second:destroyObjectFromWorld()
+		second:destroyObjectFromDatabase()
+		ana.onDebit = nil
+	end
+	sc:requestSubmit(ana, id)
+	sc:tickBody()
+	assert(first.parent == nil and sc:getOrder(id).status == "held", "held setup")
+end
+local LEDGER_ID = "00112233aabbccdd"
+local function provision()
+	assert(ledger:save(SupplyContractsCore.emptyLedger(LEDGER_ID)))
+	local f = assert(io.open(sc:path("terms.log"), "w"))
+	f:close()
+	os.remove(sc:path("requests.txt"))
+	os.remove(sc:path("journal.lua"))
 end
 local function open()
 	for _, o in ipairs(sc:listOrders()) do if o.status == "open" then return o.orderId end end
 end
 local function run()
 	syncSupplyFile = function() return true end
-	assert(ledger:save(SupplyContractsCore.emptyLedger()))
+	provision()
 	sc:start()
 	sc:tickBody()
 	local id = open()
@@ -228,6 +267,8 @@ local function run()
 	held(third, 2)
 	now = sc:getOrder(third).deadline + 1
 	sc:tickBody()
+	eq(sc:getOwedBalance(ana.id), 400, "expiry issues the pro-rata receipt as owed first (v2 [A-5])")
+	sc:tickBody()
 	eq(ana.bank, 3000, "expired pro rata")
 	local cursor = journalFile:load().lastSeq
 	edit(function(l)
@@ -259,7 +300,7 @@ local function run()
 		sc:engine():event(l, "replay", l.orders[id], {receiptId = id .. "-r1"})
 	end)
 	journal:sync(sc:engine())
-	eq(#journal:read(ana.id), 0, "replay alone never creates a receipt")
+	eq(#journal:read(ana.id), 3, "a cleared journal is rebuilt from the receipts, not from events (v2)")
 	assert(journalFile:save({ lastSeq = 0, entries = {}, standing = {} }))
 	journal:sync(sc:engine())
 	eq(#journal:read(ana.id), 3, "rebuild from events")
@@ -322,10 +363,10 @@ local function run()
 	eq(buyer:trySubmit(bot), nil, "new order protected")
 	eq(SupplyContractsCore.audit(ledger:load()), true, "escrow audit")
 end
--- SWG-024: restart with the same sidecar and the previous world save.
+-- SWG-024: restart with the same ledger and the previous world save (receipt map rolled back with it).
 local function firstTick()
 	syncSupplyFile = function() return true end
-	assert(ledger:save(SupplyContractsCore.emptyLedger()))
+	provision()
 	sc:start()
 	sc:tickBody()
 	for id = 201, 210 do stack(ana.inv, id, 1) end
@@ -346,12 +387,12 @@ local function firstTick()
 	eq(SupplyContractsCore.audit(ledger:load()), true, "consistent escrow")
 end
 local ok, err = pcall(run)
-for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json"}) do os.remove(sc:path(file)) end
+for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json","terms.log"}) do os.remove(sc:path(file)) end
 os.remove(prefix)
 if not ok then error(err) end
 shared, ana.bank, ana.receipts, ana.inv.children = {}, 0, {}, {}
 cfg.maxEvents = 500
 ok, err = pcall(firstTick)
-for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json"}) do os.remove(sc:path(file)) end
+for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json","terms.log"}) do os.remove(sc:path(file)) end
 if not ok then error(err) end
 print("BOARD TOTAL " .. passed .. " pass, 0 fail")

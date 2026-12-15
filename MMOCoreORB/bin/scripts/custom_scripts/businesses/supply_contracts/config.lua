@@ -1,5 +1,7 @@
--- Solo: supply contracts v1 settings and order templates (G6 First Shared Contract).
--- Spec: docs/businesses/SUPPLY-CONTRACTS-V1.md. Numbers are placeholders for the owner to tune.
+-- Solo: supply contracts v2 settings and order templates (G6 First Shared Contract).
+-- Spec: docs/businesses/SUPPLY-CONTRACTS-V1.md and SUPPLY-CONTRACTS-V2-DESIGN.md §17. Numbers are placeholders for
+-- the owner to tune. Order terms are copied into terms.log when an order is created: editing a template later
+-- changes new orders only.
 --
 -- Plain data. Read by supply_contracts.lua (core3) and by the tests. Order template fields:
 --   key            internal name of the template (orders remember it; never rename)
@@ -25,6 +27,9 @@ SupplyContractsConfig = {
 	orderPrefix = "sc",
 	maxEvents = 500,
 	maxCredits = 2000000000,      -- a bank above this cannot take a payout ("full wallet"; core3 credits are int32)
+	-- Design §2 / drill V0: when a world save is proven to copy a worker task all-or-nothing, a step with no proof
+	-- whose item is gone after a restart counts as "not taken" (E7, E9). Until then such cases go to review.
+	snapshotsTaskAtomic = false,
 
 	-- Ledger accounts funded on the first start (and only then). v1: the city pays for its own kitchen.
 	seedAccounts = {

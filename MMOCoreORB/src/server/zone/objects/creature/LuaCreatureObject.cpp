@@ -6,6 +6,8 @@
  */
 
 #include "LuaCreatureObject.h"
+
+#include <vector>
 #include "server/zone/objects/creature/credits/CreditObject.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/creature/ai/DroidObject.h"
@@ -106,7 +108,7 @@ Luna<LuaCreatureObject>::RegType LuaCreatureObject::Register[] = {
 		{ "setFactionRank", &LuaCreatureObject::setFactionRank},
 		{ "getFactionRank", &LuaCreatureObject::getFactionRank},
 		{ "getCashCredits", &LuaCreatureObject::getCashCredits},
-		{ "debitSupplyItem", &LuaCreatureObject::debitSupplyItem },
+		{ "debitSupplyPlan", &LuaCreatureObject::debitSupplyPlan },
 		{ "getSupplyReceipt", &LuaCreatureObject::getSupplyReceipt },
 		{ "paySupplyContract", &LuaCreatureObject::paySupplyContract },
 		{ "getBankCredits", &LuaCreatureObject::getBankCredits },
@@ -955,73 +957,200 @@ int LuaCreatureObject::inflictDamage(lua_State* L) {
 	return 0;
 }
 
-// One worker owns supply intents. An absent item or matching count alone
-// cannot distinguish a completed step from a trade, use or another order.
-int LuaCreatureObject::debitSupplyItem(lua_State* L) {
-	const String orderId = luaL_checkstring(L, -7);
-	const uint64 oid = luaL_checkinteger(L, -6);
-	const String path = luaL_checkstring(L, -5);
-	const auto damage = luaL_checkinteger(L, -4);
-	const auto before = luaL_checkinteger(L, -3);
-	const auto after = luaL_checkinteger(L, -2);
-	const bool verifyOnly = lua_toboolean(L, -1);
-	if (orderId.isEmpty() || !oid || before <= after || after < 0 || before > INT_MAX || damage < 0)
+// Supply contracts v2 (SUPPLY-CONTRACTS-V2-DESIGN.md §17 [A-10]). One call debits one delivery plan of the
+// single settlement worker: every step is checked, then taken, each with its proof (and the ledger's store stamp)
+// in the wallet's receipt map. One call is one task, so a world save holds all of its effects or none (§2).
+//   debitSupplyPlan(stampKey, stampValue, template, plan, verifyOnly) -> code, states
+//   plan: { {key=, oid=, damage=, before=, after=}, ... }
+//   code: "transient" (offline or trading, nothing read or changed), "ok" (verifyOnly), "done", "refused" (nothing
+//   changed), "partial" (a step became invalid while the call ran; earlier steps stay done)
+//   states (verifyOnly): proof | mismatch | before | absent | changed
+//   states (debit):      proof | done | refused | notrun
+namespace {
+	struct SupplyStep {
+		String key;
+		uint64 oid = 0;
+		int64 damage = 0;
+		int64 before = 0;
+		int64 after = 0;
+	};
+
+	bool readSupplyStep(lua_State* L, int index, SupplyStep& step) {
+		if (!lua_istable(L, index))
+			return false;
+
+		lua_getfield(L, index, "key");
+		lua_getfield(L, index, "oid");
+		lua_getfield(L, index, "damage");
+		lua_getfield(L, index, "before");
+		lua_getfield(L, index, "after");
+		// Integers may arrive as floats with an integral value; lua_tointegerx accepts exactly those.
+		int isKey = lua_type(L, -5) == LUA_TSTRING, isOid = 0, isDamage = 0, isBefore = 0, isAfter = 0;
+		const lua_Integer oid = lua_tointegerx(L, -4, &isOid);
+		const lua_Integer damage = lua_tointegerx(L, -3, &isDamage);
+		const lua_Integer before = lua_tointegerx(L, -2, &isBefore);
+		const lua_Integer after = lua_tointegerx(L, -1, &isAfter);
+		const bool ok = isKey && isOid && isDamage && isBefore && isAfter;
+		if (ok) {
+			step.key = lua_tostring(L, -5);
+			step.oid = (uint64)oid;
+			step.damage = damage;
+			step.before = before;
+			step.after = after;
+		}
+		lua_pop(L, 5);
+		return ok && !step.key.isEmpty() && step.oid != 0 && step.damage >= 0 && step.after >= 0 &&
+				step.before > step.after && step.before <= INT_MAX;
+	}
+}
+
+int LuaCreatureObject::debitSupplyPlan(lua_State* L) {
+	const int base = lua_gettop(L) - 4;
+	if (base < 1 || !lua_istable(L, base + 3))
 		return 0;
 
-	const String key = "debit:" + orderId + ":" + String::valueOf(oid);
-	const String transition = String::valueOf((int)before) + "/" + String::valueOf((int)after);
+	const String stampKey = luaL_checkstring(L, base);
+	const String stampValue = luaL_checkstring(L, base + 1);
+	const String path = luaL_checkstring(L, base + 2);
+	const bool verifyOnly = lua_toboolean(L, base + 4);
+	const int count = (int)luaL_len(L, base + 3);
+	if (stampKey.isEmpty() || stampValue.isEmpty() || path.isEmpty() || count < 1 || count > 100)
+		return 0;
+
+	std::vector<SupplyStep> plan;
+	for (int i = 1; i <= count; ++i) {
+		SupplyStep step;
+		lua_rawgeti(L, base + 3, i);
+		const bool ok = readSupplyStep(L, lua_gettop(L), step);
+		lua_pop(L, 1);
+		if (!ok)
+			return 0;
+		plan.push_back(step);
+	}
+
+	const String TRANSIENT = "transient";
+	Vector<String> states;
+	auto push = [&](const String& code) -> int {
+		lua_pushstring(L, code.toCharArray());
+		lua_createtable(L, states.size(), 0);
+		for (int i = 0; i < states.size(); ++i) {
+			lua_pushstring(L, states.get(i).toCharArray());
+			lua_rawseti(L, -2, i + 1);
+		}
+		return 2;
+	};
+
 	Locker playerLock(realObject);
 	auto server = realObject->getZoneServer();
 	if (!server || !realObject->isPlayerCreature())
-		return 0;
+		return push(TRANSIENT);
 
-	ManagedReference<SceneObject*> object = server->getObject(oid);
-	// Cross-lock may release the claimant. Resolve ownership, session and
-	// inventory again only after that lock has been reacquired.
-	Locker itemLock(object != nullptr ? object.get() : static_cast<SceneObject*>(realObject), realObject);
 	ManagedReference<CreditObject*> wallet = realObject->getCreditObject();
-	auto ghost = realObject->getPlayerObject();
-	if (!wallet || !ghost || !ghost->isOnline() || wallet->getOwnerObjectID() != realObject->getObjectID())
-		return 0;
+	if (wallet == nullptr || wallet->getOwnerObjectID() != realObject->getObjectID())
+		return push(TRANSIENT);
 
-	auto item = object ? object->asTangibleObject() : nullptr;
-	{
+	auto session = [&]() -> bool {
+		auto ghost = realObject->getPlayerObject();
+		return ghost != nullptr && ghost->isOnline() && realObject->getActiveSession(SessionFacadeType::TRADE) == nullptr;
+	};
+	auto proofOf = [&](const SupplyStep& step) -> String {
 		Locker walletLock(wallet);
-		const auto proof = wallet->getSupplyReceipt(key);
+		return wallet->getSupplyReceipt(step.key);
+	};
+	auto transition = [](const SupplyStep& step) -> String {
+		return String::valueOf((int)step.before) + "/" + String::valueOf((int)step.after);
+	};
+	// State of one step's item. Caller holds the item's cross-lock and has re-checked the session after taking it.
+	auto itemState = [&](const SupplyStep& step, SceneObject* object) -> String {
+		auto inventory = realObject->getInventory();
+		auto item = object != nullptr ? object->asTangibleObject() : nullptr;
+		if (item == nullptr || inventory == nullptr || inventory->getParentID() != realObject->getObjectID() ||
+				item->getObjectID() != step.oid || item->getParentID() != inventory->getObjectID() ||
+				inventory->getContainerObject(step.oid) != object)
+			return "absent";
+		if (!item->getObjectTemplate() || item->getObjectTemplate()->getFullTemplateString() != path ||
+				item->getConditionDamage() != step.damage || Math::max(1, item->getUseCount()) != step.before)
+			return "changed";
+		return "before";
+	};
+
+	if (!session())
+		return push(TRANSIENT);
+
+	// Phase 1: read every step. A cross-lock may release the claimant, so the session is checked again after it.
+	for (int i = 0; i < (int)plan.size(); ++i) {
+		const auto& step = plan[i];
+		const String proof = proofOf(step);
 		if (!proof.isEmpty()) {
-			// A restored full item or replenished stack is ambiguous. Never take it twice.
-			const bool returned = object && (after == 0 ? object->getParentID() != 0 :
-				!item || item->getUseCount() > after);
-			lua_pushboolean(L, proof == transition && !returned);
-			return 1;
+			states.add(proof == transition(step) ? "proof" : "mismatch");
+			continue;
 		}
-		if (verifyOnly || !wallet->getSupplyReceipt(orderId).isEmpty())
-			return 0;
+		ManagedReference<SceneObject*> object = server->getObject(step.oid);
+		Locker itemLock(object != nullptr ? object.get() : static_cast<SceneObject*>(realObject), realObject);
+		if (!session()) {
+			states.removeAll();
+			return push(TRANSIENT);
+		}
+		states.add(itemState(step, object));
 	}
 
-	auto inventory = realObject->getInventory();
-	if (!item || !inventory || realObject->getActiveSession(SessionFacadeType::TRADE) != nullptr ||
-			inventory->getParentID() != realObject->getObjectID() || item->getObjectID() != oid ||
-			item->getParentID() != inventory->getObjectID() || inventory->getContainerObject(oid) != object ||
-			!item->getObjectTemplate() || item->getObjectTemplate()->getFullTemplateString() != path ||
-			item->getConditionDamage() != damage || Math::max(1, item->getUseCount()) != before)
-		return 0;
+	if (verifyOnly)
+		return push("ok");
 
-	if (after == 0) {
-		item->destroyObjectFromWorld(true);
-		if (item->getParentID() != 0 || inventory->hasObjectInContainer(oid))
-			return 0;
-		item->destroyObjectFromDatabase(true);
-	} else {
-		item->setUseCount((int)after, true);
-		if (item->getUseCount() != after || item->getParentID() != inventory->getObjectID())
-			return 0;
+	bool valid = true;
+	for (int i = 0; i < states.size(); ++i) {
+		const String& s = states.get(i);
+		if (s != "proof" && s != "before")
+			valid = false;
+	}
+	if (!valid) {
+		for (int i = 0; i < states.size(); ++i) {
+			const String s = states.get(i);
+			states.set(i, s == "proof" ? "proof" : (s == "before" ? "notrun" : "refused"));
+		}
+		return push("refused");
 	}
 
-	Locker walletLock(wallet);
-	wallet->recordSupplyDebit(key, transition);
-	lua_pushboolean(L, true);
-	return 1;
+	// Phase 2: take each step, re-checked under its lock, and write its proof in the same task.
+	bool changed = false;
+	for (int i = 0; i < (int)plan.size(); ++i) {
+		if (states.get(i) != "before")
+			continue;
+
+		const auto& step = plan[i];
+		ManagedReference<SceneObject*> object = server->getObject(step.oid);
+		Locker itemLock(object != nullptr ? object.get() : static_cast<SceneObject*>(realObject), realObject);
+		bool ok = session() && proofOf(step).isEmpty() && itemState(step, object) == "before";
+		auto item = ok ? object->asTangibleObject() : nullptr;
+		if (ok) {
+			if (step.after == 0) {
+				item->destroyObjectFromWorld(true);
+				ok = item->getParentID() == 0;
+				if (ok)
+					item->destroyObjectFromDatabase(true);
+			} else {
+				item->setUseCount((int)step.after, true);
+				ok = item->getUseCount() == step.after;
+			}
+		}
+		if (!ok) {
+			states.set(i, "refused");
+			for (int j = i + 1; j < states.size(); ++j) {
+				if (states.get(j) == "before")
+					states.set(j, "notrun");
+			}
+			return push(changed ? "partial" : "refused");
+		}
+
+		Locker walletLock(wallet);
+		if (wallet->getSupplyReceipt(stampKey).isEmpty())
+			wallet->recordSupplyDebit(stampKey, stampValue);
+		wallet->recordSupplyDebit(step.key, transition(step));
+		states.set(i, "done");
+		changed = true;
+	}
+
+	return push("done");
 }
 
 int LuaCreatureObject::getSupplyReceipt(lua_State* L) {
@@ -1036,28 +1165,35 @@ int LuaCreatureObject::getSupplyReceipt(lua_State* L) {
 	return 1;
 }
 
+// paySupplyContract(key, marker, amount, stampKey, stampValue): compare-and-pay on the wallet record. The marker,
+// the ledger's store stamp and the credits change together under the wallet lock ([A-10]).
 int LuaCreatureObject::paySupplyContract(lua_State* L) {
-	const String orderId = luaL_checkstring(L, -3);
-	const String receiptId = luaL_checkstring(L, -2);
-	const auto amount = luaL_checkinteger(L, -1);
-	if (amount <= 0 || amount > CreditObject::CREDITCAP || orderId.isEmpty() || receiptId.isEmpty())
+	const String key = luaL_checkstring(L, -5);
+	const String marker = luaL_checkstring(L, -4);
+	const auto amount = luaL_checkinteger(L, -3);
+	const String stampKey = luaL_checkstring(L, -2);
+	const String stampValue = luaL_checkstring(L, -1);
+	if (amount <= 0 || amount > CreditObject::CREDITCAP || key.isEmpty() || marker.isEmpty() || stampKey.isEmpty() ||
+			stampValue.isEmpty())
 		return 0;
 
 	Locker playerLock(realObject);
 	ManagedReference<CreditObject*> wallet = realObject->getCreditObject();
-	if (wallet == nullptr)
+	if (wallet == nullptr || wallet->getOwnerObjectID() != realObject->getObjectID())
 		return 0;
 
 	Locker walletLock(wallet);
-	const auto existing = wallet->getSupplyReceipt(orderId);
+	const auto existing = wallet->getSupplyReceipt(key);
 	if (!existing.isEmpty()) {
-		lua_pushboolean(L, existing == receiptId);
+		lua_pushboolean(L, existing == marker);
 	} else if (amount > CreditObject::CREDITCAP - wallet->getBankCredits()) {
 		lua_pushboolean(L, false);
 	} else {
+		if (wallet->getSupplyReceipt(stampKey).isEmpty())
+			wallet->recordSupplyDebit(stampKey, stampValue);
 		TransactionLog trx(TrxCode::LUASCRIPT, realObject, amount, false);
 		trx.addContextFromLua(L);
-		lua_pushboolean(L, wallet->paySupplyContract(orderId, receiptId, amount));
+		lua_pushboolean(L, wallet->paySupplyContract(key, marker, amount));
 	}
 	return 1;
 }

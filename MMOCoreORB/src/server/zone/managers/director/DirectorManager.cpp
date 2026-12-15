@@ -440,7 +440,8 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 		bool ok = false;
 #ifndef _WIN32
 		const String path = luaL_checkstring(L, 1);
-		if (path == "supply_contracts" || path == "supply_contracts/ledger.lua.tmp" || path == "supply_contracts/journal.lua.tmp") {
+		if (path == "supply_contracts" || path == "supply_contracts/ledger.lua.tmp" || path == "supply_contracts/journal.lua.tmp" ||
+				path == "supply_contracts/terms.log") {
 			const int fd = ::open(path.toCharArray(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
 			if (fd >= 0) {
 				const int result = ::fsync(fd);
@@ -449,6 +450,11 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 		}
 #endif
 		lua_pushboolean(L, ok);
+		return 1;
+	});
+	// Supply contracts v2 natives (debitSupplyPlan, stamped paySupplyContract): the Lua refuses to start without them.
+	luaEngine->registerFunction("supplyContractsVersion", [](lua_State* L) -> int {
+		lua_pushinteger(L, 2);
 		return 1;
 	});
 	luaEngine->registerFunction("createEvent", createEvent);

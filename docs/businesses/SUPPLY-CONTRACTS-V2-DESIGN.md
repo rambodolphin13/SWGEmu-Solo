@@ -682,6 +682,10 @@ to review; whether an item cross-lock can drop the player lock is tolerated, not
 real torn BerkeleyDB snapshot cannot be drilled here. Store loss on S1 is **detected**, not prevented ([A-2]): the
 detection is sound only while the stamp key is not edited by hand.
 
+*Update 2026-12-14 evening:* drill V0 has now run (3 SIGKILL runs, §17.5): proofs, markers, stack and bank always
+agreed and the ticks after the last save vanished whole. `snapshotsTaskAtomic` still ships `false`: turning it on is
+the owner's call after more runs (it only changes which cases auto-roll back instead of going to review).
+
 ### 17.2 Resolutions
 
 **[A-1] Store S1 keys.** `CreditObject.supplyReceipts` (v1 IDL field and methods, unchanged). Every key starts with
@@ -804,3 +808,77 @@ string when the sandbox has supply state. The live install path (`swg server` bu
 
 Order terms tag (FNV-1a, a consistency check, not security), the review record and report, receipt-driven journal
 (§8), provisioning, capture and restore (§9) apply to option A as written.
+
+### 17.4 Changes made while building and drilling (2026-12-14 evening)
+
+Each was found by a test or a drill, fixed with a failing-first case, and is marked in the code.
+
+- **[A-9] wording.** The rule as built: an order's attempt OIDs are reserved while it is `settling`, `held`,
+  `closing` or in `review`, and while its receipt is `owed` or not yet confirmed after an earlier boot
+  (`not confirmedBoot and (paidBoot or boot) ~= boot`). A receipt paid in this boot is not reserved: the same-boot
+  native result is authoritative ([A-3]).
+- **[A-3] per attempt.** Evidence is read per attempt (`attemptEvidence`: `all` / `none` / `mixed` / `mismatch`).
+  One native call is one task, so a finished attempt's proofs are all present or all absent; `mixed` or `mismatch`
+  goes to review `INCONSISTENT`, and so does `all` when `attest ≠ ok`.
+- **[A-7] re-pay.** Paying again when the marker is absent but every proof is present (E4) is safe because the
+  marker and the proofs are written by the same task: proofs without a marker can only mean the payment call never
+  ran (or the stamp says the map was dropped, which is `lost` and goes to review first).
+- **[A-11] proposals by state** (`proposalsFor`). Found by the unit test: a held order sent to review with no receipt
+  and no running attempt was offered decisions that `applyDecision` refuses. Now: with a receipt only `confirm-paid`
+  / `pay`; with no running attempt `hold` / `pay-partial` / `reopen` / `close-refund`; otherwise the reason's list.
+- **[A-14] World ahead of the ledger (drill M2).** A submit that would start a new attempt first reads the order's
+  payment marker in the claimant's wallet. A marker can only predate a ledger that recorded its attempt, so a marker
+  there means the world is ahead of the ledger (ledger rolled back alone, or a mismatched restore). Without this,
+  the drill's second delivery took 10 more melons and settled against the old marker, paying nothing (goods lost,
+  no money created). Now: review `WORLD_AHEAD`, only `close-refund` (the world already holds that payment; the
+  escrow goes back to the issuer account). Consistency case `world-ahead` fails without the guard (10 taken).
+- **[A-15] Term events match terms.log (drill B-tamper).** `order_created` and `amended` events still in the window
+  must repeat their `terms.log` line (tag, quantity, payout). Before this, a backup whose history event said 10 → 1
+  was accepted (no payment effect: payment reads the order, which was already checked, but readers show events).
+- **[A-16] Funded total (drill B-tamper).** The ledger keeps `funded` (seed + `fund`), and load checks
+  `Σ accounts + Σ orders (amount − fee − refunded) = funded` (fees and refunds go back into accounts). Before this,
+  a backup with the city account raised 0 → 50,000 was accepted. This catches a one-field edit or corruption; it
+  does not stop a deliberate edit of both fields (nothing in the ledger can, against the server's owner).
+- **[A-13] still open for live.** `swg backup restore` copies the live core3 into the sandbox: a v2 ledger restored
+  while live still runs the old binary gets a sandbox whose worker refuses to start (version check) and whose
+  wallets the old binary resaves without the map; on upgrade that is the D4 case (review `STORE_LOST`). The deploy
+  checklist must install the v2 binary before any v2 state exists on live.
+
+### 17.5 Sandbox drills (claude-g6v2, slot 4, 2026-12-14)
+
+Restore of `20261214-175422-post-tre-cutover`, v2 core3 `c6890854…` (private build tree, IDL regenerated), scripts
+staged by `swg backup sandbox core3 --scripts`, 30 s world saves (sandbox conf only), provisioned by `swg supply
+provision` (second provision refused). Bank and units are read in game by a probe; the ledger by `swg supply report`.
+
+| Drill | What was done | Result |
+|---|---|---|
+| D1 normal | deliver sc-00001 | paid once (100000 → 102000), units 11 → 1 |
+| D2 restart | graceful stop/start | no change |
+| K1 | intent saved, SIGKILL before the native call | re-run paid once |
+| K2 | debit in memory, SIGKILL before a world save | rolled back, re-run paid once |
+| K3 | debit saved, SIGKILL | proofs found, finalized, paid once |
+| K4 | payment made, ledger not saved, SIGKILL before a save | paid once |
+| K5 | payment saved, ledger not saved | marker found, not paid twice |
+| K6 | ledger saved, SIGKILL before the world save | world rolled back, `replay` event, paid once |
+| Race (paired) | intent saved on a stack, stack traded to the peer | native refused, `insufficient_stock`, nothing paid, peer keeps it (13/13) |
+| V0 | 1 debit + 1 pay per tick, SIGKILL ×3 | proofs = markers = stack drop = bank rise at 3, 50, 85 steps |
+| D4 old binary | downgrade, resave (+1 credit), upgrade | worker refused under the old binary; map dropped; no re-pay, no re-debit; review `STORE_LOST` → `swg supply resolve confirm-paid` → claimant unfrozen, next order paid once |
+| Capture | hot capture while running | ok, 4 files byte-identical to the server's |
+| Capture refusals | symlinked `journal.lua`; unread kit request in the queue | both refused, no backup, no partial folder; the server did not write through the link |
+| Tampered restores | 17 cases (ledger, terms.log, manifest, link) | 17/17 refused, running sandbox and backup unchanged (2 earlier accepts fixed: [A-15], [A-16]) |
+| Matched restore | A and B | files byte-identical; world and ledger agree; normal delivery after it paid once |
+| Mismatched M1 | world A + supply state B (ledger ahead) | same as K6: `replay` at the claimant's login, world converges to the ledger, paid once |
+| Mismatched M2 | world B + supply state A (world ahead) | before [A-14]: second delivery took 10 more melons for nothing; after: review `WORLD_AHEAD`, nothing taken or paid; `close-refund` returned the escrow |
+| Concurrent restore | two restores of B at once | one done (8 s), one refused "nothing changed", no staging left |
+| Interrupted restore | a restore killed while stopping the old sandbox | old sandbox intact (stopped), no staging left |
+
+The kill drills (K1–K6), race, V0 and D4 ran on the scripts before [A-14]–[A-16]; restore, tamper, M1, M2 and a
+normal delivery ran on the final scripts. The added checks are load-time checks and one submit-time read, covered by
+the offline suites.
+
+### 17.6 Still unproven
+
+Host power loss (fsync of `ledger.lua` / `terms.log` vs BerkeleyDB), a real torn BerkeleyDB snapshot, a cross-lock
+drop inside `debitSupplyPlan` (tolerated: the step is rechecked, never relied on), a real-client trade window open
+during a settlement (covered offline and by the paired race only), the live install guard ([A-13]), and long runs
+with several suppliers.

@@ -9,11 +9,11 @@ end
 
 local function visible(o)
 	return o and o.destination.city == "mos_eisley"
-		and (o.status == "open" or o.status == "claimed" or o.status == "held")
+		and (o.status == "open" or o.status == "claimed" or o.status == "held" or o.status == "review")
 end
 
 local function actions(o, id)
-	if not visible(o) or o.secondsLeft == 0 then return {} end
+	if not visible(o) or o.secondsLeft == 0 or o.status == "review" or o.closing then return {} end
 	if o.status == "open" then return { claim = "Claim", submit = "Deliver goods" } end
 	if not o.claimant or tostring(o.claimant.id) ~= id then return {} end
 	if o.status == "held" then return { submit = "Deliver remaining (" .. o.missing .. ")" } end
@@ -40,6 +40,9 @@ local function detail(pPlayer, o, id)
 	local prompt = string.format("%s | %s\n%s x%d (%d missing) - undamaged, outside bags\n%d credits after fees | Due %s UTC\n%s",
 		o.contact.name, o.contact.where, o.goods.label, o.quantity, o.missing,
 		o.payout - math.floor(o.payout * o.feeRate), os.date("!%Y-%m-%d %H:%M", o.deadline), o.goods.howToGet or "")
+	if o.status == "review" then
+		prompt = prompt .. "\nHeld for review: the kitchen will check your delivery. Nothing more is taken meanwhile."
+	end
 	local box = page(o.orderId .. " | " .. o.status .. " | " .. o.destination.label, prompt)
 	local allowed = actions(o, id)
 	for _, name in ipairs({ "claim", "submit", "release" }) do

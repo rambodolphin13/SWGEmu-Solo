@@ -1,4 +1,5 @@
--- Solo: supply contracts v1, core3 binding (G6 First Shared Contract). Spec: docs/businesses/SUPPLY-CONTRACTS-V1.md.
+-- Solo: supply contracts v2 (option A), core3 binding (G6 First Shared Contract).
+-- Spec: docs/businesses/SUPPLY-CONTRACTS-V1.md (order, board, journal) and SUPPLY-CONTRACTS-V2-DESIGN.md §17.
 --
 -- NOT INCLUDED YET. To switch on (owner-approved deploy only), add to custom_scripts/screenplays/screenplays.lua:
 --   includeFile("../custom_scripts/businesses/supply_contracts/config.lua")
@@ -10,13 +11,15 @@
 --   * One worker: the tick chain below is the only code that changes the ledger. Core3 runs callbacks in several
 --     Lua states and threads, so callers never change it themselves: they append a request line and the worker
 --     handles requests one at a time. Two players submitting at once are simply handled in order.
---   * Files in bin/supply_contracts/:
+--   * Files in bin/supply_contracts/ (created by `swg supply provision`, never by the server):
 --       ledger.lua     the ledger (replaced atomically; see ledger_file.lua)
+--       terms.log      append-only order terms; every order must match its line (design §5, [A-8])
 --       requests.txt   one request per line, appended by any thread:  <requestId>|<action>|<orderId>|<playerOid>
---                      actions: submit, claim, release, collect (player); create <templateKey>, cancel (kit/GM,
---                      playerOid 0)
---       status.json    open orders, owed payouts and recent events, for the DevKit (rewritten after changes)
---   * Only the CreditObject receipt proves payment. Screenplay data is a compatibility mirror.
+--                      actions: submit, claim, release, collect (player); create <templateKey>, cancel,
+--                      amend (|k=v,...), resolve (|decision|note|flags) (kit, playerOid 0). The ledger keeps the
+--                      read position and the IDs it handled, so a restart neither skips nor repeats a request.
+--       status.json    orders, reviews and recent events, for the DevKit (rewritten after changes)
+--   * Only the CreditObject receipt map proves debits and payment ([A-1]). Nothing else is a payment record.
 --
 -- API for the board, bots and journal (safe from any thread; reads the ledger file, never writes it):
 --   SupplyContracts:requestSubmit(pPlayer, orderId) / requestClaim / requestRelease / requestCollect  -> requestId
@@ -67,6 +70,13 @@ local function onlinePlayer(cid)
 	return p
 end
 
+local function nonEmpty(v)
+	if v == nil or v == "" then
+		return nil
+	end
+	return v
+end
+
 local function inventoryOf(pPlayer)
 	return SceneObject(pPlayer):getSlottedObject("inventory")
 end
@@ -84,6 +94,9 @@ function SupplyContracts:adapters()
 	local goods = {
 		online = function(cid)
 			return onlinePlayer(cid) ~= nil
+		end,
+		exists = function(cid)
+			return playerFor(cid) ~= nil
 		end,
 		items = function(cid)
 			local out = {}
@@ -107,54 +120,100 @@ function SupplyContracts:adapters()
 			end
 			return out
 		end,
-		debit = function(cid, orderId, step, template, verifyOnly)
+		-- LuaCreatureObject::debitSupplyPlan ([A-10]): one locked check of every step, then the changes, each with
+		-- its proof in the receipt map. "transient" when the claimant is offline or trading.
+		plan = function(cid, stampKey, stampValue, template, steps, verifyOnly)
 			local p = onlinePlayer(cid)
-			return p and CreatureObject(p):debitSupplyItem(orderId, step.oid, template,
-				step.damage or 0, step.before, step.after, verifyOnly)
+			if p == nil then
+				return "transient", {}
+			end
+			local code, states = CreatureObject(p):debitSupplyPlan(stampKey, stampValue, template, steps,
+				verifyOnly == true)
+			-- nil: the native refused its arguments (a bug, nothing changed); stop the worker rather than wait
+			assert(code ~= nil, "debitSupplyPlan refused its arguments")
+			return code, states or {}
 		end,
 	}
 	local wallet = {
-		canReceive = function(cid, amount)
-			local p = onlinePlayer(cid)
-			return p ~= nil and CreatureObject(p):getBankCredits() + amount <= cfg.maxCredits
-		end,
-		marker = function(cid, orderId)
+		proof = function(cid, key)
 			local p = playerFor(cid)
 			if p == nil then
 				return nil
 			end
-			local v = CreatureObject(p):getSupplyReceipt(orderId)
-			if v == nil or v == "" then
-				return nil
-			end
-			return v
+			return nonEmpty(CreatureObject(p):getSupplyReceipt(key))
 		end,
-		pay = function(cid, amount, orderId, receiptId)
+		canReceive = function(cid, amount)
+			local p = onlinePlayer(cid)
+			return p ~= nil and CreatureObject(p):getBankCredits() + amount <= cfg.maxCredits
+		end,
+		pay = function(cid, key, marker, amount, stampKey, stampValue)
 			local p = onlinePlayer(cid)
 			if p == nil then
 				return false
 			end
-			if not CreatureObject(p):paySupplyContract(orderId, receiptId, amount) then
-				return false
-			end
-			writeScreenPlayData(p, SCREENPLAY, "paid:" .. orderId, receiptId)
-			return true
+			return CreatureObject(p):paySupplyContract(key, marker, amount, stampKey, stampValue) == true
 		end,
 	}
 	return goods, wallet
+end
+
+-- terms.log: read whole; append one line and fsync it (and the directory when the file is new).
+function SupplyContracts:termsAdapter()
+	local path = self:path("terms.log")
+	return {
+		read = function()
+			local f, err, errno = io.open(path, "r")
+			if f == nil then
+				if errno == 2 then return nil end
+				error("cannot open " .. path .. ": " .. tostring(err), 0)
+			end
+			local text = f:read("*a")
+			f:close()
+			return text
+		end,
+		append = function(line)
+			local f, err = io.open(path, "r")
+			if f == nil then
+				return false, "terms.log missing: " .. tostring(err)
+			end
+			local size = f:seek("end")
+			local last = ""
+			if size > 0 then
+				f:seek("set", size - 1)
+				last = f:read(1)
+			end
+			f:close()
+			local out = assert(io.open(path, "a"))
+			-- an interrupted earlier append left half a line: close it so the new line stands alone
+			local ok, werr = out:write((size > 0 and last ~= "\n") and ("\n" .. line) or line)
+			local flushed = ok and out:flush()
+			local closed = out:close()
+			if not ok or not flushed or not closed then
+				return false, werr or "terms.log write failed"
+			end
+			if not syncSupplyFile(path) then
+				return false, "terms.log sync failed"
+			end
+			return true
+		end,
+	}
 end
 
 function SupplyContracts:engine()
 	local goods, wallet = self:adapters()
 	local e = SupplyContractsCore.new({
 		store = SupplyContractsFileStore.new(self:path("ledger.lua")):adapter(),
+		terms = self:termsAdapter(),
 		goods = goods,
 		wallet = wallet,
 		clock = { now = os.time },
 		config = SupplyContractsConfig,
 		log = function(m) self:warn(m) end,
 	})
-	e.bootId = readData("sc:boot")
+	local boot = readData("sc:boot")
+	if boot ~= nil and boot ~= 0 then
+		e.bootId = boot
+	end
 	return e
 end
 
@@ -167,8 +226,9 @@ function SupplyContracts:start()
 	-- bin/supply_contracts/ must exist (created by the deploy step); without it the first save fails and the
 	-- worker stays off.
 	local ok, err = pcall(function()
+		assert(syncSupplyFile and supplyContractsVersion and supplyContractsVersion() >= 2,
+			"requires the supply contracts v2 Core3 build")
 		local e = self:engine()
-		assert(syncSupplyFile, "requires the supply contracts Core3 build")
 		local r = e:startBoot(SupplyContractsConfig.seedAccounts)
 		assert(r.ok, r.message)
 		writeData("sc:boot", r.boot)
@@ -178,8 +238,7 @@ function SupplyContracts:start()
 		return
 	end
 
-	-- requests already in the file are from before this start: skip them (in-flight settlements recover anyway)
-	writeStringData("sc:queueOffset", tostring(self:queueSize()))
+	-- the ledger keeps the request position ([A-12]): requests written while the worker was down run now
 	createEvent(SupplyContractsConfig.tickMs, "SupplyContracts", "tick", nil, "")
 	self:log("worker started, boot " .. readData("sc:boot"))
 end
@@ -219,7 +278,7 @@ end
 
 function SupplyContracts:keepOpen(e)
 	local changed = false
-	local live = { open = true, claimed = true, held = true, settling = true }
+	local live = { open = true, claimed = true, held = true, settling = true, review = true }
 	local views = e:listOrders()
 	for _, key in ipairs(SupplyContractsConfig.keepOpen or {}) do
 		local found = false
@@ -290,49 +349,98 @@ function SupplyContracts:handleRequests(e)
 	if f == nil then
 		return false
 	end
-	local offset = tonumber(readStringData("sc:queueOffset")) or 0
+	local L = e:load()
+	local offset = L.queue.offset
 	local size = f:seek("end")
 	if size < offset then
-		offset = 0 -- file was replaced
+		self:warn("requests.txt is shorter than the saved position: reading it from the start")
+		offset = 0
 	end
 	f:seek("set", offset)
 	local text = f:read("*a") or ""
 	f:close()
 	-- only whole lines; a line still being appended waits for the next tick
-	local lastNl = text:match(".*()\n")
 	local lines = {}
-	if lastNl ~= nil then
-		for line in text:sub(1, lastNl):gmatch("([^\n]*)\n") do
-			table.insert(lines, line)
-		end
-		offset = offset + lastNl
+	local pos = offset
+	for line in text:gmatch("([^\n]*)\n") do
+		pos = pos + #line + 1
+		table.insert(lines, { line = line:gsub("\r", ""), after = pos })
+	end
+	if #lines == 0 then
+		return false
 	end
 
 	-- Preserve FIFO within each group, giving human claims and deliveries first chance this tick.
 	local pending, bots = {}, {}
-	for _, line in ipairs(lines) do
-		line = line:gsub("\r", "")
-		local requestId, action, orderId, oid = line:match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)$")
-		if requestId ~= nil then
-			local bot = SupplyContractBuyer and action == "submit" and tonumber(oid) and self:claimantFor(oid).kind == "bot"
-			table.insert(bot and bots or pending, { requestId, action, orderId, oid })
+	local done = {}
+	-- the saved position only ever covers a prefix of lines that are all handled (bots run after humans)
+	local function prefix()
+		local i = 0
+		while done[i + 1] do i = i + 1 end
+		return i == 0 and offset or lines[i].after
+	end
+	for index, entry in ipairs(lines) do
+		local fields = {}
+		for field in (entry.line .. "|"):gmatch("([^|]*)|") do table.insert(fields, field) end
+		local requestId, action, orderId, oid = fields[1], fields[2], fields[3], fields[4]
+		local req = { requestId, action, orderId, oid, { table.unpack(fields, 5) }, index }
+		if requestId == nil or requestId == "" or oid == nil then
+			req = { nil, nil, nil, nil, nil, index }
+			done[index] = true
 		end
+		local bot = req[1] and SupplyContractBuyer and action == "submit" and tonumber(oid) and
+			self:claimantFor(oid).kind == "bot"
+		table.insert(bot and bots or pending, req)
 	end
 	for _, request in ipairs(bots) do table.insert(pending, request) end
 	for _, request in ipairs(pending) do
-		local requestId, action, orderId, oid = table.unpack(request)
-		local r = self:handle(e, requestId, action, orderId, oid)
-		writeStringData("sc:result:" .. requestId, r.code or "")
-		self:tell(oid, r)
-		assert(not e.storageError, e.storageError)
-		self:log(requestId .. " " .. action .. " " .. orderId .. " -> " .. tostring(r.code))
+		local requestId, action, orderId, oid, extra, index = table.unpack(request, 1, 6)
+		if requestId ~= nil then
+			done[index] = true
+			if e:seenRequest(e:load(), requestId) then
+				self:log(requestId .. " already handled, skipped")
+			else
+				local position = prefix()
+				e:beginRequest(requestId, position)
+				local r = self:handle(e, requestId, action, orderId, oid, extra)
+				assert(not e.storageError, e.storageError)
+				assert(e:finishRequest(requestId, position), "request position not saved")
+				writeStringData("sc:result:" .. requestId, r.code or "")
+				self:tell(oid, r)
+				self:log(requestId .. " " .. tostring(action) .. " " .. tostring(orderId) .. " -> " .. tostring(r.code))
+			end
+		end
 	end
-	writeStringData("sc:queueOffset", tostring(offset))
+	-- move the position past every line read (skipped and malformed lines included)
+	local last = prefix()
+	if e:load().queue.offset ~= last then
+		e:beginRequest("_pos" .. last, last)
+		assert(e:finishRequest("_pos" .. last, last), "request position not saved")
+	end
 	return #pending > 0
 end
 
-function SupplyContracts:handle(e, requestId, action, orderId, oid)
+local function parseFlags(text)
+	local flags = {}
+	for name in (text or ""):gmatch("[%w%-]+") do
+		if name == "goods-forfeit" then flags.goodsForfeit = true
+		elseif name == "accept-missing" then flags.acceptMissing = true
+		elseif name == "force" then flags.force = true end
+	end
+	return flags
+end
+
+local function parseChanges(text)
+	local changes = {}
+	for k, v in (text or ""):gmatch("([%a]+)=([%d%.]+)") do
+		changes[k] = math.tointeger(tonumber(v)) or tonumber(v)
+	end
+	return changes
+end
+
+function SupplyContracts:handle(e, requestId, action, orderId, oid, extra)
 	local ok, r = pcall(function()
+		local kit = tostring(oid) == "0"
 		if action == "submit" or action == "claim" then
 			local who = self:claimantFor(oid)
 			if SupplyContractBuyer and who.kind == "bot" then
@@ -346,6 +454,8 @@ function SupplyContracts:handle(e, requestId, action, orderId, oid)
 			return e:release(orderId, tostring(oid))
 		elseif action == "collect" then
 			return e:collectOwed(tostring(oid))
+		elseif not kit then
+			return { ok = false, code = "not_allowed", message = action .. " is a kit request" }
 		elseif action == "cancel" then
 			return e:cancel(orderId, "kit")
 		elseif action == "create" then
@@ -354,6 +464,11 @@ function SupplyContracts:handle(e, requestId, action, orderId, oid)
 				return { ok = false, code = "unknown_template", message = "no template " .. orderId }
 			end
 			return e:createOrder(tpl, "kit")
+		elseif action == "amend" then
+			return e:amend(orderId, parseChanges(extra and extra[1]), "kit")
+		elseif action == "resolve" then
+			extra = extra or {}
+			return e:resolve(orderId, extra[1], extra[2], "kit:" .. requestId, parseFlags(extra[3]))
 		end
 		return { ok = false, code = "unknown_action", message = "unknown action " .. tostring(action) }
 	end)
@@ -374,11 +489,7 @@ end
 -- Read side ----------------------------------------------------------------------------------------------------
 
 function SupplyContracts:getOwedBalance(playerId)
-	local amount = 0
-	for _, entry in ipairs(self:engine():load().owed[tostring(playerId)] or {}) do
-		amount = amount + entry.amount
-	end
-	return amount
+	return self:engine():owedFor(tostring(playerId))
 end
 
 function SupplyContracts:listOrders()
@@ -454,13 +565,24 @@ function SupplyContracts:writeStatus(e)
 		table.insert(recent, L.events[i])
 	end
 	local okAudit, problems = SupplyContractsCore.audit(L)
+	local reviews = {}
+	local orders = e:listOrders()
+	for _, v in ipairs(orders) do
+		if v.review then
+			table.insert(reviews, { orderId = v.orderId, reason = v.review.reason, proposed = v.review.proposed,
+				decision = v.review.decision })
+		end
+	end
 	local doc = {
 		at = os.time(),
+		schema = L.schema,
+		ledgerId = L.ledgerId,
 		boot = L.boot,
 		seq = L.seq,
 		accounts = L.accounts,
-		orders = e:listOrders(),
-		owed = L.owed,
+		orders = orders,
+		reviews = reviews,
+		queue = { offset = L.queue.offset },
 		events = recent,
 		audit = { ok = okAudit, problems = problems },
 	}
