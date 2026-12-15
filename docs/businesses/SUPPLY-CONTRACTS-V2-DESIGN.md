@@ -802,7 +802,11 @@ skip one. Capture refuses while `offset` is behind `requests.txt` (§9.2.3).
 
 **[A-13] Tool guard (§7 layer 3).** `swg backup sandbox core3` refuses a binary without the `debitSupplyPlan`
 string when the sandbox has supply state. The live install path (`swg server` build/install) is outside this task
-(no live changes): the deploy checklist must run the same check by hand. **Open.**
+(no live changes): the deploy checklist must run the same check by hand. **Kit guard added 2026-12-14** (DevKit
+`07db561`, `swgkit/supply_guard.py`): for a supply-active world (state directory or the supply Lua registered) the
+kit refuses start without the natives in `bin/core3`, build without them in the source, a scripts sync that brings in
+the supply Lua while neither has them, and `swg supply provision --live` without them; restart is checked before the
+stop step. Not covered: starting core3 from the Solo Manager's own buttons.
 
 ### 17.3 Unchanged from §5–§9
 
