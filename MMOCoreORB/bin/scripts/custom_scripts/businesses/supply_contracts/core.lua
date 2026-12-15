@@ -792,7 +792,7 @@ function SupplyContractsCore:reserved(L, except)
 	for id, o in pairs(L.orders) do
 		local hold = o.status == "settling" or o.status == "held" or o.status == "review" or o.closing ~= nil
 		local rc = o.receipt
-		if rc and (rc.payoutState == "owed" or (not o.confirmedBoot and (rc.paidBoot or rc.boot) ~= boot)) then
+		if rc and (rc.payoutState == "owed" or (o.confirmedBoot ~= boot and (rc.paidBoot or rc.boot) ~= boot)) then
 			hold = true
 		end
 		if hold and id ~= except then
@@ -1356,7 +1356,7 @@ function SupplyContractsCore:checkHeld(L, o)
 	local boot = self:currentBoot(L)
 	local stale = {}
 	for _, a in ipairs(o.attempts) do
-		if attemptUnits(a) > 0 and a.outcomeBoot < boot and not a.confirmedBoot then
+		if attemptUnits(a) > 0 and a.outcomeBoot < boot and a.confirmedBoot ~= boot then
 			table.insert(stale, a)
 		end
 	end
@@ -1372,6 +1372,11 @@ function SupplyContractsCore:checkHeld(L, o)
 	local missing = {}
 	for _, a in ipairs(stale) do
 		local ev = self:attemptEvidence(L, o, a)
+		if a.confirmedBoot and ev ~= "all" then
+			-- A matched restart already saw these units. Missing evidence now
+			-- means the world has changed under the ledger, not an untaken plan.
+			return self:toReview(L, o, "INCONSISTENT", { attempt = a.n, proofs = ev, confirmed = a.confirmedBoot })
+		end
 		if ev == "mismatch" or ev == "mixed" or (ev == "all" and att ~= "ok") then
 			return self:toReview(L, o, "INCONSISTENT", { attest = att, attempt = a.n, proofs = ev })
 		end
@@ -1418,6 +1423,18 @@ function SupplyContractsCore:settleReceipt(L, o)
 	end
 	local m = self.wallet.proof(cid, self:payKey(L, o))
 	local crossBoot = (rc.paidBoot or rc.boot) ~= boot
+	if o.confirmedBoot and crossBoot then
+		-- Never replay a previously confirmed payment. A later rollback can
+		-- remove a wallet marker while leaving the claimant's stamp intact.
+		local last = o.reviewHistory and o.reviewHistory[#o.reviewHistory]
+		local accepted = last and last.decision and last.decision.applied and last.decision.kind == "confirm-paid"
+		if m ~= want and (m ~= nil or (not accepted and self.goods.exists(cid))) then
+			return self:toReview(L, o, "INCONSISTENT", { receipt = rc.receiptId, confirmed = o.confirmedBoot })
+		end
+		o.confirmedBoot = boot
+		self.dirty = true
+		return nil
+	end
 	if m == want then
 		if rc.payoutState == "owed" then
 			o.escrow.owed, o.escrow.paid = 0, rc.net
@@ -1544,7 +1561,7 @@ function SupplyContractsCore:reconcile(onlyClaimant)
 					r = result(ok, ok and "rechecked" or "store_error", err)
 				end
 			elseif o.receipt and (o.receipt.payoutState == "owed" or
-				(not o.confirmedBoot and (o.receipt.paidBoot or o.receipt.boot) ~= boot)) then
+				(o.confirmedBoot ~= boot and (o.receipt.paidBoot or o.receipt.boot) ~= boot)) then
 				r = self:settleReceipt(L, o)
 			end
 			if r ~= nil and r.code ~= "pending" then table.insert(out, r) end

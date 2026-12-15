@@ -905,3 +905,22 @@ In `codex-supply7`, a second supplier retained all goods and credits after a led
 A controlled world rollback during the second attempt preserved all 11 units and the original bank
 balance. The failed reservation and interrupted wallet tests use simulated objects. Neither drill
 simulates storage failure during a world save.
+
+### 17.8 Repeated restores (SWG-052, 2026-12-14)
+
+A confirmation belongs to one boot. On a later boot the worker checks the previously
+confirmed paid receipt against the wallet before releasing reserved inventory. It also
+rechecks earlier held units before accepting a remainder or closing a partial order.
+Lost evidence after confirmation sends the order to review without another debit or payment.
+An explicit operator decision to accept a missing marker and an absent character retain
+their existing treatment. If a different marker exists, review is still required.
+
+In the regression, a previous delivery had already established a valid wallet stamp.
+A later three-unit hold was confirmed, then the world alone was rewound. The old code
+paid for ten units after taking only seven. The new worker leaves all 17 units and the
+2,000-credit starting balance intact. The paid-receipt variant also enters review.
+
+In the separate native sandbox, controlled worker exceptions after reservation and after
+wallet payment recovered across clean restarts with one debit and one payment. A matched
+restart confirmed the receipt. On a fifth boot, restoring the older world alone sent that
+receipt to review. These tests do not establish the outcome of an incomplete storage write.

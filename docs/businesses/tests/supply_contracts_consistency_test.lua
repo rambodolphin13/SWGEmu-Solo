@@ -383,6 +383,42 @@ case("held-crash", function()
 	end
 end)
 
+-- SWG-052. Confirm on a matched restart, then restore an older world alone.
+-- Retain a valid wallet stamp from a different order in that earlier world.
+case("second-world-rewind", function()
+	for _, partial in ipairs({true, false}) do
+		local a, b = fresh()
+		give(a, 10)
+		submit(a, "sc-00001")
+		tick()
+		local id = "sc-00002"
+		give(a, 3)
+		local seven = give(a, 7)
+		give(a, 7)
+		worldSave()
+		local before = T.lastSave
+		if partial then
+			T.W.hooks.changed = function()
+				T.W.hooks.changed = nil
+				attach(seven, b.inv)
+			end
+		end
+		submit(a, id)
+		eq(status(id), partial and "held" or "settled/paid", "created second delivery")
+		worldSave()
+		recover()
+		local o = ledger().orders[id]
+		check((partial and o.attempts[1].confirmedBoot or o.confirmedBoot) == ledger().boot,
+			"matched restart confirms the delivery")
+		T.lastSave = before
+		a = recover()
+		submit(a, id)
+		print("  after rewind", status(id), a.bank, units(a))
+		check(status(id):match("^review/") and a.bank == 2000 and units(a) == 17,
+			"rewound " .. (partial and "held" or "paid") .. " delivery stops without taking or paying")
+	end
+end)
+
 case("different-claimant", function()
 	local id = "sc-00001"
 	local a, b = T.fresh()
