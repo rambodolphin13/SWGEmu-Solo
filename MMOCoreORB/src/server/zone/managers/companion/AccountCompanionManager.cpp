@@ -2055,14 +2055,51 @@ void AccountCompanionManager::handleCompanionCommand(CreatureObject* owner, cons
 		bool call = verb == "call";
 
 		if (!call && (rest.isEmpty() || rest.toLowerCase() == "all")) {
-			int stored = 0;
+			// Store uses the same one-second owner cooldown as Call. Keep the
+			// ordinary radial checks and space out the remaining requests.
+			int requested = 0;
+			const int firstDelay = owner->checkCooldownRecovery("petCallOrStoreCooldown") ? 0 : 1250;
+			Reference<CreatureObject*> player = owner;
+			Reference<ZoneClientSession*> session = owner->getClient();
+			Reference<Zone*> zone = owner->getZone();
 
 			for (int i = 0; i < devices.size(); ++i) {
-				if (callOrStore(owner, devices.get(i), false))
-					++stored;
+				auto device = devices.get(i);
+				if (device->getStatus() != 1)
+					continue;
+				ManagedReference<TangibleObject*> body = device->getControlledObject();
+				if (!isActiveCompanion(owner, device, body)) {
+					// Preserve the device's separate stale-pet repair path.
+					callOrStore(owner, device, false);
+					continue;
+				}
+				uint32 token;
+				{
+					Locker lock(&mutex);
+					int index = supportTokens.find(body->getObjectID());
+					if (index < 0)
+						continue;
+					token = supportTokens.elementAt(index).getValue();
+				}
+				const int delay = firstDelay + 1250 * requested++;
+				if (!delay) {
+					callOrStore(owner, device, false);
+					continue;
+				}
+				Core::getTaskManager()->scheduleTask([player, session, zone, device, body, token]() {
+					Locker lock(player);
+					Locker deviceLock(device, player);
+					auto ghost = player->getPlayerObject();
+					if (session == nullptr || player->getClient() != session || player->getZone() != zone ||
+							ghost == nullptr || !ghost->isOnline() || ghost->isLoggingOut() ||
+							!device->isASubChildOf(player) || !isActiveCompanion(player, device, body) ||
+							!AccountCompanionManager::instance()->isCurrentSupport(body->getObjectID(), token))
+						return;
+					device->handleObjectMenuSelect(player, 59);
+				}, "AccountCompanionStore", delay);
 			}
 
-			if (stored == 0)
+			if (requested == 0)
 				owner->sendSystemMessage("None of your companions is out.");
 
 			return;

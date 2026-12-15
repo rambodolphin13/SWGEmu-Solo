@@ -17,8 +17,11 @@ A zone change or logout ends the queue and cancels its pending outdoor call. A n
 can recall the party again. Finish a trade before calling a companion. Starting a trade
 during the delay skips the call and leaves the trade open. If a companion stays out
 but joins another group or fails to join yours, the server warns you.
-For dismissal use `/companion store <name>` a second apart or repeat `/companion store all`
-if the shared cooldown blocks a store. Check `/companion status` for the active fighting mode.
+Use `/companion store <name>` for one member or `/companion store all` for the group.
+The group command spaces dismissal requests 1.25 seconds apart. Allow about four seconds
+for four members. Stay in the same zone and wait before issuing another pet command.
+Normal combat and cooldown restrictions apply. Check `/companion status` to see who
+is back in the datapad. Storing companions leaves the saved party intact.
 
 ## Storage and deployment
 
