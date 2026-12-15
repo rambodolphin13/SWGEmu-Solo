@@ -146,12 +146,24 @@ function SupplyContracts:adapters()
 			local p = onlinePlayer(cid)
 			return p ~= nil and CreatureObject(p):getBankCredits() + amount <= cfg.maxCredits
 		end,
+		-- World-side lookup for a different supplier after a ledger rollback.
+		-- Only the wallet marker can confirm a payment.
+		payee = function(key)
+			return getQuestStatus("supply/payee/" .. key)
+		end,
 		pay = function(cid, key, marker, amount, stampKey, stampValue)
 			local p = onlinePlayer(cid)
 			if p == nil then
 				return false
 			end
-			return CreatureObject(p):paySupplyContract(key, marker, amount, stampKey, stampValue) == true
+			local index = "supply/payee/" .. key
+			local prior = getQuestStatus(index)
+			if prior and prior ~= cid then return false end
+			-- Reserve before paying. An interrupted reservation can be retried
+			-- by this supplier, but must never authorize a second supplier.
+			setQuestStatus(index, cid)
+			assert(getQuestStatus(index) == cid, "payment index unavailable")
+			return CreatureObject(p):paySupplyContract(key, marker, amount, stampKey, stampValue)
 		end,
 	}
 	return goods, wallet

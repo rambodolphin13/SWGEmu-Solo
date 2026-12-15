@@ -217,6 +217,8 @@ end
 -- The world as BerkeleyDB keeps it: copied only between ticks (§2).
 local function snapshot(w)
 	local s = { players = {}, items = {}, nextOid = w.nextOid }
+	s.quest = {}
+	for k,v in pairs(w.quest or {}) do s.quest[k] = v end
 	for id, p in pairs(w.players) do
 		local r = {}
 		for k, v in pairs(p.receipts) do r[k] = v end
@@ -232,6 +234,8 @@ end
 
 local function restoreWorld(s)
 	local w = newWorld()
+	w.quest = {}
+	for k,v in pairs(s.quest or {}) do w.quest[k] = v end
 	w.nextOid = s.nextOid
 	for id, p in pairs(s.players) do
 		local q = addPlayer(w, id, p.name)
@@ -255,6 +259,11 @@ registerScreenPlay = noop
 createEvent = noop
 LT_LOG, LT_WARNING = 1, 2
 function logLua(_, text) table.insert(T.logs, text) end
+function getQuestStatus(k) return (T.W.quest or {})[k] end
+function setQuestStatus(k,v)
+	T.W.quest = T.W.quest or {}
+	T.W.quest[k] = v
+end
 function readData(k) return T.shared[k] or 0 end
 function readStringData(k) return T.shared[k] or "" end
 function writeData(k, v) T.shared[k] = v end

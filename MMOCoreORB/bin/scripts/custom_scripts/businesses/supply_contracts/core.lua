@@ -224,6 +224,10 @@ local function validateOrder(o, L)
 			a.tag == o.terms.tag and natural(a.units, o.quantity) and a.units > 0, "invalid attempt")
 		local seen = {}
 		validatePlan(o, a.plan, a.units, seen)
+		if a.confirmedBoot ~= nil then
+			assert(a.outcome and natural(a.confirmedBoot, L.boot) and
+				a.confirmedBoot >= a.outcomeBoot, "invalid attempt confirmation")
+		end
 		for oid in pairs(seen) do seenAll[oid] = (seenAll[oid] or 0) + 1 end
 		if a.outcome == nil then
 			assert(i == #o.attempts and (status == "settling" or status == "review"), "unfinished attempt")
@@ -258,6 +262,15 @@ local function validateOrder(o, L)
 		assert(o.takenUnits > 0 and o.takenUnits < o.quantity, "invalid held units")
 	elseif status == "open" or status == "claimed" or status == "settling" then
 		assert(o.takenUnits < o.quantity and (status ~= "open" or o.takenUnits == 0), "invalid units")
+	end
+	if o.confirmedBoot ~= nil then
+		assert(rc and rc.payoutState == "paid" and natural(o.confirmedBoot, L.boot)
+			and o.confirmedBoot >= (rc.paidBoot or rc.boot)
+			and (rc.resolvedBy or o.confirmedBoot > (rc.paidBoot or rc.boot)), "invalid receipt confirmation")
+	end
+	if rc and rc.paidBoot ~= nil then
+		assert(rc.payoutState == "paid" and natural(rc.paidBoot, L.boot) and rc.paidBoot >= rc.boot,
+			"invalid payment boot")
 	end
 	if rc == nil then
 		assert(not (status == "settled") and (o.takenUnits < o.quantity or status == "review"), "missing receipt")
@@ -611,8 +624,9 @@ function SupplyContractsCore:amend(orderId, changes, by)
 			return result(false, "bad_order", "cannot change " .. tostring(k))
 		end
 	end
-	if new.quantity < 1 or new.payout < 1 or new.feeRate < 0 or new.feeRate > 1 or new.qualify.maxConditionDamage < 0
-		or new.deadline <= self.clock.now() then
+	if not natural(new.quantity) or new.quantity < 1 or not natural(new.payout) or new.payout < 1
+		or not (new.feeRate >= 0 and new.feeRate <= 1) or not natural(new.qualify.maxConditionDamage)
+		or not natural(new.deadline) or new.deadline <= self.clock.now() then
 		return result(false, "bad_order", "invalid terms")
 	end
 	local delta = new.payout - o.payout
@@ -1008,6 +1022,10 @@ function SupplyContractsCore:submit(orderId, claimant, requestId)
 	-- [A-14] No new attempt while the claimant's world already holds this order's payment marker. A marker can only
 	-- predate a ledger that recorded its attempt, so the world is ahead of the ledger (the ledger rolled back alone,
 	-- or a mismatched restore: drill M2). Taking goods now would settle against that old marker and pay nothing.
+	local prior = self.wallet.payee(self:payKey(L, o))
+	if prior and prior ~= cid then
+		return self:toReview(L, o, "WORLD_AHEAD", { previousPayee = prior })
+	end
 	local stale = self.wallet.proof(cid, self:payKey(L, o))
 	if stale ~= nil then
 		return self:toReview(L, o, "WORLD_AHEAD", { marker = stale })
@@ -1080,12 +1098,27 @@ function SupplyContractsCore:driveBody(L, o)
 	if not self.goods.exists(cid) then
 		return self:toReview(L, o, "CLAIMANT_GONE", { claimant = cid })
 	end
+	local prior = self.wallet.payee(self:payKey(L, o))
+	if prior and prior ~= cid then
+		return self:toReview(L, o, "WORLD_AHEAD", { previousPayee = prior })
+	end
 	if a.boot == boot then
 		if not self.goods.online(cid) then return waitResult() end
 		local code, states = self:nativePlan(L, o, a, false)
 		return self:applyOutcome(L, o, a, code, states)
 	end
 	-- a later boot: the outcome of this attempt was never saved
+	-- The world save may predate several attempts. Never combine a replayed
+	-- remainder with ledger-only units from an earlier, rolled-back delivery.
+	for i = 1, #o.attempts - 1 do
+		local earlier = o.attempts[i]
+		if attemptUnits(earlier) > 0 then
+			local evidence = self:attemptEvidence(L, o, earlier)
+			if evidence ~= "all" then
+				return self:toReview(L, o, "INCONSISTENT", { attempt = i, proofs = evidence })
+			end
+		end
+	end
 	local expected = marker(o, o.orderId .. "-r1", o.payout - feeFor(o, o.payout, false))
 	local m = self.wallet.proof(cid, self:payKey(L, o))
 	local present, absent, mismatch = self:readProofs(L, o, { a })
@@ -1257,6 +1290,8 @@ end
 -- One compare-and-pay on the wallet record: "paid" | "already" | "owed" (bank full or offline) | "foreign".
 function SupplyContractsCore:payNow(L, o, cid, receiptId, net)
 	local key = self:payKey(L, o)
+	local prior = self.wallet.payee(key)
+	if prior and prior ~= cid then return "foreign" end
 	local want = marker(o, receiptId, net)
 	local m = self.wallet.proof(cid, key)
 	if m == want then return "already" end
@@ -1377,6 +1412,10 @@ function SupplyContractsCore:settleReceipt(L, o)
 	local boot = self:currentBoot(L)
 	local now = self.clock.now()
 	local want = marker(o, rc.receiptId, rc.net)
+	local prior = self.wallet.payee(self:payKey(L, o))
+	if prior and prior ~= cid then
+		return self:toReview(L, o, "FOREIGN_MARKER", { previousPayee = prior })
+	end
 	local m = self.wallet.proof(cid, self:payKey(L, o))
 	local crossBoot = (rc.paidBoot or rc.boot) ~= boot
 	if m == want then

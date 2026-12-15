@@ -9,6 +9,9 @@ local function eq(actual, expected, name)
 end
 local function noop() end
 local shared, objects, now = {}, {}, 1800000000
+local quest = {}
+function getQuestStatus(k) return quest[k] end
+function setQuestStatus(k,v) quest[k] = v end
 os.time = function() return now end
 ScreenPlay = { new = function(_, t) return t end }
 registerScreenPlay, createEvent = noop, noop

@@ -886,3 +886,22 @@ Host power loss (fsync of `ledger.lua` / `terms.log` vs BerkeleyDB), a real torn
 drop inside `debitSupplyPlan` (tolerated: the step is rechecked, never relied on), a real-client trade window open
 during a settlement (covered offline and by the paired race only), the live install guard ([A-13]), and long runs
 with several suppliers.
+
+### 17.7 Recovery follow-up (2026-12-14, sandbox only)
+
+* SWG-045 checks every earlier counted attempt before replaying an interrupted remainder.
+  Missing or conflicting evidence sends the order to review before any new debit.
+* SWG-046 applies the same integer limits at amendment and reload, before appending terms.
+  SWG-026 rejects impossible attempt, payment and receipt confirmation boots.
+* SWG-047 reserves the supplier ID in world quest status under `supply/payee/<ledgerId>/<orderId>/pay`
+  before attempting the wallet write. A different supplier triggers review. Only the wallet receipt
+  proves payment. A reservation alone permits the original supplier to retry.
+
+Use matched world and supply backups. The reservation and wallet are separate records. An older
+world without this index, a lost index or a torn world save can defeat the cross-supplier check.
+The index grows by one key per paid order. Keep those keys as long as older ledgers can be restored.
+
+In `codex-supply7`, a second supplier retained all goods and credits after a ledger-only rewind.
+A controlled world rollback during the second attempt preserved all 11 units and the original bank
+balance. The failed reservation and interrupted wallet tests use simulated objects. Neither drill
+simulates storage failure during a world save.

@@ -338,6 +338,135 @@ case("first-tick", function()
 	eq(units(ana2), 0, "ten melons debited once")
 end)
 
+-- SWG-045 to SWG-047 and SWG-026: interruption, mismatched restore and validation.
+local function recover()
+	T.crash()
+	T.boot()
+	for i = 1, 4 do T.tick() end
+	return T.W.players[11]
+end
+
+case("held-crash", function()
+	local id = "sc-00001"
+	local a, b
+	for _, saved in ipairs({false, true}) do
+		a, b = T.fresh()
+		T.give(a, 3)
+		local seven = T.give(a, 7)
+		T.give(a, 7)
+		T.worldSave()
+		T.W.hooks.changed = function()
+			T.W.hooks.changed = nil
+			T.attach(seven, b.inv)
+		end
+		T.submit(a, id)
+		T.eq(T.status(id), "held", "first attempt held")
+		T.eq(T.counted(id), 3, "held units")
+		if saved then T.worldSave() end
+		local save, dead = SupplyContractsFileStore.save, false
+		SupplyContractsFileStore.save = function(s, l)
+			if dead then error("SIGKILL", 0) end
+			local ok, err = save(s, l)
+			local o = l.orders[id]
+			if o.status == "settling" and #o.attempts == 2 then dead = true; error("SIGKILL", 0) end
+			return ok, err
+		end
+		T.submit(a, id)
+		SupplyContractsFileStore.save = save
+		assert(dead and T.status(id) == "settling")
+		a = recover()
+		if saved then
+			T.check(a.bank == 2000 and T.units(a) == 0, "saved first debit permits replay of seven")
+		else
+			T.check(a.bank == 0 and T.units(a) == 17 and T.status(id):match("^review/"), "missing first debit blocks replay before taking any more")
+		end
+	end
+end)
+
+case("different-claimant", function()
+	local id = "sc-00001"
+	local a, b = T.fresh()
+	local before = {["requests.txt"] = ""}
+	for _, n in ipairs({"ledger.lua", "terms.log", "journal.lua", "requests.txt"}) do
+		local f = io.open(T.STATE..n, "rb")
+		if f then before[n] = f:read("a"); f:close() end
+	end
+	T.give(a, 10); T.give(b, 10)
+	T.submit(a, id); T.worldSave()
+	T.eq(a.bank, 2000, "first supplier paid")
+	T.running = false
+	for n, data in pairs(before) do
+		local f = assert(io.open(T.STATE..n, "wb")); f:write(data); f:close()
+	end
+	T.crash(); a, b = T.W.players[11], T.W.players[12]
+	T.boot(); T.tick(); T.submit(b, id)
+	T.eq(a.bank+b.bank, 2000, "one payment across suppliers after M2")
+	T.check(T.units(b) == 10 and T.status(id) == "review/WORLD_AHEAD", "second supplier keeps stock")
+end)
+
+case("payee-reservation", function()
+	local a = fresh()
+	local _, wallet = SupplyContracts:adapters()
+	local key = "test/sc-00001/pay"
+	local write = setQuestStatus
+	setQuestStatus = function() end
+	local ok = pcall(wallet.pay, "11", key, "receipt", 2000, "stamp", "v2")
+	setQuestStatus = write
+	check(not ok and a.bank == 0, "failed reservation cannot pay")
+	local pay = a.paySupplyContract
+	a.paySupplyContract = function() error("interrupt before payment") end
+	ok = pcall(wallet.pay, "11", key, "receipt", 2000, "stamp", "v2")
+	a.paySupplyContract = pay
+	check(not ok and wallet.payee(key) == "11" and a.bank == 0, "reserved but unpaid")
+	worldSave()
+	crash()
+	boot()
+	check(not wallet.pay("12", key, "other", 2000, "stamp", "v2") and T.W.players[12].bank == 0,
+		"another supplier cannot take the reservation")
+	for i = 1, 2 do
+		check(wallet.pay("11", key, "receipt", 2000, "stamp", "v2") and T.W.players[11].bank == 2000,
+			"original supplier can retry without a duplicate")
+	end
+end)
+
+case("amend-bounds", function()
+	local id = "sc-00001"
+	T.fresh()
+	local f = assert(io.open(T.STATE.."requests.txt", "a"))
+	f:write("kit-1234|amend|sc-00001|0|quantity=2000000001\n"); f:close()
+	T.tick()
+	T.boot()
+	T.check(T.running and T.tick(), "worker survives out-of-range amendment and restart")
+	for _, key in ipairs({"quantity", "maxConditionDamage", "deadline"}) do
+		T.fresh()
+		local e = SupplyContracts:engine()
+		local function terms()
+			local file = assert(io.open(T.STATE.."terms.log", "rb"))
+			local text = file:read("a"); file:close(); return text
+		end
+		local old = terms()
+		T.check(not e:amend(id, {[key] = 2000000001}, "test").ok and terms() == old, key.." overflow leaves terms unchanged")
+		T.check(e:amend(id, {[key] = 2000000000}, "test").ok and e:load().orders[id].terms.v == 2, key.." at limit reloads")
+	end
+end)
+
+case("confirmation", function()
+	local id = "sc-00001"
+	for _, edit in ipairs({
+		{"invalid receipt confirmation", function(o, n) o.confirmedBoot = n end},
+		{"invalid attempt confirmation", function(o, n) o.attempts[1].confirmedBoot = n end},
+		{"invalid payment boot", function(o, n) o.receipt.paidBoot = n end},
+	}) do
+		local a = fresh()
+		give(a, 10)
+		worldSave()
+		submit(a, id)
+		editLedger(function(L) edit[2](L.orders[id], L.boot + 100) end)
+		recover()
+		check(not T.running and table.concat(T.logs, " "):find(edit[1], 1, true), "worker refuses " .. edit[1])
+	end
+end)
+
 -- Run --------------------------------------------------------------------------------------------------------
 
 for _, c in ipairs(cases) do
