@@ -51,8 +51,8 @@ static inline bool otherCompanionTank(CreatureObject* victim) {
 /*
  * Picks the companion's target, like a player in the group would:
  *   1. the target of an attack command, while it lasts
- *   2. for a tank, an enemy targeting the group member with the lowest health fraction
- *   3. the owner's own target, when the owner is fighting it (assist)
+ *   2. for a tank, an enemy attacking its assigned guard target
+ *   3. control adds and party protection, then the personality's preferred assist
  *   4. whatever the owner is fighting (protect)
  *   5. whatever a group member near the owner is fighting, the weakest first (defend the group)
  *   6. whatever is attacking the companion itself
@@ -115,8 +115,12 @@ public:
 		auto kit = AccountCompanionManager::instance()->getKit(agent->getObjectID());
 		const int role = CompanionCombat::effectiveRole(settings, kit, agent->hasRangedWeapon());
 		const bool tank = role == CompanionSettings::TANK;
+		const bool protective = settings.personality == CompanionSettings::PROTECTIVE;
+		const bool independent = CompanionCombat::preferWeakest(settings);
 		const bool control = CompanionCombat::controlAdds(settings, role, kit.has(CompanionAbilities::CONTROL) &&
 			agent->checkCooldownRecovery("companion_control") && agent->getCommandQueueSize() == 0);
+		const bool checkIncoming = tank || control || protective;
+		const bool scanParty = checkIncoming || independent || kit.has(CompanionAbilities::AREA_ATTACK);
 
 		auto canFight = [&](SceneObject* object) {
 			if (!isEnemy(agent, owner, object, reach))
@@ -180,7 +184,7 @@ public:
 			}
 
 			addDefenders(owner, candidates);
-			if (tank || control)
+			if (checkIncoming)
 				owner->getThreatMap()->copyActiveThreatsTo(incoming);
 		}
 
@@ -190,14 +194,14 @@ public:
 		for (int i = 0; i < candidates.size(); ++i) {
 			if (canFight(candidates.get(i))) {
 				assist = candidates.get(i);
-				if (!tank && !control && !kit.has(CompanionAbilities::AREA_ATTACK))
+				if (!scanParty)
 					return choose(agent, assist);
 				break;
 			}
 		}
 
-		// The group: collect outgoing targets and, for tanks, incoming threats.
-		if (!tank && !control && !kit.has(CompanionAbilities::AREA_ATTACK))
+		// The group: collect outgoing targets and current incoming threats.
+		if (!scanParty)
 			candidates.removeAll();
 
 		ManagedReference<GroupObject*> group = owner->getGroup();
@@ -226,7 +230,7 @@ public:
 
 				if (member->isInCombat())
 					addDefenders(member, candidates);
-				if (tank || control)
+				if (checkIncoming)
 					member->getThreatMap()->copyActiveThreatsTo(incoming);
 			}
 		}
@@ -244,6 +248,7 @@ public:
 		ManagedReference<SceneObject*> weakest;
 		ManagedReference<SceneObject*> threat;
 		ManagedReference<SceneObject*> add;
+		bool guarding = false;
 		float priority = 2.f;
 		float weakestShare = 3.f;
 
@@ -260,36 +265,46 @@ public:
 					creo->isInRange(agent, 24.f) && agent->checkLineOfSight(creo))
 				add = candidate;
 			float share = creo->getMaxHAM(CreatureAttribute::HEALTH) > 0 ? (float) creo->getHAM(CreatureAttribute::HEALTH) / creo->getMaxHAM(CreatureAttribute::HEALTH) : 1.f;
-
-			if (tank && creo->isAiAgent() && creo->asAiAgent()->isTauntable()) {
-				auto victim = companionVictim(creo);
-				if (victim != nullptr && victim != agent && victim->isCreatureObject()) {
-					auto ally = victim->asCreatureObject();
-					if ((ally == owner || (group != nullptr && ally->getGroup() == group)) &&
-							ally->getZone() == owner->getZone() && ally->isInRange(owner, reach) &&
-							!ally->isDead() && !ally->isIncapacitated()) {
-						float score = CompanionCombat::protectionPriority(ally->getHAM(CreatureAttribute::HEALTH),
-							ally->getMaxHAM(CreatureAttribute::HEALTH), ally == owner, otherCompanionTank(ally));
-						if (score < priority) {
-							priority = score;
-							threat = candidate;
-						}
-					}
-				}
-			}
-
 			if (i < outgoingCount && share < weakestShare) {
 				weakestShare = share;
 				weakest = candidate;
 			}
+
+			if ((!tank && !protective) || !creo->isAiAgent() || !creo->isInCombat())
+				continue;
+			auto victim = companionVictim(creo);
+			if (victim == nullptr || victim == agent || !victim->isCreatureObject())
+				continue;
+			auto ally = victim->asCreatureObject();
+			if ((ally != owner && (group == nullptr || ally->getGroup() != group)) ||
+					ally->getZone() != owner->getZone() || !ally->isInRange(owner, reach) ||
+					ally->isDead() || ally->isIncapacitated())
+				continue;
+
+			// Only match the assigned ID against a live and nearby party victim.
+			// Stored or departed companions fall back to party protection.
+			const bool guarded = tank && settings.guardID != 0 && ally->getObjectID() == settings.guardID;
+			if (!guarded && !protective && !creo->asAiAgent()->isTauntable())
+				continue;
+			const float score = CompanionCombat::protectionPriority(ally->getHAM(CreatureAttribute::HEALTH),
+				ally->getMaxHAM(CreatureAttribute::HEALTH), ally == owner, otherCompanionTank(ally), guarded, protective);
+			if (score < priority) {
+				priority = score;
+				threat = candidate;
+				guarding = guarded;
+			}
 		}
 
+		if (guarding)
+			return choose(agent, threat);
 		if (add != nullptr) {
 			agent->writeBlackboard("companionControlAdd", add->getObjectID());
 			return choose(agent, add);
 		}
 		if (threat != nullptr)
 			return choose(agent, threat);
+		if (independent && weakest != nullptr)
+			return choose(agent, weakest);
 		if (assist != nullptr)
 			return choose(agent, assist);
 		if (weakest != nullptr)
@@ -376,12 +391,11 @@ private:
  * The companion's next move, like a player with its character's abilities would choose it:
  *   1. a tank (knows taunt) taunts an enemy that is fighting someone else
  *   2. control (intimidate, warcry) now and then
- *   3. a special, on about half the swings, if it can pay for it and still keep a reserve
+ *   3. a special at the personality's frequency, if it can still keep a reserve
  *   4. otherwise a plain attack while action and mind recover
  * Specials cost what they cost a player (CombatManager::applySpecialAttackCost).
  */
 class SelectCompanionAttack : public Behavior {
-	static const int RESERVE_PERCENT = 25;
 	static const int TAUNT_COOLDOWN_MS = 8000;
 	static const int CONTROL_COOLDOWN_MS = 15000;
 
@@ -409,6 +423,7 @@ public:
 
 		const int role = CompanionCombat::effectiveRole(settings, kit, agent->hasRangedWeapon());
 		const bool tank = role == CompanionSettings::TANK;
+		const int reserve = CompanionCombat::reservePercent(settings);
 		const bool focused = agent->peekBlackboard("companionFocus") &&
 			agent->readBlackboard("companionFocus").get<uint64>() == target->getObjectID();
 		if (!focused && target->hasAttackDelay())
@@ -418,7 +433,7 @@ public:
 			if (!settings.crowdControl || !kit.has(CompanionAbilities::CONTROL) ||
 					!agent->checkCooldownRecovery("companion_control") || !agent->checkLineOfSight(target))
 				return false;
-			if (!pick(agent, objectController, kit.get(CompanionAbilities::CONTROL), target, true))
+			if (!pick(agent, objectController, kit.get(CompanionAbilities::CONTROL), target, reserve, true))
 				return false;
 			agent->updateCooldownTimer("companion_control", CONTROL_COOLDOWN_MS);
 			return true;
@@ -444,7 +459,7 @@ public:
 			Vector<String> specials;
 			for (int i = 0; i < attackMap->size(); ++i)
 				specials.add(attackMap->getCommand(i));
-			return pick(agent, objectController, specials, target);
+			return pick(agent, objectController, specials, target, reserve);
 		};
 		const bool damageFirst = settings.priority == CompanionSettings::DAMAGE_FIRST;
 		if (damageFirst && useDamage())
@@ -454,7 +469,7 @@ public:
 				target->isAiAgent() && target->asAiAgent()->isTauntable() && agent->checkLineOfSight(target)) {
 			auto victim = companionVictim(target);
 			if (victim != agent && !(victim != nullptr && victim->isCreatureObject() && otherCompanionTank(victim->asCreatureObject())) &&
-					pick(agent, objectController, kit.get(CompanionAbilities::THREAT), target)) {
+					pick(agent, objectController, kit.get(CompanionAbilities::THREAT), target, reserve)) {
 				agent->updateCooldownTimer("companion_taunt", TAUNT_COOLDOWN_MS);
 				return SUCCESS;
 			}
@@ -466,7 +481,7 @@ public:
 			return SUCCESS;
 		if (!controlFirst && (tank || role == CompanionSettings::CONTROL) && useControl())
 			return SUCCESS;
-		if (!damageFirst && !threatFirst && System::random(1) == 0 && useDamage())
+		if (!damageFirst && !threatFirst && CompanionCombat::tryDamageSpecial(settings, System::random(1) == 0) && useDamage())
 			return SUCCESS;
 
 		// 4. a plain attack
@@ -475,7 +490,7 @@ public:
 
 private:
 	// Chooses one of the commands, starting at a random one, that the companion can pay for.
-	static bool pick(AiAgent* agent, ObjectController* objectController, const Vector<String>& commands, CreatureObject* target, bool control = false) {
+	static bool pick(AiAgent* agent, ObjectController* objectController, const Vector<String>& commands, CreatureObject* target, int reserve, bool control = false) {
 		if (objectController == nullptr || commands.size() == 0)
 			return false;
 
@@ -485,7 +500,7 @@ private:
 			const String& name = commands.get((start + i) % commands.size());
 			const CombatQueueCommand* command = dynamic_cast<const CombatQueueCommand*>(objectController->getQueueCommand(name));
 
-			if (command == nullptr || !canAfford(agent, command) ||
+			if (command == nullptr || !canAfford(agent, command, reserve) ||
 					(command->getRange() > 0 && !target->isInRange(agent, command->getRange())) ||
 					(agent->peekBlackboard("companionAvoidArea") && (command->isAreaAction() || command->isConeAction())) ||
 					(control && !agent->validateStateAttack(target, name.hashCode())))
@@ -498,7 +513,7 @@ private:
 		return false;
 	}
 
-	static bool canAfford(AiAgent* agent, const CombatQueueCommand* command) {
+	static bool canAfford(AiAgent* agent, const CombatQueueCommand* command, int reserve) {
 		ManagedReference<WeaponObject*> weapon = agent->getWeapon();
 
 		if (weapon == nullptr || !(command->getWeaponType() & weapon->getWeaponBitmask()))
@@ -508,14 +523,16 @@ private:
 		float action = agent->calculateCostAdjustment(CreatureAttribute::QUICKNESS, weapon->getActionAttackCost() * command->getActionCostMultiplier());
 		float mind = agent->calculateCostAdjustment(CreatureAttribute::FOCUS, weapon->getMindAttackCost() * command->getMindCostMultiplier());
 
-		return keepsReserve(agent, CreatureAttribute::HEALTH, health) && keepsReserve(agent, CreatureAttribute::ACTION, action) && keepsReserve(agent, CreatureAttribute::MIND, mind);
+		return keepsReserve(agent, CreatureAttribute::HEALTH, health, reserve) &&
+			keepsReserve(agent, CreatureAttribute::ACTION, action, reserve) &&
+			keepsReserve(agent, CreatureAttribute::MIND, mind, reserve);
 	}
 
-	static bool keepsReserve(AiAgent* agent, uint8 pool, float cost) {
+	static bool keepsReserve(AiAgent* agent, uint8 pool, float cost, int reserve) {
 		if (cost <= 0)
 			return true;
 
-		return agent->getHAM(pool) - cost >= agent->getMaxHAM(pool) * RESERVE_PERCENT / 100;
+		return agent->getHAM(pool) - cost >= agent->getMaxHAM(pool) * reserve / 100;
 	}
 };
 

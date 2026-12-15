@@ -7,6 +7,7 @@
 
 #include "server/zone/managers/player/PlayerManager.h"
 #include "server/zone/managers/companion/CompanionSummon.h"
+#include "server/zone/managers/companion/CompanionCrew.h"
 #include <utility>
 #include <mutex>
 
@@ -2119,6 +2120,7 @@ void PlayerManagerImplementation::disseminateExperience(TangibleObject* destruct
 				companionXpGained += awardExperience(companionCharacter, "combat_general", companionCombatXp, false, 0.1f);
 
 				if (companionOwner != nullptr && companionXpGained > 0) {
+					CompanionCrew::gain(companionCharacter, companionOwner->getObjectID(), 1);
 					companionOwner->sendSystemMessage(companionCharacter->getFirstName() + " earned " + String::valueOf(companionXpGained) + " experience.");
 				}
 

@@ -1,5 +1,7 @@
 # Managing a ground party
 
+See [Your ground crew](CREW.md) for readiness, guard and patient assignments, saved gear, automatic resupply, personalities, trust and the mission board.
+
 Open **Party dashboard** from `/companion`, or enter `/companion dashboard <name>` to start on a particular member. Select a name to inspect it. **Refresh** updates the snapshot, **Manage** opens that companion's panel, and **All companions** returns to the roster.
 
 The list shows who is out, stored or away on assignment. Select an active companion for Health, Action and Mind percentages. The detail view also shows the current role, priority, usable medicine, equipped gear, available skill points, Medical XP and the largest other tracked ground XP pool. For all eligible lessons, use [Progress and training](GROUND-ROLES.md#train-a-companion).

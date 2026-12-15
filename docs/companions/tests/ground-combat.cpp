@@ -8,8 +8,9 @@
 struct Preferences {
 	enum Role { AUTO, TANK, RANGED, MELEE, SUPPORT, CONTROL };
 	enum Priority { BALANCED, DAMAGE_FIRST, CONTROL_FIRST, THREAT_FIRST };
-	int role = AUTO, priority = BALANCED;
-	bool tank = true, heal = true, crowdControl = true;
+	enum Personality { STANDARD, CAUTIOUS, AGGRESSIVE_STYLE, PROTECTIVE, INDEPENDENT };
+	int role = AUTO, priority = BALANCED, personality = STANDARD;
+	bool tank = true, heal = true, crowdControl = true, specials = true;
 };
 
 struct Abilities {
@@ -52,6 +53,28 @@ int main() {
 	assert(protectionPriority(1, 100, false, true) == 2.f);       // leave a second tank alone
 	assert(protectionPriority(0, 100, false, false) == 2.f);
 	assert(protectionPriority(1, 0, true, false) == 2.f);
+
+	const float guardedOwner = protectionPriority(1000, 1000, true, false, true);
+	const float hurtAlly = protectionPriority(1, 1000, false, false);
+	assert(guardedOwner < hurtAlly);
+	assert(hurtAlly < owner);
+	assert(protectionPriority(0, 1000, true, false, true) == 2.f);
+	assert(protectionPriority(1000, 1000, false, true, true) < owner);
+	const float protectiveOwner = protectionPriority(1000, 1000, true, false, false, true);
+	assert(protectiveOwner < hurtAlly);
+	assert(protectionPriority(1000, 1000, false, false, true, true) < protectiveOwner);
+	assert(protectionPriority(1000, 1000, false, true, false, true) == 2.f);
+	assert(reservePercent(p) == 25);
+	assert(!preferWeakest(p));
+	assert(!tryDamageSpecial(p, false) && tryDamageSpecial(p, true));
+	p.personality = Preferences::CAUTIOUS;
+	assert(reservePercent(p) == 45);
+	p.personality = Preferences::AGGRESSIVE_STYLE;
+	assert(tryDamageSpecial(p, false));
+	p.specials = false;
+	assert(!tryDamageSpecial(p, true));
+	p.personality = Preferences::INDEPENDENT;
+	assert(preferWeakest(p));
 
 	assert(firingDistance(6, 8) == 0.f);
 	assert(firingDistance(32, 64) == 16.f);

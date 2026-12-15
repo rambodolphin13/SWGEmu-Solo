@@ -12,6 +12,12 @@ class CompanionSettings {
 public:
 	enum Role { AUTO, TANK, RANGED, MELEE, SUPPORT, CONTROL, ROLE_COUNT };
 	enum Priority { BALANCED, DAMAGE_FIRST, CONTROL_FIRST, THREAT_FIRST, PRIORITY_COUNT };
+	enum Personality { STANDARD, CAUTIOUS, AGGRESSIVE_STYLE, PROTECTIVE, INDEPENDENT, PERSONALITY_COUNT };
+
+	static String personalityName(int value) {
+		static const char* const names[] = { "Standard", "Cautious", "Aggressive", "Protective", "Independent" };
+		return names[value >= 0 && value < PERSONALITY_COUNT ? value : STANDARD];
+	}
 
 	static String roleName(int value) {
 		static const char* const names[] = { "Auto", "Tank", "Ranged", "Melee", "Support", "Control" };
@@ -25,6 +31,11 @@ public:
 
 	int role = AUTO;
 	int priority = BALANCED;
+	int personality = STANDARD;
+	int reserve = 0;
+	int restock = 0;
+	uint64 guardID = 0; // Active body IDs, valid for this outing only.
+	uint64 patientID = 0;
 	bool crowdControl = true;
 	bool wounds = false;
 	int buffMask = 0; // One bit per selected physical CreatureAttribute, personal to the Doctor.

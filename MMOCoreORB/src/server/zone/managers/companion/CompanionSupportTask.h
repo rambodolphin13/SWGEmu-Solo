@@ -23,6 +23,9 @@
 #include "server/zone/objects/group/GroupObject.h"
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/objects/player/PlayerObject.h"
+#include "server/zone/objects/scene/SessionFacadeType.h"
+#include "server/zone/objects/scene/variables/ContainerPermissions.h"
+#include "server/zone/managers/companion/CompanionCrew.h"
 #include "server/zone/objects/player/sui/SuiWindowType.h"
 #include "server/zone/objects/tangible/pharmaceutical/StimPack.h"
 #include "server/zone/objects/tangible/pharmaceutical/CurePack.h"
@@ -116,8 +119,11 @@ public:
 
 			bool helped = false;
 
-			if (character != nullptr && settings.heal)
+			if (character != nullptr && settings.heal) {
 				helped = support(pet, owner, character, kit);
+				if (settings.restock && kit.knows("healDamage"))
+					resupply(pet, owner, character, settings.restock);
+			}
 
 			// Resting off: treat it as always busy, so it gets up and never sits
 			rest(pet, owner, helped || !settings.rest);
@@ -237,7 +243,10 @@ private:
 		if (!pharma->isStimPack() || pharma->isRangedStimPack() || pharma->isPetStimPack() || pharma->isDroidRepairKit())
 			return false;
 
-		auto attributes = cast<StimPack*>(pharma)->getAttributes();
+		auto stim = cast<StimPack*>(pharma);
+		if (stim->getEffectiveness() <= 0)
+			return false;
+		auto attributes = stim->getAttributes();
 		return ((pools & HEALTH_POOL) && attributes.contains(CreatureAttribute::HEALTH))
 			|| ((pools & ACTION_POOL) && attributes.contains(CreatureAttribute::ACTION));
 	}
@@ -281,6 +290,33 @@ private:
 	}
 
 public:
+	// Caller holds the character lock. Only usable, directly carried doses
+	// count toward readiness, emergency reserves or a resupply target.
+	static int64 usableStimDoses(CreatureObject* character) {
+		return character != nullptr ? doses(character, isStim) : 0;
+	}
+
+	// As for usableStimDoses, the caller locks the stored character.
+	static String missingDoctorPacks(CreatureObject* character, const CompanionSettings& settings) {
+		String missing;
+		if (character == nullptr)
+			return missing;
+		if (settings.wounds) {
+			bool stocked = false;
+			for (int attr = 0; attr < CreatureAttribute::MIND && !stocked; ++attr)
+				stocked = doses(character, isWoundMedicine, attr) > 0;
+			if (!stocked)
+				missing = "No wound packs";
+		}
+		for (int attr = 0; attr < CreatureAttribute::MIND; ++attr) {
+			if ((settings.buffMask & (1 << attr)) && doses(character, isEnhancement, attr) == 0) {
+				missing += missing.isEmpty() ? "No " : ", no ";
+				missing += CreatureAttribute::getName(attr, true) + " buff packs";
+			}
+		}
+		return missing;
+	}
+
 	// Show the exact packs needed for the enabled treatments, including
 	// a zero when a selected enhancement needs resupplying.
 	static String describeDoctorCare(CreatureObject* character, const CompanionSettings& settings) {
@@ -307,7 +343,7 @@ public:
 	static String describeMedicine(CreatureObject* character, const CompanionAbilities& kit, bool healing) {
 		String supplies;
 		if (kit.knows("healDamage"))
-			supplies += " | Stims " + String::valueOf(doses(character, isStim));
+			supplies += " | Stims " + String::valueOf(usableStimDoses(character));
 		if (kit.knows("tendDamage"))
 			supplies += " | Tend Damage";
 		if (kit.knows("firstAid") || kit.knows("stopBleeding"))
@@ -357,6 +393,7 @@ private:
 			if (siteOwner != nullptr)
 				siteOwner->unlock();
 		}
+		bool locked() const { return held != nullptr; }
 		bool usable() const {
 			return held != nullptr && held->getUseCount() > 0 && character->getInventory() != nullptr
 				&& held->getParent().get() == character->getInventory()
@@ -375,7 +412,85 @@ private:
 		}
 	};
 
-	static void awardMedicalXp(CreatureObject* character, AiAgent* pet, int amount) {
+	static bool transferableStim(CreatureObject* owner, SceneObject* inventory, PharmaceuticalObject* pack) {
+		return pack != nullptr && pack->getParent().get() == inventory && pack->isASubChildOf(owner)
+			&& isStim(pack, HEALTH_POOL | ACTION_POOL) && !pack->isNoTrade() && !pack->isForceNoTrade()
+			&& pack->getContainerObjectsSize() == 0 && pack->checkContainerPermission(owner, ContainerPermissions::MOVECONTAINER);
+	}
+
+	// Move at most one whole pack per pass. The initial count only avoids
+	// searching the owner's inventory when the medic is already stocked.
+	void resupply(AiAgent* pet, CreatureObject* owner, CreatureObject* character, int target) {
+		if ((target != 2 && target != 5 && target != 10) || character == owner
+				|| pet->isInCombat() || owner->isInCombat() || !inReach(pet, owner, 7.f))
+			return;
+
+		int64 needed;
+		int skill;
+		{
+			Locker clock(character);
+			needed = target - usableStimDoses(character);
+			skill = character->getSkillMod("healing_ability");
+		}
+		if (needed <= 0)
+			return;
+
+		Locker plock(pet);
+		Locker olock(owner, pet);
+		auto manager = AccountCompanionManager::instance();
+		auto device = deviceRef.get();
+		auto player = owner->getPlayerObject();
+		auto source = owner->getInventory();
+		auto datapad = owner->getDatapad();
+		if (!manager->isEnabled() || player == nullptr || !player->isOnline() || player->isLoggingOut()
+				|| owner->isDead() || owner->isIncapacitated() || owner->isInCombat() || owner->containsActiveSession(SessionFacadeType::TRADE)
+				|| pet->isDead() || pet->isIncapacitated() || pet->isInCombat() || !inReach(pet, owner, 7.f)
+				|| pet->getParentID() != owner->getParentID() || pet->getLinkedCreature().get() != owner
+				|| device == nullptr || datapad == nullptr || device->getParent().get() != datapad || !device->isAccountCompanion()
+				|| device->getStatus() != 1 || device->getControlledObject() != pet || device->getCompanionCharacterID() != character->getObjectID()
+				|| !manager->isCurrentSupport(pet->getObjectID(), token) || !manager->isCompanionOut(character->getObjectID())
+				|| source == nullptr || !source->checkContainerPermission(owner, ContainerPermissions::MOVEOUT)
+				|| !CollisionManager::checkLineOfSight(pet, owner))
+			return;
+
+		// Prefer the largest eligible pack that fits. Never split stacks,
+		// open nested containers or take a no-trade item.
+		ManagedReference<PharmaceuticalObject*> pack;
+		for (int i = 0; i < source->getContainerObjectsSize(); ++i) {
+			auto item = usablePack(source->getContainerObject(i), skill);
+			if (item == nullptr || item->getUseCount() > needed || (pack != nullptr && item->getUseCount() <= pack->getUseCount())
+					|| !transferableStim(owner, source, item))
+				continue;
+			pack = item;
+		}
+		if (pack == nullptr)
+			return;
+
+		MedicineLock medicine(character, pack);
+		if (!medicine.locked())
+			return;
+		auto alt = character->getPlayerObject();
+		auto destination = character->getInventory();
+		const auto settings = manager->getSettings(pet->getObjectID());
+		if (!settings.heal || settings.restock != target || !manager->getKit(pet->getObjectID()).knows("healDamage")
+				|| alt == nullptr || alt->getAccountID() != player->getAccountID() || !alt->isOffline() || character->getZone() != nullptr
+				|| character->containsActiveSession(SessionFacadeType::TRADE) || destination == nullptr || destination == source
+				|| !destination->checkContainerPermission(character, ContainerPermissions::MOVEIN)
+				|| !usablePack(pack, character->getSkillMod("healing_ability")) || !transferableStim(owner, source, pack))
+			return;
+
+		const int64 count = usableStimDoses(character);
+		const int charges = pack->getUseCount();
+		String why;
+		if (count + charges > target || destination->canAddObject(pack, -1, why) != 0 || !destination->transferObject(pack, -1, false))
+			return;
+		pack->sendDestroyTo(owner);
+		owner->sendSystemMessage(character->getFirstName() + " resupplied from your inventory: " + pack->getDisplayedName()
+			+ " (" + String::valueOf(charges) + (charges == 1 ? " dose). Stims " : " doses). Stims ")
+			+ String::valueOf(count + charges) + "/" + String::valueOf(target) + ".");
+	}
+
+	static void awardMedicalXp(CreatureObject* character, AiAgent* pet, CreatureObject* patient, int amount) {
 		if (amount <= 0)
 			return;
 
@@ -385,7 +500,10 @@ private:
 			return;
 
 		Locker clock(character); // callers released the pet first: plain lock, see findPack
-		zoneServer->getPlayerManager()->awardExperience(character, "medical", amount, false);
+		const int gained = zoneServer->getPlayerManager()->awardExperience(character, "medical", amount, false);
+		auto owner = pet->getLinkedCreature().get();
+		if (gained > 0 && patient != pet && owner != nullptr)
+			CompanionCrew::gain(character, owner->getObjectID(), 1);
 	}
 
 	// --- the brain ---
@@ -438,7 +556,15 @@ private:
 				if (injury.pools != 0)
 					injuries.push_back(injury);
 			}
-			std::stable_sort(injuries.begin(), injuries.end(), [](const Injury& a, const Injury& b) {
+			const auto preferred = AccountCompanionManager::instance()->getSettings(pet->getObjectID()).patientID;
+			std::stable_sort(injuries.begin(), injuries.end(), [preferred](const Injury& a, const Injury& b) {
+				// Incaps and critical injuries always sort by clinical need.
+				if (preferred && !a.urgent() && !b.urgent()) {
+					const bool first = a.patient->getObjectID() == preferred;
+					const bool second = b.patient->getObjectID() == preferred;
+					if (first != second)
+						return first;
+				}
 				return a.severity > b.severity;
 			});
 			for (const auto& injury : injuries) {
@@ -578,7 +704,7 @@ private:
 			patient->playEffect(enhance ? "clienteffect/healing_healenhance.cef" : "clienteffect/healing_healwound.cef", "");
 		}
 
-		awardMedicalXp(character, pet, (int)round(amount * 2.5f));
+		awardMedicalXp(character, pet, patient, (int)round(amount * 2.5f));
 		const String attribute = CreatureAttribute::getName(attr, true);
 		if (enhance) {
 			owner->sendSystemMessage(pet->getDisplayedName() + " enhances your " + attribute + " by " + String::valueOf(amount) + ".");
@@ -638,7 +764,7 @@ private:
 				depleted = medicine.consume(isRevive);
 			}
 
-			awardMedicalXp(character, pet, 250);
+			awardMedicalXp(character, pet, patient, 250);
 
 			tell(pet, owner, patient, pet->getDisplayedName() + " revives you.", pet->getDisplayedName() + " revives " + patient->getDisplayedName() + ".");
 			if (depleted)
@@ -749,25 +875,31 @@ private:
 
 		int healed = 0;
 		bool depleted = false;
+		bool useStim = stim != nullptr;
 		{
-			int mindCost = stim != nullptr ? HEAL_MIND_COST : TEND_MIND_COST;
 			Locker plock(pet);
 			Locker tlock(target, pet);
 			MedicineLock medicine(character, stim);
-			if (!canTreat(pet, owner, character, target, RANGE, mindCost))
-				return false;
-
 			// A second medic can finish the job between assessment and this lock.
 			// Retry the next patient if the original need or medicine disappeared.
 			const auto current = assess(target, threshold);
 			if (current.pools == 0 || (injury.urgent() && !current.urgent()))
 				return false;
 
-			int power;
-			bool health = true, action = true;
-			if (stim != nullptr) {
+			if (useStim) {
 				if (!medicine.usable() || !isStim(stim, current.pools))
 					return false;
+				const int reserve = AccountCompanionManager::instance()->getSettings(pet->getObjectID()).reserve;
+				if (!current.urgent() && reserve > 0 && usableStimDoses(character) <= reserve)
+					useStim = false;
+			}
+			const int mindCost = useStim ? HEAL_MIND_COST : TEND_MIND_COST;
+			if ((!useStim && !kit.knows("tendDamage")) || !canTreat(pet, owner, character, target, RANGE, mindCost))
+				return false;
+
+			int power;
+			bool health = true, action = true;
+			if (useStim) {
 				power = stim->calculatePower(pet, target);
 				auto attributes = stim->getAttributes();
 				health = attributes.contains(CreatureAttribute::HEALTH);
@@ -789,13 +921,13 @@ private:
 			payMind(pet, mindCost);
 			pet->doAnimation(target == pet ? "heal_self" : "heal_other");
 			pet->updateCooldownTimer("companion_heal", HEAL_DELAY_MS);
-			if (stim != nullptr)
+			if (useStim)
 				depleted = medicine.consume(isStim);
 		}
 
-		awardMedicalXp(character, pet, healed);
+		awardMedicalXp(character, pet, target, healed);
 
-		String how = stim != nullptr ? " heals " : " tends ";
+		String how = useStim ? " heals " : " tends ";
 		tell(pet, owner, target, pet->getDisplayedName() + how + "you for " + String::valueOf(healed) + ".", pet->getDisplayedName() + how + target->getDisplayedName() + " for " + String::valueOf(healed) + ".");
 		if (depleted)
 			owner->sendSystemMessage(pet->getDisplayedName() + " is out of stimpacks." + (kit.knows("tendDamage") ? " Tend Damage is still available." : ""));

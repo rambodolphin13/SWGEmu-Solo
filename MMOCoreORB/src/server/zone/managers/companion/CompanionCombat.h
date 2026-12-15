@@ -39,11 +39,35 @@ namespace CompanionCombat {
 		}
 	}
 
-	// Lower is more urgent. Keep a stable target on ties unless the owner is in danger.
-	inline float protectionPriority(int health, int maximum, bool owner, bool otherTank) {
-		if (otherTank || health <= 0 || maximum <= 0)
+	// Lower is more urgent. Only rank a guard after checking the attacker's
+	// current victim, party membership, range and eligibility in the target tree.
+	inline float protectionPriority(int health, int maximum, bool owner, bool otherTank,
+			bool guarded = false, bool protective = false) {
+		// Explicitly guarding another tank permits assisting it. The attack
+		// selector still never taunts an enemy off a fellow tank.
+		if ((otherTank && !guarded) || health <= 0 || maximum <= 0)
 			return 2.f;
-		return std::min(1.f, float(health) / maximum) - (owner ? 0.001f : 0.f);
+		const float fraction = std::min(1.f, float(health) / maximum);
+		if (guarded)
+			return fraction - 4.f;
+		if (protective && owner)
+			return fraction - 2.f;
+		return fraction - (owner ? 0.001f : 0.f);
+	}
+
+	template<class Settings>
+	inline int reservePercent(const Settings& s) {
+		return s.personality == Settings::CAUTIOUS ? 45 : 25;
+	}
+
+	template<class Settings>
+	inline bool tryDamageSpecial(const Settings& s, bool roll) {
+		return s.specials && (s.personality == Settings::AGGRESSIVE_STYLE || roll);
+	}
+
+	template<class Settings>
+	inline bool preferWeakest(const Settings& s) {
+		return s.personality == Settings::INDEPENDENT;
 	}
 
 	// Use the actual weapon range, leaving some margin for a moving opponent.

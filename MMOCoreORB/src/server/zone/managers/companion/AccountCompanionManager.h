@@ -247,6 +247,11 @@ private:
 	bool canSendOnTask(CreatureObject* owner, PetControlDevice* device, CreatureObject* character);
 
 	void sendTaskKindMenu(CreatureObject* owner, PetControlDevice* device);
+	void showReadiness(CreatureObject* owner, PetControlDevice* selected);
+	void assignAlly(CreatureObject* owner, PetControlDevice* device, bool guard, const String& ally, uint64 targetID);
+	void showBond(CreatureObject* owner, PetControlDevice* device, bool talk);
+	void manageLoadout(CreatureObject* owner, PetControlDevice* device, const String& request);
+	void refreshPreferences(uint64 standInID, const CompanionSettings& settings);
 	void sendSurveyClassMenu(CreatureObject* owner, PetControlDevice* device);
 	void sendSurveySpawnMenu(CreatureObject* owner, PetControlDevice* device, int surveyType);
 	void sendTaskLengthMenu(CreatureObject* owner, PetControlDevice* device, const String& kind, const String& spawnName);
@@ -282,7 +287,7 @@ private:
 	void showBehavior(CreatureObject* owner, PetControlDevice* device);
 	void changeBehavior(CreatureObject* owner, PetControlDevice* device, uint64 row);
 	// Pre: character locked.
-	CompanionSettings readSettings(CreatureObject* character);
+	CompanionSettings readSettings(CreatureObject* character, uint64 leader = 0);
 	void training(CreatureObject* owner, PetControlDevice* device, int stage = 0, uint64 choice = 0,
 			const String& characterID = "", const String& lessonQuote = "");
 	void cacheSettings(uint64 standInID, const CompanionSettings& settings);

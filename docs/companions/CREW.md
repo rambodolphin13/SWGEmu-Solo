@@ -1,0 +1,75 @@
+# Your ground crew
+
+Run `/companion ready` before setting out. Add a name to check just one member. This report checks availability, wounds, role requirements, equipped weapon condition and certification, enabled care, usable medicine, missing doctor supplies and unavailable assignments. It never moves items. Open `/companion dashboard <name>` for more detail.
+
+## Set up protection and care
+
+Call the companions first. For a tank named Dara and a medic named Ren, try the following.
+
+```text
+/companion guard Dara Ren
+/companion patient Ren me
+/companion roles
+```
+
+Dara favors attackers threatening Ren. Explicit combat orders, stance and leash still apply. Ren treats your routine injuries first. Incapacitation and critical Health or Action injuries take precedence over that preference. The usual checks for treatment range, cooldowns, skills and supplies still apply.
+
+Use `me`, another active companion's name, or leave the last word off to use a selected group member in the same zone. Use `off` to clear the assignment. These orders last for the current summon. Reassign after storing and calling someone back.
+
+In the medic's **Behavior** menu, choose how to use supplies.
+
+- **Emergency reserve** keeps 0, 1, 2 or 5 usable stim doses for incapacitation or a Health or Action pool at 25% or less. The medic can still use Tend Damage for routine care.
+- **Auto resupply** starts off. Choose 2, 5 or 10 doses as the total to carry, including the reserve. Set this separately for each leader. A medic with Healing enabled and the right skill can take real supplies from that leader's main inventory. Stay out of combat and trade, within 7 m in the same room and in line of sight.
+- The medic takes at most one whole eligible pack per check, choosing the largest one that fits. A five-dose pack stays with you if the medic needs two. Nested, nontransferable and unusable packs stay put. Each transfer produces a message.
+
+## Save equipment
+
+Store the companion and let any mission finish first. Equip the desired items through the gear menu. Keep the other set in that companion's main inventory.
+
+```text
+/companion loadout Dara save Patrol
+/companion loadout Dara list
+/companion loadout Dara equip Patrol
+/companion loadout Dara delete Patrol
+```
+
+Each companion can keep six sets of held equipment and armor. Names are case-insensitive and accept 1–24 letters, digits, underscores or hyphens. Saving the same name replaces that preset. Deleting it leaves the items alone. A set remembers the exact items. If an item is gone, even an identical replacement requires saving again.
+
+## Personalities and conversations
+
+Cycle **Personality** in **Behavior**. Standard keeps the usual behavior and stays quiet. Other personalities occasionally reply to a matching order, at most once per minute while summoned.
+
+| Personality | Behavior | Order that can prompt a reply |
+| --- | --- | --- |
+| Cautious | Keeps a larger safety margin for special moves | Retreat |
+| Aggressive | Tries affordable damage specials more often | Focus |
+| Protective | Looks for attackers threatening the leader or vulnerable allies | Hold |
+| Independent | Favors a weakened enemy already fighting the party after role duties | Regroup |
+
+Use `/companion bond Ren` to see the relationship and next chapter. Use `/companion talk Ren` to hear what has changed. Trust belongs to this pair of characters. Earning combat XP or medical XP for treating someone else can add one trust point per minute across both activities. Trust tops out at 100. The ranks are New recruit, Ally at 2, Trusted at 6 and Loyal at 12.
+
+## Mission board
+
+Use `/companion missions Ren` or **Send on a task** with a stored companion. Choose 30 minutes, 1, 2, 4 or 8 hours. You cannot call or play that character during the assignment. Open their panel to recall early. For the new missions, enough work earns partial XP on recall, with no trust or story progress.
+
+| Assignment | Reward for successful completion | Base setback chance |
+| --- | --- | --- |
+| Hunting or Surveying | Usual rewards and 1 trust | 0% |
+| Relay patrol | Combat XP and 2 trust | 0% |
+| Clinic relief | Medical XP and 3 trust. Requires Novice Medic | 10% |
+| Salvage escort | Double combat XP and 3 trust | 30% |
+| The missing beacon | Combat XP and 4 trust. Requires 2 trust | 0% |
+| Last transmission | Combat XP and 6 trust. Requires the first chapter and 6 trust | 0% |
+
+A setback halves mission XP and awards no trust. Trusted lowers risk by five percentage points and Loyal by ten, down to zero. Each story chapter can be completed once per pair. Talk between chapters and after the rescue.
+
+## Sandbox checks
+
+Use a fresh private sandbox and the same codex tester throughout. Only in that sandbox, set `Core3.AccountCompanions.TaskTimeScale = 0.001` for the timed checks. Run the DevKit scenarios in order with `--sandbox` and `--as codex`.
+
+1. Run `companion/guard` and `companion/loadouts`, then `companion/crew-check` to verify combat trust and save a starter preset.
+2. Run `companion/crew-missions` and `companion/resupply` for the story and medical checks.
+3. Restart the same sandbox and run `companion/crew-restart` to check persistence and remove the test preset.
+4. Run `companion/crew-rewards` for the Medic requirement, risk reductions and reward reports.
+
+The scenarios create test characters and items. Use a disposable sandbox. The standalone `tests/ground-combat.cpp` covers the target and personality rules.
