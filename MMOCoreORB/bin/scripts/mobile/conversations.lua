@@ -351,3 +351,6 @@ includeFile("../custom_scripts/screenplays/convos/droid_vendor_conv.lua")
 includeFile("../custom_scripts/screenplays/convos/jawa_buyer_conv.lua")
 includeFile("../custom_scripts/screenplays/convos/jawa_black_market_vendor_conv.lua")
 includeFile("../custom_scripts/guide/guide_conv.lua")
+
+-- Solo supply contracts (G6)
+includeFile("../custom_scripts/businesses/supply_contracts/steward_conversation.lua")

@@ -35,3 +35,6 @@ includeFile("../custom_scripts/mobile/hutta/serverobjects.lua")
 includeFile("../custom_scripts/mobile/nge_pets/serverobjects.lua")
 includeFile("../custom_scripts/mobile/solo_greeters.lua") -- Solo (goal 7, nge_tcg_npcs mod)
 includeFile("../custom_scripts/mobile/solo_tcg_creatures.lua") -- Solo (goal 7, nge_tcg_items mod)
+
+-- Solo supply contracts (G6)
+includeFile("../custom_scripts/businesses/supply_contracts/steward_mobile.lua")

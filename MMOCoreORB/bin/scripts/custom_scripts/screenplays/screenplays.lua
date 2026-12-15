@@ -65,3 +65,13 @@ includeFile("../custom_scripts/guide/guide.lua")
 includeFile("../custom_scripts/screenplays/planets/nge_planets_travel.lua")
 includeFile("../custom_scripts/screenplays/planets/kashyyyk_instances.lua") -- Kashyyyk instance zones; idle while they are off
 includeFile("../custom_scripts/screenplays/planets/nge_planets_towns.lua")
+
+-- Solo supply contracts (G6)
+includeFile("../custom_scripts/businesses/supply_contracts/config.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/core.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/ledger_file.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/supply_contracts.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/journal.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/buyer.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/board.lua")
+includeFile("../custom_scripts/businesses/supply_contracts/steward.lua")
