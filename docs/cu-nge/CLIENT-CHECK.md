@@ -46,7 +46,8 @@ The vendor stands at Mos Eisley's jawa market: `/teleport 3502 -4948 tatooine`. 
       Town and Camp**: browse; place one.
 - [ ] **NGE Aurebesh Tiles and Lamps**: a tile and a hanging lamp.
 - Names, icons and prices OK? Anything that looks wrong once placed (floating, invisible, untextured)?
-- "NGE Stage Equipment" should **not** appear (switched off until its C++ is built).
+- [ ] **NGE Stage Equipment** (live 13:53): place a Stage Controller and a fog, smoke and pyro machine in one room of
+      your house; use the controller's radial (fog, smoke, pyro, backdrop, stop all). Do the effects look right?
 
 ## 3. New planets: creatures and NPCs (about 5 min)
 

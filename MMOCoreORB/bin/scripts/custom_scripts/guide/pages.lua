@@ -188,8 +188,7 @@ GalacticGuidePages = {
 			.. "Tougher opponents, level 30 and up: now and then a rare weapon trophy, a display piece named after a "
 			.. "famous weapon (you can't fight with it). The tougher the foe, the better the chance.",
 	},
-	--[==[ nge_stage: switched off until its C++ (SoloStageControllerMenuComponent) is live (Claude 2026-12-15)
-	-- ships with nge_stage (Claude 2026-12-13): live only once it is
+	-- ships with nge_stage (Claude 2026-12-13); live 2026-12-15
 	{
 		id = "stage",
 		title = "Stage equipment",
@@ -208,7 +207,6 @@ GalacticGuidePages = {
 			{ planet = "tatooine", x = 3496, y = -4945, label = "Jawa market (Galactic Guide)" },
 		},
 	},
-	]==]
 	{
 		id = "holidays",
 		title = "Holidays and events",

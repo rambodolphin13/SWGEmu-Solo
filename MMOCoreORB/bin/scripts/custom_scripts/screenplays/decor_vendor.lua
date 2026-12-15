@@ -837,7 +837,6 @@ DecorVendor.categories = {
 		{ name = "Witches of Dathomir Banner Style 2 (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_banner_s02_sign.iff", price = 10000 },
 		{ name = "Witches of Dathomir Banner Style 3 (Standing)", template = "object/tangible/item/skillmod/skillmod_wod_sm_banner_s03_sign.iff", price = 10000 },
 	}},
-	--[==[ nge_stage: switched off until its C++ (SoloStageControllerMenuComponent) is live (Claude 2026-12-15)
 	-- Solo (goal 7, nge_stage mod): the stage controller works the machines in its room.
 	{ name = "NGE Stage Equipment", items = {
 		{ name = "Stage Controller", template = "object/tangible/item/entertainer_console/stage_controller.iff", price = 25000 },
@@ -846,7 +845,6 @@ DecorVendor.categories = {
 		{ name = "Stage Pyrotechnic Machine", template = "object/tangible/item/entertainer_console/stage_pyro_machine.iff", price = 10000 },
 		{ name = "Backdrop Generator", template = "object/tangible/item/entertainer_console/stage_backdrop_generator.iff", price = 10000 },
 	}},
-	]==]
 	-- Solo (goal 7, nge_collections3 mod): NGE collection pieces sold as decor. Prices are Claude's.
 	{ name = "NGE Aurebesh Tiles and Lamps", items = {
 		{ name = "Aurebesh Tile: Aurek", template = "object/tangible/loot/creature_loot/collections/aurebesh_tile_aurek.iff", price = 1000 },

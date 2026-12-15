@@ -1,0 +1,31 @@
+-- Client templates (swg tre finish)
+
+object_tangible_item_entertainer_console_shared_stage_backdrop_generator = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/item/entertainer_console/shared_stage_backdrop_generator.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_item_entertainer_console_shared_stage_backdrop_generator, "object/tangible/item/entertainer_console/shared_stage_backdrop_generator.iff")
+
+object_tangible_item_entertainer_console_shared_stage_controller = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/item/entertainer_console/shared_stage_controller.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_item_entertainer_console_shared_stage_controller, "object/tangible/item/entertainer_console/shared_stage_controller.iff")
+
+object_tangible_item_entertainer_console_shared_stage_fog_machine = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/item/entertainer_console/shared_stage_fog_machine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_item_entertainer_console_shared_stage_fog_machine, "object/tangible/item/entertainer_console/shared_stage_fog_machine.iff")
+
+object_tangible_item_entertainer_console_shared_stage_pyro_machine = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/item/entertainer_console/shared_stage_pyro_machine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_item_entertainer_console_shared_stage_pyro_machine, "object/tangible/item/entertainer_console/shared_stage_pyro_machine.iff")
+
+object_tangible_item_entertainer_console_shared_stage_smoke_machine = SharedTangibleObjectTemplate:new {
+	clientTemplateFileName = "object/tangible/item/entertainer_console/shared_stage_smoke_machine.iff"
+}
+
+ObjectTemplates:addClientTemplate(object_tangible_item_entertainer_console_shared_stage_smoke_machine, "object/tangible/item/entertainer_console/shared_stage_smoke_machine.iff")

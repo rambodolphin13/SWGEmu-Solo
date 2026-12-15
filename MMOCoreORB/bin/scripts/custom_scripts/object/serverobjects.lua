@@ -135,3 +135,6 @@ includeFile("../custom_scripts/object/nge_creatures3/serverobjects.lua")
 
 -- nge_hairstyles (swg tre finish)
 includeFile("../custom_scripts/object/nge_hairstyles/serverobjects.lua")
+
+-- nge_stage (swg tre finish)
+includeFile("../custom_scripts/object/nge_stage/serverobjects.lua")

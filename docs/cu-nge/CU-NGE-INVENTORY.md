@@ -31,9 +31,8 @@ stay that way. So every new batch:
 
 ## Installed 2026-12-15 (were pending), and what is still pending
 
-**Live since 2026-12-15 11:20** (owner: "yes, install them"): every row below **except nge_stage**, which stays
-`pending` (needs its C++ in a core3 build; its vendor category and guide page are switched off). nge_hairstyles went
-live separately at 12:47. `solo_commands` (companion
+**Live since 2026-12-15 11:20** (owner: "yes, install them"): every row below; nge_hairstyles went live separately at
+12:47, nge_customization at 13:17 and nge_stage (with its C++, vendor category and guide page) at 13:53. `solo_commands` (companion
 command table, not goal 7) also stays pending. Installed with `swg tre cutover swap` (4 layers swapped, configs
 untouched) + install-mod + Lua sync; the 11 scenarios pass on live. `DevKit/mods/goal7_install/PLAN.md`.
 
