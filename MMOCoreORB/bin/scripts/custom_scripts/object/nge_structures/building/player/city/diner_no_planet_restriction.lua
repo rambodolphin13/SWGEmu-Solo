@@ -13,7 +13,7 @@ object_building_player_city_diner_no_planet_restriction = object_building_player
 	},
 	childObjects = {
 		{templateFile = "object/tangible/terminal/terminal_player_structure.iff", x = 4.0, z = 0.1, y = 4.0, ox = 0, oy = 1, oz = 0, ow = 0, cellid = 1, containmentType = -1},
-		{templateFile = "object/tangible/sign/player/house_address.iff", x = 7.3, z = 2.5, y = 4.97, ox = 0, oy = 0, oz = 0, ow = 1, cellid = -1, containmentType = -1}
+		{templateFile = "object/tangible/sign/player/house_address.iff", x = 7.3, z = 2.5, y = 4.97, ox = 0, oy = 1, oz = 0, ow = 0, cellid = -1, containmentType = -1}
 	},
 	constructionMarker = "object/building/player/construction/construction_player_diner.iff",
 	length = 5,
