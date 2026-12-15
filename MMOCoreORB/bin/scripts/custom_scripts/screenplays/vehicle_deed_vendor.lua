@@ -28,6 +28,7 @@ VehicleDeedVendor.categories = {
 		{ name = "Koro-2 Exodrive Airspeeder", template = "object/tangible/deed/vehicle_deed/koro2_speeder_deed.iff", price = 1 }, -- nge_vehicles3 mod (goal 7); TEST PRICE (owner, 2026-12-07): 5000
 		{ name = "Senate Pod", template = "object/tangible/deed/vehicle_deed/senate_pod_deed.iff", price = 1 }, -- nge_vehicles3 mod (goal 7); TEST PRICE (owner, 2026-12-07): 5000
 		{ name = "Republic Gunship", template = "object/tangible/deed/vehicle_deed/tcg_republic_gunship_deed.iff", price = 1 }, -- nge_vehicles3 mod (goal 7); TEST PRICE (owner, 2026-12-07): 5000
+		{ name = "XP-38 Landspeeder", template = "object/tangible/deed/vehicle_deed/landspeeder_xp38_deed.iff", price = 1 }, -- nge_vehicles4 mod (goal 7); TEST PRICE (owner, 2026-12-07): 5000
 	} },
 	{ name = "Bikes", items = {
 		{ name = "Speederbike", template = "object/tangible/deed/vehicle_deed/speederbike_deed.iff", price = 7500 },
@@ -49,6 +50,7 @@ VehicleDeedVendor.categories = {
 		{ name = "FG 8T8 Podracer", template = "object/tangible/deed/vehicle_deed/fg_8t8_podracer_deed.iff", price = 1 }, -- nge_vehicles3 mod (goal 7); TEST PRICE (owner, 2026-12-07): 7500
 		{ name = "BT310 Podracer", template = "object/tangible/deed/vehicle_deed/pod_racer_balta_podracer_deed.iff", price = 1 }, -- nge_vehicles3 mod (goal 7); TEST PRICE (owner, 2026-12-07): 7500
 		{ name = "IPG-X1131 Longtail Podracer", template = "object/tangible/deed/vehicle_deed/pod_racer_ipg_longtail_deed.iff", price = 1 }, -- nge_vehicles3 mod (goal 7); TEST PRICE (owner, 2026-12-07): 7500
+		{ name = "Light-Bending Podracer", template = "object/tangible/deed/vehicle_deed/pod_racer_light_bending_deed.iff", price = 1 }, -- nge_vehicles4 mod (goal 7); TEST PRICE (owner, 2026-12-07): 7500
 	} },
 	{ name = "Jetpack", items = {
 		{ name = "Jetpack", template = "object/tangible/deed/vehicle_deed/jetpack_deed.iff", price = 1000000 },
