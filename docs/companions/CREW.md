@@ -73,3 +73,27 @@ Use a fresh private sandbox and the same codex tester throughout. Only in that s
 4. Run `companion/crew-rewards` for the Medic requirement, risk reductions and reward reports.
 
 The scenarios create test characters and items. Use a disposable sandbox. The standalone `tests/ground-combat.cpp` covers the target and personality rules.
+
+### Verify random setbacks
+
+Use a separate private sandbox with a fresh novice medic. Set `Core3.AccountCompanions.TaskTimeScale = 0.001` and `Core3.AccountCompanions.TaskRewardScale = 0.10` in its local config only. Small rewards keep the character below the XP cap. The server rolls its usual chances.
+
+Run `companion/crew-setbacks` with `--sandbox <name> --as codex`. Each run sends the same character on five 30-minute Salvage escort jobs and reads the dashboard before and after each trip. From this directory, run the following command with the result directories in chronological order.
+
+```text
+python tests/check-mission-outcomes.py <first-run-directory> [more-run-directories ...]
+```
+
+A passing game scenario alone does not establish both outcomes. If the audit reports a missing outcome, repeat with the same medic and include all consecutive passing runs. The audit checks the displayed risk, actual XP balance, trust and return messages. A setback should pay half the usual amount with integer rounding and leave trust unchanged. Start over on a fresh sandbox if the character reaches its XP cap.
+
+### Interrupt an equipment switch
+
+Use a fresh kit marksman and a private build. From this directory, generate both fixtures in an empty scratch directory outside the source tree.
+
+```text
+python tests/loadout-faults.py <DevKit>/scenarios/companion/loadouts.json <scratch>
+```
+
+In a private Clang VFS overlay, map only the server's `managers/companion/CompanionLoadouts.h` to the generated header. Recompile `AccountCompanionManager.cpp`, link the sandbox server and run `<scratch>/loadout-failures.json` with `--sandbox <name> --as codex`. Never put this header in the checkout or deploy the test build.
+
+The fixture requests an invalid destination arrangement at each of three moves in both directions. It checks that the real container operation actually detached the item, then checks original object membership, slot placement, encumbrance and maximum attributes after rollback. The final probe blocks the return to hand too. The item must be in the companion's inventory, the player must get a warning and the regular switch must work afterward. The original loadout scenario then tests the same-name replacement and cleans up the test items.
