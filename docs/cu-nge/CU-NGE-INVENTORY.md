@@ -31,13 +31,15 @@ stay that way. So every new batch:
 
 ## Installed 2026-12-15 (were pending), and what is still pending
 
-**Live since 2026-12-15 11:20** (owner: "yes, install them"): every row below **except nge_stage**, which stays `pending`
-(needs its C++ in a core3 build; its vendor category and guide page are switched off). `solo_commands` (companion
+**Live since 2026-12-15 11:20** (owner: "yes, install them"): every row below **except nge_stage**, which stays
+`pending` (needs its C++ in a core3 build; its vendor category and guide page are switched off). nge_hairstyles went
+live separately at 12:47. `solo_commands` (companion
 command table, not goal 7) also stays pending. Installed with `swg tre cutover swap` (4 layers swapped, configs
 untouched) + install-mod + Lua sync; the 11 scenarios pass on live. `DevKit/mods/goal7_install/PLAN.md`.
 
 | Mod | What | Sandbox test |
 |---|---|---|
+| nge_hairstyles | 218 NGE hairstyles (Image Designer, skill capped at 12, and character creation); `solo_items_gear`, live 2026-12-15 12:47 | 25/25 + creation 14/14 bodies; all 218 checked offline |
 | nge_collections1 | 102 GCW statuettes, Force relics, syndicate treasure (rare drops) | 114/114 |
 | nge_collections2 | 148 rare-weapon trophies (humanoid NPCs 30+) | 151/151 |
 | nge_collections3 | 34 Aurebesh tiles, 2 hanging lamps (decor vendor) | 36/36 |
@@ -66,7 +68,6 @@ So installing every pending batch is one layer swap, still 9 layers.
 | decor_collections | 6 NGE event pieces that are only renamed stock items (gaming kiosk, fruit stand, meat rack, gravestone, monkey cage, defaced sign) | not adding: same model as furniture we have |
 | decor_collections | 160 space collection pieces | needs JTL kill drops (Codex's lane) |
 | items_gear | 57 factional armor schematics (Imperial assault/scout/stormtrooper, Rebel assault/battle/marine) | not adding: the armor is already on the vendor (nge_armor) or stock loot; NGE's schematics are appearance-armor drafts pre-CU has no system for; 47 more NPC loot templates left out as duplicates or look-alikes of working items (`nge_npc_loot/tools/plan.py`) |
-| items_gear | 160+ NGE hairstyles | client customization checks first |
 | items_gear | 47 cybernetic limbs | needs client slot work (no cybernetics in pre-CU) |
 | items_gear | 1,780 NGE crafting schematics | skip: NGE stats don't fit pre-CU crafting |
 | vehicles_mounts | single-pod airspeeder, light-bending podracer, STAP | NGE-only effects / missing skeleton |

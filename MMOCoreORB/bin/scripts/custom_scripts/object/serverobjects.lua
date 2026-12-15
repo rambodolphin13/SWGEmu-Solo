@@ -132,3 +132,6 @@ includeFile("../custom_scripts/object/nge_npc_loot/serverobjects.lua")
 
 -- nge_creatures3 (swg tre finish)
 includeFile("../custom_scripts/object/nge_creatures3/serverobjects.lua")
+
+-- nge_hairstyles (swg tre finish)
+includeFile("../custom_scripts/object/nge_hairstyles/serverobjects.lua")
