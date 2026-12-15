@@ -99,5 +99,35 @@ Drops are rare by design, so a few kills prove little. To see the items directly
 - [ ] Names and icons readable; examine one.
 - Real drops: kill humanoid NPCs level 30+ for a while (collection trophies, 0.5-2%). Tell me if nothing ever shows.
 
+## 5. The missing "initialshadinggroup" shader (about 5 min, added 12-15)
+
+36 stock models name a shader no source has (`shader/initialshadinggroup.sht`, an authoring leftover). Before any fix,
+see what the client draws for those faces today. A fix is built but **not installed** (`DevKit/mods/fix_house_shader`):
+it would turn them into grey concrete everywhere, which is wrong if they are lamp light parts.
+
+**Lamps** (the stock crafted lamps; the lit parts are the suspect faces). GM:
+```
+/object createitem object/tangible/furniture/all/frn_all_light_lamp_desk_s01.iff
+/object createitem object/tangible/furniture/all/frn_all_light_lamp_table_s01.iff
+/object createitem object/tangible/furniture/all/frn_all_light_lamp_free_s01.iff
+/object createitem object/tangible/furniture/all/frn_all_light_lamp_candlestick_free_s01.iff
+```
+Examine each (the 3D preview), and drop one in a house if you have one.
+- [ ] Bulb / flame / shade: does any part look missing, white, pink/purple, black, or flickering?
+
+**Houses** (most suspect: the large windowed house S01, whose close-up outside model has the stray faces, and S02, whose
+inside stairs do). GM, then use the deed on open ground:
+```
+/object createitem object/tangible/deed/player_house_deed/generic_large_window_s01_deed.iff
+/object createitem object/tangible/deed/player_house_deed/generic_large_window_s02_deed.iff
+/object createitem object/tangible/deed/player_house_deed/jabbas_house_deed.iff
+```
+- [ ] Walk around the outside up close, then from 60-100 m (the sail barge's stray faces are on its distance models).
+  Any small odd-coloured or missing patch? Note roughly where.
+- [ ] In the S02 house, go inside and look at the stairs.
+- Afterwards: destroy the houses (`/destroystructure` from inside, or redeed) and the lamps.
+
+Tell me what each showed. If nothing looks wrong, the fix is not needed; if only houses do, I fix just those 6 models.
+
 ## Back home
 `/teleport 3700 -4800 tatooine`. Tell me what you found; problems become fixes.
