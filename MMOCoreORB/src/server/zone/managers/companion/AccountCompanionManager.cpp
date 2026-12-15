@@ -2932,7 +2932,10 @@ void AccountCompanionManager::showGear(CreatureObject* owner, PetControlDevice* 
 			StringBuffer line;
 			line << "Carrying: " << object->getDisplayedName();
 
-			if (object->getContainerObjectsSize() > 0)
+			if (object->isPharmaceuticalObject()) {
+				auto charges = object->asTangibleObject()->getUseCount();
+				line << " (" << charges << (charges == 1 ? " charge)" : " charges)");
+			} else if (object->getContainerObjectsSize() > 0)
 				line << " (" << object->getContainerObjectsSize() << " inside)";
 			else if (isGearItem(object))
 				line << " (can wear)";

@@ -240,13 +240,17 @@ private:
 		return pharma->isRevivePack();
 	}
 
-	// Do not cross-lock a third object while holding medic and patient. If a pack
-	// is being transferred, skip it. Keep it locked from final check to debit.
+	// Gear transfers hold the stored character. Never wait for it or the pack
+	// while holding medic and patient. Keep both locked from final check to debit.
 	class MedicineLock {
+		CreatureObject* character = nullptr;
 		PharmaceuticalObject* held = nullptr;
 	public:
-		explicit MedicineLock(PharmaceuticalObject* pack) {
-			if (pack != nullptr && pack->tryWLock())
+		MedicineLock(CreatureObject* source, PharmaceuticalObject* pack) {
+			if (pack == nullptr || !source->tryWLock())
+				return;
+			character = source;
+			if (pack->tryWLock())
 				held = pack;
 		}
 		MedicineLock(const MedicineLock&) = delete;
@@ -254,11 +258,20 @@ private:
 		~MedicineLock() {
 			if (held != nullptr)
 				held->unlock();
+			if (character != nullptr)
+				character->unlock();
 		}
-		bool usable(CreatureObject* character) const {
+		bool usable() const {
 			return held != nullptr && held->getUseCount() > 0 && character->getInventory() != nullptr
 				&& held->getParent().get() == character->getInventory()
 				&& held->getMedicineUseRequired() <= character->getSkillMod("healing_ability");
+		}
+		void consume() const {
+			// decreaseUseCount destroys a spent pack, but destroyObjectFromWorld
+			// cannot unlink it from an offline character with no zone.
+			if (held->getUseCount() == 1 && held->getZone() == nullptr)
+				character->getInventory()->removeObject(held, nullptr, false);
+			held->decreaseUseCount(1, false);
 		}
 	};
 
@@ -373,8 +386,8 @@ private:
 			{
 				Locker plock2(pet);
 				Locker tlock2(patient, pet);
-				MedicineLock medicine(pack);
-				if (!patient->isDead() || !patient->isResuscitable() || !medicine.usable(character)
+				MedicineLock medicine(character, pack);
+				if (!patient->isDead() || !patient->isResuscitable() || !medicine.usable()
 						|| !canTreat(pet, owner, character, patient, REVIVE_RANGE, REVIVE_MIND_COST))
 					continue;
 
@@ -387,7 +400,7 @@ private:
 				payMind(pet, REVIVE_MIND_COST);
 				pet->doAnimation("heal_other");
 				pet->updateCooldownTimer("companion_revive", REVIVE_DELAY_MS);
-				pack->decreaseUseCount(1, false);
+				medicine.consume();
 			}
 
 			awardMedicalXp(character, pet, 250);
@@ -461,8 +474,8 @@ private:
 			{
 				Locker plock(pet);
 				Locker tlock(patient, pet);
-				MedicineLock medicine(pack);
-				if (patient->isDead() || !medicine.usable(character)
+				MedicineLock medicine(character, pack);
+				if (patient->isDead() || !medicine.usable()
 						|| !(state == CreatureState::POISONED ? patient->isPoisoned() : patient->isDiseased())
 						|| !canTreat(pet, owner, character, patient, RANGE, CURE_MIND_COST))
 					continue;
@@ -474,7 +487,7 @@ private:
 				payMind(pet, CURE_MIND_COST);
 				pet->doAnimation("heal_other");
 				pet->updateCooldownTimer("companion_cure", CURE_DELAY_MS);
-				pack->decreaseUseCount(1, false);
+				medicine.consume();
 			}
 
 			String what = state == CreatureState::POISONED ? "poison" : "disease";
@@ -500,7 +513,7 @@ private:
 			int mindCost = stim != nullptr ? HEAL_MIND_COST : TEND_MIND_COST;
 			Locker plock(pet);
 			Locker tlock(target, pet);
-			MedicineLock medicine(stim);
+			MedicineLock medicine(character, stim);
 			if (!canTreat(pet, owner, character, target, RANGE, mindCost))
 				return false;
 
@@ -513,7 +526,7 @@ private:
 			int power;
 			bool health = true, action = true;
 			if (stim != nullptr) {
-				if (!medicine.usable(character) || !isStim(stim, current.pools))
+				if (!medicine.usable() || !isStim(stim, current.pools))
 					return false;
 				power = stim->calculatePower(pet, target);
 				auto attributes = stim->getAttributes();
@@ -537,7 +550,7 @@ private:
 			pet->doAnimation(target == pet ? "heal_self" : "heal_other");
 			pet->updateCooldownTimer("companion_heal", HEAL_DELAY_MS);
 			if (stim != nullptr)
-				stim->decreaseUseCount(1, false);
+				medicine.consume();
 		}
 
 		awardMedicalXp(character, pet, healed);
