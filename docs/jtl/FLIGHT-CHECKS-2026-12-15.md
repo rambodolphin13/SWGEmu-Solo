@@ -1,6 +1,15 @@
 # JTL flight checks, December 15, 2026
 
-Codex tested private restores of `20261215-090003-auto` with the v3 headless client. The JTL changes are local. The day began on Solo `00aa11bc08` and DevKit `f4475ef`. Other work continued in both shared checkouts. No live build, deployment, client install or NGE edits. All times below are local run starts. DevKit keeps the evidence in `state/tests/20261215-*` and the sandbox lifecycle in `state/actions.jsonl`.
+Codex tested private restores of `20261215-090003-auto` with the v3 headless client. The day began on Solo `00aa11bc08` and DevKit `f4475ef`. All times below are local run starts. DevKit keeps the evidence in `state/tests/20261215-*` and the sandbox lifecycle in `state/actions.jsonl`.
+
+## Release at 20:43 ET
+
+Solo `c560aa2e66` shipped 12 server source files and 39 Lua files. Core3 reached READY after the rebuild. DevKit `55eb56f` records the flight scenarios and checks. The sandbox results below remain separate from the live startup check. The headless client changes remain in source. No client installation, NGE edits or changes to the saved pilot were made.
+
+- Pilot progression includes squadron conversations, Tier 4 and retirement fixes, duty spawns, Yavin escort cleanup and prisoner recovery.
+- Space combat now uses the configured AI damage range, applies remaining armor plate health, reports the damaged component and suppresses duplicate losses. Kessel cleanup follows the active encounter. Star Ravager ship values stayed unchanged pending manual aim and earned-equipment comparisons.
+- Travel covers station landing destinations, disabled-ship movement and jumps, repair access, and ship storage on reconnect.
+- [Station dispatch](STATION-JOBS.md) adds bounties, timed convoy calls, freight, smuggling, wreck salvage and asteroid mining at ten civilian stations.
 
 ## Current checkpoint
 

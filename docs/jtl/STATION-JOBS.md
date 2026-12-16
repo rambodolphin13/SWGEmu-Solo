@@ -28,11 +28,11 @@ The ten participating stations are Corellia, Talus, Naboo, Rori, Tatooine, Lok, 
 
 **Flight rules.** Take one job at a time. Finish within 15 minutes in the original ship. Only freight and smuggling allow a sector change, directly to the destination. Changing ships, leaving the permitted sector, losing propulsion, logging out, abandoning the job or running out of time ends the active contract. Allow one minute between jobs. The in-flight encounter is temporary and does not resume after a server restart. The board is separate from Ace progression.
 
-## Local implementation and verification
+## Deployment and verification
 
 - `MMOCoreORB/bin/scripts/screenplays/space/spacestations/StationJobs.lua` contains the route data, schedule, encounter handlers, voucher and station options. It loads from `screenplays/space/screenplays.lua`.
-- `mobile/conversations/space/space_conversations.lua` defines the shared screens. Each civilian template registers them before submission. Each matching station handler appends choices to its per-hail clone. Space station repair code, faction stations, ship templates, NGE and the client asset chain are unchanged.
+- `mobile/conversations/space/space_conversations.lua` defines the shared screens. Each civilian template registers them before submission. Each matching station handler appends choices to its per-hail clone. The same release corrects starter repair pricing. Faction stations, ship templates, NGE and the client asset chain are unchanged.
 - `StationTrades.lua` handles cargo routes, customs, temporary wrecks and asteroids, and the choice of rewards. The board measures X, Z and Y directly because the current Lua distance helper drops altitude.
-- **Rebuild Core3 before deploying these scripts.** The new `LuaShipObject::deliverStationIron` binding creates a 200-unit resource stack from the local mineral pool. The C++ syntax check passed.
+- **Live December 15, 2026 at 20:43 ET.** Solo `c560aa2e66` includes the matching Core3 rebuild for `LuaShipObject::deliverStationIron`, which creates a 200-unit resource stack from the local mineral pool. All 51 server files matched the commit. Core3 reached READY in 22 seconds. Keep the scripts and binary together on future installations.
 - From the Solo root, `lua5.3 docs/jtl/tests/station-jobs.lua` loads the real templates, handlers, board and patrol data with simulated engine objects, movement, timing and rewards. All seven groups passed on December 15, 2026, including interruption by altitude alone.
-- No server was started or deployed. Comm rendering, navigation across hyperspace, scenery visibility, movement, combat credit, native inventory delivery, saved claims after login and live difficulty remain unverified in game. Pilot timers and normal character saves have no separate crash recovery layer.
+- Live verification covered startup and script logs. Station comm rendering, cross-sector markers, scenery visibility, convoy movement, combat credit, native inventory delivery, saved claims after login and live difficulty still need in-game confirmation. Pilot timers and normal character saves have no separate crash recovery layer.
