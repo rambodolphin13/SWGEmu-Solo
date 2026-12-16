@@ -11,12 +11,13 @@ Commands assume your GM character. Teleport is `/teleport <x> <y> <planet>`.
 ## 1. Hairstyles (about 8 min)
 
 **Character creation** (real launcher; uses one character slot, 10 per account):
-- [ ] Human female: the hair list should now hold 71 styles instead of 39. Does the screen cope (scrolling, icons)?
-      Pick one from near the end.
+- [x] Human female: the hair list should now hold 71 styles instead of 39. Does the screen cope (scrolling, icons)?
+      Pick one from near the end. **Owner 2026-12-16: "the female hair looked right".**
 - [ ] Rodian or Zabrak: new styles at the end of the list. Does the hair sit right on the head?
 - [ ] Wookiee or Sullustan: these bodies never had a hair choice at creation before. Does a picker appear? Sullustan
       also has beards.
-- [ ] Hair colour: change it on the creation screen and check the colour takes.
+- [x] Hair colour: change it on the creation screen and check the colour takes. **Owner 2026-12-16: took.** (New
+      character on the nate account; GM via account level 15 at creation, /teleport works.)
 
 **Image Designer** (on your GM character; hair skill 12 needs these boxes in order):
 ```
@@ -33,8 +34,8 @@ Commands assume your GM character. Teleport is `/teleport <x> <y> <planet>`.
 /grantSkill social_imagedesigner_hairstyle_04
 /imagedesign   (on yourself)
 ```
-- [ ] The hair tab lists the new styles. Pick one and accept: it changes, and the colour can be set.
-- [ ] Nothing in the Image Designer window looks broken.
+- [x] The hair tab lists the new styles. Pick one and accept: it changes, and the colour can be set.
+- [x] Nothing in the Image Designer window looks broken. **Owner 2026-12-16: "image designer works, new styles show".**
 
 ## 2. Decor vendor (about 5 min)
 
@@ -49,6 +50,7 @@ The vendor stands at Mos Eisley's jawa market: `/teleport 3502 -4948 tatooine`. 
       Town and Camp**: browse; place one.
 - [ ] **NGE Aurebesh Tiles and Lamps**: a tile and a hanging lamp.
 - Names, icons and prices OK? Anything that looks wrong once placed (floating, invisible, untextured)?
+  **Owner 2026-12-16: decor looks right.** Stage: fog machine did nothing, no options (SWG-110).
 - [ ] **NGE Stage Equipment** (live 13:53): place a Stage Controller and a fog, smoke and pyro machine in one room of
       your house; use the controller's radial (fog, smoke, pyro, backdrop, stop all). Do the effects look right?
 
@@ -67,8 +69,11 @@ Spawns are random, so look around each stop for a minute (fly or run a little):
 
 Since 13:17 the NGE armour, clothing, pets, ships and decor carry their colour data (they had none before).
 - [ ] Create an NGE armour piece and a garment and wear them:
-      `/object createitem object/tangible/wearables/armor/assault_trooper/armor_assault_trooper_chest_plate_gcw.iff`
-      `/object createitem object/tangible/wearables/robe/robe_jedi_padawan_generic.iff`
+      `/object createitem object/tangible/wearables/armor/clone_trooper/armor_clone_trooper_neutral_s01_chest_plate.iff`
+      `/object createitem object/tangible/wearables/jacket/jacket_s48.iff`
+      (Changed 12-16: the first picks could not be worn by the owner. The assault trooper plate needs the Imperial
+      faction and the padawan robe needs Jedi rank `force_title_jedi_rank_02`, as in NGE; 33 of the 39 NGE chest
+      plates have a faction or certification requirement.)
       Do the colours look right (not flat grey/default)?
 - [ ] If you can, dye or craft one with a colour choice: does the colour take?
 - [ ] On a heavier or more muscular character, does the clothing follow the body shape?
@@ -140,6 +145,29 @@ jacket, pants and boots first (Core3 only clears one occupied slot when equippin
 - Clipping with clothes worn over them, and with the forearm and hand together.
 - If you have a non-human character: models exist for human, Ithorian and Wookiee only.
 - Examine one: name, no armour stats.
+
+## 7. New vehicles (about 3 min, live 17:48, added 12-16)
+
+Vehicle deed vendor: **Landspeeders** tab, "XP-38 Landspeeder"; **Bikes** tab, "Light-Bending Podracer" (1 credit each).
+Or GM: `/object createitem object/tangible/deed/vehicle_deed/landspeeder_xp38_deed.iff` and
+`.../pod_racer_light_bending_deed.iff`. Use the deed, call the vehicle, mount it.
+- [x] Each one: model shows, rider sits right (not floating or inside the hull), drives and turns normally. **Owner 2026-12-16: models show, speed fine.**
+- [ ] The podracer's light-bending look: does it read as a shimmer/cloak effect, or look broken?
+- Known: the podracer deed's description is still the Swoop deed's text.
+
+## 8. Mail gifts and collection fish (about 3 min, live 17:21, added 12-16)
+
+Decor vendor (same as section 2), category **NGE Mail Gifts**: 11 pieces, 10,000 credits each.
+- [ ] Browse; buy and place two or three (e.g. the Love Day heart, the key to the city, the rug). Look right once placed?
+
+Fish (16 trophies). Fishing gives one 5% of the time, so to see them directly, GM:
+```
+/object createitem object/tangible/loot/creature_loot/collections/fish_naboo_gooberfish.iff
+/object createitem object/tangible/loot/creature_loot/collections/fish_rare_ray.iff
+/object createitem object/tangible/loot/creature_loot/collections/fish_endor_trout.iff
+```
+- [x] Names, icons, examine; drop one in a house: right size, not floating? **Owner 2026-12-16: fine.**
+- [ ] Optional: fish for a while (`/fish` with a pole and bait). Tell me if a collection fish ever comes up.
 
 ## Back home
 `/teleport 3700 -4800 tatooine`. Tell me what you found; problems become fixes.
