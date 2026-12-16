@@ -164,3 +164,10 @@ Results on the fixed build (test server ngeterr, recreated from the live backup)
 Still not tested: walking into NGE rocks and their clearing around buildings, tilted snapshot rocks (Core3 turns
 collision meshes by yaw only), lava/water on players, NPC pathing on 0015, NGE Kashyyyk/Tatooine on the server, and
 the owner's shuttle trip in the real client against this build.
+
+## Live (2026-12-16 17:10)
+
+Owner: "yes install the whole port, i'm logged out". SWGEmu-Solo 0d8e517a41 built and started on live after backup
+20261216-170033-pre-nge-terrain. Live tests: smoke, mustafar, mustafar-pad, mustafar-travel, nge-heights,
+kashyyyk-canopy, kashyyyk-main, hutta-arrive all pass. Planets are still the 0014 files: no NGE terrain is mounted.
+Next for NGE Mustafar: a paired run with the real client on test server ngeterr, then mounting the .trn on both sides.
