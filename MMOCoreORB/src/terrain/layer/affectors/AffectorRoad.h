@@ -43,6 +43,11 @@ public:
 	~RoadRectangle() {
 	}
 
+	// Solo (SWG-123): a radius that holds the whole rectangle around its center, for the road's bounding box.
+	float getReach() const {
+		return (width + height) / 2.f;
+	}
+
 	bool containsPoint(float x, float y) const {
 #ifdef DEBUG_AFFECTOR_ROAD
 		Logger::console.info(true) << "RoadRectangle::containsPoint - centerX: " << centerX << " centerY: " << centerY << " width: " << width << " height: " << height;
@@ -122,11 +127,18 @@ class AffectorRoad : public ProceduralRule<'AROA'>, public AffectorProceduralRul
 	float featheringAmount;
 	int featheringShader;
 	float featheringShaderDistance;
+	Vector<float> fixedHeights;
+	bool hasFixedHeights;
 
-	static const int OUT_OF_RANGE = 500;
+	// Solo (SWG-123): the box around every segment of the road. Core3 skipped points more than 500 m from the road's
+	// first point (OUT_OF_RANGE), so the far end of a long road never changed the height while the client applied it
+	// (Mustafar (-6000,1500): server 181.271, client 180.160).
+	float boundsMinX = FLT_MAX, boundsMinY = FLT_MAX, boundsMaxX = -FLT_MAX, boundsMaxY = -FLT_MAX;
+	void processFixedHeights(float x, float y, float transformValue, float& baseValue) const;
+	const Point2D& getControlPoint(int index) const;
 
 public:
-	AffectorRoad() : coordinateCount(0), width(0.f), familyID(0), featheringType(0), featheringAmount(0), featheringShader(0), featheringShaderDistance(0.5f) {
+	AffectorRoad() : coordinateCount(0), width(0.f), familyID(0), featheringType(0), featheringAmount(0), featheringShader(0), featheringShaderDistance(0.5f), hasFixedHeights(false) {
 		affectorType = HEIGHTROAD;
 	}
 
@@ -146,6 +158,7 @@ public:
 
 	void parseFromIffStream(engine::util::IffStream* iffStream);
 	void parseFromIffStream(engine::util::IffStream* iffStream, Version<'0005'>);
+	void parseFromIffStream(engine::util::IffStream* iffStream, bool hasHeightList);
 	void addNewRectangle(float x1, float y1, float x2, float y2);
 	void generateRectangles();
 	void sendDebugMessage(String message);

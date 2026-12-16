@@ -22,6 +22,70 @@
 
 // #define DEBUG_MOVEMENT_COLLISION
 
+// Solo (goal 7, NGE terrain): static flora placed by PTAT 0015 terrain (PIMP/PFPM maps) collides like the client's
+// collidable flora. Ported from Stardust 3 (AGPL), src/server/zone/managers/collision/CollisionManager.cpp. Only
+// terrain with native static flora (0015, legacy-map flag off) has any; every other planet returns at once.
+namespace {
+
+TerrainManager* getFloraTerrain(Zone* zone) {
+	if (zone == nullptr || zone->getPlanetManager() == nullptr)
+		return nullptr;
+	return zone->getPlanetManager()->getTerrainManager();
+}
+
+float traceTerrainFlora(Zone* zone, const Vector3& start, const Vector3& end, SortedVector<IntersectionResult>* hits = nullptr) {
+	TerrainManager* terrain = getFloraTerrain(zone);
+	if (terrain == nullptr || !terrain->hasNativeStaticFlora())
+		return FLT_MAX;
+	float distance = start.distanceTo(end);
+	if (distance == 0)
+		return FLT_MAX;
+	AABB bounds(Vector3(Math::min(start.getX(), end.getX()), Math::min(start.getZ(), end.getZ()), Math::min(start.getY(), end.getY())),
+		Vector3(Math::max(start.getX(), end.getX()), Math::max(start.getZ(), end.getZ()), Math::max(start.getY(), end.getY())));
+	Vector<StaticFloraInstance> instances;
+	terrain->getStaticFloraInAABB(bounds, instances);
+	float closest = FLT_MAX;
+	for (int i = 0; i < instances.size(); ++i) {
+		const StaticFloraInstance& instance = instances.get(i);
+		Vector3 origin = instance.toModelSpace(start);
+		Vector3 direction = instance.toModelSpace(end) - origin;
+		direction.normalize();
+		Ray ray(origin, direction);
+		if (hits != nullptr) {
+			SortedVector<IntersectionResult> localHits;
+			instance.appearance->intersects(ray, distance / instance.scale, localHits);
+			for (int j = 0; j < localHits.size(); ++j) {
+				float hit = localHits.get(j).getIntersectionDistance() * instance.scale;
+				hits->add(IntersectionResult(hit, localHits.get(j).getTriangle()));
+				closest = Math::min(closest, hit);
+			}
+		} else {
+			float hit;
+			Triangle* triangle = nullptr;
+			if (instance.appearance->intersects(ray, distance / instance.scale, hit, triangle, true))
+				closest = Math::min(closest, hit * instance.scale);
+		}
+	}
+	return closest;
+}
+
+bool sphereIntersectsTerrainFlora(Zone* zone, const Vector3& origin, float radius) {
+	TerrainManager* terrain = getFloraTerrain(zone);
+	if (terrain == nullptr || !terrain->hasNativeStaticFlora())
+		return false;
+	Vector<StaticFloraInstance> instances;
+	terrain->getStaticFloraInAABB(AABB(Vector3(origin.getX() - radius, origin.getZ() - radius, origin.getY() - radius),
+		Vector3(origin.getX() + radius, origin.getZ() + radius, origin.getY() + radius)), instances);
+	for (int i = 0; i < instances.size(); ++i) {
+		const StaticFloraInstance& instance = instances.get(i);
+		if (instance.appearance->testCollide(Sphere(instance.toModelSpace(origin), radius / instance.scale)))
+			return true;
+	}
+	return false;
+}
+
+} // namespace
+
 float CollisionManager::getRayOriginPoint(CreatureObject* creature) {
 	float heightOrigin = creature->getHeight() - 0.3f;
 
@@ -74,6 +138,8 @@ bool CollisionManager::checkLineOfSightInBuilding(SceneObject* object1, SceneObj
 // (cell 0 of its portal layout, the r0 .flr) is tested against that floor, as the client walks on it; its render
 // mesh has roofs, rails and decks the client cannot stand on (Mensix: a 241 m surface with no client floor, while
 // the 222 m deck the client walks on was missing). Everything else keeps the render mesh test.
+// 12-16 later: the 222 m faces are fall-through triangles, so the client does not walk on them either; they are
+// skipped below. The real Mensix platform is at 230 m.
 static void intersectWorldFloor(SceneObject* sceno, const AppearanceTemplate* app, const Ray& rayModelSpace, float maxDistance, SortedVector<IntersectionResult>& results) {
 	SharedObjectTemplate* templateObject = sceno->getObjectTemplate();
 	const PortalLayout* portalLayout = templateObject != nullptr ? templateObject->getPortalLayout() : nullptr;
@@ -83,7 +149,18 @@ static void intersectWorldFloor(SceneObject* sceno, const AppearanceTemplate* ap
 		const AABBTree* tree = floor != nullptr ? floor->getAABBTree() : nullptr;
 
 		if (tree != nullptr) {
-			tree->intersects(rayModelSpace, maxDistance, results);
+			// Fall-through triangles (Mensix: the 222.4 m faces 415..425) are not floor for the client: skip them, as
+			// it does, before the highest hit is chosen (Codex, SWG-121).
+			SortedVector<IntersectionResult> floorHits;
+			tree->intersects(rayModelSpace, maxDistance, floorHits);
+
+			for (int i = 0; i < floorHits.size(); ++i) {
+				const FloorMeshTriangleNode* triangle = static_cast<const FloorMeshTriangleNode*>(floorHits.get(i).getTriangle());
+
+				if (triangle == nullptr || !triangle->isNonSolid())
+					results.add(floorHits.get(i));
+			}
+
 			return;
 		}
 	}
@@ -107,6 +184,10 @@ const AppearanceTemplate* CollisionManager::getCollisionAppearance(SceneObject* 
 }
 
 bool CollisionManager::checkSphereCollision(const Vector3& origin, float radius, Zone* zone) {
+	if (zone == nullptr)
+		return false;
+	if (sphereIntersectsTerrainFlora(zone, origin, radius))
+		return true;
 	Vector3 sphereOrigin(origin.getX(), origin.getZ(), origin.getY());
 
 	SortedVector<ManagedReference<TreeEntry*> > objects(512, 512);
@@ -236,6 +317,10 @@ bool CollisionManager::checkMovementCollision(CreatureObject* player, CloseObjec
 #endif // DEBUG_MOVEMENT_COLLISION
 
 	float maxDistance = rayStart.distanceTo(rayEnd);
+	Vector3 floraEnd = transformPosition;
+	floraEnd.setZ(floraEnd.getZ() + rayHeight);
+	if (traceTerrainFlora(zone, rayStart, floraEnd) != FLT_MAX)
+		return false;
 
 #ifdef DEBUG_MOVEMENT_COLLISION
 	player->info(true) << "Movement Collision -- Max Dist: " << maxDistance << " Ray Start: " << rayStart.toString() << " Ray End: " << rayEnd.toString() << " Transform Position: " << transformPosition.toString();
@@ -451,6 +536,10 @@ float CollisionManager::getWorldFloorCollision(float x, float y, float z, Zone* 
 		}
 	}
 
+	float floraDistance = traceTerrainFlora(zone, Vector3(x, y, z + 2.f), Vector3(x, y, z + 2.f - 32768.f));
+	if (floraDistance != FLT_MAX)
+		height = Math::max(height, z + 2.f - floraDistance);
+
 	return height;
 }
 
@@ -506,6 +595,10 @@ float CollisionManager::getWorldFloorCollision(float x, float y, Zone* zone, boo
 		}
 	}
 
+	float floraDistance = traceTerrainFlora(zone, Vector3(x, y, 16384.f), Vector3(x, y, -16384.f));
+	if (floraDistance != FLT_MAX)
+		height = Math::max(height, 16384.f - floraDistance);
+
 	// Solo: on planets that set floorMaxAboveGround (Kashyyyk zones), a floor that high over the terrain is a tree
 	// canopy, which has branches at every height below it: land on the ground (or a floor just above it) instead,
 	// as /teleport does (TeleportCommand).
@@ -536,6 +629,7 @@ void CollisionManager::getWorldFloorCollisions(float x, float y, Zone* zone, Sor
 }
 
 void CollisionManager::getWorldFloorCollisions(float x, float y, Zone* zone, SortedVector<IntersectionResult>* result, const SortedVector<ManagedReference<TreeEntry*> >& inRangeObjects) {
+	traceTerrainFlora(zone, Vector3(x, y, 16384.f), Vector3(x, y, -16384.f), result);
 	Vector3 rayStart(x, 16384.f, y);
 	Vector3 rayEnd(x, -16384.f, y);
 
@@ -552,6 +646,7 @@ void CollisionManager::getWorldFloorCollisions(float x, float y, Zone* zone, Sor
 }
 
 void CollisionManager::getWorldFloorCollisions(float x, float y, Zone* zone, SortedVector<IntersectionResult>* result, const Vector<TreeEntry*>& inRangeObjects) {
+	traceTerrainFlora(zone, Vector3(x, y, 16384.f), Vector3(x, y, -16384.f), result);
 	Vector3 rayStart(x, 16384.f, y);
 	Vector3 rayEnd(x, -16384.f, y);
 
@@ -636,6 +731,8 @@ bool CollisionManager::checkLineOfSight(SceneObject* object1, SceneObject* objec
 	Triangle* triangle = nullptr;
 
 	try {
+		if (traceTerrainFlora(zone, rayOrigin, rayEnd) != FLT_MAX)
+			return false;
 		for (int i = 0; i < (closeObjects != nullptr ? closeObjects->size() : closeObjectsNonReference->size()); ++i) {
 			const AppearanceTemplate* app = nullptr;
 

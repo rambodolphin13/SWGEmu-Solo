@@ -279,6 +279,13 @@ public:
 		iffStream->openForm(version);
 
 		switch (version) {
+		case '0007':
+			parseFromIffStream(iffStream, Version<'0007'>());
+			break;
+		case '0006':
+			parseFromIffStream(iffStream, Version<'0007'>());
+			waterType = 0; // 0006's extra field was reserved, not a water type
+			break;
 		case '0005':
 			parseFromIffStream(iffStream, Version<'0005'>());
 			break;
@@ -291,6 +298,14 @@ public:
 	}
 
 	void parseFromIffStream(engine::util::IffStream* iffStream, Version<'0005'>) {
+		parseFromIffStream(iffStream, false);
+	}
+
+	void parseFromIffStream(engine::util::IffStream* iffStream, Version<'0007'>) {
+		parseFromIffStream(iffStream, true);
+	}
+
+	void parseFromIffStream(engine::util::IffStream* iffStream, bool hasWaterType) {
 		informationHeader.readObject(iffStream);
 
 		iffStream->openChunk('DATA');
@@ -310,6 +325,9 @@ public:
 		localWaterTableEnabled = iffStream->getInt(); // local water table enabled?
 		localWaterTableHeight = iffStream->getFloat(); // water height
 		shaderSize = iffStream->getFloat();
+
+		waterType = hasWaterType ? iffStream->getInt() : 0;
+
 		iffStream->getString(shaderName);
 
 		iffStream->closeChunk('DATA');

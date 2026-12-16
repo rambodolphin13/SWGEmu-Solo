@@ -177,6 +177,11 @@ public:
 
 	void readObject(IffStream* iffStream);
 
+	// Solo (SWG-121): the .flr fall-through flag. The client never stands on such a triangle.
+	inline bool isNonSolid() const {
+		return nonSolid;
+	}
+
 	inline int getIndex(int val) {
 		assert(val < 3);
 

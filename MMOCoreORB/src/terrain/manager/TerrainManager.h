@@ -13,6 +13,7 @@
 #include "gmock/gmock.h"
 #endif
 #include "TerrainCache.h"
+#include "terrain/StaticFlora.h"
 
 class ProceduralTerrainAppearance;
 
@@ -22,6 +23,8 @@ class TerrainManager : public Logger, public Object {
 	TerrainCache* heightCache;
 
 	float min, max;
+	ReadWriteLock floraClearGuard;
+	VectorMap<uint64, Sphere> floraClearAreas;
 
 protected:
 	void clearCache(TerrainGenerator* generator);
@@ -31,6 +34,11 @@ public:
 	~TerrainManager();
 
 	bool initialize(const String& terrainFile);
+	bool hasNativeStaticFlora() const;
+	void updateFloraClearArea(uint64 objectID, const Vector3& position, float radius);
+	void removeFloraClearArea(uint64 objectID);
+	void getStaticFloraInAABB(const AABB& bounds, Vector<StaticFloraInstance>& instances) const;
+	bool getWaterSurface(float x, float y, float& height, int& waterType) const;
 
 	inline bool getWaterHeight(float x, float y, float& waterHeight) const {
 		return terrainData->getWater(x, y, waterHeight);
@@ -51,6 +59,8 @@ public:
 	void removeTerrainModification(uint64 objectid);
 
 	ProceduralTerrainAppearance* getProceduralTerrainAppearance();
+	bool isPassable(float x, float y) const;
+	bool isPathPassable(float x0, float y0, float x1, float y1) const;
 
 	float getCachedHeight(float x, float y);
 	float getUnCachedHeight(float x, float y) const;

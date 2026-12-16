@@ -24,7 +24,7 @@ TerrainManager::~TerrainManager() {
 }
 
 bool TerrainManager::initialize(const String& terrainFile) {
-	IffStream* iffStream = TemplateManager::instance()->openIffFile(terrainFile);
+	UniqueReference<IffStream*> iffStream(TemplateManager::instance()->openIffFile(terrainFile));
 
 	if (iffStream == nullptr)
 		return false;
@@ -33,11 +33,12 @@ bool TerrainManager::initialize(const String& terrainFile) {
 		terrainData = new ProceduralTerrainAppearance();
 	} else if (iffStream->getNextFormType() == 'STAT') {
 		terrainData = new SpaceTerrainAppearance();
+	} else {
+		error("Unsupported terrain appearance in " + terrainFile);
+		return false;
 	}
 
 	bool val = terrainData->load(iffStream);
-
-	delete iffStream;
 
 	if (heightCache != nullptr) {
 		delete heightCache;
@@ -49,6 +50,54 @@ bool TerrainManager::initialize(const String& terrainFile) {
 	max = getMax();
 
 	return val;
+}
+
+bool TerrainManager::hasNativeStaticFlora() const {
+	const ProceduralTerrainAppearance* terrain = dynamic_cast<const ProceduralTerrainAppearance*>(terrainData.get());
+	return terrain != nullptr && terrain->hasNgeTerrainData() && !terrain->isLegacyMap();
+}
+
+void TerrainManager::updateFloraClearArea(uint64 objectID, const Vector3& position, float radius) {
+	if (!hasNativeStaticFlora())
+		return;
+	Locker locker(&floraClearGuard);
+	if (radius > 0)
+		floraClearAreas.put(objectID, Sphere(position, radius));
+	else
+		floraClearAreas.drop(objectID);
+}
+
+void TerrainManager::removeFloraClearArea(uint64 objectID) {
+	if (!hasNativeStaticFlora())
+		return;
+	Locker locker(&floraClearGuard);
+	floraClearAreas.drop(objectID);
+}
+
+void TerrainManager::getStaticFloraInAABB(const AABB& bounds, Vector<StaticFloraInstance>& instances) const {
+	const ProceduralTerrainAppearance* terrain = dynamic_cast<const ProceduralTerrainAppearance*>(terrainData.get());
+	if (terrain == nullptr || !terrain->hasStaticFlora())
+		return;
+	Vector<StaticFloraInstance> candidates;
+	terrain->getStaticFloraInAABB(bounds, candidates);
+	ReadLocker locker(&floraClearGuard);
+	Vector<Sphere> clearAreas;
+	for (int i = 0; i < floraClearAreas.size(); ++i)
+		clearAreas.add(floraClearAreas.get(i));
+	locker.release();
+	for (int i = 0; i < candidates.size(); ++i) {
+		if (!StaticFlora::isCleared(candidates.get(i), clearAreas))
+			instances.add(candidates.get(i));
+	}
+}
+
+bool TerrainManager::getWaterSurface(float x, float y, float& height, int& waterType) const {
+	const ProceduralTerrainAppearance* terrain = dynamic_cast<const ProceduralTerrainAppearance*>(terrainData.get());
+	if (terrain != nullptr && terrain->hasNgeTerrainData())
+		return terrain->getWaterSurface(x, y, height, waterType);
+	bool found = terrainData != nullptr && terrainData->getWater(x, y, height);
+	waterType = found ? 0 : -1;
+	return found;
 }
 
 /**
@@ -152,6 +201,45 @@ void TerrainManager::removeTerrainModification(uint64 objectid) {
 
 ProceduralTerrainAppearance* TerrainManager::getProceduralTerrainAppearance() {
 	return dynamic_cast<ProceduralTerrainAppearance*>(terrainData.get());
+}
+
+bool TerrainManager::isPassable(float x, float y) const {
+	const ProceduralTerrainAppearance* terrain = dynamic_cast<const ProceduralTerrainAppearance*>(terrainData.get());
+
+	return terrain == nullptr || terrain->isPassable(x, y);
+}
+
+bool TerrainManager::isPathPassable(float x0, float y0, float x1, float y1) const {
+	const ProceduralTerrainAppearance* terrain = dynamic_cast<const ProceduralTerrainAppearance*>(terrainData.get());
+
+	if (terrain == nullptr || !terrain->hasPassabilityRules())
+		return true;
+
+	float deltaX = x1 - x0;
+	float deltaY = y1 - y0;
+	float distance = sqrt((deltaX * deltaX) + (deltaY * deltaY));
+
+	if (distance > 128.f)
+		return false;
+
+	float sampleDistance = terrain->getDistanceBetweenPoles();
+
+	if (sampleDistance <= 0.f)
+		sampleDistance = 1.f;
+
+	int steps = (int)ceil(distance / sampleDistance);
+
+	if (steps == 0)
+		return isPassable(x1, y1);
+
+	for (int i = 1; i <= steps; ++i) {
+		float ratio = (float)i / (float)steps;
+
+		if (!isPassable(x0 + (deltaX * ratio), y0 + (deltaY * ratio)))
+			return false;
+	}
+
+	return true;
 }
 
 float TerrainManager::getUnCachedHeight(float x, float y) const {
