@@ -137,3 +137,30 @@ live backup, slot 3):
   `DevKit/state/nge-terrain/mustafar-server-heights.csv`.
 - Not tested: lava/water effects on players (ribbon water type 1), NPC pathing over NGE terrain (whether the test
   server rebuilt any navmesh was not checked), NGE Kashyyyk main and Tatooine on the server, the Kashyyyk sub-zones.
+
+## Server fixes after the client comparison (Claude, 2026-12-16 16:20-17:00). Not live
+
+Codex compared the server heights with the 0.11.5 client at the same 1,250 points and handed back two server bugs
+(ISSUES SWG-121, SWG-123). Both are in the patch now (40 files):
+- **Fall-through floor faces (SWG-121):** the Mensix 222.4 m "deck" faces in the facility's r0 floor carry the
+  fall-through flag; the client drops through them. The live server (4f072cdb2e) stands players on them. The server
+  now skips fall-through triangles. At (-2520, 1598) the server floor goes from 222.4 to 174.5 (the ground under
+  them), as in the client. The walkable platform at 230 m keeps its height.
+- **Long roads (SWG-123):** Core3 ignored any point more than 500 m from a road's first control point, so the far
+  end of a long road never shaped the ground on the server. It now checks a box around all of the road's segments.
+  Mustafar (-6000, 1500): server 181.27 -> 180.24, client 180.16 (7.5 cm left, from Core3's nearest-height road
+  sampling).
+
+Results on the fixed build (test server ngeterr, recreated from the live backup):
+- Unit tests 22/22.
+- Current planets against live (15,665 points): Hutta's border as before; the 6 Mensix fall-through points;
+  Mustafar (-6000, 1500) -1.04 m; Yavin 4 (5000, 5500) -0.55 m (a long road end, not yet checked against the
+  client); 2 Tatooine points under 5 mm; Hoth points that change between runs of one build (spawns).
+- NGE Mustafar against Codex's client ground: 1,237/1,250 within 1 cm. The other 13: 6 walkable facility floors and
+  6 rock tops (objects the server counts and the client ground column does not) and the road point above.
+- Game tests: smoke 2/2, mustafar 6/6, mustafar-pad 4/4 (now expects the drop-through at the old deck), mustafar-travel
+  9/9, nge-heights 2/2, kashyyyk-canopy 9/9, kashyyyk-main 6/6, hutta-arrive 10/10.
+
+Still not tested: walking into NGE rocks and their clearing around buildings, tilted snapshot rocks (Core3 turns
+collision meshes by yaw only), lava/water on players, NPC pathing on 0015, NGE Kashyyyk/Tatooine on the server, and
+the owner's shuttle trip in the real client against this build.
