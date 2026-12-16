@@ -60,7 +60,7 @@ def read_trace(path, exceptions):
         check(row.pid == last_pid or row.pid not in runs, "Process rows out of order")
         last_pid = row.pid
         runs[row.pid].append(row)
-        check(row.phase in ("entry", "planned", "xp", "resource", "reported", "cleared", "dashboard"),
+        check(row.phase in ("entry", "planned", "xp", "resource", "reported", "cleared", "dashboard", "queued"),
               f"Unexpected phase {row.phase}")
         pending = row.phase == "entry" or (durable and row.phase not in ("cleared", "dashboard"))
         if pending or (row.phase == "dashboard" and row.fields != "0"):
@@ -145,6 +145,23 @@ def verify_plan(rows, name, grant=None):
           f"Missing pending plan before {name} grant")
 
 
+def check_saved_retry(batches, name):
+    """Prove the save contains the partial grant, not an earlier clean assignment."""
+    before, after = ([r for r in batch if r.name == name] for batch in batches[:2])
+    grant = ["xp"] if name == MEDIC else ["xp", "xp", "resource"]
+    check([r.phase for r in before] == ["entry", "planned", *grant, "queued"],
+          f"Missing queued retry or unexpected work before shutdown for {name}")
+    failed, queued = before[-2:]
+    check(failed.action == "throw" and queued.action == "observe", f"Wrong retry boundary for {name}")
+    # No XP callbacks on recovery, and only the two outstanding hunt stacks.
+    remaining = [] if name == MEDIC else ["resource", "resource"]
+    check([r.phase for r in after] == ["entry", "planned", *remaining, "reported", "cleared", "dashboard"],
+          f"Unexpected settlement after restart for {name}")
+    for row in (queued, after[0], after[1]):
+        check(balances(row) == balances(failed) and inventory(row) == inventory(failed)
+              and row.report == failed.report, f"Partial grant lost or changed at shutdown for {name}")
+
+
 def audit_exceptions(batches, saved):
     check(len(batches) in ((2, 3) if saved else (1, 2)), "Unexpected process count for exception drill")
     attempts = [row for batch in batches[:2 if saved else 1] for row in batch]
@@ -158,11 +175,11 @@ def audit_exceptions(batches, saved):
         verify_plan(rows, name)
         failures = [r for r in rows if r.action == "throw"]
         phases = [r.phase for r in failures]
-        expected = ["xp", "reported"] if name == MEDIC else ["resource"]
-        check(phases == expected or (saved and name == MEDIC and phases == ["xp"]),
-              f"Wrong exceptions for {name}: {phases}")
+        expected = ["xp"] if saved else ["xp", "reported"]
+        check(phases == (expected if name == MEDIC else ["resource"]), f"Wrong exceptions for {name}: {phases}")
         cleared = single(rows, name, "cleared")
         if saved:
+            check_saved_retry(batches, name)
             check(failures[0].pid == batches[0][0].pid and cleared.pid == batches[1][0].pid,
                   f"{name} must be interrupted before the save and settled in the next process")
         for failure in failures:
@@ -230,6 +247,8 @@ def audit(path, mode="crash"):
     if mode == "story":
         return audit_story(path)
     batches, durable = read_trace(path, mode != "crash")
+    if mode != "saved":
+        check(all(r.phase != "queued" for rows in batches for r in rows), "Use --saved-exceptions for shutdown traces")
     if mode in ("crash", "combined"):
         audit_crashes(batches, durable, mode == "combined")
     else:

@@ -1,4 +1,4 @@
-"""Build a private companion payout probe for codex-durable100 or the original codex-pay43 source."""
+"""Build a private companion payout probe, optionally for the codex-save43 shutdown drill."""
 import argparse
 from pathlib import Path
 
@@ -64,13 +64,14 @@ static void payoutProbe(CreatureObject* member, const char* phase) {
         << field("last_report").toCharArray() << '\t' << (exiting ? "cut" : throwing ? "throw" : "observe") << std::endl;
     if (exiting && out.good())
         std::_Exit(86);
-    if (throwing && out.good())
-        throw std::runtime_error("private payout probe at " + stage);
+    if (throwing && out.good()) {
+@BEFORE_THROW@        throw std::runtime_error("private payout probe at " + stage);
+    }
 }
 """
 
 
-def instrument(src):
+def instrument(src, shutdown_save=False):
     def replace(needle, replacement):
         nonlocal src
         if src.count(needle) != 1:
@@ -79,7 +80,24 @@ def instrument(src):
 
     boundary = "static void payoutBoundary(CreatureObject*, const char*) {}"
     durable = boundary in src
-    probe = PROBE.replace("@SANDBOX@", "codex-durable100" if durable else "codex-pay43")
+    sandbox = "codex-durable100" if durable else "codex-pay43"
+    before_throw = ""
+    declarations = ""
+    if shutdown_save:
+        if not durable:
+            raise ValueError("The shutdown drill requires retry-capable companion tasks")
+        # Only a one-shot exception inside the guarded test process widens
+        # this thread's next retry window. Keep the real scheduler and save.
+        sandbox = "codex-save43"
+        declarations = "static thread_local bool payoutHoldRetry = false;\n"
+        before_throw = "        payoutHoldRetry = true;\n"
+        replace('}, "CompanionPayoutRetry", 2000);',
+                '}, "CompanionPayoutRetry", payoutHoldRetry ? 180000 : 2000);\n'
+                '        if (payoutHoldRetry) {\n'
+                '            payoutHoldRetry = false;\n'
+                '            payoutProbe(character, "queued");\n'
+                '        }')
+    probe = declarations + PROBE.replace("@SANDBOX@", sandbox).replace("@BEFORE_THROW@", before_throw)
     declaration = "const String AccountCompanionManager::MOBILE_TEMPLATE"
     replace(declaration, probe + "\n" + declaration)
     where = 'detail << "\\nSkill points: " << alt->getSkillPoints()'
@@ -108,12 +126,14 @@ def instrument(src):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scratch", type=Path, help="Existing private build directory outside the checkout")
+    parser.add_argument("--shutdown-save", action="store_true",
+                        help="Target codex-save43 and give injected failures 180 seconds before retry")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
     source = root / "MMOCoreORB/src/server/zone/managers/companion/AccountCompanionManager.cpp"
     dest = args.scratch.resolve() / source.name
     if root in dest.parents:
         parser.error("Use a private build directory outside the checkout")
-    body = instrument(source.read_text(encoding="utf-8"))
+    body = instrument(source.read_text(encoding="utf-8"), args.shutdown_save)
     with dest.open("x", encoding="utf-8") as f:
         f.write(body)

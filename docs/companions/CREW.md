@@ -136,4 +136,17 @@ If the dashboard shows a complete rollback to the prior patrol with the chapter 
 
 The probe checks the absolute executable and working directory before acting. Its exit affects the server process, leaving the private database service running. The exception drill covers SWG-043. The timed story and dispatch drills cover SWG-100.
 
-Before the fix the accelerated story mission rolled back to the previous patrol after the fifth exit (SWG-100). On 2026-12-15 the journal build recovered the story with 572 Combat XP and 6 trust, then recovered both chapters in order with 858 XP and 12 trust. The level-two brawler's patrol added 352 Combat XP to the 47 earned while hunting. All three original resource stacks survived. These tests cover six process exits and three caught exceptions, including a clean save after retries completed. They do not cover a shutdown save between an exception and its retry, or loss of the database itself.
+Before the fix the accelerated story mission rolled back to the previous patrol after the fifth exit (SWG-100). On 2026-12-15 the journal build recovered the story with 572 Combat XP and 6 trust, then recovered both chapters in order with 858 XP and 12 trust. The level-two brawler's patrol added 352 Combat XP to the 47 earned while hunting. All three original resource stacks survived. These tests cover six process exits and three caught exceptions, including a clean save after retries completed. The following drill covers a shutdown between an exception and its retry. Neither drill covers loss of the database itself.
+
+### Shutdown save before automatic retry
+
+Use a fresh, disposable `codex-save43` sandbox restored from `20261215-135003-pre-nge-stage`. Use `--sandbox codex-save43 --as codex` for every client run. The test needs the unmodified mission reward tables, a fresh medic and brawler, `TaskRewardScale = 0.10` and `TaskTimeScale = 0.012` in the sandbox only.
+
+1. Run `python tests/payout-probe.py --shutdown-save <private-build-directory>` and build the private overlay as above. Verify the installed binary digest. Only the two test characters in this sandbox can trip the guarded probe. An injected exception schedules the real retry with a 180-second delay to allow a clean shutdown. Normal retries still use two seconds.
+2. Before `companion/payout-prepare`, exclusively create `payout.throw.xp` containing `Testcodexcare xp` and `payout.throw.resource` containing `Testcodexbrawl resource` in the private bin directory. Wait for one `throw` followed by one `queued` per companion in `bin/log/payout-proof.tsv`. Do not log in again or collect reports yet.
+3. Check recent actions. Stop only that sandbox cleanly. Verify both services stopped successfully and the trace did not advance during shutdown. A forced exit would discard the changes this drill is testing.
+4. Start the same sandbox without markers. Run `companion/payout-recover`. Check recent actions, stop cleanly, start again and repeat the readback. Keep the complete trace with the final report and run `python tests/check-payout-recovery.py <trace> --saved-exceptions`.
+
+The first recovery entry must already have the partial XP and original hunt stack ID. Settlement must skip the credited XP and add only the two outstanding stacks. The final restart must show the same reports, balances and stack IDs with no new grant callbacks.
+
+On 2026-12-15 this passed 17 preparation checks and 11 readback checks on each of two restarts. The shutdown save committed 14 seconds after both exceptions. The medic retained 286 Combat XP. The hunter retained 47 Combat XP, 470 Unarmed Combat XP and the first 17-unit stack. Recovery granted 2 and 1 trust respectively, and all three hunt stacks retained their IDs across the second restart.
