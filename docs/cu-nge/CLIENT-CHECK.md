@@ -129,5 +129,17 @@ inside stairs do). GM, then use the deed on open ground:
 
 Tell me what each showed. If nothing looks wrong, the fix is not needed; if only houses do, I fix just those 6 models.
 
+## 6. NGE cybernetics (about 5 min, live 19:53)
+
+Weapon/armor vendor, page "NGE Cybernetics" (32 pieces), or `/object createitem object/tangible/wearables/cybernetic/<name>.iff`
+(e.g. `cybernetic_crafted_s02_arm_l`, `cybernetic_crafted_s05_torso`, `cybernetic_crafted_s01_legs`,
+`cybernetic_crafted_s03_forearm_r`, `cybernetic_crafted_s02_hand_l`, `cybernetic_anakin_forearm`). Take off shirt,
+jacket, pants and boots first (Core3 only clears one occupied slot when equipping).
+
+- Does each piece show on the body (not invisible, not floating)? Arms, torso and legs replace whole body parts in NGE.
+- Clipping with clothes worn over them, and with the forearm and hand together.
+- If you have a non-human character: models exist for human, Ithorian and Wookiee only.
+- Examine one: name, no armour stats.
+
 ## Back home
 `/teleport 3700 -4800 tatooine`. Tell me what you found; problems become fixes.
