@@ -5,6 +5,12 @@
 #include "server/zone/objects/intangible/ShipControlDevice.h"
 #include "server/zone/objects/intangible/tasks/StoreShipTask.h"
 #include "server/zone/objects/ship/events/DestroyShipTask.h"
+#include "server/zone/Zone.h"
+#include "server/zone/managers/resource/ResourceManager.h"
+#include "server/zone/objects/resource/ResourceContainer.h"
+#include "server/zone/objects/resource/ResourceSpawn.h"
+#include "server/zone/objects/player/PlayerObject.h"
+#include "server/zone/objects/transaction/TransactionLog.h"
 
 const char LuaShipObject::className[] = "LuaShipObject";
 
@@ -37,6 +43,7 @@ Luna<LuaShipObject>::RegType LuaShipObject::Register[] = {
 	{ "getSpawnPointBehindShip", &LuaShipObject::getSpawnPointBehindShip },
 	{ "isShipLaunched", &LuaShipObject::isShipLaunched },
 	{ "setCargoString", &LuaShipObject::setCargoString },
+	{ "deliverStationIron", &LuaShipObject::deliverStationIron },
 	{ "isShipDisabled", &LuaShipObject::isShipDisabled },
 	{ "isShipDestroyed", &LuaShipObject::isShipDestroyed },
 
@@ -113,6 +120,17 @@ int LuaShipObject::storeShip(lua_State* L) {
 		return 0;
 
 	Vector3 coordinates(x, y, z);
+
+	// Fighter and POB disembarkation both read the ship's launch point.
+	// A station landing can be on a different planet from takeoff.
+	{
+		Locker shipLock(realObject, player);
+		if (zoneName.isEmpty() || player->getRootParent() != realObject)
+			return 0;
+
+		realObject->setSpaceLaunchLocation(coordinates);
+		realObject->setSpaceLaunchZone(zoneName);
+	}
 
 	StoreShipTask* task = new StoreShipTask(player, shipControlDevice, zoneName, coordinates);
 
@@ -495,6 +513,66 @@ int LuaShipObject::isShipLaunched(lua_State* L) {
 	lua_pushboolean(L, isLaunched);
 
 	return 1;
+}
+
+// The normal sampling path only searches the current zone. Stations refine
+// against their system's active ground iron. Deliver one indivisible stack,
+// so a full bag or failed transfer can never leave a partial award to retry.
+int LuaShipObject::deliverStationIron(lua_State* L) {
+	auto pilot = realObject->getPilot();
+	auto zone = realObject->getZone();
+	auto server = realObject->getZoneServer();
+	if (pilot == nullptr || zone == nullptr || !zone->isSpaceZone() || server == nullptr)
+		return 0;
+
+	Locker pilotLock(pilot);
+	auto ghost = pilot->getPlayerObject();
+	auto inventory = pilot->getSlottedObject("inventory");
+	auto manager = server->getResourceManager();
+	if (ghost == nullptr || inventory == nullptr || manager == nullptr || inventory->isContainerFullRecursive()
+			|| ghost->getScreenPlayData("StationJobs", "material") != "iron")
+		return 0;
+
+	const String sector = zone->getZoneName();
+	if (!sector.beginsWith("space_"))
+		return 0;
+
+	const String planet = sector.subString(6);
+	Vector<ManagedReference<ResourceSpawn*> > minerals;
+	manager->getResourceListByType(minerals, 6, planet);
+	for (int i = 0; i < minerals.size(); ++i) {
+		auto spawn = minerals.get(i);
+		if (spawn == nullptr || !spawn->getType().beginsWith("iron_") || spawn->isUnknownType())
+			continue;
+
+		Locker spawnLock(spawn, pilot);
+		if (!spawn->inShift())
+			continue;
+
+		const int amount = 200;
+		auto stack = spawn->createResource(amount);
+		if (stack == nullptr)
+			return 0;
+
+		Locker stackLock(stack, pilot);
+		TransactionLog trx(TrxCode::LUASCRIPT, pilot);
+		trx.addContextFromLua(L);
+		trx.addRelatedObject(stack);
+		if (!inventory->transferObject(stack, -1, false)) {
+			stack->destroyObjectFromDatabase(true);
+			trx.abort() << "Station ore transfer failed";
+			return 0;
+		}
+
+		spawn->extractResource(planet, amount);
+		trx.addState("resourceQuantity", amount);
+		trx.addState("resourceName", spawn->getName());
+		trx.commit();
+		inventory->broadcastObject(stack, true);
+		lua_pushstring(L, spawn->getName().toCharArray());
+		return 1;
+	}
+	return 0;
 }
 
 int LuaShipObject::setCargoString(lua_State* L) {

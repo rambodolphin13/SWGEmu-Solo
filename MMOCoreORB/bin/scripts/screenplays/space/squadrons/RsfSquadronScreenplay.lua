@@ -2035,6 +2035,14 @@ function RsfSquadronScreenplay:resetDingeQuests(pPlayer)
 	escort_duty_naboo_privateer_7:resetQuest(pPlayer)
 	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_DUTY_4_1.type, self.QUEST_STRING_DUTY_4_1.name, false)
 	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_DUTY_4_2.type, self.QUEST_STRING_DUTY_4_2.name, false)
+
+	local playerID = SceneObject(pPlayer):getObjectID()
+	removeQuestStatus(playerID .. "RsfSquadronScreenplay:DingeTier1Handoff")
+	for i = 1, 4 do
+		local key = playerID .. self["QUEST_STRING_" .. i].name
+		removeQuestStatus(key .. ":reward")
+		removeQuestStatus(key .. ":attempted")
+	end
 end
 
 function RsfSquadronScreenplay:resetKaydineQuests(pPlayer)
@@ -2227,6 +2235,8 @@ function RsfSquadronScreenplay:resetDingeTier4Quests(pPlayer)
 
 	-- Clear quest status tracking
 	local playerID = SceneObject(pPlayer):getObjectID()
+	removeQuestStatus(playerID .. "RsfSquadronScreenplay:StartedDingeTier4")
+	removeQuestStatus(playerID .. "RsfSquadronScreenplay:reportToDeclann")
 
 	removeQuestStatus(playerID .. RsfSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":attempted")
 	removeQuestStatus(playerID .. RsfSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":attempted")

@@ -25,6 +25,9 @@ function nialDeclannConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	local isCorsecPilot = SpaceHelpers:isNeutralPilot(pPlayer) and SpaceHelpers:isCorsecSquadron(pPlayer) and
 		getQuestStatus(playerID .. "CorsecSquadronScreenplay:reportToDeclann") == "1"
 	local eligiblePilot = SpaceHelpers:isImperialPilot(pPlayer) or isRsfPilot or isCorsecPilot
+	if (not eligiblePilot or ghost:getPilotTier() < 5) then
+		return convoTemplate:getScreen("not_eligible")
+	end
 	local masterFaction = (isRsfPilot or isCorsecPilot) and "neutral" or "imperial_navy"
 	local stageOneActive = SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", "master_imperial_1")
 	local stageTwoActive = SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", "master_imperial_2")
@@ -39,11 +42,9 @@ function nialDeclannConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		return convoTemplate:getScreen("final_report")
 	elseif (stageOneComplete) then
 		return convoTemplate:getScreen("second_assignment_intro")
-	elseif (eligiblePilot and ghost:getPilotTier() >= 5) then
-		return convoTemplate:getScreen("briefing")
 	end
 
-	return convoTemplate:getScreen("not_eligible")
+	return convoTemplate:getScreen("briefing")
 end
 
 function nialDeclannConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selectedOption, pConvScreen)
@@ -64,7 +65,7 @@ function nialDeclannConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc,
 	local eligiblePilot = SpaceHelpers:isImperialPilot(pPlayer) or isRsfPilot or isCorsecPilot
 	local masterFaction = (isRsfPilot or isCorsecPilot) and "neutral" or "imperial_navy"
 
-	if (not eligiblePilot) then
+	if (not isJtlEnabled() or not eligiblePilot or LuaPlayerObject(pGhost):getPilotTier() < 5) then
 		return pConvScreen
 	end
 
@@ -76,8 +77,6 @@ function nialDeclannConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc,
 	clonedScreen:setDialogTextTU(CreatureObject(pPlayer):getFirstName())
 
 	if (screenID == "accept_master_mission"
-			and eligiblePilot
-			and LuaPlayerObject(pGhost):getPilotTier() >= 5
 			and not SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", "master_imperial_1")
 			and not SpaceHelpers:isSpaceQuestComplete(pPlayer, "destroy", "master_imperial_1")) then
 		destroy_master_imperial_2:resetQuest(pPlayer)
@@ -86,8 +85,6 @@ function nialDeclannConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc,
 		SpaceHelpers:clearSpaceQuest(pPlayer, "destroy", "master_imperial_2", false)
 		destroy_master_imperial_1:startQuest(pPlayer, pNpc)
 	elseif (screenID == "accept_second_master_mission"
-			and eligiblePilot
-			and LuaPlayerObject(pGhost):getPilotTier() >= 5
 			and SpaceHelpers:isSpaceQuestComplete(pPlayer, "destroy", "master_imperial_1")
 			and not SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", "master_imperial_2")
 			and not SpaceHelpers:isSpaceQuestComplete(pPlayer, "destroy", "master_imperial_2")) then
@@ -95,7 +92,6 @@ function nialDeclannConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc,
 		SpaceHelpers:clearSpaceQuest(pPlayer, "destroy", "master_imperial_2", false)
 		destroy_master_imperial_2:startQuest(pPlayer, pNpc)
 	elseif (screenID == "claim_master_rewards"
-			and eligiblePilot
 			and SpaceHelpers:isSpaceQuestComplete(pPlayer, "destroy", "master_imperial_2")
 			and not SpaceHelpers:hasMasterSkill(pPlayer, masterFaction)) then
 		destroy_master_imperial_2:rewardPlayer(pPlayer)

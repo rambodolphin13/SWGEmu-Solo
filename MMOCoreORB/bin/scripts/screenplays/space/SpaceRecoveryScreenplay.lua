@@ -43,6 +43,53 @@ registerScreenPlay("SpaceRecoveryScreenplay", false)
 
 --]]
 
+-- The first terminal event commits the outcome. The journal notification is
+-- delayed briefly for the departure or destruction effect.
+local function recoverySettled(quest, pPlayer, ownerID)
+	return readData(ownerID .. quest.className .. ":failedType:") == 1
+		or SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, quest.questType, quest.questName, 3)
+end
+
+-- Delayed ship callbacks can outlive an abort and run during a new attempt.
+local function currentRecoveryOwner(quest, pShip)
+	if (pShip == nil or not SceneObject(pShip):isShipAiAgent()) then
+		return nil
+	end
+
+	local ownerID = ShipAiAgent(pShip):getMissionOwnerID()
+	local expected = readData(ownerID .. quest.className .. ":recoveryShip:")
+	if (expected == 0 or expected ~= SceneObject(pShip):getObjectID()) then
+		return nil
+	end
+
+	local pPlayer = getSceneObject(ownerID)
+	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()
+			or not SpaceHelpers:isSpaceQuestActive(pPlayer, quest.questType, quest.questName)
+			or recoverySettled(quest, pPlayer, ownerID)) then
+		return nil
+	end
+	return pPlayer, ownerID
+end
+
+-- Bind both outcomes to this specific transport, even when the ship has
+-- already left the scene. A duty completion can pay and start a new attempt.
+function SpaceRecoveryScreenplay:finishRecovery(pPlayer, transportID)
+	if (pPlayer == nil or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return
+	end
+
+	local key = SceneObject(pPlayer):getObjectID() .. self.className
+	local expected = readData(key .. ":recoveryShip:")
+	if (expected == 0 or expected ~= tonumber(transportID)) then
+		return
+	end
+	if (readData(key .. ":failedType:") == 1) then
+		self:failQuest(pPlayer, self.failureSplitOnObjectiveOnly and "objective" or "true")
+	elseif (SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 3)) then
+		self:completeQuest(pPlayer, "true")
+	end
+end
+
 function SpaceRecoveryScreenplay:start()
 	self:spawnActiveAreas()
 end
@@ -94,6 +141,9 @@ function SpaceRecoveryScreenplay:completeQuest(pPlayer, notifyClient)
 		Logger:log("Quest: " .. self.questName .. " Type: " .. self.questType .. " -- Failed to completeQuest due to pPlayer being nil.", LT_ERROR)
 		return
 	end
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return
+	end
 
 	if (self.DEBUG_SPACE_RECOVERY) then
 		print(self.className .. ":completeQuest called -- QuestType: " .. self.questType .. " Quest Name: " .. self.questName)
@@ -136,6 +186,14 @@ function SpaceRecoveryScreenplay:failQuest(pPlayer, notifyClient)
 	end
 
 	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName) and (notifyClient ~= "false" or not SpaceHelpers:isSpaceQuestComplete(pPlayer, self.questType, self.questName))) then
+		-- A manual abort clears the journal before calling failQuest("false").
+		-- Remove its timers and ships without starting an objective-loss branch.
+		if (notifyClient == "false") then
+			self:despawnShips(pPlayer)
+			SpaceHelpers:clearQuestWaypoint(pPlayer, self.className)
+			dropObserver(ZONESWITCHED, self.className, "enteredZone", pPlayer)
+			self:cleanUpQuestData(SceneObject(pPlayer):getObjectID())
+		end
 		return
 	end
 
@@ -230,6 +288,10 @@ function SpaceRecoveryScreenplay:cleanUpQuestData(playerID)
 	deleteData(playerID .. self.className .. ":failedType:")
 	deleteData(playerID .. self.className .. ":recoveryShip:")
 	deleteData(playerID .. self.className .. ":totalActiveWaves:")
+	deleteData(playerID .. self.className .. ":activeWaveCount_1:")
+	deleteData(playerID .. self.className .. ":activeWaveCount_2:")
+	deleteData(playerID .. self.className .. ":attackWavePaused:")
+	deleteData(playerID .. self.className .. ":attackShipsGroup:")
 	deleteData(playerID .. self.className .. ":killCount:")
 
 	deleteStringVectorSharedMemory(playerID .. self.className .. ":spawnedShips:")
@@ -244,7 +306,8 @@ function SpaceRecoveryScreenplay:spawnActiveAreas()
 		local x = areasTable[i].x
 		local z = areasTable[i].z
 		local y = areasTable[i].y
-		local escortNumber = areasTable[i].escortNumber
+		-- The AI follows table order. Some missions use non-sequential escort numbers.
+		local escortNumber = i
 
 		if (not isZoneEnabled(zoneName)) then
 			goto continue
@@ -282,7 +345,7 @@ function SpaceRecoveryScreenplay:setupRecover(pPlayer)
 
 	local pGhost = CreatureObject(pPlayer):getPlayerObject()
 
-	if (pGhost == nil) then
+	if (pGhost == nil or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
 		return
 	end
 
@@ -305,6 +368,13 @@ function SpaceRecoveryScreenplay:spawnRecoveryShip(pPlayer)
 		return
 	end
 
+	local playerID = SceneObject(pPlayer):getObjectID()
+	if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+			or SceneObject(pPlayer):getZoneName() ~= self.questZone
+			or readData(playerID .. self.className .. ":recoveryShip:") ~= 0) then
+		return
+	end
+
 	if (self.DEBUG_SPACE_RECOVERY) then
 		print(self.className .. ":spawnRecoveryShip called")
 	end
@@ -320,8 +390,6 @@ function SpaceRecoveryScreenplay:spawnRecoveryShip(pPlayer)
 	if (pGhost == nil) then
 		return
 	end
-
-	local playerID = SceneObject(pPlayer):getObjectID()
 
 	-- Add Initial point to the player
 	local recoverPoint = self.preRecoveryPoints[1]
@@ -389,9 +457,6 @@ function SpaceRecoveryScreenplay:spawnRecoveryShip(pPlayer)
 	createObserver(SHIPDESTROYED, self.className, "notifyRecoveryShipDestroyed", pShipAgent)
 	createObserver(SHIPDISABLED, self.className, "notifyRecoveryShipDisabled", pShipAgent)
 
-	-- Set the agent as a mission object
-	CreatureObject(pPlayer):addSpaceMissionObject(agentID, (totalEscortingShips < 1))
-
 	-- Set as a mission-specific ship locked to the mission holder
 	ShipAiAgent(pShipAgent):setMissionOwner(pPlayer)
 
@@ -432,9 +497,6 @@ function SpaceRecoveryScreenplay:spawnRecoveryShip(pPlayer)
 
 		createObserver(SHIPDESTROYED, self.className, "notifyEscortShipDestroyed", pEscortShip)
 
-		-- Set the agent as a mission object
-		CreatureObject(pPlayer):addSpaceMissionObject(escortID, (totalEscortingShips == i))
-
 		-- Set as a mission-specific ship locked to the mission holder
 		ShipAiAgent(pEscortShip):setMissionOwner(pPlayer)
 
@@ -455,6 +517,12 @@ function SpaceRecoveryScreenplay:spawnRecoveryShip(pPlayer)
 
 	if (self.DEBUG_SPACE_RECOVERY) then
 		print(self.className .. ":spawnEscortShip -- Storing Total Ship IDs: " .. #shipIDs)
+	end
+
+	-- Publish one complete marker list even if the last escort failed to spawn.
+	CreatureObject(pPlayer):addSpaceMissionObject(agentID, #shipIDs == 0)
+	for i, escortID in ipairs(shipIDs) do
+		CreatureObject(pPlayer):addSpaceMissionObject(escortID, i == #shipIDs)
 	end
 
 	-- Store the spawned ship IDs
@@ -495,6 +563,10 @@ function SpaceRecoveryScreenplay:despawnShips(pPlayer)
 
 	local playerID = SceneObject(pPlayer):getObjectID()
 
+	for _, callback in ipairs({"checkRecoveryArrival", "setupRecover", "spawnRecoveryShip", "finishRecovery", "completeQuest", "failQuest"}) do
+		cancelEvent(self.className, callback, pPlayer)
+	end
+
 	-- Destroy the recovery ship
 	local recoveryShipID = readData(playerID .. self.className .. ":recoveryShip:")
 	local pRecoveryShip = getSceneObject(recoveryShipID)
@@ -507,11 +579,17 @@ function SpaceRecoveryScreenplay:despawnShips(pPlayer)
 		table.insert(shipIDs, attackShips[i])
 	end
 
-	if (pRecoveryShip ~= nil and ShipAiAgent(pRecoveryShip):getMissionOwnerID() == playerID) then
+	if (recoveryShipID ~= 0) then
+		deleteData(recoveryShipID .. ":" .. self.className .. ":recoveryShipProgress:")
+		CreatureObject(pPlayer):removeSpaceMissionObject(recoveryShipID, (#shipIDs == 0))
+	end
+
+	if (pRecoveryShip ~= nil and SceneObject(pRecoveryShip):isShipAiAgent() and ShipAiAgent(pRecoveryShip):getMissionOwnerID() == playerID) then
+		for _, callback in ipairs({"startRecovery", "continueRecovery", "assignRecoveryPoints", "spawnAttackWave"}) do
+			cancelEvent(self.className, callback, pRecoveryShip)
+		end
 		dropObserver(SHIPDESTROYED, self.className, "notifyRecoveryShipDestroyed", pRecoveryShip)
 		dropObserver(SHIPDISABLED, self.className, "notifyRecoveryShipDisabled", pRecoveryShip)
-
-		deleteData(recoveryShipID .. ":" .. self.className .. ":recoveryShipProgress:")
 
 		-- Make ship fly away first
 		ShipObject(pRecoveryShip):setHyperspacing(true);
@@ -521,9 +599,6 @@ function SpaceRecoveryScreenplay:despawnShips(pPlayer)
 		SceneObject(pRecoveryShip):setPosition(hyperspaceLocation[1], hyperspaceLocation[2], hyperspaceLocation[3])
 
 		createEvent(2000, "SpaceHelpers", "delayedDestroyShipAgent", pRecoveryShip, "")
-
-		-- Remove as Space Mission Object
-		CreatureObject(pPlayer):removeSpaceMissionObject(recoveryShipID, (#shipIDs == 0))
 	end
 
 	-- Destroy Any other ships that are spawned (escorts and wave attacks)
@@ -536,7 +611,7 @@ function SpaceRecoveryScreenplay:despawnShips(pPlayer)
 
 		deleteData(shipID .. self.className .. ":activeWaveAssignment:")
 
-		if (pShipAgent == nil) then
+		if (pShipAgent == nil or not SceneObject(pShipAgent):isShipAiAgent() or ShipAiAgent(pShipAgent):getMissionOwnerID() ~= playerID) then
 			goto continue
 		end
 
@@ -558,15 +633,12 @@ function SpaceRecoveryScreenplay:despawnShips(pPlayer)
 end
 
 function SpaceRecoveryScreenplay:startRecovery(pRecoveryShip)
-	if (pRecoveryShip == nil or not SceneObject(pRecoveryShip):isShipAiAgent()) then
-		Logger:log(self.className .. ":startRecovery -- pRecoveryShip is nil.", LT_ERROR)
+	local pPlayer = currentRecoveryOwner(self, pRecoveryShip)
+	if (pPlayer == nil) then
 		return
 	end
-
-	local missionOwnerID = ShipAiAgent(pRecoveryShip):getMissionOwnerID()
-	local pPlayer = getSceneObject(missionOwnerID)
-
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+	if (ShipObject(pRecoveryShip):isShipDestroyed()) then
+		self:notifyRecoveryShipDestroyed(pRecoveryShip)
 		return
 	end
 
@@ -590,20 +662,13 @@ function SpaceRecoveryScreenplay:startRecovery(pRecoveryShip)
 end
 
 function SpaceRecoveryScreenplay:continueRecovery(pRecoveryShip)
-	if (pRecoveryShip == nil or not SceneObject(pRecoveryShip):isShipAiAgent()) then
-		Logger:log(self.className .. ":continueRecovery -- pRecoveryShip is nil.", LT_ERROR)
-		return
-	end
-
-	local missionOwnerID = ShipAiAgent(pRecoveryShip):getMissionOwnerID()
-	local pPlayer = getSceneObject(missionOwnerID)
-
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+	local pPlayer = currentRecoveryOwner(self, pRecoveryShip)
+	if (pPlayer == nil) then
 		return
 	end
 
 	if (ShipObject(pRecoveryShip):isShipDestroyed()) then
-		self:failQuest(pPlayer, true)
+		self:notifyRecoveryShipDestroyed(pRecoveryShip)
 		return
 	end
 
@@ -675,20 +740,15 @@ function SpaceRecoveryScreenplay:continueRecovery(pRecoveryShip)
 end
 
 function SpaceRecoveryScreenplay:assignRecoveryPoints(pRecoveryShip)
-	if (pRecoveryShip == nil) then
-		Logger:log(self.className .. ":assignRecoveryPoints -- pRecoveryShip is nil.", LT_ERROR)
+	local pPlayer, missionOwnerID = currentRecoveryOwner(self, pRecoveryShip)
+	if (pPlayer == nil) then
 		return
 	end
 
-	local missionOwnerID = ShipAiAgent(pRecoveryShip):getMissionOwnerID()
-	local pPlayer = getSceneObject(missionOwnerID)
-
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
-		Logger:log(self.className .. ":assignRecoveryPoints -- pPlayer is nil.", LT_ERROR)
+	if (ShipObject(pRecoveryShip):isShipDestroyed()) then
+		self:notifyRecoveryShipDestroyed(pRecoveryShip)
 		return
-	end
-
-	if (ShipObject(pRecoveryShip):isShipDisabled()) then
+	elseif (ShipObject(pRecoveryShip):isShipDisabled()) then
 		self:failQuest(pPlayer, true)
 		return
 	end
@@ -745,15 +805,8 @@ function SpaceRecoveryScreenplay:assignRecoveryPoints(pRecoveryShip)
 end
 
 function SpaceRecoveryScreenplay:spawnAttackWave(pRecoveryShip)
-	if (pRecoveryShip == nil) then
-		return
-	end
-
-	local missionOwnerID = ShipAiAgent(pRecoveryShip):getMissionOwnerID()
-	local pPlayer = getSceneObject(missionOwnerID)
-
-	-- This will fail to spawn the scheduled wave if the escort is over
-	if (pPlayer == nil or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+	local pPlayer, missionOwnerID = currentRecoveryOwner(self, pRecoveryShip)
+	if (pPlayer == nil) then
 		return
 	end
 
@@ -765,16 +818,16 @@ function SpaceRecoveryScreenplay:spawnAttackWave(pRecoveryShip)
 		return
 	end
 
-	local totalActiveWaves = readData(missionOwnerID .. self.className .. ":totalActiveWaves:")
-
-	if (totalActiveWaves >= 2) then
-		return
+	-- Keep the two assignments stable even if the first wave is destroyed first.
+	local waveSlot = 1
+	if (readData(missionOwnerID .. self.className .. ":activeWaveCount_1:") > 0) then
+		waveSlot = 2
+		if (readData(missionOwnerID .. self.className .. ":activeWaveCount_2:") > 0) then
+			-- Resume the timer on the next free slot, without forking a timer on every kill.
+			writeData(missionOwnerID .. self.className .. ":attackWavePaused:", 1)
+			return
+		end
 	end
-
-	totalActiveWaves = totalActiveWaves + 1
-
-	deleteData(missionOwnerID .. self.className .. ":totalActiveWaves:")
-	writeData(missionOwnerID .. self.className .. ":totalActiveWaves:", totalActiveWaves)
 
 	-- Send attack alert message
 	CreatureObject(pPlayer):sendSystemMessage("@spacequest/" .. self.questType .. "/" .. self.questName .. ":attack_notify")
@@ -796,28 +849,22 @@ function SpaceRecoveryScreenplay:spawnAttackWave(pRecoveryShip)
 	-- Check if we should use the next group of attack ships in the attackShips table
 	if (attackShipsGroup > #spawnTables) then
 		attackShipsGroup = 1
-
-		deleteData(missionOwnerID .. self.className .. ":attackShipsGroup:")
 	end
 
+	deleteData(missionOwnerID .. self.className .. ":attackShipsGroup:")
 	writeData(missionOwnerID .. self.className .. ":attackShipsGroup:", attackShipsGroup)
 
 	-- Get the proper table of ships
 	spawnTable = self.attackShips[attackShipsGroup]
 
-	local shipIDs = readStringVectorSharedMemory(missionOwnerID .. self.className .. ":spawnedShips:")
-	deleteStringVectorSharedMemory(missionOwnerID .. self.className .. ":spawnedShips:")
-
-	local newShipIDs = {}
-
-	for i = 1, #shipIDs, 1 do
-		table.insert(newShipIDs, shipIDs[i])
-	end
+	-- The original escorts and subsequent attackers have independent observers.
+	local newShipIDs = readStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
+	local previousCount = #newShipIDs
 
 	local playerFactionHash = SpaceHelpers:getPlayerSpaceFactionHash(pPlayer)
 
 	if (self.DEBUG_SPACE_RECOVERY) then
-		print(self.className .. ":spawnAttackWave -- Spawn Table Size: " .. #spawnTable .. " Spawn Zone: " .. spawnZone .. " Player Faction Hash: " .. playerFactionHash .. " Active Wave Assignement: " .. totalActiveWaves .. " Attack Ships Group Selection: " .. attackShipsGroup)
+		print(self.className .. ":spawnAttackWave -- Spawn Table Size: " .. #spawnTable .. " Spawn Zone: " .. spawnZone .. " Player Faction Hash: " .. playerFactionHash .. " Active Wave Assignment: " .. waveSlot .. " Attack Ships Group Selection: " .. attackShipsGroup)
 		print("Recovery Ship Position - x = " .. x .. " z = " .. z .. " y = " .. y .. " Spawn Position - x = " .. spawnLocation[1] .. " z = " .. spawnLocation[2] .. " y = " .. spawnLocation[3])
 
 		drawClientPath(pRecoveryShip, x, z, y, spawnLocation[1], spawnLocation[2], spawnLocation[3])
@@ -850,27 +897,17 @@ function SpaceRecoveryScreenplay:spawnAttackWave(pRecoveryShip)
 
 		local agentID = SceneObject(pShipAgent):getObjectID()
 
-		-- Set as space mission object
-		CreatureObject(pPlayer):addSpaceMissionObject(agentID, (i == #spawnTable))
-
-		if (i == 1) then
+		if (pSquadronLeader == nil) then
 			pSquadronLeader = pShipAgent
 			ShipAiAgent(pShipAgent):createSquadron()
-		elseif (pSquadronLeader ~= nil) then
+		else
 			ShipAiAgent(pShipAgent):assignToSquadron(pSquadronLeader)
 		end
 
 		-- Add to the list of shipIDs
 		table.insert(newShipIDs, agentID)
 
-		-- Set the wave number
-		writeData(agentID .. self.className .. ":activeWaveAssignment:", totalActiveWaves)
-
-		-- Update the count for this wave assignment
-		local waveCount = readData(missionOwnerID .. self.className .. ":activeWaveCount_" .. tostring(totalActiveWaves) .. ":")
-
-		deleteData(missionOwnerID .. self.className .. ":activeWaveCount_" .. tostring(totalActiveWaves) .. ":")
-		writeData(missionOwnerID .. self.className .. ":activeWaveCount_" .. tostring(totalActiveWaves) .. ":", waveCount + 1)
+		writeData(agentID .. self.className .. ":activeWaveAssignment:", waveSlot)
 
 		-- Add aggo and set the escort ship as ShipAgents Defender
 		ShipAiAgent(pShipAgent):engageShipTarget(pRecoveryShip)
@@ -878,11 +915,20 @@ function SpaceRecoveryScreenplay:spawnAttackWave(pRecoveryShip)
 		::continue::
 	end
 
-	-- Store the Spawned Attack Ships
-	writeStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:", newShipIDs)
+	local spawnedCount = #newShipIDs - previousCount
+	if (spawnedCount > 0) then
+		deleteStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
+		writeStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:", newShipIDs)
+		writeData(missionOwnerID .. self.className .. ":activeWaveCount_" .. waveSlot .. ":", spawnedCount)
+		for i = previousCount + 1, #newShipIDs do
+			CreatureObject(pPlayer):addSpaceMissionObject(newShipIDs[i], i == #newShipIDs)
+		end
+	end
 
 	-- Schedule next attack wave
-	createEvent(self.attackDelay * 1000, self.className, "spawnAttackWave", pRecoveryShip, "")
+	if (self.attackDelay > 0) then
+		createEvent(self.attackDelay * 1000, self.className, "spawnAttackWave", pRecoveryShip, "")
+	end
 
 	-- Send Panic Message to Players
 	ShipAiAgent(pRecoveryShip):tauntPlayer(pPlayer, "@spacequest/" .. self.questType .. "/" .. self.questName .. ":panic_" .. tostring(getRandomNumber(1, self.tauntData.panicCount)))
@@ -928,14 +974,8 @@ function SpaceRecoveryScreenplay:checkRecoveryArrival(pPlayer)
 end
 
 function SpaceRecoveryScreenplay:notifyRecoveryShipDestroyed(pShipAgent, pKillerShip)
-	if (pShipAgent == nil or not SceneObject(pShipAgent):isShipAiAgent()) then
-		return 1
-	end
-
-	local missionOwnerID = ShipAiAgent(pShipAgent):getMissionOwnerID()
-	local pPlayer = getSceneObject(missionOwnerID)
-
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+	local pPlayer, missionOwnerID = currentRecoveryOwner(self, pShipAgent)
+	if (pPlayer == nil) then
 		return 1
 	end
 
@@ -944,6 +984,7 @@ function SpaceRecoveryScreenplay:notifyRecoveryShipDestroyed(pShipAgent, pKiller
 	end
 
 	local recoveryAgentID = SceneObject(pShipAgent):getObjectID()
+	writeData(missionOwnerID .. self.className .. ":failedType:", 1)
 
 	-- Remove agent as mission object
 	CreatureObject(pPlayer):removeSpaceMissionObject(recoveryAgentID, true)
@@ -951,38 +992,20 @@ function SpaceRecoveryScreenplay:notifyRecoveryShipDestroyed(pShipAgent, pKiller
 	-- Quest Update
 	SpaceHelpers:sendQuestUpdate(pPlayer, "@space/quest:warpout_failure")
 
-	-- Write failed type for ship being destroyed
-	writeData(SceneObject(pPlayer):getObjectID() .. self.className .. ":failedType:", 1)
-
-	-- Schedule Fail event
-	createEvent(2000, self.className, "failQuest", pPlayer, self.failureSplitOnObjectiveOnly and "objective" or "true")
+	createEvent(2000, self.className, "finishRecovery", pPlayer, string.format("%.0f", recoveryAgentID))
 
 	return 1
 end
 
-function SpaceRecoveryScreenplay:notifyRecoveryShipDisabled(pShipAgent, pPlayer)
-	if (pShipAgent == nil or not SceneObject(pShipAgent):isShipAiAgent()) then
-		return 1
-	end
-
-	local missionOwnerID = ShipAiAgent(pShipAgent):getMissionOwnerID()
-
-	if (pPlayer == nil or missionOwnerID ~= SceneObject(pPlayer):getObjectID()) then
-		pPlayer = getSceneObject(missionOwnerID)
-	end
-
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+function SpaceRecoveryScreenplay:notifyRecoveryShipDisabled(pShipAgent, pAttackerShip)
+	-- The attacker can be another ship. Always notify the assignment owner.
+	local pPlayer = currentRecoveryOwner(self, pShipAgent)
+	if (pPlayer == nil or SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 1)) then
 		return 1
 	end
 
 	if (self.DEBUG_SPACE_RECOVERY) then
 		print(self.className .. ":notifyRecoveryShipDisabled -- Called for Disabled ShipAgent Object: " .. ShipObject(pShipAgent):getShipName() .. " Mission Owner: " .. SceneObject(pPlayer):getDisplayedName())
-	end
-
-	if (readData(missionOwnerID .. self.className .. ":recoveryShip:") ~= SceneObject(pShipAgent):getObjectID()
-			or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
-			or SpaceHelpers:isSpaceQuestTaskComplete(pPlayer, self.questType, self.questName, 1)) then
-		return 1
 	end
 
 	-- Boarding starts later. Tell the pilot to stop shooting immediately.
@@ -1000,6 +1023,22 @@ function SpaceRecoveryScreenplay:notifyRecoveryShipDisabled(pShipAgent, pPlayer)
 	return 1
 end
 
+-- Ignore duplicate destruction notifications and ships from earlier attempts.
+local function removeTrackedShip(key, shipID)
+	local ships = readStringVectorSharedMemory(key)
+	for i = 1, #ships do
+		if (tonumber(ships[i]) == shipID) then
+			table.remove(ships, i)
+			deleteStringVectorSharedMemory(key)
+			if (#ships > 0) then
+				writeStringVectorSharedMemory(key, ships)
+			end
+			return #ships
+		end
+	end
+	return nil
+end
+
 function SpaceRecoveryScreenplay:notifyEscortShipDestroyed(pShipAgent, pKillerShip)
 	if (pShipAgent == nil or not SceneObject(pShipAgent):isShipAiAgent()) then
 		return 1
@@ -1008,7 +1047,15 @@ function SpaceRecoveryScreenplay:notifyEscortShipDestroyed(pShipAgent, pKillerSh
 	local missionOwnerID = ShipAiAgent(pShipAgent):getMissionOwnerID()
 	local pPlayer = getSceneObject(missionOwnerID)
 
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()
+			or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+			or recoverySettled(self, pPlayer, missionOwnerID)) then
+		return 1
+	end
+
+	local shipAgentID = SceneObject(pShipAgent):getObjectID()
+	local remaining = removeTrackedShip(missionOwnerID .. self.className .. ":spawnedShips:", shipAgentID)
+	if (remaining == nil) then
 		return 1
 	end
 
@@ -1020,43 +1067,12 @@ function SpaceRecoveryScreenplay:notifyEscortShipDestroyed(pShipAgent, pKillerSh
 
 	writeData(missionOwnerID .. self.className .. ":killCount:", killCount)
 
-	local shipAgentID = SceneObject(pShipAgent):getObjectID()
-
 	-- Remove agent as mission object
 	CreatureObject(pPlayer):removeSpaceMissionObject(shipAgentID, true)
 
-	-- Drop Ships from spawned vector
-	local spawnedShips = readStringVectorSharedMemory(missionOwnerID .. self.className .. ":spawnedShips:")
-	deleteStringVectorSharedMemory(missionOwnerID .. self.className .. ":spawnedShips:")
-
-	local newShipIDs = {}
-
-	if (self.DEBUG_SPACE_RECOVERY) then
-		print(self.className .. ":notifyEscortShipDestroyed -- Called for ShipAgent Object: " .. ShipObject(pShipAgent):getShipName() .. " Total Spawned Ships " .. #spawnedShips .. " Mission Owner ID: " .. missionOwnerID)
-	end
-
-	for i = 1, #spawnedShips, 1 do
-		local shipID = spawnedShips[i]
-
-		if (tonumber(shipID) == shipAgentID) then
-			goto continue
-		end
-
-		table.insert(newShipIDs, shipID)
-
-		::continue::
-	end
-
-	if (self.DEBUG_SPACE_RECOVERY) then
-		print(self.className .. ":notifyEscortShipDestroyed -- Ships Remaining: " .. #newShipIDs)
-	end
-
-	if (#newShipIDs > 0) then
-		-- Store the remaining Escort Ships
-		writeStringVectorSharedMemory(missionOwnerID .. self.className .. ":spawnedShips:", newShipIDs)
-
+	if (remaining > 0) then
 		local messageString = LuaStringIdChatParameter("@spacequest/" .. self.questType .. "/" .. self.questName .. ":escort_remaining")
-		messageString:setDI(#newShipIDs)
+		messageString:setDI(remaining)
 
 		CreatureObject(pPlayer):sendSystemMessage(messageString:_getObject())
 	else
@@ -1077,17 +1093,17 @@ function SpaceRecoveryScreenplay:notifyAttackShipDestroyed(pShipAgent, pKillerSh
 	local missionOwnerID = ShipAiAgent(pShipAgent):getMissionOwnerID()
 	local pPlayer = getSceneObject(missionOwnerID)
 
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
+	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()
+			or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)
+			or recoverySettled(self, pPlayer, missionOwnerID)) then
 		return 1
 	end
 
-	-- Update Kill Count
-	local killCount = readData(missionOwnerID .. self.className .. ":killCount:")
-	deleteData(missionOwnerID .. self.className .. ":killCount:")
-
-	killCount = killCount + 1
-
-	writeData(missionOwnerID .. self.className .. ":killCount:", killCount)
+	local shipAgentID = SceneObject(pShipAgent):getObjectID()
+	local agentsWave = readData(shipAgentID .. self.className .. ":activeWaveAssignment:")
+	if (agentsWave == 0) then
+		return 1
+	end
 
 	local recoveryShipID = readData(missionOwnerID .. self.className .. ":recoveryShip:")
 	local pRecoveryShip = getSceneObject(recoveryShipID)
@@ -1097,7 +1113,14 @@ function SpaceRecoveryScreenplay:notifyAttackShipDestroyed(pShipAgent, pKillerSh
 		return 1
 	end
 
-	local shipAgentID = SceneObject(pShipAgent):getObjectID()
+	local remaining = removeTrackedShip(missionOwnerID .. self.className .. ":attackShips:", shipAgentID)
+	if (remaining == nil) then
+		return 1
+	end
+
+	local killCount = readData(missionOwnerID .. self.className .. ":killCount:")
+	deleteData(missionOwnerID .. self.className .. ":killCount:")
+	writeData(missionOwnerID .. self.className .. ":killCount:", killCount + 1)
 
 	if (self.DEBUG_SPACE_RECOVERY) then
 		print(self.className .. ":notifyAttackShipDestroyed - Ship Destoyed: " .. SceneObject(pShipAgent):getDisplayedName() .. " Quest Owner Name: " .. SceneObject(pPlayer):getDisplayedName())
@@ -1106,28 +1129,9 @@ function SpaceRecoveryScreenplay:notifyAttackShipDestroyed(pShipAgent, pKillerSh
 	-- Remove agent as mission object
 	CreatureObject(pPlayer):removeSpaceMissionObject(shipAgentID, true)
 
-	local attackShips = readStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
-	deleteStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:")
-
-	local remainingShips = {}
-
-	for i = 1, #attackShips, 1 do
-		local shipID = tonumber(attackShips[i])
-
-		if (shipID == shipAgentID) then
-			goto continue
-		end
-
-		table.insert(remainingShips, shipID)
-
-		::continue::
-	end
-
-	if (#remainingShips > 0) then
-		writeStringVectorSharedMemory(missionOwnerID .. self.className .. ":attackShips:", remainingShips)
-
+	if (remaining > 0) then
 		local messageString = LuaStringIdChatParameter("@space/quest:destroy_duty_targets_remaining")
-		messageString:setDI(#remainingShips)
+		messageString:setDI(remaining)
 
 		CreatureObject(pPlayer):sendSystemMessage(messageString:_getObject())
 	else
@@ -1139,72 +1143,42 @@ function SpaceRecoveryScreenplay:notifyAttackShipDestroyed(pShipAgent, pKillerSh
 		ShipAiAgent(pRecoveryShip):tauntPlayer(pPlayer, "@spacequest/" .. self.questType .. "/" .. self.questName .. ":thanks_" .. tostring(getRandomNumber(1, self.tauntData.thanksCount)))
 	end
 
-	-- Get the Attack ships wave assignement
-	local agentsWave = readData(shipAgentID .. self.className .. ":activeWaveAssignment:")
 	deleteData(shipAgentID .. self.className .. ":activeWaveAssignment:")
-
-	-- Update the count for this wave assignment
-	local waveCount = readData(missionOwnerID .. self.className .. ":activeWaveCount_" .. tostring(agentsWave) .. ":")
-
-	-- Last ship from this wave, decrement, store data and schedule another
-	if (waveCount <= 1) then
-		-- Remove this waves count
-		deleteData(missionOwnerID .. self.className .. ":activeWaveCount_" .. tostring(agentsWave) .. ":")
-
-		-- Decrement the active wave count
-		local currentWaves = readData(missionOwnerID .. self.className .. ":totalActiveWaves:")
-		deleteData(missionOwnerID .. self.className .. ":totalActiveWaves:")
-
-		if (currentWaves > 1) then
-			writeData(missionOwnerID .. self.className .. ":totalActiveWaves:", currentWaves - 1)
-		end
-
+	local waveKey = missionOwnerID .. self.className .. ":activeWaveCount_" .. agentsWave .. ":"
+	local waveCount = readData(waveKey)
+	deleteData(waveKey)
+	if (waveCount > 1) then
+		writeData(waveKey, waveCount - 1)
+	elseif (readData(missionOwnerID .. self.className .. ":attackWavePaused:") == 1) then
+		deleteData(missionOwnerID .. self.className .. ":attackWavePaused:")
 		if (self.attackDelay > 0) then
-			-- Schedule attack wave
 			createEvent(self.attackDelay * 1000, self.className, "spawnAttackWave", pRecoveryShip, "")
 		end
-	else
-		-- Update the count for this wave assignement
-		writeData(missionOwnerID .. self.className .. ":activeWaveCount_" .. tostring(agentsWave) .. ":", waveCount - 1)
 	end
 
 	return 1
 end
 
 function SpaceRecoveryScreenplay:notifyEnteredQuestArea(pActiveArea, pShip)
-	if ((pActiveArea == nil) or (pShip == nil)) then
+	if (pActiveArea == nil) then
 		return 0
 	end
 
-	if (not SceneObject(pShip):isShipAiAgent()) then
+	local pPlayer, missionOwnerID = currentRecoveryOwner(self, pShip)
+	if (pPlayer == nil) then
 		return 0
 	end
 
 	local shipAgentID = SceneObject(pShip):getObjectID()
-	local missionOwnerID = ShipAiAgent(pShip):getMissionOwnerID()
-	local recoveryShipID = readData(missionOwnerID .. self.className .. ":recoveryShip:")
-
-	if (self.DEBUG_SPACE_RECOVERY) then
-		print(self.className .. ":notifyEnteredQuestArea - Ship ID: " .. shipAgentID .. " Recovery Ship ID: " .. recoveryShipID .. " Mission Owner ID: " .. missionOwnerID)
-	end
-
-	-- Prevent attacking ships triggering escort progress
-	if (recoveryShipID ~= shipAgentID) then
-		return 0
-	end
-
-	local pPlayer = getSceneObject(missionOwnerID)
-
-	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
-		return 0
-	end
-
-	if (not SceneObject(pPlayer):isPlayerCreature() or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
-		createEvent(1000, self.className, "failQuest", pPlayer, "true")
-		return 0
-	end
-
 	local shipProgress = readData(shipAgentID .. ":" .. self.className .. ":recoveryShipProgress:")
+	local routeIndex = readData(SceneObject(pActiveArea):getObjectID() .. ":" .. self.className)
+	if (shipProgress <= 0 or routeIndex ~= #self.recoveryPoints - shipProgress + 1) then
+		return 0
+	end
+	if (ShipObject(pShip):isShipDestroyed()) then
+		self:notifyRecoveryShipDestroyed(pShip)
+		return 0
+	end
 	deleteData(shipAgentID .. ":" .. self.className .. ":recoveryShipProgress:")
 
 	shipProgress = shipProgress - 1
@@ -1264,7 +1238,7 @@ function SpaceRecoveryScreenplay:notifyEnteredQuestArea(pActiveArea, pShip)
 	ShipAiAgent(pShip):tauntPlayer(pPlayer, "@spacequest/" .. self.questType .. "/" .. self.questName .. ":complete")
 
 	-- Complete quest
-	createEvent(1000, self.className, "completeQuest", pPlayer, "true")
+	createEvent(1000, self.className, "finishRecovery", pPlayer, string.format("%.0f", shipAgentID))
 
 	return 0
 end

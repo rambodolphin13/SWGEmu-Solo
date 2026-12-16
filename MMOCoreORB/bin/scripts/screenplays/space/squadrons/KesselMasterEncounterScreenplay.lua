@@ -167,14 +167,8 @@ function KesselCorvetteEncounter:trySpawnCorvette(pPlayer)
 		return
 	end
 
-	local delay = 0
-
-	if (self:escortsAtExitPoint(playerID)) then
-		-- Escorts still hold the exit point; re-check on the self-destruct cadence.
-		delay = KESSEL_ESCORT_SELFDESTRUCT_MS
-	end
-
-	if (delay == 0) then
+	local blockingEscortID = self:escortsAtExitPoint(playerID)
+	if (not blockingEscortID) then
 		deleteData(playerID .. ":" .. self.className .. ":pendingSpawnCheck")
 
 		if (self:spawnCorvetteEncounter(pPlayer)) then
@@ -185,29 +179,42 @@ function KesselCorvetteEncounter:trySpawnCorvette(pPlayer)
 	end
 
 	-- Schedule a single pending re-check for when the earliest gate could clear.
-	if (readData(playerID .. ":" .. self.className .. ":pendingSpawnCheck") == 1) then
+	local pendingKey = playerID .. ":" .. self.className .. ":pendingSpawnCheck"
+	if (readData(pendingKey) ~= 0) then
 		return
 	end
 
-	writeData(playerID .. ":" .. self.className .. ":pendingSpawnCheck", 1)
-	createEvent(delay, self.className, "spawnCheckEvent", pPlayer, "")
+	writeData(pendingKey, blockingEscortID)
+	createEvent(KESSEL_ESCORT_SELFDESTRUCT_MS, self.className, "spawnCheckEvent", pPlayer, tostring(blockingEscortID))
 end
 
-function KesselCorvetteEncounter:spawnCheckEvent(pPlayer)
+function KesselCorvetteEncounter:spawnCheckEvent(pPlayer, escortID)
 	if (pPlayer == nil) then
 		return
 	end
 
-	local playerID = SceneObject(pPlayer):getObjectID()
-	deleteData(playerID .. ":" .. self.className .. ":pendingSpawnCheck")
-	self:trySpawnCorvette(pPlayer)
+	local pendingKey = SceneObject(pPlayer):getObjectID() .. ":" .. self.className .. ":pendingSpawnCheck"
+	if (readData(pendingKey) ~= tonumber(escortID)) then
+		return
+	end
 
-	if (readData(playerID .. ":" .. self.className .. ":corvetteUp") ~= 1) then
-		self:scheduleRendezvousCheck(pPlayer)
+	deleteData(pendingKey)
+	-- The pilot may have moved away while the gunboats held the rendezvous.
+	self:checkRendezvousDistance(pPlayer)
+end
+
+-- An object can still resolve briefly after it has left the world. Only manage
+-- ships still in Kessel and assigned to this player.
+local function encounterShip(self, playerID, shipID)
+	local pShip = getSceneObject(shipID)
+	if (pShip ~= nil and SceneObject(pShip):isShipAiAgent()
+			and SceneObject(pShip):getZoneName() == self.questZone
+			and ShipAiAgent(pShip):getMissionOwnerID() == playerID) then
+		return pShip
 	end
 end
 
--- True while any previous escort gunboat still exists at the corvette's exit point.
+-- Return a surviving escort ID to identify this group's pending re-check.
 -- Escorts that are gone (disabled self-destruct, destroyed, despawned) are pruned.
 function KesselCorvetteEncounter:escortsAtExitPoint(playerID)
 	local escortCount = readData(playerID .. ":" .. self.className .. ":escortCount")
@@ -216,27 +223,38 @@ function KesselCorvetteEncounter:escortsAtExitPoint(playerID)
 		return false
 	end
 
-	local anyPresent = false
+	local blockingEscortID
 
 	for i = 1, escortCount, 1 do
 		local key = playerID .. ":" .. self.className .. ":escort:" .. i
 		local escortID = readData(key)
 
 		if (escortID ~= nil and escortID ~= 0) then
-			if (getSceneObject(escortID) ~= nil) then
-				anyPresent = true
+			if (encounterShip(self, playerID, escortID) ~= nil) then
+				blockingEscortID = escortID
 			else
-				deleteData(escortID .. ":destroyDisabledOverrideMs")
+				if (getSceneObject(escortID) == nil) then
+					deleteData(escortID .. ":destroyDisabledOverrideMs")
+				end
 				deleteData(key)
 			end
 		end
 	end
 
-	if (not anyPresent) then
+	if (not blockingEscortID) then
 		deleteData(playerID .. ":" .. self.className .. ":escortCount")
 	end
 
-	return anyPresent
+	return blockingEscortID
+end
+
+-- This also runs for gunboats still fighting after the pilot earns credit.
+-- Their encounter may be over or replaced by the time the ship despawns.
+function KesselCorvetteEncounter:escortDespawned(pEscort)
+	if (pEscort ~= nil) then
+		deleteData(SceneObject(pEscort):getObjectID() .. ":destroyDisabledOverrideMs")
+	end
+	return 1
 end
 
 -- Spawn the command corvette plus its two tier-5 gunboat escorts.
@@ -316,6 +334,7 @@ function KesselCorvetteEncounter:spawnCorvetteEncounter(pPlayer)
 			-- Disabled Kessel escorts self-destruct after ~90s instead of the generic
 			-- 300s (override read by ShipAiAgent::scheduleDestroyDisabled).
 			writeData(escortID .. ":destroyDisabledOverrideMs", KESSEL_ESCORT_SELFDESTRUCT_MS)
+			createObserver(SHIPAGENTDESPAWNED, self.className, "escortDespawned", pEscort)
 		end
 	end
 
@@ -324,7 +343,7 @@ function KesselCorvetteEncounter:spawnCorvetteEncounter(pPlayer)
 	-- Authentic dwell: the corvette stays ~45 min then hyperspaces out (Zina FAQ).
 	-- If the player has not destroyed it by then, this trip's corvette is lost; it can
 	-- respawn on a later zone entry.
-	createEvent(KESSEL_CORVETTE_DWELL_MS, self.className, "hyperspaceOutCorvette", pPlayer, "")
+	createEvent(KESSEL_CORVETTE_DWELL_MS, self.className, "hyperspaceOutCorvette", pPlayer, tostring(corvetteID))
 
 	CreatureObject(pPlayer):playEffect("clienteffect/ui_quest_spawn_wave.cef", "")
 	SpaceHelpers:sendQuestUpdate(pPlayer, "An enemy Corellian Corvette and its gunboat escorts have been detected. Destroy the corvette's sub-components to complete your mission.")
@@ -332,57 +351,61 @@ function KesselCorvetteEncounter:spawnCorvetteEncounter(pPlayer)
 	return true
 end
 
+local function releaseCorvette(self, pPlayer, playerID, defeated)
+	local key = playerID .. ":" .. self.className .. ":corvetteID"
+	local corvetteID = readData(key)
+	if (corvetteID ~= nil and corvetteID ~= 0) then
+		CreatureObject(pPlayer):removeSpaceMissionObject(corvetteID, true)
+		if (readData(corvetteID .. ":QuestOwner") == playerID) then
+			deleteData(corvetteID .. ":kesselMasterCorvette")
+			deleteData(corvetteID .. ":QuestOwner")
+			-- ShipManager handles the normal destruction sequence on a kill.
+			if (not defeated) then
+				local pShip = encounterShip(self, playerID, corvetteID)
+				if (pShip ~= nil) then
+					SpaceHelpers:delayedDestroyShipAgent(pShip)
+				end
+			end
+		end
+	end
+
+	deleteData(key)
+	deleteData(playerID .. ":" .. self.className .. ":corvetteUp")
+end
+
 -- Authentic ~45-minute dwell expiry: despawn the corvette (it "hyperspaces out") if
 -- the player has not destroyed it. Its gunboat escorts are LEFT BEHIND at the exit
 -- point (scrapbook): the corvette cannot respawn while they remain, so they must be
 -- disabled (they then self-destruct in ~90s) or destroyed first.
-function KesselCorvetteEncounter:hyperspaceOutCorvette(pPlayer)
+function KesselCorvetteEncounter:hyperspaceOutCorvette(pPlayer, expectedID)
 	if (pPlayer == nil) then
 		return
 	end
 
 	local playerID = SceneObject(pPlayer):getObjectID()
 
-	-- Already destroyed/cleared (quest completed or reset) -> nothing to hyperspace out.
-	if (readData(playerID .. ":" .. self.className .. ":corvetteUp") ~= 1) then
+	-- A previous attempt's timer can fire while a replacement is in space.
+	local prefix = playerID .. ":" .. self.className .. ":"
+	if (readData(prefix .. "corvetteUp") ~= 1 or readData(prefix .. "corvetteID") ~= tonumber(expectedID)
+			or readData(prefix .. "corvetteDefeated") == 1) then
 		return
 	end
 
-	local corvetteID = readData(playerID .. ":" .. self.className .. ":corvetteID")
-
-	if (corvetteID ~= nil and corvetteID ~= 0) then
-		local pShip = getSceneObject(corvetteID)
-
-		if (pShip ~= nil) then
-			CreatureObject(pPlayer):removeSpaceMissionObject(corvetteID, true)
-			SpaceHelpers:delayedDestroyShipAgent(pShip)
-		end
-
-		deleteData(corvetteID .. ":kesselMasterCorvette")
-		deleteData(corvetteID .. ":QuestOwner")
-		deleteData(playerID .. ":" .. self.className .. ":corvetteID")
-	end
-
-	deleteData(playerID .. ":" .. self.className .. ":corvetteUp")
+	releaseCorvette(self, pPlayer, playerID, false)
 	SpaceHelpers:sendQuestUpdate(pPlayer, "The enemy corvette has jumped to hyperspace before you could destroy it. Its escorts remain at the exit point; the corvette will not return while they hold it.")
 end
 
 -- Clear our spawn state whenever the quest is reset/failed/completed.
-function KesselCorvetteEncounter:clearEncounterState(pPlayer)
+function KesselCorvetteEncounter:clearEncounterState(pPlayer, victory)
 	if (pPlayer == nil) then
 		return
 	end
 
 	local playerID = SceneObject(pPlayer):getObjectID()
 
-	local corvetteID = readData(playerID .. ":" .. self.className .. ":corvetteID")
-
-	if (corvetteID ~= nil and corvetteID ~= 0) then
-		deleteData(corvetteID .. ":kesselMasterCorvette")
-		deleteData(corvetteID .. ":QuestOwner")
-	end
-
-	deleteData(playerID .. ":" .. self.className .. ":corvetteID")
+	local defeatedKey = playerID .. ":" .. self.className .. ":corvetteDefeated"
+	releaseCorvette(self, pPlayer, playerID, readData(defeatedKey) == 1)
+	deleteData(defeatedKey)
 
 	local escortCount = readData(playerID .. ":" .. self.className .. ":escortCount")
 
@@ -390,17 +413,24 @@ function KesselCorvetteEncounter:clearEncounterState(pPlayer)
 		local key = playerID .. ":" .. self.className .. ":escort:" .. i
 		local escortID = readData(key)
 
-		-- Keep the self-destruct override while the escort still exists (so a later
-		-- disable still triggers the ~90s destruct); drop it once the ship is gone.
-		if (escortID ~= nil and escortID ~= 0 and getSceneObject(escortID) == nil) then
-			deleteData(escortID .. ":destroyDisabledOverrideMs")
+		if (escortID ~= nil and escortID ~= 0) then
+			local pEscort = encounterShip(self, playerID, escortID)
+			if (pEscort ~= nil and victory) then
+				-- Keep pursuit and the 90s disable timer through extraction. The
+				-- engine despawns the escort after five minutes without players.
+				ShipAiAgent(pEscort):setDespawnOnNoPlayerInRange(true)
+			elseif (pEscort ~= nil) then
+				deleteData(escortID .. ":destroyDisabledOverrideMs")
+				SpaceHelpers:delayedDestroyShipAgent(pEscort)
+			elseif (getSceneObject(escortID) == nil) then
+				deleteData(escortID .. ":destroyDisabledOverrideMs")
+			end
 		end
 
 		deleteData(key)
 	end
 
 	deleteData(playerID .. ":" .. self.className .. ":escortCount")
-	deleteData(playerID .. ":" .. self.className .. ":corvetteUp")
 	deleteData(playerID .. ":" .. self.className .. ":pendingSpawnCheck")
 	deleteData(playerID .. ":" .. self.className .. ":rendezvousCheckPending")
 	deleteData(playerID .. ":" .. self.className .. ":rendezvousAlertSent")
@@ -537,11 +567,20 @@ function KesselCorvetteEncounter:notifyDestroyedShip(pPlayer, pShipAgent)
 		return 0
 	end
 
-	return kesselKill(self, pPlayer, pShipAgent)
+	local result = kesselKill(self, pPlayer, pShipAgent)
+	if (result == 1) then
+		-- The base screenplay schedules completion 200ms after the kill.
+		writeData(playerID .. ":" .. self.className .. ":corvetteDefeated", 1)
+	end
+	return result
 end
 
 function KesselCorvetteEncounter:completeQuest(pPlayer, notifyClient)
-	self:clearEncounterState(pPlayer)
+	if (pPlayer == nil or readData(SceneObject(pPlayer):getObjectID() .. ":" .. self.className .. ":corvetteDefeated") ~= 1
+			or not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+		return
+	end
+	self:clearEncounterState(pPlayer, true)
 	SpaceDestroyScreenplay.completeQuest(self, pPlayer, notifyClient)
 
 	if (self.questName == "master_rebel_2") then
@@ -694,7 +733,7 @@ function KesselCorvetteEncounter:checkRendezvousDistance(pPlayer)
 		self:trySpawnCorvette(pPlayer)
 
 		if (readData(playerID .. ":" .. self.className .. ":corvetteUp") ~= 1
-				and readData(playerID .. ":" .. self.className .. ":pendingSpawnCheck") ~= 1) then
+				and readData(playerID .. ":" .. self.className .. ":pendingSpawnCheck") == 0) then
 			self:scheduleRendezvousCheck(pPlayer)
 		end
 	else

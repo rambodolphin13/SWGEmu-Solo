@@ -96,5 +96,6 @@ function SpacestationTalusConvoHandler:runScreenHandlers(pConvTemplate, pPlayer,
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("talus", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end

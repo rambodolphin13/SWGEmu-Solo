@@ -105,5 +105,6 @@ function SpacestationCorelliaConvoHandler:runScreenHandlers(pConvTemplate, pPlay
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("corellia", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end

@@ -19,6 +19,9 @@ function willhamBurkeConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	end
 
 	local ghost = LuaPlayerObject(pGhost)
+	if (ghost:getPilotTier() < 5) then
+		return convoTemplate:getScreen("not_eligible")
+	end
 	local stageOneActive = SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", "master_rebel_1")
 	local stageTwoActive = SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", "master_rebel_2")
 	local stageOneComplete = SpaceHelpers:isSpaceQuestComplete(pPlayer, "destroy", "master_rebel_1")
@@ -32,11 +35,9 @@ function willhamBurkeConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		return convoTemplate:getScreen("final_report")
 	elseif (stageOneComplete) then
 		return convoTemplate:getScreen("second_assignment_intro")
-	elseif (ghost:getPilotTier() >= 5) then
-		return convoTemplate:getScreen("briefing")
 	end
 
-	return convoTemplate:getScreen("not_eligible")
+	return convoTemplate:getScreen("briefing")
 end
 
 function willhamBurkeConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, selectedOption, pConvScreen)
@@ -55,7 +56,8 @@ function willhamBurkeConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc
 	local isCorsecPilot = SpaceHelpers:isNeutralPilot(pPlayer) and SpaceHelpers:isCorsecSquadron(pPlayer) and
 		getQuestStatus(playerID .. "CorsecSquadronScreenplay:reportToBurke") == "1"
 
-	if (not SpaceHelpers:isRebelPilot(pPlayer) and not isSmugglerPilot and not isCorsecPilot) then
+	if (not isJtlEnabled() or LuaPlayerObject(pGhost):getPilotTier() < 5 or
+			(not SpaceHelpers:isRebelPilot(pPlayer) and not isSmugglerPilot and not isCorsecPilot)) then
 		return pConvScreen
 	end
 
@@ -65,7 +67,7 @@ function willhamBurkeConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc
 	local masterFaction = (isSmugglerPilot or isCorsecPilot) and "neutral" or "rebel_navy"
 	LuaConversationScreen(pClonedScreen):setDialogTextTU(CreatureObject(pPlayer):getFirstName())
 
-	if (screenID == "accept_master_mission" and LuaPlayerObject(pGhost):getPilotTier() >= 5
+	if (screenID == "accept_master_mission"
 			and not SpaceHelpers:isSpaceQuestActive(pPlayer, "destroy", "master_rebel_1")
 			and not SpaceHelpers:isSpaceQuestComplete(pPlayer, "destroy", "master_rebel_1")) then
 		destroy_master_rebel_2:resetQuest(pPlayer)

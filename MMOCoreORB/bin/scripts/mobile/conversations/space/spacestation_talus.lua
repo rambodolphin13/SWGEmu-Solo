@@ -266,4 +266,5 @@ deny_repair_full = ConvoScreen:new {
 spacestation_talus_convotemplate:addScreen(deny_repair_full);
 
 -- Add Template (EOF)
+addStationJobScreens(spacestation_talus_convotemplate)
 addConversationTemplate("spacestation_talus_convotemplate", spacestation_talus_convotemplate);

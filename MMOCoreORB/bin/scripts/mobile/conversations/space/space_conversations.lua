@@ -5,6 +5,17 @@ includeFile("conversations/space/default_ship_conv.lua")
 includeFile("conversations/space/chassis_dealer_conv.lua")
 
 -- Space Stations
+-- Per-hail clones supply the current postings and only valid actions.
+function addStationJobScreens(template)
+	for _, action in ipairs({"list", "local", "elite", "convoy", "cash", "cancel", "confirm", "track",
+			"trades", "freight", "smuggle", "mine", "salvage", "unload", "keep"}) do
+		template:addScreen(ConvoScreen:new {
+			id = "station_job_" .. action, leftDialog = "", customDialogText = "Station dispatch",
+			stopConversation = "false", options = {}
+		})
+	end
+end
+
 includeFile("conversations/space/spacestation_corellia.lua")
 includeFile("conversations/space/spacestation_dantooine.lua")
 includeFile("conversations/space/spacestation_dathomir.lua")

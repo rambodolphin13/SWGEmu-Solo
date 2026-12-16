@@ -77,7 +77,7 @@ function turoldineConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 	local duty1Complete = SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_1.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_1.name)
 	local duty2Complete = SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_2.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_2.name)
 	local duty3Complete = SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_3.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_3.name)
-	local duty4Complete = SpaceHelpers:isSpaceQuestActive(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_4.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_4.name)
+	local duty4Complete = SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_4.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_DUTY_4.name)
 
 	local completedTier4 = SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 4)
 
@@ -90,12 +90,20 @@ function turoldineConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		(duty1Started and not duty1Complete) or (duty2Started and not duty2Complete) or (duty3Started and not duty3Complete) or (duty4Started and not duty4Complete)) then
 
 		return convoTemplate:getScreen("on_mission")
+	end
 
-	-- Check if players have all the tier4 skill boxes and finished the last mission, then send them to next trainer.
-	elseif (questFourComplete and completedTier4) then
-		-- Players has all the skill boxes, they should be a tier 3. Increment if not proper
-		if (ghost:getPilotTier() <= 4) then
-			-- Increment pilot to Tier 5!
+	-- Record the report even when the pilot already trained all four skills.
+	local receipt = playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward"
+	if (questFourComplete and getQuestStatus(receipt) ~= "1") then
+		setQuestStatus(receipt, 1)
+		assassinate_corellia_privateer_tier4_4a:rewardPlayer(pPlayer)
+		if (not completedTier4) then
+			return convoTemplate:getScreen("fourth_mission_success")
+		end
+	end
+
+	if (questFourComplete and completedTier4) then
+		if (ghost:getPilotTier() == 4) then
 			ghost:incrementPilotTier()
 		end
 
@@ -107,8 +115,6 @@ function turoldineConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		end
 
 	-- Reward Checks
-	elseif (questFourComplete and getQuestStatus(playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward") ~= "1") then
-			return convoTemplate:getScreen("fourth_mission_success")
 	elseif (questThreeComplete and getQuestStatus(playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":reward") ~= "1") then
 			return convoTemplate:getScreen("third_mission_success")
 	elseif (questTwoComplete and getQuestStatus(playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":reward") ~= "1") then
@@ -195,11 +201,10 @@ function turoldineConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, s
 
 		local responseString = "initial_"
 
-		if (SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_4_SIDE3.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_4_SIDE3.name)) then
-			responseString = "final_"
-		elseif (SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_3_SIDE2A.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_3_SIDE2A.name) or
+		if (SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_4_SIDE3.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_4_SIDE3.name) or
+					SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_3_SIDE2A.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_3_SIDE2A.name) or
 					SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_3_SIDE2B.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_3_SIDE2B.name)) then
-			responseString = "mission4_"
+			responseString = "final_"
 		elseif (SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_2_SIDE1.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_2_SIDE1.name)) then
 			responseString = "mission3_"
 		elseif (SpaceHelpers:isSpaceQuestComplete(pPlayer, CorsecSquadronScreenplay.TIER4_QUEST_STRING_1_SIDE2.type, CorsecSquadronScreenplay.TIER4_QUEST_STRING_1_SIDE2.name)) then
@@ -243,11 +248,6 @@ function turoldineConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, s
 				-- Train player Skill Box
 				SpaceHelpers:grantSpaceSkill(pPlayer, "pilot_neutral_droid_04", true)
 			end
-		end
-
-		if (ghost:getPilotTier() <= 4 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "neutral", 4)) then
-			-- If player has all of the Tier 2 skills, increment their pilot tier
-			ghost:incrementPilotTier()
 		end
 
 		-- Either the player is ready to train again or they have all of the missions finished, so send them back to the main screen
@@ -302,12 +302,6 @@ function turoldineConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, s
 		escort_duty_corellia_privateer_tier4_1:startQuest(pPlayer, pNpc)
 
 	-- Mission Rewards
-	elseif (screenID == "fourth_mission_success") then
-		-- Give player the reward and update that they received it
-		setQuestStatus(playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward", 1)
-
-		-- Grant Reward
-		assassinate_corellia_privateer_tier4_4a:rewardPlayer(pPlayer)
 	elseif (screenID == "third_mission_success") then
 		-- Give player the reward and update that they received it
 		setQuestStatus(playerID .. CorsecSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":reward", 1)

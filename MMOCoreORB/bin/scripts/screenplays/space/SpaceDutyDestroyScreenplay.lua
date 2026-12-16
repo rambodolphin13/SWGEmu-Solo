@@ -93,6 +93,9 @@ function SpaceDutyDestroyScreenplay:startQuest(pPlayer, pNpc)
 
 		-- Find a target location
 		self:getTargetLocation(pPlayer, "true")
+		if (not SpaceHelpers:isSpaceQuestActive(pPlayer, self.questType, self.questName)) then
+			return
+		end
 	end
 
 	-- Create inital observer for player entering Zone
@@ -262,6 +265,29 @@ function SpaceDutyDestroyScreenplay:completeQuest(pPlayer, notifyClient)
 	CreatureObject(pPlayer):sendSystemMessage("@spacequest/destroy_duty/" .. self.questName .. ":complete")
 end
 
+-- A long duty route can fit only near the corners of the sector. If the
+-- sampler misses them all, aim partway toward the farthest corner instead.
+local function dutyFallbackPosition(x, z, y, minimum, maximum)
+	if not x or not z or not y or not minimum or not maximum or minimum < 0 or minimum > maximum then
+		return nil
+	end
+
+	local bound = 7500 -- same open bounds as SpaceHelpers:getRandomPositionInSphere
+	local dx = (x > 0 and -bound or bound) - x
+	local dz = (z > 0 and -bound or bound) - z
+	local dy = (y > 0 and -bound or bound) - y
+	local reach = math.sqrt(dx * dx + dz * dz + dy * dy)
+	if reach <= minimum then
+		return nil
+	end
+
+	local scale = (minimum + math.min(maximum, reach)) / (2 * reach)
+	local px, pz, py = x + dx * scale, z + dz * scale, y + dy * scale
+	if math.abs(px) < bound and math.abs(pz) < bound and math.abs(py) < bound then
+		return {x = px, z = pz, y = py}
+	end
+end
+
 function SpaceDutyDestroyScreenplay:getTargetLocation(pPlayer, initial)
 	if (pPlayer == nil) then
 		return
@@ -297,6 +323,13 @@ function SpaceDutyDestroyScreenplay:getTargetLocation(pPlayer, initial)
 	end
 
 	local randomLocation = SpaceHelpers:getRandomPositionInSphere(x, z, y, minDistance, maxDistance)
+	if type(randomLocation) ~= "table" then
+		randomLocation = dutyFallbackPosition(x, z, y, minDistance, maxDistance)
+		if randomLocation == nil then
+			self:failQuest(pPlayer, "true")
+			return
+		end
+	end
 
 	if (self.DEBUG_SPACE_DUTY_DESTROY) then
 		print(self.className .. ":getTargetLocation - Chosen Location -- X: " .. randomLocation.x .. ", Z: " .. randomLocation.z .. " Y: " .. randomLocation.y)
@@ -307,6 +340,7 @@ function SpaceDutyDestroyScreenplay:getTargetLocation(pPlayer, initial)
 
 	if pQuestArea == nil then
 		Logger:log(self.className .. ":getTargetLocation -- pQuestArea is nil.", LT_ERROR)
+		self:failQuest(pPlayer, "true")
 		return
 	end
 
@@ -325,7 +359,8 @@ function SpaceDutyDestroyScreenplay:getTargetLocation(pPlayer, initial)
 	-- Give Waypoint for Target
 	local waypointID = PlayerObject(pGhost):addWaypoint(self.questZone, "@spacequest/destroy_duty/" .. self.questName .. ":quest_destroy_t", "", randomLocation.x, randomLocation.z, randomLocation.y, WAYPOINT_SPACE, true, true, 0)
 
-	if (waypointID <= 0) then
+	if (waypointID == nil or waypointID <= 0) then
+		self:failQuest(pPlayer, "true")
 		return
 	end
 

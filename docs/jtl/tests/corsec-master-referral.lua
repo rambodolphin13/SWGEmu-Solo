@@ -33,6 +33,10 @@ dofile(conv .. "rebel/willhamBurkeConvoHandler.lua")
 dofile(conv .. "imperial/nialDeclannConvoHandler.lua")
 
 local terminal = "spacequest/assassinate/corellia_privateer_tier4_4d"
+local receipt = "42corellia_privateer_tier4_4a:reward"
+function assassinate_corellia_privateer_tier4_4a:rewardPlayer()
+	assert(flags[receipt] == "1")
+end
 local player = {}
 function player:getObjectID() return 42 end
 function player:getPlayerObject() return self end
@@ -80,7 +84,7 @@ for i, route in ipairs(routes) do
 	assert(initial(turoldineConvoHandler) == "master_mission" and player.tier == 5)
 	assert(initial(route.trainer) == "not_eligible")
 	respond(turoldineConvoHandler, "odd_requests")
-	assert(not next(flags))
+	assert(flags[receipt] == "1" and next(flags) == receipt and not next(flags, receipt))
 	respond(turoldineConvoHandler, route.reply)
 	respond(turoldineConvoHandler, route.reply)
 	assert(initial(route.trainer) == "briefing" and initial(other.trainer) == "not_eligible")

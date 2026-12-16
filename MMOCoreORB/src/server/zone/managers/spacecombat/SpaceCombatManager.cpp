@@ -70,14 +70,15 @@ void SpaceCombatManager::broadcastProjectileCollision(ShipObject* ship, const Sh
 	ship->broadcastMessage(message, true);
 }
 
-void SpaceCombatManager::getHitEffectMessages(ShipObject* target, const SpaceCollisionResult& result, int hitType, float newPercent, float oldPercent, Vector<BasePacket*>& messages) const {
+void SpaceCombatManager::getHitEffectMessages(ShipObject* target, const SpaceCollisionResult& result, int hitType, float newPercent, float oldPercent, Vector<BasePacket*>& messages, int damagedSlot) const {
 	const Vector3& position = result.getPosition();
 	String cefType	= "clienteffect/combat_ship_hit_" + shipHitTypeToString(hitType) + ".cef";
 
 	messages.add(new PlayClientEffectLoc(cefType, "", position.getX(), position.getZ(), position.getY()));
 
 	if (hitType == ShipHitType::HITCOMPONENT && newPercent <= 0.f) {
-		messages.add(new DestroyShipComponentMessage(target, result.getSlot(), System::frandom(1.f)));
+		// A shot can penetrate the hull or several parts before reaching this slot.
+		messages.add(new DestroyShipComponentMessage(target, damagedSlot, System::frandom(1.f)));
 	} else {
 		messages.add(new OnShipHit(target, result.getDirection(), hitType, newPercent, oldPercent));
 	}
@@ -104,13 +105,23 @@ void SpaceCombatManager::applyDamage(ShipObject* ship, const ShipProjectile* pro
 
 	Locker tLock(target, ship);
 
+	// Several projectiles can reach the same hull before the first loss finishes.
+	// Recheck under the target lock so only the lethal hit schedules destruction.
+	if (targetShip->isShipDestroyed()) {
+		return;
+	}
+
 	auto deltaVector = targetShip->getDeltaVector();
 
 	if (deltaVector == nullptr) {
 		return;
 	}
 
-	uint8 targetSlot = projectile->getComponentSlot();
+	// Projectiles store the chassis sentinel (-1) in an unsigned byte.
+	int targetSlot = projectile->getComponentSlot();
+	if (targetSlot == static_cast<uint8>(Components::CHASSIS)) {
+		targetSlot = Components::CHASSIS;
+	}
 	uint8 weaponSlot = projectile->getWeaponSlot();
 	uint32 weaponIndex = ShipObject::WEAPON_COMPONENT_START + weaponSlot;
 
@@ -302,7 +313,8 @@ float SpaceCombatManager::applyArmorDamage(ShipObject* target, const SpaceCollis
 	float healthMin = target->getCurrentHitpointsMap()->get(slot);
 	float healthMax = target->getMaxHitpointsMap()->get(slot);
 
-	if (armorMin == 0.f || armorMax == 0.f) {
+	// The plate can still absorb damage after its outer armor is depleted.
+	if (armorMax <= 0.f || (armorMin <= 0.f && healthMin <= 0.f)) {
 		return damage;
 	}
 
@@ -481,7 +493,7 @@ float SpaceCombatManager::applyComponentDamage(ShipObject* attackerShip, ShipObj
 		float totalNew = (armorMin + healthMin) / totalMax;
 		float totalOld = (armorOld + healthOld) / totalMax;
 
-		getHitEffectMessages(defenderShip, result, ShipHitType::HITCOMPONENT, totalNew, totalOld, messages);
+		getHitEffectMessages(defenderShip, result, ShipHitType::HITCOMPONENT, totalNew, totalOld, messages, slot);
 
 		if (defenderShip->isPobShip()) {
 			Reference<PobShipObject*> pobTarget = defenderShip->asPobShip();

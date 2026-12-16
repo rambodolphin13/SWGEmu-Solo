@@ -76,9 +76,16 @@ public:
 			return GENERALERROR;
 		}
 
-		uint32 engineBitmask = ship->getComponentOptionsMap()->get(Components::ENGINE);
+		// A stored ship can relaunch with no chassis health. The travel task
+		// cancels silently in that state, so explain the refusal before queuing.
+		if (ship->isShipDestroyed()) {
+			creature->sendSystemMessage("Repair your ship's chassis before jumping to hyperspace.");
+			return GENERALERROR;
+		}
 
-		if (engineBitmask & ShipComponentFlag::DISABLED) {
+		// Demolished components can have DISABLED cleared by updateComponentFlags.
+		// Use the same engine and reactor check as the ship's disabled state.
+		if (ship->isShipDisabled()) {
 			param.setStringId("@space/space_interaction:no_hyperspace_ship_damaged");
 			creature->sendSystemMessage(param);
 

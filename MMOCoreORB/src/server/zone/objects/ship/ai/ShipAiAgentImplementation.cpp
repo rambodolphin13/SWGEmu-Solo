@@ -3,6 +3,7 @@
  */
 
 #include "server/zone/objects/ship/PilotEffects.h"
+#include <utility>
 #include <engine/core/ManagedReference.h>
 #include <server/zone/CloseObjectsVector.h>
 #include <engine/util/u3d/Vector3.h>
@@ -213,7 +214,7 @@ void ShipAiAgentImplementation::loadTemplateData(SharedObjectTemplate* templateD
 					}
 
 					setMaxDamage(slot, maxDamage);
-					setMinDamage(slot, maxDamage);
+					setMinDamage(slot, minDamage);
 					setRefireRate(slot, fireRate);
 					setEnergyPerShot(slot, drain);
 					setRefireEfficiency(slot, 1.f);
@@ -1628,7 +1629,7 @@ bool ShipAiAgentImplementation::fireTurretAtTarget(ShipObject* targetShip, const
 	targetGlobal *= Vector3(randomX, randomY, randomZ);
 	SpaceMath::qNormalize(targetGlobal);
 
-	auto projectile = new ShipProjectile(asShipAiAgent(), slot - Components::WEAPON_START, projectileData->getIndex(), 0, turretGlobal, targetGlobal * 7800.f, 500, 500, 1.f, System::getMiliTime());
+	auto projectile = new ShipProjectile(asShipAiAgent(), slot - Components::WEAPON_START, projectileData->getIndex(), targetSlot, turretGlobal, targetGlobal * 7800.f, 500, 500, 1.f, System::getMiliTime());
 	projectile->readProjectileData(projectileData);
 
 	SpaceCombatManager::instance()->addProjectile(asShipAiAgent(), projectile);
@@ -1778,25 +1779,8 @@ void ShipAiAgentImplementation::removeSpaceFactionEnemy(uint32 factionHash) {
 }
 
 void ShipAiAgentImplementation::swapSpaceFactionAssociations() {
-	auto tempAllies = alliedFactions;
-
-	alliedFactions.removeAll();
-
-	for (int i = enemyFactions.size() - 1; i >= 0 ; --i) {
-		alliedFactions.add(enemyFactions.get(i));
-
-		// info(true) << "Adding new allied faction: " << enemyFactions.get(i) << " alliedFactions Size: " << alliedFactions.size();
-
-		enemyFactions.removeElementAt(i);
-	}
-
-	for (int i = tempAllies.size() - 1; i >= 0 ; --i) {
-		enemyFactions.add(tempAllies.get(i));
-
-		// info(true) << "Adding new enemy faction: " << tempAllies.get(i) << " enemyFactions Size: " << enemyFactions.size();
-
-		enemyFactions.removeElementAt(i);
-	}
+	// Recovery ships can have several allies and no explicit enemies.
+	std::swap(alliedFactions, enemyFactions);
 }
 
 bool ShipAiAgentImplementation::isAggressiveTo(TangibleObject* target) {

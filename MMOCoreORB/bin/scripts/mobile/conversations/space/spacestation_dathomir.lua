@@ -382,4 +382,5 @@ accept_repair_full = ConvoScreen:new {
 spacestation_dathomir_convotemplate:addScreen(accept_repair_full);
 
 -- Add Template (EOF)
+addStationJobScreens(spacestation_dathomir_convotemplate)
 addConversationTemplate("spacestation_dathomir_convotemplate", spacestation_dathomir_convotemplate);

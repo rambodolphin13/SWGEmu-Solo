@@ -6,6 +6,7 @@
 #define STORESHIPTASK_H_
 
 #include "server/zone/ZoneServer.h"
+#include "server/zone/Zone.h"
 #include "server/zone/objects/creature/CreatureObject.h"
 #include "server/zone/objects/intangible/ShipControlDevice.h"
 #include "server/zone/objects/ship/ShipObject.h"
@@ -28,7 +29,18 @@ public:
 		setLoggingName("StoreShipTask");
 	}
 
-	void run() {
+	void run() override {
+		store(false);
+	}
+
+	// A pilot ejected by the saved ship's load hook needs the stored
+	// fighter in the first ground inventory, before scene-ready can arrive.
+	void storeOnGroundLogin() {
+		store(true);
+	}
+
+private:
+	void store(bool groundLogin) {
 		ManagedReference<CreatureObject*> player = play.get();
 		ManagedReference<ShipControlDevice*> shipControlDevice = shipDev.get();
 
@@ -38,12 +50,13 @@ public:
 
 		auto ghost = player->getPlayerObject();
 
-		if (ghost != nullptr && ghost->isOnLoadScreen()) {
+		if (!groundLogin && ghost != nullptr && ghost->isOnLoadScreen()) {
 			reschedule(2000);
 			return;
 		}
 
-		ManagedReference<ShipObject*> ship = shipControlDevice->getControlledObject()->asShipObject();
+		ManagedReference<TangibleObject*> controlled = shipControlDevice->getControlledObject();
+		ManagedReference<ShipObject*> ship = controlled != nullptr ? controlled->asShipObject() : nullptr;
 
 		if (ship == nullptr) {
 			return;
@@ -62,6 +75,19 @@ public:
 		// Lock the player
 		Locker shipLock(player);
 		Locker shipClock(ship, player);
+
+		if (groundLogin) {
+			auto zone = player->getZone();
+			auto datapad = player->getSlottedObject("datapad");
+			if (zone == nullptr || zone->isSpaceZone() || !player->isInQuadTree() ||
+					datapad == nullptr || shipControlDevice->getParent().get() != datapad ||
+					shipControlDevice->getControlledObject() != ship.get() ||
+					ship->getOwnerID() != player->getObjectID() || !ship->isShipLaunched() ||
+					ship->isPobShip() || ship->getTotalPlayersOnBoard() != 0 ||
+					ship->getPilot() != nullptr || ship->getShipGunner() != nullptr) {
+				return;
+			}
+		}
 
 		// Remove the ships astromech if one is assigned
 		if (ship->getShipDroidID() != 0) {

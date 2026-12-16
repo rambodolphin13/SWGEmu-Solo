@@ -93,5 +93,6 @@ function SpacestationLokConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, p
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("lok", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end

@@ -16,6 +16,7 @@
 #include "server/zone/objects/intangible/tasks/LaunchShipTask.h"
 #include "server/zone/objects/intangible/tasks/StoreShipTask.h"
 #include "server/zone/managers/ship/ShipManager.h"
+#include "server/zone/managers/space/SpaceManager.h"
 #include "templates/params/creature/PlayerArrangement.h"
 #include "server/zone/managers/planet/PlanetManager.h"
 #include "server/zone/managers/stringid/StringIdManager.h"
@@ -91,7 +92,36 @@ ShipObject* ShipControlDeviceImplementation::launchShip(CreatureObject* player, 
 
 	Locker sLock(ship, _this.getReferenceUnsafeStaticCast());
 
-	ship->initializePosition(position.getX(), position.getZ(), position.getY());
+	// Randomized launches can exceed station hail range on a diagonal.
+	// A disabled ship cannot fly closer. Keep it on the same approach to
+	// the local repair station, including planets sharing one space zone.
+	auto launchPosition = position;
+	if (zone->isSpaceZone() && ship->isShipDisabled()) {
+		auto spaceManager = zone->getSpaceManager();
+		// With no station the position lookup returns its input. Verify a
+		// station exists and avoid redirecting to another planet's station.
+		const float hailRange = ShipObject::SPACESTATION_COMM_MAX_DISTANCE;
+		const float repairRange = 0.6f * hailRange;
+		const float localRange = 2.f * hailRange;
+		if (spaceManager == nullptr || spaceManager->getClosestSpaceStationObjectID(position, STRING_HASHCODE("station")) == 0) {
+			player->sendSystemMessage("Your ship is disabled. Launch from a port with a repair station.");
+			return nullptr;
+		}
+
+		const auto station = spaceManager->getClosestSpaceStationPosition(position, "station");
+		const float distanceSquared = position.squaredDistanceTo(station);
+		if (distanceSquared > localRange * localRange) {
+			player->sendSystemMessage("Your ship is disabled. Launch from a port with a repair station.");
+			return nullptr;
+		}
+		if (distanceSquared > repairRange * repairRange) {
+			auto direction = position - station;
+			direction.normalize();
+			launchPosition = station + direction * repairRange;
+		}
+	}
+
+	ship->initializePosition(launchPosition.getX(), launchPosition.getZ(), launchPosition.getY());
 	ship->setDirection(1,0,0,0);
 	ship->setMovementCounter(0);
 

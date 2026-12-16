@@ -93,7 +93,7 @@ private:
 
 	void broadcastProjectileCollision(ShipObject* ship, const ShipProjectile* projectile, int hitType, const SpaceCollisionResult& result) const;
 
-	void getHitEffectMessages(ShipObject* target, const SpaceCollisionResult& result, int hitType, float newPercent, float oldPercent, Vector<BasePacket*>& messages) const;
+	void getHitEffectMessages(ShipObject* target, const SpaceCollisionResult& result, int hitType, float newPercent, float oldPercent, Vector<BasePacket*>& messages, int damagedSlot = -1) const;
 
 	void applyDamage(ShipObject* ship, const ShipProjectile* projectile, const SpaceCollisionResult& result) const;
 

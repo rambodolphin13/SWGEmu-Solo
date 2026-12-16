@@ -102,6 +102,31 @@ public:
 		echoObjects = objectsToo;
 	}
 
+	// Landing can recreate the pilot on the ground without a separate
+	// detach packet. Invalidate only an old, known cockpit. A fresh cell,
+	// a passenger chair and a ship travelling between space sectors must
+	// retain their containment. Do not synthesize a server message.
+	uint64 startScene(uint64 player, const std::string& terrain) {
+		std::lock_guard<std::mutex> lock(mutex);
+		uint64 oldCockpit = 0;
+		if (self == player && planet.rfind("terrain/space_", 0) == 0 &&
+				terrain.rfind("terrain/", 0) == 0 && terrain.rfind("terrain/space_", 0) != 0) {
+			auto pilot = objects.find(player);
+			if (pilot != objects.end() && pilot->second.container != 0) {
+				auto ship = objects.find(pilot->second.container);
+				if (ship != objects.end() && ship->second.shipId >= 0) {
+					oldCockpit = pilot->second.container;
+					pilot->second.container = 0;
+					if (pilot->second.parent == oldCockpit)
+						pilot->second.parent = 0;
+				}
+			}
+		}
+		planet = terrain;
+		self = player;
+		return oldCockpit;
+	}
+
 	// Record one event. "text" is what expectations match against.
 	void add(const char* kind, JSONSerializationType ev) {
 		std::lock_guard<std::mutex> lock(mutex);

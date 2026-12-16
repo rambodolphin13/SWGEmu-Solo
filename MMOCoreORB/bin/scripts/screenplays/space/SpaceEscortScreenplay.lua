@@ -429,6 +429,10 @@ function SpaceEscortScreenplay:assignEscortPoints(pShipAgent)
 	end
 
 	local agentID = SceneObject(pShipAgent):getObjectID()
+	local playerID = readData(agentID .. ":" .. self.className .. ":escorterID:")
+	if (playerID == 0) then
+		return
+	end
 
 	-- Get the starting point name so we do not re-use it when assigning
 	local startingPointName = readStringData(agentID .. ":" .. self.className .. ":startingPoint:")
@@ -485,7 +489,6 @@ function SpaceEscortScreenplay:assignEscortPoints(pShipAgent)
 	-- Add the named escort points to the agent
 	ShipAiAgent(pShipAgent):assignFixedPatrolPointsTable(randomPoints)
 
-	local playerID = readData(agentID .. ":" .. self.className .. ":escorterID:")
 	writeStringVectorSharedMemory(playerID .. ":" .. self.className .. ":escortRoute:", randomPoints)
 	writeData(playerID .. ":" .. self.className .. ":escortRouteIndex:", 1)
 	self:updateEscortWaypoint(pShipAgent)
@@ -577,7 +580,6 @@ function SpaceEscortScreenplay:checkEscort(pShipAgent)
 	-- Make sure player is in the zone
 	if (SceneObject(pShipAgent):getZoneName() ~= SceneObject(pPlayer):getZoneName()) then
 		self:failQuest(pPlayer, "true")
-		createEvent(10 * 1000, self.className, "removeEscortShip", pShipAgent, "")
 		return
 	end
 
@@ -610,9 +612,6 @@ function SpaceEscortScreenplay:checkEscort(pShipAgent)
 			ShipAiAgent(pShipAgent):tauntPlayer(pPlayer, "@space/quest:escort_too_far3")
 
 			self:failQuest(pPlayer, "true")
-
-			createEvent(500, self.className, "removeEscortShip", pShipAgent, "")
-
 			return
 		end
 	end
@@ -629,18 +628,9 @@ function SpaceEscortScreenplay:removeEscortShip(pShipAgent)
 		print(self.className .. ":removeEscortShip -- Escort Ship: " .. ShipObject(pShipAgent):getShipName())
 	end
 
-	-- Despawn the attack waves
-	self:removeAttackShips(pShipAgent)
-
-	local shipAgentID = SceneObject(pShipAgent):getObjectID()
-	local playerID = readData(shipAgentID .. ":" .. self.className .. ":escorterID:")
-	deleteData(shipAgentID .. ":" .. self.className .. ":escorterID:")
-
-	local pPlayer = getSceneObject(playerID)
-
-	if (pPlayer ~= nil) then
-		-- Remove the agent a mission object
-		CreatureObject(pPlayer):removeSpaceMissionObject(shipAgentID, true)
+	-- A failure or reset may already have retired this escort.
+	if (not self:removeAttackShips(pShipAgent)) then
+		return
 	end
 
 	-- Remove the kill observer
@@ -770,9 +760,26 @@ function SpaceEscortScreenplay:removeAttackShips(pShipAgent)
 
 	local agentID = SceneObject(pShipAgent):getObjectID()
 	local playerID = readData(agentID .. ":" .. self.className .. ":escorterID:")
+	if (playerID == 0) then
+		return false
+	end
+
+	self:clearEscortShips(playerID, agentID)
+	return true
+end
+
+function SpaceEscortScreenplay:clearEscortShips(playerID, agentID)
 	deleteData(agentID .. ":" .. self.className .. ":escorterID:")
+	deleteData(agentID .. ":" .. self.className .. ":escortShipProgress:")
+	deleteStringData(agentID .. ":" .. self.className .. ":startingPoint:")
 
 	local pPlayer = getSceneObject(playerID)
+	local current = readData(playerID .. ":" .. self.className .. ":escortID:")
+	if (current ~= 0 and current ~= agentID) then
+		-- A callback from the previous round must not take the new wave.
+		return
+	end
+	deleteData(playerID .. ":" .. self.className .. ":escortID:")
 
 	-- Remove from Attack Ships Vector
 	local shipIDs = readStringVectorSharedMemory(playerID .. self.className .. ":attackShips:")
@@ -784,6 +791,7 @@ function SpaceEscortScreenplay:removeAttackShips(pShipAgent)
 
 	for i = 1, #shipIDs, 1 do
 		local attackAgentID = tonumber(shipIDs[i])
+		deleteData(attackAgentID .. ":" .. self.className .. ":escorterID:")
 
 		-- Remove the attacking ship agent as a mission object
 		if (pPlayer ~= nil) then
@@ -812,6 +820,11 @@ function SpaceEscortScreenplay:removeAttackShips(pShipAgent)
 
 		::continue::
 	end
+
+	-- Flush the attack marker removals together with the escort marker.
+	if (pPlayer ~= nil) then
+		CreatureObject(pPlayer):removeSpaceMissionObject(agentID, true)
+	end
 end
 
 function SpaceEscortScreenplay:despawnShips(pPlayer)
@@ -821,18 +834,17 @@ function SpaceEscortScreenplay:despawnShips(pPlayer)
 
 	local playerID = SceneObject(pPlayer):getObjectID()
 	local escortShipID = readData(playerID .. ":" .. self.className .. ":escortID:")
-	deleteData(playerID .. ":" .. self.className .. ":escortID:")
-
-	local pEscortAgent = getSceneObject(escortShipID)
-
-	if (pEscortAgent == nil) then
-		Logger:log(self.className .. ":despawnShips - Escort ship is nil.", LT_ERROR)
+	if (escortShipID == 0) then
 		return
 	end
 
-	self:removeAttackShips(pEscortAgent)
-
-	createEvent(2000, "SpaceHelpers", "delayedDestroyShipAgent", pEscortAgent, "")
+	-- A destroyed escort may disappear before the failure callback runs.
+	self:clearEscortShips(playerID, escortShipID)
+	local pEscortAgent = getSceneObject(escortShipID)
+	if (pEscortAgent ~= nil) then
+		dropObserver(SHIPDESTROYED, self.className, "notifyEscortShipDestroyed", pEscortAgent)
+		createEvent(2000, "SpaceHelpers", "delayedDestroyShipAgent", pEscortAgent, "")
+	end
 end
 
 --[[
@@ -1065,6 +1077,12 @@ function SpaceEscortScreenplay:notifyAttackShipDestroyed(pShipAgent, pKillerShip
 	end
 
 	local missionOwnerID = ShipAiAgent(pShipAgent):getMissionOwnerID()
+	local agentID = SceneObject(pShipAgent):getObjectID()
+	local key = agentID .. ":" .. self.className .. ":escorterID:"
+	if (readData(key) ~= missionOwnerID) then
+		return 1
+	end
+	deleteData(key)
 	local pPlayer = getSceneObject(missionOwnerID)
 
 	if (pPlayer == nil or not SceneObject(pPlayer):isPlayerCreature()) then
@@ -1074,8 +1092,6 @@ function SpaceEscortScreenplay:notifyAttackShipDestroyed(pShipAgent, pKillerShip
 	if (self.DEBUG_SPACE_ESCORT) then
 		print(self.className .. ":notifyAttackShipDestroyed - Ship Destoyed: " .. SceneObject(pShipAgent):getDisplayedName() .. " Quest Owner Name: " .. SceneObject(pPlayer):getDisplayedName())
 	end
-
-	local agentID = SceneObject(pShipAgent):getObjectID()
 
 	-- Remove as Mission Objects
 	CreatureObject(pPlayer):removeSpaceMissionObject(agentID, true)

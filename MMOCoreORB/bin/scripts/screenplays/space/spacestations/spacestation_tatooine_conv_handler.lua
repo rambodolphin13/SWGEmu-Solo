@@ -98,5 +98,6 @@ function SpacestationTatooineConvoHandler:runScreenHandlers(pConvTemplate, pPlay
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("tatooine", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end

@@ -99,5 +99,6 @@ function SpacestationDantooineConvoHandler:runScreenHandlers(pConvTemplate, pPla
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("dantooine", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end

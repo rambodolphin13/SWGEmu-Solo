@@ -255,4 +255,5 @@ deny_repair_full = ConvoScreen:new {
 spacestation_yavin4_convotemplate:addScreen(deny_repair_full);
 
 -- Add Template (EOF)
+addStationJobScreens(spacestation_yavin4_convotemplate)
 addConversationTemplate("spacestation_yavin4_convotemplate", spacestation_yavin4_convotemplate);

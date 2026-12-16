@@ -37,6 +37,8 @@ public:
 			return;
 		}
 
+		Locker locker(shipObject);
+
 		if (!shipObject->isHyperspacing()) {
 			return;
 		}
@@ -45,7 +47,6 @@ public:
 		// Clear the flag before giving up, or the ship stays "hyperspacing" in memory until
 		// a restart: every later /hyperspace is refused and its pilot is sent no new objects.
 		if (player == nullptr || !shipObject->isShipLaunched() || shipObject->isShipDestroyed()) {
-			Locker locker(shipObject);
 			shipObject->setHyperspacing(false);
 			return;
 		}
@@ -54,7 +55,17 @@ public:
 
 		// shipObject->info(true) << shipObject->getDisplayedName() << " HyperspaceToLocationTask - Iteration: " << currentIter << " Pilot: " << player->getDisplayedName();
 
-		Locker locker(shipObject);
+		// SWG-080: escorts can still disable the drive during the countdown.
+		// Once BeginHyperspace has gone out we must finish the scene reset,
+		// even if damage keeps everyone in the original system.
+		const bool driveLost = currentIter <= 10 && shipObject->isShipDisabled();
+		if (driveLost) {
+			shipObject->sendShipMembersMessage("@space/space_interaction:no_hyperspace_ship_damaged");
+			if (currentIter < 10) {
+				shipObject->setHyperspacing(false);
+				return;
+			}
+		}
 
 		switch (currentIter) {
 		case 0:
@@ -122,7 +133,7 @@ public:
 			// during hyperspace, so these must be empty first.
 			int totalPlayers = shipObject->getTotalPlayersOnBoard();
 
-			for (int i = 0; i < totalPlayers; i++) {
+			for (int i = 0; !driveLost && i < totalPlayers; i++) {
 				auto shipMember = shipObject->getPlayerOnBoard(i);
 
 				if (shipMember == nullptr) {
@@ -140,10 +151,12 @@ public:
 
 			// Switch the ships zone - passengers in cells travel with the ship automatically.
 			// notifyInsert repopulates passenger COVs with new zone objects.
-			auto origin = shipObject->getZone();
-			shipObject->switchZone(zoneName, location.getX(), location.getZ(), location.getY());
-			auto destination = shipObject->getZone();
-			changedSector = destination != nullptr && origin != destination && destination->getZoneName() == zoneName;
+			if (!driveLost) {
+				auto origin = shipObject->getZone();
+				shipObject->switchZone(zoneName, location.getX(), location.getZ(), location.getY());
+				auto destination = shipObject->getZone();
+				changedSector = destination != nullptr && origin != destination && destination->getZoneName() == zoneName;
+			}
 
 			// Phase 1: Send scene reset to all passengers.
 			// The SWG client needs time to process CmdStartScene (scene reset / terrain load)

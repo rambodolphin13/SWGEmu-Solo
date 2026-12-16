@@ -31,6 +31,12 @@ public:
 
 		strongAgent->removePendingTask("destroy_disabled");
 
+		// Escort cleanup sends surviving attackers into hyperspace and removes
+		// them from the zone. A pending timer must not award a later kill.
+		if (strongAgent->getZone() == nullptr || strongAgent->isHyperspacing()) {
+			return;
+		}
+
 		if (strongAgent->isShipDestroyed()) {
 			// strongAgent->info(true) << "DestroyDisabledShipTask -- ship already destroyed, skipping";
 			return;

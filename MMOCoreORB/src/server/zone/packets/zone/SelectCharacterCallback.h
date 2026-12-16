@@ -16,6 +16,7 @@
 #include "server/zone/managers/reaction/ReactionManager.h"
 #include "server/zone/packets/creature/CreatureObjectDeltaMessage6.h"
 #include "server/zone/objects/creature/CreatureObject.h"
+#include "server/zone/objects/intangible/tasks/StoreShipTask.h"
 #include "server/zone/objects/player/PlayerObject.h"
 #include "server/chat/ChatManager.h"
 #include "server/zone/objects/player/events/DisconnectClientEvent.h"
@@ -115,14 +116,16 @@ public:
 		}
 #endif // WITH_SWGREALMS_API
 
-		// Tie client to player object
-		player->setClient(client);
-		client->setPlayer(player);
-
 		// Get stored zone name
 		String zoneName = ghost->getSavedTerrainName();
 
 		auto zone = zoneServer->getZone(zoneName);
+		// Loading a saved ship may land the pilot. Defer its outgoing scene
+		// until the final parent and inventory are known.
+		const bool spaceLogin = zone != nullptr && zone->isSpaceZone();
+		client->setPlayer(player);
+		if (!spaceLogin)
+			player->setClient(client);
 
 #ifdef DEBUG_SELECT_CHAR_CALLBACK
 		StringBuffer debugMsg;
@@ -200,6 +203,8 @@ public:
 		ManagedReference<SceneObject*> playerParent = zoneServer->getObject(savedParentID, true).get();
 		auto currentParent = player->getParent().get();
 		ManagedReference<SceneObject*> rootParent = player->getRootParent();
+		if (spaceLogin)
+			player->setClient(client);
 
 #ifdef DEBUG_SELECT_CHAR_CALLBACK
 		debugMsg << "Player Arrangement: " << playerArrangement << "\nsavedParentID: " << savedParentID << "\nLast Logout World Position: " << lastWorldPosition.toString() << endl;
@@ -266,6 +271,44 @@ public:
 				player->info(true) << "SelectCharacterCallback -- rootParent Ship - Notified player has been inserted.";
 #endif
 			}
+		} else if (spaceLogin && currentParentNull) {
+			// SWG-081: resolving a saved ship on a cold login can eject its
+			// occupants. Never insert an unseated player into the old space
+			// zone or interpret the last ship coordinates as a ground position.
+			ghost->setSavedParentID(0);
+			player->clearSpaceStates();
+			player->removeAllSpaceMissionObjects(false);
+
+			auto landed = player->getZone();
+			if (landed != nullptr && !landed->isSpaceZone() && player->isInQuadTree()) {
+				// The ship's load hook has already transferred this pilot.
+				ghost->setSavedTerrainName(landed->getZoneName());
+				// SWG-088: finish storing the pilot's own fighter before sending
+				// the datapad. The earlier child scan can miss a loading ship.
+				auto ship = playerParent != nullptr ? playerParent->asShipObject() : nullptr;
+				if (ship != nullptr && ship->getOwnerID() == characterID) {
+					auto device = zoneServer->getObject(ship->getControlDeviceID()).castTo<ShipControlDevice*>();
+					if (device != nullptr && device->getControlledObject() == ship) {
+						Reference<StoreShipTask*> store = new StoreShipTask(player, device, landed->getZoneName(), player->getPosition());
+						store->storeOnGroundLogin();
+					}
+				}
+				player->sendToOwner(true);
+			} else {
+				// Same return point as PlayerObject::unload, including pilots
+				// whose saved ship no longer exists.
+				auto launchZone = ghost->getSpaceLaunchZone();
+				auto launchLoc = ghost->getSpaceLaunchLocation();
+				auto ground = zoneServer->getZone(launchZone);
+
+				if (ground == nullptr || ground->isSpaceZone()) {
+					launchZone = "corellia";
+					launchLoc.set(-66, 28, -4711);
+				}
+
+				player->switchZone(launchZone, launchLoc.getX(), launchLoc.getZ(), launchLoc.getY(), 0, false, -1);
+			}
+			playerParent = nullptr;
 		// Player is inside a cell
 		} else if ((!currentParentNull && currentParent->isCellObject()) || (unloadedInParent && playerParent->isCellObject())) {
 #ifdef DEBUG_SELECT_CHAR_CALLBACK
@@ -433,7 +476,7 @@ public:
 
 		SkillModManager::instance()->verifyWearableSkillMods(player);
 
-		// Store all of the players spawned children: Pets & vehicles, except ships (bool)
+		// Preserve a live cockpit on reconnect.
 		ghost->unloadSpawnedChildren(true);
 	}
 

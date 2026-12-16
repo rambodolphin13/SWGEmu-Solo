@@ -195,11 +195,20 @@ function barnSinkkoConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			(masterStarted and not masterComplete)) then
 
 			return convoTemplate:getScreen("tier4_on_mission")
+		end
 
-		-- Player finished the final tier 4 mission and has all the tier 4 skill boxes
-		elseif (t4QuestFourComplete and completedTier4) then
-			if (ghost:getPilotTier() <= 4) then
-				-- Increment pilot to Tier 5!
+		-- The last lesson unlocks the fourth assignment. Only its final report unlocks Kessel.
+		local receipt = playerID .. InquisitionSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward"
+		if (t4QuestFourComplete and getQuestStatus(receipt) ~= "1") then
+			setQuestStatus(receipt, 1)
+			escort_naboo_imperial_tier4_4:rewardPlayer(pPlayer)
+			if (not completedTier4) then
+				return convoTemplate:getScreen("tier4_fourth_mission_success")
+			end
+		end
+
+		if (t4QuestFourComplete and completedTier4) then
+			if (ghost:getPilotTier() == 4) then
 				ghost:incrementPilotTier()
 			end
 
@@ -211,8 +220,6 @@ function barnSinkkoConvoHandler:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 			end
 
 		-- Reward Checks
-		elseif (t4QuestFourComplete and getQuestStatus(playerID .. InquisitionSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward") ~= "1") then
-			return convoTemplate:getScreen("tier4_fourth_mission_success")
 		elseif (t4QuestThreeComplete and getQuestStatus(playerID .. InquisitionSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":reward") ~= "1") then
 			return convoTemplate:getScreen("tier4_third_mission_success")
 		elseif (t4QuestTwoComplete and getQuestStatus(playerID .. InquisitionSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":reward") ~= "1") then
@@ -900,23 +907,12 @@ function barnSinkkoConvoHandler:runScreenHandlers(pConvTemplate, pPlayer, pNpc, 
 			end
 		end
 
-		if (ghost:getPilotTier() <= 4 and SpaceHelpers:hasCompletedPilotTier(pPlayer, "imperial_navy", 4)) then
-			-- Increment pilot to Tier 5!
-			ghost:incrementPilotTier()
-		end
-
 		if (SpaceHelpers:hasExperienceForTraining(pPlayer, 4) or SpaceHelpers:isSpaceQuestComplete(pPlayer, InquisitionSquadronScreenplay.TIER4_QUEST_STRING_4_SIDE4.type, InquisitionSquadronScreenplay.TIER4_QUEST_STRING_4_SIDE4.name)) then
 			return self:getInitialScreen(pPlayer, pNpc, pConvTemplate)
 		end
 
 		return pClonedScreen
 	-- Tier 4 mission rewards
-	elseif (screenID == "tier4_fourth_mission_success") then
-		local playerID = CreatureObject(pPlayer):getObjectID()
-
-		setQuestStatus(playerID .. InquisitionSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward", 1)
-
-		escort_naboo_imperial_tier4_4:rewardPlayer(pPlayer)
 	elseif (screenID == "tier4_third_mission_success") then
 		local playerID = CreatureObject(pPlayer):getObjectID()
 

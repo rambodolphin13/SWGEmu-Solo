@@ -116,5 +116,6 @@ function SpacestationDathomirConvoHandler:runScreenHandlers(pConvTemplate, pPlay
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("dathomir", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end

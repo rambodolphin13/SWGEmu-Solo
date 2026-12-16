@@ -106,7 +106,7 @@ function manager:awardSkill(p, skill)
 end
 function LuaStringIdChatParameter() return {setTO = noop, _getObject = noop} end
 function player:playMusicMessage() end
-function player:getZoneName() return "lok" end
+function player:getZoneName() return self.zone or "lok" end
 function player:getRootParent() return self.ship end
 function player:sendSystemMessage(message) self.message = message end
 function player:playEffect() end
@@ -321,6 +321,23 @@ function awardSkill(p, skill) p.skills[skill] = true end
 function SpaceHelpers:spaceCreditReward(p, amount) p.credits = p.credits + amount end
 function master2:grantAcePilotReward(p) p.aceRewards = p.aceRewards + 1 end
 
+-- Stage the assigned target and let the real destruction observer queue the
+-- handoff. A completion callback by itself must not advance Burke's dialogue.
+local function defeatCorvette()
+	local target = {
+		getObjectID = function() return 89 end,
+		isShipAiAgent = function() return true end,
+		getShipAgentTemplateName = function() return master2.corvetteAgent end,
+	}
+	player.zone = master2.questZone
+	writeData("42:" .. master2.className .. ":corvetteID", target:getObjectID())
+	writeData("89:QuestOwner", player:getObjectID())
+	writeData("89:kesselMasterCorvette", 1)
+	assert(master2:notifyDestroyedShip(player, target) == 1)
+	fire(master2.className .. ":completeQuest", 200)
+	player.zone = nil
+end
+
 -- Run both success and fallback routes through the actual stage callbacks.
 for _, fallback in ipairs({false, true}) do
 	player.skills, player.tier, player.xp, player.badge, player.credits, player.aceRewards = {}, 4, 0, nil, 0, 0
@@ -386,8 +403,11 @@ for _, fallback in ipairs({false, true}) do
 	assert(arkon() == "briefing4")
 	choose("accept_quest4")
 	if fallback then
+		writeData("42" .. fourth.className .. ":recoveryShip:", destroyed:getObjectID())
 		fourth:notifyRecoveryShipDestroyed(destroyed, nil)
-		fire(fourth.className .. ":failQuest", 2000)
+		fourth:continueRecovery(destroyed)
+		fourth:assignRecoveryPoints(destroyed)
+		fire(fourth.className .. ":finishRecovery", 2000)
 		nextQuest(fourth, spy)
 		spy:completeQuest(player, "true")
 		nextQuest(spy, convoy)
@@ -414,6 +434,8 @@ for _, fallback in ipairs({false, true}) do
 	burkeSelect("accept_second_master_mission")
 	assert(activeQuest(master2) and burke() == "on_mission")
 	master2:completeQuest(player, "true")
+	assert(activeQuest(master2) and burke() == "on_mission")
+	defeatCorvette()
 	assert(burke() == "final_report")
 	local beforeClaim = player.credits
 	assert(beforeClaim == 10000)

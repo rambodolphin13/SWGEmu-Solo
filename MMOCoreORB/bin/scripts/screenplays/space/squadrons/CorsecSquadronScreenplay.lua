@@ -1920,6 +1920,16 @@ function CorsecSquadronScreenplay:resetTuroldineQuests(pPlayer)
 	local playerID = SceneObject(pPlayer):getObjectID()
 
 	removeQuestStatus(playerID .. "CorsecSquadronScreenplay:StartedTuroldine")
+	-- CorSec chooses a side at the final referral. Retire only that Kessel chain.
+	for trainer, faction in pairs({Burke = "rebel", Declann = "imperial"}) do
+		if (getQuestStatus(playerID .. "CorsecSquadronScreenplay:reportTo" .. trainer) == "1") then
+			for stage = 1, 2 do
+				local name = "master_" .. faction .. "_" .. stage
+				_G["destroy_" .. name]:resetQuest(pPlayer)
+				SpaceHelpers:clearSpaceQuest(pPlayer, "destroy", name, false)
+			end
+		end
+	end
 	removeQuestStatus(playerID .. "CorsecSquadronScreenplay:reportToBurke")
 	removeQuestStatus(playerID .. "CorsecSquadronScreenplay:reportToDeclann")
 

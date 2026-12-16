@@ -231,22 +231,22 @@ void ZonePacketHandler::handleCmdStartScene(Message* pack) {
 
 	uint64 galacticTime = pack->parseLong();
 
-	PlayEvents::instance().planet = terrain.toCharArray();
-	PlayEvents::instance().self = selfPlayerObjectID;
-	{
-		JSONSerializationType ev;
-		ev["planet"] = terrain.toCharArray();
-		ev["x"] = x; ev["z"] = z; ev["y"] = y;
-		ev["text"] = std::string("scene ") + terrain.toCharArray();
-		PlayEvents::instance().add("scene", ev);
-	}
-
-	// Server confirms our character OID
 	if (core->selectedCharacterOid != selfPlayerObjectID) {
 		error() << "Scene starting for wrong OID: " << selfPlayerObjectID
 			<< "; expected OID: " << core->selectedCharacterOid
 			<< "; aborting Scene.";
 		return;
+	}
+
+	const auto oldCockpit = PlayEvents::instance().startScene(selfPlayerObjectID, terrain.toCharArray());
+	{
+		JSONSerializationType ev;
+		if (oldCockpit != 0)
+			ev["oldCockpit"] = oldCockpit;
+		ev["planet"] = terrain.toCharArray();
+		ev["x"] = x; ev["z"] = z; ev["y"] = y;
+		ev["text"] = std::string("scene ") + terrain.toCharArray();
+		PlayEvents::instance().add("scene", ev);
 	}
 
 	info(true) << "Scene Starting for character OID: " << selfPlayerObjectID;

@@ -2061,215 +2061,6 @@ function BlackEpsilonSquadronScreenplay:prepareMissionChainAttempt(pPlayer, miss
 	end
 end
 
--- Reset functions for quest clearing
-
-function BlackEpsilonSquadronScreenplay:resetSireenQuests(pPlayer)
-	if (pPlayer == nil) then
-		return
-	end
-
-	-- Mission 1
-	patrol_corellia_imperial_1:resetQuest(pPlayer)
-	destroy_surpriseattack_corellia_imperial_1:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_1.type, self.QUEST_STRING_1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_1_SIDE.type, self.QUEST_STRING_1_SIDE.name, false)
-
-	-- Mission 2
-	destroy_corellia_imperial_2:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_2.type, self.QUEST_STRING_2.name, false)
-
-	-- Mission 3
-	patrol_corellia_imperial_3:resetQuest(pPlayer)
-	escort_corellia_imperial_3:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_3.type, self.QUEST_STRING_3.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_3_SIDE.type, self.QUEST_STRING_3_SIDE.name, false)
-
-	-- Mission 4
-	assassinate_corellia_imperial_4:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.QUEST_STRING_4.type, self.QUEST_STRING_4.name, false)
-
-	local playerID = SceneObject(pPlayer):getObjectID()
-
-	removeQuestStatus(playerID .. "BlackEpsilonSquadronScreenplay:sireen_finished")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_1.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_2.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_3.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_4.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_1.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_2.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_3.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.QUEST_STRING_4.name .. ":reward")
-end
-
-function BlackEpsilonSquadronScreenplay:resetTier2Quests(pPlayer)
-	if (pPlayer == nil) then
-		return
-	end
-
-	-- Mission 1
-	recovery_corellia_imperial_16:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_1.type, self.TIER2_QUEST_STRING_1.name, false)
-
-	-- Mission 2
-	assassinate_corellia_imperial_12:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_2.type, self.TIER2_QUEST_STRING_2.name, false)
-
-	-- Mission 3
-	assassinate_corellia_imperial_14:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_3.type, self.TIER2_QUEST_STRING_3.name, false)
-
-	-- Mission 4
-	patrol_corellia_imperial_15:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_4.type, self.TIER2_QUEST_STRING_4.name, false)
-
-	-- Mission 5
-	inspect_corellia_imperial_13:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_5.type, self.TIER2_QUEST_STRING_5.name, false)
-
-	-- Mission 6
-	survival_corellia_tier2_final:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER2_QUEST_STRING_6.type, self.TIER2_QUEST_STRING_6.name, false)
-
-	local playerID = SceneObject(pPlayer):getObjectID()
-
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":introduced")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_2.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_3.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_5.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_6.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_1.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_2.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_3.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_4.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_5.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER2_QUEST_STRING_6.name .. ":reward")
-	removeQuestStatus(playerID .. "BlackEpsilonSquadron:tier2Smuggler")
-	removeQuestStatus(playerID .. "BlackEpsilonSquadronScreenplay:tier2SeparatedMissions")
-	removeQuestStatus(playerID .. "BlackEpsilonSquadronScreenplay:tier2SeparatedDroneMission")
-end
-
-function BlackEpsilonSquadronScreenplay:resetTier3Quests(pPlayer)
-	if (pPlayer == nil) then
-		return
-	end
-
-	-- Mission 1
-	recovery_corellia_imperial_tier3_1:resetQuest(pPlayer)
-	patrol_corellia_imperial_tier3_1_A:resetQuest(pPlayer)
-	destroy_surpriseattack_corellia_imperial_tier3_1_b:resetQuest(pPlayer)
-	assassinate_corellia_imperial_tier3_1_c:resetQuest(pPlayer)
-	space_battle_corellia_imperial_tier3_1_d:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1.type, self.TIER3_QUEST_STRING_1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1_SIDE1.type, self.TIER3_QUEST_STRING_1_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1_SIDE2.type, self.TIER3_QUEST_STRING_1_SIDE2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1_SIDE3.type, self.TIER3_QUEST_STRING_1_SIDE3.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_1_SIDE4.type, self.TIER3_QUEST_STRING_1_SIDE4.name, false)
-
-	-- Mission 2
-	inspect_corellia_imperial_tier3_2:resetQuest(pPlayer)
-	delivery_corellia_imperial_tier3_2_a:resetQuest(pPlayer)
-	survival_corellia_imperial_tier3_2_b:resetQuest(pPlayer)
-	escort_corellia_imperial_tier3_2_c:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2.type, self.TIER3_QUEST_STRING_2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2_SIDE1.type, self.TIER3_QUEST_STRING_2_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2_SIDE2.type, self.TIER3_QUEST_STRING_2_SIDE2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_2_SIDE3.type, self.TIER3_QUEST_STRING_2_SIDE3.name, false)
-
-	-- Mission 3
-	delivery_corellia_imperial_tier3_3:resetQuest(pPlayer)
-	assassinate_corellia_imperial_tier3_3_a:resetQuest(pPlayer)
-	space_battle_corellia_imperial_tier3_3_b:resetQuest(pPlayer)
-	escort_corellia_imperial_tier3_3_c:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3.type, self.TIER3_QUEST_STRING_3.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3_SIDE1.type, self.TIER3_QUEST_STRING_3_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3_SIDE2.type, self.TIER3_QUEST_STRING_3_SIDE2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_3_SIDE3.type, self.TIER3_QUEST_STRING_3_SIDE3.name, false)
-
-	-- Mission 4
-	assassinate_corellia_imperial_tier3_4:resetQuest(pPlayer)
-	patrol_corellia_imperial_tier3_4_a:resetQuest(pPlayer)
-	destroy_surpriseattack_corellia_imperial_tier3_4_b:resetQuest(pPlayer)
-	space_battle_corellia_imperial_tier3_4_c:resetQuest(pPlayer)
-	survival_corellia_imperial_tier3_4_d:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4.type, self.TIER3_QUEST_STRING_4.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE1.type, self.TIER3_QUEST_STRING_4_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE2.type, self.TIER3_QUEST_STRING_4_SIDE2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE3.type, self.TIER3_QUEST_STRING_4_SIDE3.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER3_QUEST_STRING_4_SIDE4.type, self.TIER3_QUEST_STRING_4_SIDE4.name, false)
-
-	local playerID = SceneObject(pPlayer):getObjectID()
-
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_1.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_2.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_3.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_4.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_1.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_2.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_3.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER3_QUEST_STRING_4.name .. ":reward")
-end
-
-function BlackEpsilonSquadronScreenplay:resetTier4Quests(pPlayer)
-	if (pPlayer == nil) then
-		return
-	end
-
-	-- Mission 1
-	survival_corellia_imperial_tier4_1:resetQuest(pPlayer)
-	space_battle_corellia_imperial_tier4_1_a:resetQuest(pPlayer)
-	space_battle_corellia_imperial_tier4_1_b:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1.type, self.TIER4_QUEST_STRING_1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1_SIDE1.type, self.TIER4_QUEST_STRING_1_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_1_SIDE2.type, self.TIER4_QUEST_STRING_1_SIDE2.name, false)
-
-	-- Mission 2
-	assassinate_corellia_imperial_tier4_2:resetQuest(pPlayer)
-	delivery_no_pickup_corellia_imperial_tier4_2_a:resetQuest(pPlayer)
-	rescue_corellia_imperial_tier4_2_b:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2.type, self.TIER4_QUEST_STRING_2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2_SIDE1.type, self.TIER4_QUEST_STRING_2_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_2_SIDE2.type, self.TIER4_QUEST_STRING_2_SIDE2.name, false)
-
-	-- Mission 3
-	space_battle_corellia_imperial_tier4_3:resetQuest(pPlayer)
-	space_battle_corellia_imperial_tier4_3_a:resetQuest(pPlayer)
-	survival_corellia_imperial_tier4_3_b:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3.type, self.TIER4_QUEST_STRING_3.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3_SIDE1.type, self.TIER4_QUEST_STRING_3_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_3_SIDE2.type, self.TIER4_QUEST_STRING_3_SIDE2.name, false)
-
-	-- Mission 4
-	recovery_corellia_imperial_tier4_4:resetQuest(pPlayer)
-	assassinate_corellia_imperial_tier4_4_a:resetQuest(pPlayer)
-	rescue_corellia_imperial_tier4_4_b:resetQuest(pPlayer)
-	space_battle_corellia_imperial_tier4_4_c:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4.type, self.TIER4_QUEST_STRING_4.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE1.type, self.TIER4_QUEST_STRING_4_SIDE1.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE2.type, self.TIER4_QUEST_STRING_4_SIDE2.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_4_SIDE3.type, self.TIER4_QUEST_STRING_4_SIDE3.name, false)
-
-	-- Master (two-stage Kessel corvette encounter)
-	destroy_master_imperial_1:resetQuest(pPlayer)
-	destroy_master_imperial_2:resetQuest(pPlayer)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER.type, self.TIER4_QUEST_STRING_MASTER.name, false)
-	SpaceHelpers:clearSpaceQuest(pPlayer, self.TIER4_QUEST_STRING_MASTER_2.type, self.TIER4_QUEST_STRING_MASTER_2.name, false)
-
-	local playerID = SceneObject(pPlayer):getObjectID()
-
-	removeQuestStatus(playerID .. "BlackEpsilonSquadronScreenplay:StartedTier4")
-
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":attempted")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_1.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_2.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_3.name .. ":reward")
-	removeQuestStatus(playerID .. BlackEpsilonSquadronScreenplay.TIER4_QUEST_STRING_4.name .. ":reward")
-end
-
 -- Clear every phase in a reconstructed mission chain. Starting again from the
 -- trainer cannot inherit a completed child quest or a stale spawned objective.
 local function resetBlackEpsilonChain(pPlayer, screenplayNames, quests)
@@ -2284,18 +2075,29 @@ local function resetBlackEpsilonChain(pPlayer, screenplayNames, quests)
 		end
 	end
 
+	local playerID = SceneObject(pPlayer):getObjectID()
 	for i = 1, #quests do
 		SpaceHelpers:clearSpaceQuest(pPlayer, quests[i][1], quests[i][2], false)
+		local key = playerID .. quests[i][2]
+		removeQuestStatus(key .. ":attempted")
+		removeQuestStatus(key .. ":reward")
 	end
 end
 
 function BlackEpsilonSquadronScreenplay:resetSireenQuests(pPlayer)
+	if (pPlayer == nil) then return end
+	removeQuestStatus(SceneObject(pPlayer):getObjectID() .. "BlackEpsilonSquadronScreenplay:sireen_finished")
 	resetBlackEpsilonChain(pPlayer,
 		{"patrol_corellia_imperial_1", "destroy_surpriseattack_corellia_imperial_1", "destroy_corellia_imperial_2", "escort_corellia_imperial_3", "assassinate_corellia_imperial_4"},
 		{{"patrol", "corellia_imperial_1"}, {"destroy_surpriseattack", "corellia_imperial_1"}, {"destroy", "corellia_imperial_2"}, {"escort", "corellia_imperial_3"}, {"assassinate", "corellia_imperial_4"}})
 end
 
 function BlackEpsilonSquadronScreenplay:resetTier2Quests(pPlayer)
+	if (pPlayer == nil) then return end
+	local prefix = SceneObject(pPlayer):getObjectID() .. "BlackEpsilonSquadronScreenplay:"
+	removeQuestStatus(prefix .. "StartedSireenTier2")
+	removeQuestStatus(prefix .. "tier2SeparatedMissions")
+	removeQuestStatus(prefix .. "tier2SeparatedDroneMission")
 	resetBlackEpsilonChain(pPlayer,
 		{"recovery_corellia_imperial_16", "assassinate_corellia_imperial_12", "assassinate_corellia_imperial_14", "patrol_corellia_imperial_15", "destroy_surpriseattack_corellia_imperial_15_split", "inspect_corellia_imperial_13", "assassinate_corellia_imperial_17", "survival_corellia_tier2_final"},
 		{{"recovery", "corellia_imperial_16"}, {"assassinate", "corellia_imperial_12"}, {"assassinate", "corellia_imperial_14"}, {"patrol", "corellia_imperial_15"}, {"destroy_surpriseattack", "corellia_imperial_15_split"}, {"inspect", "corellia_imperial_13"}, {"assassinate", "corellia_imperial_17"}, {"survival", "corellia_tier2_final"}})
@@ -2308,6 +2110,10 @@ function BlackEpsilonSquadronScreenplay:resetTier3Quests(pPlayer)
 end
 
 function BlackEpsilonSquadronScreenplay:resetTier4Quests(pPlayer)
+	if (pPlayer == nil) then return end
+	removeQuestStatus(SceneObject(pPlayer):getObjectID() .. "BlackEpsilonSquadronScreenplay:StartedSireenTier4")
+	resetBlackEpsilonChain(pPlayer, {"destroy_master_imperial_1", "destroy_master_imperial_2"},
+		{{"destroy", "master_imperial_1"}, {"destroy", "master_imperial_2"}})
 	resetBlackEpsilonChain(pPlayer,
 		{"patrol_corellia_imperial_tier4_1", "inspect_corellia_imperial_tier4_1_a", "survival_corellia_imperial_tier4_1_b", "recovery_corellia_imperial_tier4_2", "inspect_corellia_imperial_tier4_2_a", "delivery_no_pickup_corellia_imperial_tier4_2_b", "escort_corellia_imperial_tier4_3", "rescue_corellia_imperial_tier4_3_a", "patrol_corellia_imperial_tier4_3_b", "inspect_corellia_imperial_tier4_3_c", "assassinate_corellia_imperial_tier4_4", "recovery_corellia_imperial_tier4_4_a", "destroy_surpriseattack_corellia_imperial_tier4_4_b", "space_battle_corellia_imperial_tier4_4_c", "assassinate_corellia_imperial_tier4_4_d"},
 		{{"patrol", "corellia_imperial_tier4_1"}, {"inspect", "corellia_imperial_tier4_1_a"}, {"survival", "corellia_imperial_tier4_1_b"}, {"recovery", "corellia_imperial_tier4_2"}, {"inspect", "corellia_imperial_tier4_2_a"}, {"delivery_no_pickup", "corellia_imperial_tier4_2_b"}, {"escort", "corellia_imperial_tier4_3"}, {"rescue", "corellia_imperial_tier4_3_a"}, {"patrol", "corellia_imperial_tier4_3_b"}, {"inspect", "corellia_imperial_tier4_3_c"}, {"assassinate", "corellia_imperial_tier4_4"}, {"recovery", "corellia_imperial_tier4_4_a"}, {"destroy_surpriseattack", "corellia_imperial_tier4_4_b"}, {"space_battle", "corellia_imperial_tier4_4_c"}, {"assassinate", "corellia_imperial_tier4_4_d"}})

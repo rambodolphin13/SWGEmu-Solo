@@ -214,4 +214,5 @@ deny_repair_full = ConvoScreen:new {
 spacestation_endor_convotemplate:addScreen(deny_repair_full);
 
 -- Add Template (EOF)
+addStationJobScreens(spacestation_endor_convotemplate)
 addConversationTemplate("spacestation_endor_convotemplate", spacestation_endor_convotemplate);

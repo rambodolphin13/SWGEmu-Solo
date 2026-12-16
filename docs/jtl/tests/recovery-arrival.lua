@@ -52,8 +52,17 @@ function ShipAiAgent()
     return {getMissionOwnerID=function() return 42 end, tauntPlayer=function(_, owner) assert(owner == 42) end}
 end
 function getSceneObject(id) return id end
-function readData(key) assert(key == "42" .. q.className .. ":recoveryShip:") return 77 end
-function SpaceHelpers:isSpaceQuestTaskComplete(_, _, _, task) assert(task == 1) return disabled end
+local lost, arrived = false, false
+function readData(key)
+    if key == "42" .. q.className .. ":failedType:" then return lost and 1 or 0 end
+    assert(key == "42" .. q.className .. ":recoveryShip:")
+    return 77
+end
+function SpaceHelpers:isSpaceQuestTaskComplete(_, _, _, task)
+    if task == 3 then return arrived end
+    assert(task == 1)
+    return disabled
+end
 function SpaceHelpers:completeSpaceQuestTask(owner, _, _, task) assert(owner == 42 and task == 1) disabled = true end
 function SpaceHelpers:activateSpaceQuestTask(_, _, _, task) assert(task == 2) end
 function createEvent(delay, _, method, ship)
@@ -65,6 +74,12 @@ active = false
 q:notifyRecoveryShipDisabled(77, 42)
 assert(not disabled and #updates == 1 and #events == 3)
 active = true
+lost = true
+q:notifyRecoveryShipDisabled(77, 99)
+lost, arrived = false, true
+q:notifyRecoveryShipDisabled(77, 99)
+assert(not disabled and #events == 3)
+arrived = false
 q:notifyRecoveryShipDisabled(77, 99)
 q:notifyRecoveryShipDisabled(77, 42)
 assert(disabled and #updates == 2 and updates[2]:find("Recovery target disabled", 1, true) and #events == 4)

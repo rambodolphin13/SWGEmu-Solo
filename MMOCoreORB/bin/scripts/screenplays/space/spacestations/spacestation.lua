@@ -102,19 +102,15 @@ function SpaceStationScreenPlay:getRepairCost(pShip, repairPercent)
 		return 0
 	end
 
-	local shipName = SceneObject(pShip):getObjectName()
-
-	-- Get overall total damage to the ship
 	local totalDamage = ShipObject(pShip):getTotalShipDamage()
-
-	-- Adjust based on the percent chosen from conversation
-	totalDamage = totalDamage * repairPercent
-
-	local totalCost = math.floor(totalDamage * self.REPAIR_COST)
-
-	if (string.find("basic", shipName) or string.find("prototype", shipName)) then
-		totalCost = math.floor((repairPercent * 100) * self.REPAIR_COST)
+	if (totalDamage <= 0) then
+		return 0
 	end
+
+	-- Starter pricing follows the hull even if the pilot renames the ship.
+	local path = SceneObject(pShip):getTemplateObjectPath()
+	local starter = path:match("^object/ship/player/player_basic_") or path:match("^object/ship/player/player_prototype_")
+	local totalCost = math.floor((starter and 100 or totalDamage) * repairPercent * self.REPAIR_COST)
 
 	if (self.DEBUG_STATION_REPAIR) then
 		print("getRepairCost -- Total repair cost estimate = " .. totalCost)

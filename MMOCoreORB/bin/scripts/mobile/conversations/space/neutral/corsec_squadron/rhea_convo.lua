@@ -276,6 +276,13 @@ yes_ship = ConvoScreen:new {
 }
 rhea_convo_template:addScreen(yes_ship);
 
+rhea_convo_template:addScreen(ConvoScreen:new {
+	id = "i_need_to",
+	leftDialog = "@conversation/corellia_privateer_trainer:s_c697d2d5",
+	stopConversation = "true",
+	options = {}
+})
+
 more_training = ConvoScreen:new {
 	id = "more_training",
 	leftDialog = "@conversation/corellia_privateer_trainer:s_46ea46ad", -- We're quite satisfied with your level of performance.  I think it's time you learned a bit more, though.  Now tell me, what area of knowledge are you most interested in?

@@ -25,6 +25,13 @@ pilot_not_corsec = ConvoScreen:new {
 }
 rikkh_convo_template:addScreen(pilot_not_corsec);
 
+rikkh_convo_template:addScreen(ConvoScreen:new {
+	id = "non_corsec_missions",
+	leftDialog = "@conversation/corellia_privateer_trainer_2:s_7b7fb169",
+	stopConversation = "true",
+	options = {}
+})
+
 finished_tier3 = ConvoScreen:new {
 	id = "finished_tier3",
 	leftDialog = "@conversation/corellia_privateer_trainer_2:s_447b4291", -- %TU!  Long time no see.  I've heard Commander Ramna was quite pleased with your performance.

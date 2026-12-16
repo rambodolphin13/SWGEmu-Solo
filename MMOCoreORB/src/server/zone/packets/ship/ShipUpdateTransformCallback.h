@@ -200,6 +200,12 @@ public:
 		// On reconnect the client can send stale coordinates before fully loading the ship's authoritative state
 		const Vector3& shipPosition = ship->getPosition();
 		float sqrDistance = shipPosition.squaredDistanceTo(Vector3(positionX, positionY, positionZ));
+		auto zone = ship->getZone();
+		if (zone != nullptr && zone->isSpaceZone() && ship->isShipDisabled()) {
+			holdDisabledShip(ship, sqrDistance);
+			return;
+		}
+
 		float maxDistance = Math::max(ship->getActualMaxSpeed() * 10.f, 200.f);
 
 		if (sqrDistance > (maxDistance * maxDistance)) {
@@ -211,6 +217,29 @@ public:
 			updatePosition(ship, pilot);
 		} else if (isStaticUpdate(ship)) {
 			updateStatic(ship, pilot);
+		}
+	}
+
+	// SWG-080: even small updates can otherwise move a fighter indefinitely
+	// without an engine or reactor. synchronize() would restore client speed.
+	void holdDisabledShip(ShipObject* ship, float sqrDistance) {
+		const bool stopping = ship->getCurrentSpeed() != 0.f;
+		if (stopping) {
+			ship->setCurrentSpeed(0.f);
+			ship->updateSpeedRotationValues(true);
+			auto transform = ship->getShipTransform();
+			if (transform != nullptr)
+				transform->setCurrentTransform(ship);
+
+			velocity.set(Vector3::ZERO);
+			broadcastTransform(ship, ship->getPosition());
+		}
+
+		// Allow one packed position unit of rounding on each axis at rest.
+		if (stopping || velocity.getSpeed() != 0.f || sqrDistance > 3.f * positionScale * positionScale) {
+			ship->incrementMovementCounter();
+			ship->sendMembersBaseMessage(new ShipUpdateTransformMessage(ship));
+			ship->sendMembersBaseMessage(new DataTransform(ship));
 		}
 	}
 

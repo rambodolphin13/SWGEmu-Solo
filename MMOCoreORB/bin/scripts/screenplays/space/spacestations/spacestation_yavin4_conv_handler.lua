@@ -96,5 +96,6 @@ function SpacestationYavin4ConvoHandler:runScreenHandlers(pConvTemplate, pPlayer
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("yavin4", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end

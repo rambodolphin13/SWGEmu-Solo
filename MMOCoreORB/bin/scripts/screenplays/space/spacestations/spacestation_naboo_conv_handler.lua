@@ -98,5 +98,6 @@ function SpacestationNabooConvoHandler:runScreenHandlers(pConvTemplate, pPlayer,
 		SpaceStationScreenPlay:repairShip(pPlayer, pShip, 1.0, pNpc, true)
 	end
 
+	StationJobs:offer("naboo", pPlayer, pNpc, screenID, pClonedConvo)
 	return pScreenClone
 end
