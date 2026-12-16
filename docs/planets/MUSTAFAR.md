@@ -21,7 +21,7 @@ Mustafar (Trials of Obi-Wan / "Secrets of Mustafar") is one 16 km terrain.
   - Buildings sit on the terrain: the median gap is 0.94 m.
 - **Server templates**: 293, from `swg tre finish mustafar`
   (`DevKit/mods/mustafar/server/custom_scripts/object/mustafar/`).
-- **Travel**: Mensix Mining Facility, at (-2480, 241, 1656) on the landing deck (moved 12-11, see Known problems).
+- **Travel**: Mensix Mining Facility, at (-2514, 222.4, 1612) on the walkable deck (moved 12-16, SWG-121, see Known problems).
   - Mustafar has no starport building, so `custom_scripts/screenplays/planets/nge_planets_travel.lua` puts down
     the shuttle, ticket collector and travel terminal there. This is the pattern from SWG Ghosts.
   - Travel point data: `bin/scripts/managers/planet/extra/mustafar.lua`.
@@ -112,14 +112,24 @@ Sandbox `nge-planets` (slot 6), build tree `/opt/swgemu-build/nge_planets`, test
   facility's r0 exterior mesh (`thm_must_mining_outpost_r0`, a CMPA of three parts) and has server collision.
   - A server floor grid (`/teleport` + `where`, 4 m steps) shows the deck top at z 240.9 from x -2484 to -2468,
     y 1644 to 1668, a step at z 230 at x -2492 to -2488, and the plateau at z 225 west of it.
-  - The travel point, shuttle, ticket collector and terminal are now at (-2480, 1656, z 241); the two pad guards
+  - (12-11) The travel point, shuttle, ticket collector and terminal were put at (-2480, 1656, z 241); the two pad guards
     are on the z 230 step.
   - Server floor collision only tested objects whose centre is within 128 m. The deck's south end is up to 150 m
     from the facility centre (-2420.5, 1767.1), so (-2484, 1644) landed on the plateau (225) instead of the deck.
     New per-planet `floorCollisionRange` in the planet table (`PlanetManager`, default 128, only raised, max 512);
     Mustafar sets 200. No other planet changes.
   - Test: `DevKit/scenarios/planets/mustafar-pad.json` 4/4 in sandbox nge-planets.
-  - Still to check in the real client: that the deck shows where the server puts the player.
+  - **Superseded 12-16 (SWG-121).** In the real client the 241 spot has no floor: the owner hung over lava with the
+    shuttle, droid and terminal floating, the floor "going in and out". The client walks on the facility's outside
+    walkable floor (`thm_must_mining_outpost_r0_mesh_r0_collision_floor.flr`); it has nothing at (-2480, 1656), a
+    deck at z 222.4 (x -2526 to -2472, y 1594 to 1648) and the step at 230. The server's floor test used the
+    building's lowest-detail render mesh instead (and stopped after the first model part with a hit), so the two
+    disagreed; the server also sets a moving player's height to its nearest floor (`DataTransform.h`).
+  - Fix: `CollisionManager.cpp` tests a building's cell-0 floor mesh (the client's walkable floor) when it has one,
+    for all world floor heights. The travel point, shuttle, collector and terminal moved to (-2514, 1612, z 222.4).
+    Side effect: `/teleport` onto most building roofs now lands on the ground, as the client has no roof floors.
+  - `/teleport` without a cell still lands on the terrain where the first floor is over 60 m up (TeleportCommand),
+    which is most of the deck (70-90 m above the terrain). Ride the shuttle or `/teleport -2520 1598 mustafar`.
 - **The terrain's 12 NGE effects are now in** (12-10, `DevKit/mods/mustafar_fx`, from SWG Source): 11 particle
   systems (`must_lava_*`, `must_steam_geyser_*`, `must_lightning_1`, ...) and `rock_must_scorched_tiny.apt`. The
   pre-CU client reads their formats (PEFT 0002, emitter 0014, as the ninja-client source shows); `finish`

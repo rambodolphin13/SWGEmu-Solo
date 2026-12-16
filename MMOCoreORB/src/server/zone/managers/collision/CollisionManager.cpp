@@ -70,6 +70,27 @@ bool CollisionManager::checkLineOfSightInBuilding(SceneObject* object1, SceneObj
 	return true;
 }
 
+// Solo (SWG-121): the floor a world-space ray meets on an object. A building with a walkable floor for its outside
+// (cell 0 of its portal layout, the r0 .flr) is tested against that floor, as the client walks on it; its render
+// mesh has roofs, rails and decks the client cannot stand on (Mensix: a 241 m surface with no client floor, while
+// the 222 m deck the client walks on was missing). Everything else keeps the render mesh test.
+static void intersectWorldFloor(SceneObject* sceno, const AppearanceTemplate* app, const Ray& rayModelSpace, float maxDistance, SortedVector<IntersectionResult>& results) {
+	SharedObjectTemplate* templateObject = sceno->getObjectTemplate();
+	const PortalLayout* portalLayout = templateObject != nullptr ? templateObject->getPortalLayout() : nullptr;
+
+	if (portalLayout != nullptr && portalLayout->getCellTotalNumber() > 0) {
+		const FloorMesh* floor = portalLayout->getFloorMesh(0);
+		const AABBTree* tree = floor != nullptr ? floor->getAABBTree() : nullptr;
+
+		if (tree != nullptr) {
+			tree->intersects(rayModelSpace, maxDistance, results);
+			return;
+		}
+	}
+
+	app->intersects(rayModelSpace, maxDistance, results);
+}
+
 const AppearanceTemplate* CollisionManager::getCollisionAppearance(SceneObject* scno, int collisionBlockFlags) {
 	SharedObjectTemplate* templateObject = scno->getObjectTemplate();
 
@@ -417,7 +438,7 @@ float CollisionManager::getWorldFloorCollision(float x, float y, float z, Zone* 
 
 			IntersectionResults results;
 
-			app->intersects(rayModelSpace, 16384 * 2, results);
+			intersectWorldFloor(sceno, app, rayModelSpace, 16384 * 2, results);
 
 			if (results.size()) { // results are ordered based on intersection distance from min to max
 				float floorHeight = ray.getOrigin().getY() - results.getUnsafe(0).getIntersectionDistance();
@@ -472,7 +493,7 @@ float CollisionManager::getWorldFloorCollision(float x, float y, Zone* zone, boo
 
 			IntersectionResults results;
 
-			app->intersects(ray, 16384 * 2, results);
+			intersectWorldFloor(sceno, app, ray, 16384 * 2, results);
 
 			if (results.size()) { // results are ordered based on intersection distance from min to max
 				float floorHeight = 16384.f - results.getUnsafe(0).getIntersectionDistance();
@@ -525,7 +546,7 @@ void CollisionManager::getWorldFloorCollisions(float x, float y, Zone* zone, Sor
 		if (app != nullptr) {
 			Ray ray = convertToModelSpace(rayStart, rayEnd, sceno);
 
-			app->intersects(ray, 16384 * 2, *result);
+			intersectWorldFloor(sceno, app, ray, 16384 * 2, *result);
 		}
 	}
 }
@@ -540,7 +561,7 @@ void CollisionManager::getWorldFloorCollisions(float x, float y, Zone* zone, Sor
 		if (app != nullptr) {
 			Ray ray = convertToModelSpace(rayStart, rayEnd, sceno);
 
-			app->intersects(ray, 16384 * 2, *result);
+			intersectWorldFloor(sceno, app, ray, 16384 * 2, *result);
 		}
 	}
 }

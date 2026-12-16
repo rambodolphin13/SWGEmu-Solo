@@ -8,10 +8,11 @@ NgePlanetsTravel = ScreenPlay:new {
 	numberOfActs = 1,
 	screenplayName = "NgePlanetsTravel",
 
-	-- planet, x, z (height), y, heading of the shuttle (degrees). Mustafar: on the Mensix landing deck (server floor
-	-- z 240.9 from x -2484 to -2468, y 1644 to 1668); the old point -2475 1625 was off the deck's south edge.
+	-- planet, x, z (height), y, heading of the shuttle (degrees). Mustafar (SWG-121, 12-16): on the Mensix deck at
+	-- z 222.4, in the facility's outside walkable floor (r0 .flr) that the client walks on and, since SWG-121, the
+	-- server's floor test too. The 12-11 point (-2480, 1656, z 241) was only on the render mesh: no client floor.
 	services = {
-		{"mustafar", -2480, 241, 1656, 0},
+		{"mustafar", -2514, 222.4, 1612, 0},
 	},
 }
 
