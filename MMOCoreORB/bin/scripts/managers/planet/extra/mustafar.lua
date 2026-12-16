@@ -12,7 +12,7 @@ mustafar = {
 	gcwEnabled = 0,
 
 	planetTravelPoints = {
-		{name = "Mensix Mining Facility", x = -2514, z = 222.4, y = 1612, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1, landingRange = 3},
+		{name = "Mensix Mining Facility", x = -2540, z = 224.6, y = 1662, interplanetaryTravelAllowed = 1, incomingTravelAllowed = 1, landingRange = 3},
 	},
 
 	badgeAreas = {

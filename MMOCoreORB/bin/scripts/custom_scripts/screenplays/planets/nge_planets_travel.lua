@@ -8,11 +8,11 @@ NgePlanetsTravel = ScreenPlay:new {
 	numberOfActs = 1,
 	screenplayName = "NgePlanetsTravel",
 
-	-- planet, x, z (height), y, heading of the shuttle (degrees). Mustafar (SWG-121, 12-16): on the Mensix deck at
-	-- z 222.4, in the facility's outside walkable floor (r0 .flr) that the client walks on and, since SWG-121, the
-	-- server's floor test too. The 12-11 point (-2480, 1656, z 241) was only on the render mesh: no client floor.
+	-- planet, x, z (height), y, heading of the shuttle (degrees). Mustafar (SWG-121, 12-16): on the Mensix town
+	-- ground (~225, by the bank/bazaar/mission terminals). The real client falls through the mining facility's
+	-- decks (the 241 spot of 12-11 and the 222.4 deck), so the shuttle no longer lands on the facility.
 	services = {
-		{"mustafar", -2514, 222.4, 1612, 0},
+		{"mustafar", -2540, 224.6, 1662, 0},
 	},
 }
 

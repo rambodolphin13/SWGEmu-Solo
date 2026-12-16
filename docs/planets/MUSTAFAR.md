@@ -21,7 +21,7 @@ Mustafar (Trials of Obi-Wan / "Secrets of Mustafar") is one 16 km terrain.
   - Buildings sit on the terrain: the median gap is 0.94 m.
 - **Server templates**: 293, from `swg tre finish mustafar`
   (`DevKit/mods/mustafar/server/custom_scripts/object/mustafar/`).
-- **Travel**: Mensix Mining Facility, at (-2514, 222.4, 1612) on the walkable deck (moved 12-16, SWG-121, see Known problems).
+- **Travel**: Mensix Mining Facility, at (-2540, 224.6, 1662) on the town ground (moved 12-16, SWG-121, see Known problems).
   - Mustafar has no starport building, so `custom_scripts/screenplays/planets/nge_planets_travel.lua` puts down
     the shuttle, ticket collector and travel terminal there. This is the pattern from SWG Ghosts.
   - Travel point data: `bin/scripts/managers/planet/extra/mustafar.lua`.
@@ -130,6 +130,11 @@ Sandbox `nge-planets` (slot 6), build tree `/opt/swgemu-build/nge_planets`, test
     Side effect: `/teleport` onto most building roofs now lands on the ground, as the client has no roof floors.
   - `/teleport` without a cell still lands on the terrain where the first floor is over 60 m up (TeleportCommand),
     which is most of the deck (70-90 m above the terrain). Ride the shuttle or `/teleport -2520 1598 mustafar`.
+  - **Real client, 12-16 14:45: still falls through the deck.** The owner landed at (-2514, 1612, 222.4), stood,
+    then fell to the terrain (z 146). The client should load the same r0 floor (`CollisionProperty::initFloor`), so
+    the cause is in the client (open, Codex lane). The travel point, shuttle, collector and terminal moved again, to
+    the town ground at (-2540, 1662, z 224.6) (server ground 224.5-225.3 from x -2540 to -2524, y 1648 to 1664),
+    where the owner had walked and the town NPCs and terminals stand.
 - **The terrain's 12 NGE effects are now in** (12-10, `DevKit/mods/mustafar_fx`, from SWG Source): 11 particle
   systems (`must_lava_*`, `must_steam_geyser_*`, `must_lightning_1`, ...) and `rock_must_scorched_tiny.apt`. The
   pre-CU client reads their formats (PEFT 0002, emitter 0014, as the ninja-client source shows); `finish`
