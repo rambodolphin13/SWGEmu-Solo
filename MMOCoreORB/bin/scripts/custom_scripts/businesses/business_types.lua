@@ -49,7 +49,7 @@ BusinessTypes = {
 		key = "mining",
 		name = "Mining Company",
 		enabled = true,
-		hq = { "player_house", "player_guildhall", "player_merchant_tent" },
+		hq = { "player_house", "player_guildhall", "player_merchant_tent", "player/city/diner_", "player/city/barn_" }, -- Solo SWG-111: NGE diner and barn
 		needsDepot = true,
 		description = "Runs your harvesters through a Resource Depot. Everything they bring in counts toward the company's milestones.",
 		tiers = {
@@ -78,7 +78,7 @@ BusinessTypes = {
 		-- Links your factories (Business -> Link a factory); everything they make counts toward the milestones.
 		-- Makes no credits: its output is the factories' real items. Upkeep and tier costs are its sinks.
 		enabled = true,
-		hq = { "player_house", "player_guildhall", "player_merchant_tent" },
+		hq = { "player_house", "player_guildhall", "player_merchant_tent", "player/city/diner_", "player/city/barn_" }, -- Solo SWG-111: NGE diner and barn
 		needsDepot = false,
 		linksFactories = true,
 		description = "Runs your factories as one company. Everything they make counts toward the works' milestones; the factories keep working exactly as before.",
@@ -108,7 +108,7 @@ BusinessTypes = {
 		-- v2: earns from simulated patrons (credits created, capped per day and to downtimeCatchUpHours of downtime,
 		-- every credit in log/economy-ledger.jsonl). Upkeep and tier costs are its sinks.
 		enabled = true,
-		hq = { "cantina", "player_house_tatooine_large", "player_guildhall" },
+		hq = { "cantina", "player_house_tatooine_large", "player_guildhall", "player/city/diner_" }, -- Solo SWG-111: NGE diner
 		needsDepot = false,
 		description = "A bar with tables in the back. Patrons drink, gamblers play, and the house keeps its edge. Earns while you're away; pays weekly upkeep from its treasury.",
 		income = { spendPerPatron = 20, gambleShare = 0.3, betPerGambler = 250, houseEdge = 0.08 },

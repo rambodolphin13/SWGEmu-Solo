@@ -207,6 +207,10 @@ void LightObjectImplementation::updateTemplate() {
 
 	newLight->setCustomObjectName(getCustomObjectName(), false);
 
+	// Solo SWG-117: keep the burnt-out light where this one stood (it landed at the cell origin, under the floor).
+	newLight->initializePosition(getPositionX(), getPositionZ(), getPositionY());
+	newLight->setDirection(*getDirection());
+
 	if (!parent->transferObject(newLight, -1, false, true)) {
 		newLight->destroyObjectFromWorld(true);
 		newLight->destroyObjectFromDatabase(true);

@@ -6,6 +6,7 @@
  */
 
 #include "server/zone/objects/creature/VehiclePassengers.h"
+#include "server/zone/objects/intangible/SoloJetpacks.h"
 #include "server/zone/objects/intangible/VehicleControlDevice.h"
 #include "server/zone/objects/intangible/VehicleControlObserver.h"
 #include "server/zone/objects/creature/CreatureObject.h"
@@ -172,7 +173,7 @@ void VehicleControlDeviceImplementation::spawnObject(CreatureObject* player) {
 		decayTask->execute();
 	}
 
-	if (vehicle != nullptr && controlledObject->getServerObjectCRC() == 0x32F87A54) { // Jetpack
+	if (vehicle != nullptr && isSoloJetpack(controlledObject->getServerObjectCRC())) { // Jetpack (Solo SWG-109: and the TCG jetpacks)
 		controlledObject->setCustomizationVariable("/private/index_hover_height", 40, true);				  // Illusion of flying.
 		player->executeObjectControllerAction(STRING_HASHCODE("mount"), controlledObject->getObjectID(), ""); // Auto mount.
 	}

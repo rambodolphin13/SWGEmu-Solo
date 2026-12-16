@@ -21,6 +21,11 @@ int LightObserverImplementation::notifyObserverEvent(unsigned int eventType, Obs
 
 	Locker lock(lightObject);
 
+	// Solo SWG-117: a light nobody crafted (spawned, looted, stock decor) has no lifespan set (0 s), so the first drop
+	// into a house burnt it out at once. Such lights never burn out; keep the observer.
+	if (lightObject->getCraftersID() == 0)
+		return 0;
+
 	lightObject->updateLifespan();
 
 	// Check if light has passed its lifespawn
