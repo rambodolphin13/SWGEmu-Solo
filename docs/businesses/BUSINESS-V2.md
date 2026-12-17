@@ -56,11 +56,12 @@ That is about **310 credits an hour, ~7,500 a day, capped at 7,000**, minus ~1,4
 day net**. The cap is what actually limits income at every tier. Mining tier I keeps v1's "no upkeep" so existing
 companies aren't charged until they raise their tier.
 
-### More income types (off until the owner says)
+### More income types (on since 2026-12-17)
 
 Two more types use the same income engine (any type with an `income` table and per-tier `patronsPerHour` /
-`dailyIncomeCap` earns). Both are in `business_types.lua` with `enabled = false`: they create credits, so they wait for
-the owner's yes. No gambling (`gambleShare = 0`): income is patrons x spend. Milestones use `patrons_served` and
+`dailyIncomeCap` earns). They create credits, so they stayed `enabled = false` in `business_types.lua` until the
+owner's yes; both have been on live since 2026-12-17 18:50 (sandbox tests `business/troupe-income` and
+`business/clinic-income` 12/12 each). No gambling (`gambleShare = 0`): income is patrons x spend. Milestones use `patrons_served` and
 `credits_earned`. Designs: `BUSINESS-TYPES.md` sections 6 and 7. Numbers are placeholders, a little below the
 Cantina and Casino.
 
@@ -76,7 +77,9 @@ Cantina and Casino.
 | Tier I net a day | about 5,760 - 1,140 = **4,600** | about 5,400 - 1,140 = **4,300** |
 
 Large houses = `player_house_corellia_large`, `player_house_generic_large`, `player_house_naboo_large`,
-`player_house_tatooine_large`. To turn one on: `enabled = true`, sync the file, restart (no rebuild).
+`player_house_tatooine_large`. To turn one off or on: change `enabled`, sync the file, restart (no rebuild). Each pass
+multiplies spend by a random 0.8-1.2, as for the Cantina and Casino, so a single long GM `simulate` can land well below
+patrons x spend; hourly passes average out.
 
 ## 4b. Manufacturing Works (built 2026-12-10 night, on)
 
