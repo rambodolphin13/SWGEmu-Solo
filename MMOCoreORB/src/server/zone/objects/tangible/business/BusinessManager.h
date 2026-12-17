@@ -200,6 +200,9 @@ class BusinessManager : public Singleton<BusinessManager>, public Logger, public
 	// Every business terminal, kept in questdata (REGISTRY_KEY) so the pass finds HQs nobody has visited since boot.
 	Mutex registryMutex;
 	Vector<uint64> registry;
+	// SWG-125: every business founded and not closed (KNOWN_KEY). A drop from the registry keeps it here, and the
+	// next startup puts it back if its terminal still loads as a business.
+	Vector<uint64> known;
 	bool registryLoaded;
 	bool operationsStarted;
 	uint64 bootTime;
@@ -237,6 +240,7 @@ public:
 	static const char* TERMINAL_TEMPLATE;
 	static const char* PLAYER_DATA_KEY;
 	static const char* REGISTRY_KEY;
+	static const char* KNOWN_KEY;
 
 	BusinessManager();
 
@@ -279,7 +283,13 @@ public:
 	void registerBusiness(uint64 terminalID);
 	// On login: the character's businesses (screenplay data "owned") join the registry, in a task a little later.
 	void registerOwnedBusinesses(CreatureObject* creature);
+	// Leaves the registry only; the business stays known and is checked again at the next startup.
 	void unregisterBusiness(uint64 terminalID);
+	// Closing a business: leaves the registry and the known list.
+	void forgetBusiness(uint64 terminalID);
+	// Startup (SWG-125): known businesses missing from the registry rejoin it if their terminal loads as a business;
+	// known ids that no longer load are forgotten.
+	void rejoinKnownBusinesses();
 	Vector<uint64> getRegistry();
 	uint64 getBootTime() const {
 		return bootTime;

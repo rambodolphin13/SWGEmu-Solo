@@ -205,6 +205,11 @@ public:
 		} else if (command == "register") {
 			manager->registerBusiness(terminal->getObjectID());
 			creature->sendSystemMessage("business registered " + String::valueOf(terminal->getObjectID()));
+		} else if (command == "unregister") {
+			// Test tool (SWG-125): the registry-only drop a failed pass makes; the business stays known and the next
+			// startup puts it back.
+			manager->unregisterBusiness(terminal->getObjectID());
+			creature->sendSystemMessage("business unregistered " + String::valueOf(terminal->getObjectID()) + " (still known)");
 		} else if (command == "info") {
 			Locker locker(terminal, creature);
 			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);

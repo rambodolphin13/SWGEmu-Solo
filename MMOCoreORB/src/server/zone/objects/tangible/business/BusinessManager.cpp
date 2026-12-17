@@ -34,6 +34,7 @@
 const char* BusinessManager::TERMINAL_TEMPLATE = "object/tangible/business/business_terminal.iff";
 const char* BusinessManager::PLAYER_DATA_KEY = "SoloBusiness";
 const char* BusinessManager::REGISTRY_KEY = "solo:businessRegistry";
+const char* BusinessManager::KNOWN_KEY = "solo:businessKnown";
 
 BusinessManager::BusinessManager() : Logger("BusinessManager") {
 	loaded = false;
@@ -1189,6 +1190,10 @@ void BusinessManager::reconcileDepot(uint64 businessID) {
 	ManagedReference<SceneObject*> obj = zoneServer->getObject(depotID);
 	uint64 holder = 0;
 
+	// SWG-125: during shutdown getObject() returns nullptr for everything; that is not a missing depot.
+	if (obj == nullptr && zoneServer->isServerShuttingDown())
+		return;
+
 	if (obj != nullptr && obj->isStructureObject() && ResourceDepot::isDepot(obj)) {
 		ManagedReference<StructureObject*> depot = cast<StructureObject*>(obj.get());
 		Locker locker(depot);
@@ -1320,7 +1325,7 @@ void BusinessManager::closeBusiness(CreatureObject* creature, SceneObject* termi
 	}
 
 	setOwnedBusinesses(creature, owned);
-	unregisterBusiness(terminalID);
+	forgetBusiness(terminalID);
 
 	for (int i = 0; i < data->getLinkedFactories().size(); ++i)
 		setFactoryOwner(data->getLinkedFactories().get(i), 0);
@@ -1393,14 +1398,10 @@ String BusinessPassResult::toString() const {
 	return buf.toString();
 }
 
-void BusinessManager::loadRegistry() {
-	if (registryLoaded)
-		return;
-
-	registryLoaded = true;
-	registry.removeAll();
-
-	String text = DirectorManager::instance()->getQuestStatus(REGISTRY_KEY);
+// Comma-separated object ids kept in questdata (the registry and the known list).
+static Vector<uint64> loadIdList(const char* key) {
+	Vector<uint64> ids;
+	String text = DirectorManager::instance()->getQuestStatus(key);
 	StringTokenizer tokenizer(text);
 	tokenizer.setDelimeter(",");
 
@@ -1410,22 +1411,48 @@ void BusinessManager::loadRegistry() {
 
 		uint64 id = UnsignedLong::valueOf(token);
 
-		if (id != 0 && !registry.contains(id))
-			registry.add(id);
+		if (id != 0 && !ids.contains(id))
+			ids.add(id);
+	}
+
+	return ids;
+}
+
+static void saveIdList(const char* key, const Vector<uint64>& ids) {
+	StringBuffer text;
+
+	for (int i = 0; i < ids.size(); ++i) {
+		if (i > 0)
+			text << ",";
+
+		text << ids.get(i);
+	}
+
+	DirectorManager::instance()->setQuestStatus(key, text.toString());
+}
+
+void BusinessManager::loadRegistry() {
+	if (registryLoaded)
+		return;
+
+	registryLoaded = true;
+	registry = loadIdList(REGISTRY_KEY);
+
+	// The known list starts as a copy of the registry the first time this build runs (SWG-125).
+	if (DirectorManager::instance()->getQuestStatus(KNOWN_KEY).isEmpty()) {
+		known = registry;
+
+		if (known.size() > 0) {
+			saveIdList(KNOWN_KEY, known);
+			info(true) << "known businesses: seeded from the registry (" << known.size() << ")";
+		}
+	} else {
+		known = loadIdList(KNOWN_KEY);
 	}
 }
 
 void BusinessManager::saveRegistry() {
-	StringBuffer text;
-
-	for (int i = 0; i < registry.size(); ++i) {
-		if (i > 0)
-			text << ",";
-
-		text << registry.get(i);
-	}
-
-	DirectorManager::instance()->setQuestStatus(REGISTRY_KEY, text.toString());
+	saveIdList(REGISTRY_KEY, registry);
 }
 
 void BusinessManager::registerBusiness(uint64 terminalID) {
@@ -1435,12 +1462,104 @@ void BusinessManager::registerBusiness(uint64 terminalID) {
 	Locker guard(&registryMutex);
 	loadRegistry();
 
+	if (!known.contains(terminalID)) {
+		known.add(terminalID);
+		saveIdList(KNOWN_KEY, known);
+	}
+
 	if (registry.contains(terminalID))
 		return;
 
 	registry.add(terminalID);
 	saveRegistry();
 	info(true) << "business " << terminalID << " joined the operations registry (" << registry.size() << " total)";
+}
+
+void BusinessManager::forgetBusiness(uint64 terminalID) {
+	Locker guard(&registryMutex);
+	loadRegistry();
+
+	for (int i = registry.size() - 1; i >= 0; --i) {
+		if (registry.get(i) == terminalID)
+			registry.remove(i);
+	}
+
+	for (int i = known.size() - 1; i >= 0; --i) {
+		if (known.get(i) == terminalID)
+			known.remove(i);
+	}
+
+	saveRegistry();
+	saveIdList(KNOWN_KEY, known);
+}
+
+void BusinessManager::rejoinKnownBusinesses() {
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	Vector<uint64> knownCopy, registryCopy;
+
+	{
+		Locker guard(&registryMutex);
+		loadRegistry();
+		knownCopy = known;
+		registryCopy = registry;
+	}
+
+	Vector<uint64> rejoin, forget;
+
+	// getObject() outside the registry lock: it may load the terminal from the database.
+	for (int i = 0; i < knownCopy.size(); ++i) {
+		uint64 id = knownCopy.get(i);
+
+		if (registryCopy.contains(id))
+			continue;
+
+		ManagedReference<SceneObject*> terminal = zoneServer->getObject(id);
+
+		if (terminal == nullptr && zoneServer->isServerShuttingDown())
+			return;
+
+		bool founded = false;
+
+		if (terminal != nullptr) {
+			Locker locker(terminal);
+			BusinessDataComponent* data = getBusinessData(terminal);
+			founded = data != nullptr && data->isFounded();
+		}
+
+		if (founded)
+			rejoin.add(id);
+		else
+			forget.add(id);
+	}
+
+	if (rejoin.size() == 0 && forget.size() == 0)
+		return;
+
+	Locker guard(&registryMutex);
+
+	for (int i = 0; i < rejoin.size(); ++i) {
+		if (!registry.contains(rejoin.get(i)))
+			registry.add(rejoin.get(i));
+
+		info(true) << "startup: business " << rejoin.get(i) << " was missing from the operations registry; rejoined ("
+			<< registry.size() << " total)";
+	}
+
+	for (int i = 0; i < forget.size(); ++i) {
+		for (int k = known.size() - 1; k >= 0; --k) {
+			if (known.get(k) == forget.get(i))
+				known.remove(k);
+		}
+
+		info(true) << "startup: known business " << forget.get(i) << " no longer loads as a business; forgotten";
+	}
+
+	saveRegistry();
+	saveIdList(KNOWN_KEY, known);
 }
 
 void BusinessManager::registerOwnedBusinesses(CreatureObject* creature) {
@@ -1502,6 +1621,10 @@ void BusinessManager::startOperations() {
 	Core::getTaskManager()->executeTask([] () {
 		BusinessManager* manager = BusinessManager::instance();
 		ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+		// SWG-125: businesses dropped from the registry by mistake come back before the first pass.
+		manager->rejoinKnownBusinesses();
+
 		Vector<uint64> ids = manager->getRegistry();
 
 		for (int i = 0; zoneServer != nullptr && i < ids.size(); ++i) {
@@ -1548,6 +1671,14 @@ void BusinessManager::runAllPasses() {
 	if (zoneServer == nullptr)
 		return;
 
+	// SWG-125: while the server shuts down, ZoneServer::getObject() returns nullptr for every object, so a pass then
+	// would mistake every business for a deleted one and save it out of the registry. Skip it; the next boot runs
+	// the pass and its downtime catch-up as usual.
+	if (zoneServer->isServerShuttingDown()) {
+		info(true) << "operations pass skipped: server shutting down";
+		return;
+	}
+
 	Vector<uint64> ids = getRegistry();
 	int ran = 0;
 	uint64 earned = 0, upkeep = 0;
@@ -1556,9 +1687,15 @@ void BusinessManager::runAllPasses() {
 		uint64 id = ids.get(i);
 		ManagedReference<SceneObject*> terminal = zoneServer->getObject(id);
 
+		// Shutdown can start during the pass: stop without touching the registry.
+		if (terminal == nullptr && zoneServer->isServerShuttingDown()) {
+			info(true) << "operations pass stopped: server shutting down (" << i << "/" << ids.size() << " checked, registry kept)";
+			return;
+		}
+
 		if (terminal == nullptr || getBusinessData(terminal) == nullptr) {
 			dropFactoriesOf(id);
-			info(true) << "operations: business " << id << " no longer exists; dropped from the registry";
+			info(true) << "operations: business " << id << " no longer exists; dropped from the registry (still known: checked again at the next startup)";
 			unregisterBusiness(id);
 			continue;
 		}
@@ -2307,6 +2444,10 @@ void BusinessManager::refreshFactoryLinks(SceneObject* terminal, BusinessDataCom
 	for (int f = data->getLinkedFactories().size() - 1; f >= 0; --f) {
 		uint64 factoryID = data->getLinkedFactories().get(f);
 		ManagedReference<SceneObject*> obj = zoneServer->getObject(factoryID);
+
+		// SWG-125: during shutdown getObject() returns nullptr for everything; keep the links as they are.
+		if (obj == nullptr && zoneServer->isServerShuttingDown())
+			return;
 
 		// A read of the owner id only (no factory lock while holding the terminal's).
 		bool valid = obj != nullptr && obj->isFactory() && obj->isStructureObject() &&
