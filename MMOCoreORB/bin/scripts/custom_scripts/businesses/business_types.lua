@@ -136,9 +136,9 @@ BusinessTypes = {
 	{
 		key = "entertainment_troupe",
 		name = "Entertainment Troupe",
-		-- Off until the owner says yes: it creates credits (ticket sales from simulated audiences), like the Cantina
-		-- and Casino. BUSINESS-TYPES.md section 6; numbers in BUSINESS-V2.md "More income types".
-		enabled = false,
+		-- Creates credits (ticket sales from simulated audiences), like the Cantina and Casino. On since 2026-12-17
+		-- (owner's yes). BUSINESS-TYPES.md section 6; numbers in BUSINESS-V2.md "More income types".
+		enabled = true,
 		hq = { "theater", "player_guildhall", "player_house_corellia_large", "player_house_generic_large", "player_house_naboo_large", "player_house_tatooine_large" },
 		needsDepot = false,
 		description = "A troupe of dancers and musicians that puts on shows. Audiences buy tickets, even while you're away; pays weekly upkeep from its treasury.",
@@ -167,9 +167,9 @@ BusinessTypes = {
 	{
 		key = "medical_clinic",
 		name = "Medical Clinic",
-		-- Off until the owner says yes: it creates credits (treatments for simulated patients).
+		-- Creates credits (treatments for simulated patients). On since 2026-12-17 (owner's yes).
 		-- BUSINESS-TYPES.md section 7; numbers in BUSINESS-V2.md "More income types".
-		enabled = false,
+		enabled = true,
 		hq = { "hospital", "player_house_corellia_large", "player_house_generic_large", "player_house_naboo_large", "player_house_tatooine_large" },
 		needsDepot = false,
 		description = "Doctors treat wounds and sell buff packages. Patients pay for treatment, even while you're away; pays weekly upkeep from its treasury.",
