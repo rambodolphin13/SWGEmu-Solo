@@ -228,8 +228,8 @@ GalacticGuidePages = {
 		title = "Businesses: player cities",
 		sources = { "docs/businesses/BUSINESS-V4.md (section 2, City tax and city growth)" },
 		text = "A business whose headquarters stands in a player city pays the city 5% of what its customers spend. "
-			.. "Every hour the tax moves from the business treasury to the city treasury, and the business log "
-			.. "shows it. Supply sales between your own linked businesses aren't taxed.\n\n"
+			.. "Every hour the tax moves from the business treasury to the city treasury. Supply sales between "
+			.. "your own linked businesses aren't taxed.\n\n"
 			.. "An open business also counts toward its city's size: 1 citizen at tier I, up to 5 at tier V. "
 			.. "Here a city can already grow with its mayor alone, so those citizens make no difference yet.",
 	},
