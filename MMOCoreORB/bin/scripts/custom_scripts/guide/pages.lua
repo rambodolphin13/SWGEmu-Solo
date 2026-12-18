@@ -23,7 +23,8 @@ GalacticGuidePages = {
 			.. "- Your other characters on this account travel with you as companions.\n"
 			.. "- The Jawa market outside the Mos Eisley starport sells deeds, gear, vehicles, ships and decor.\n"
 			.. "- Dancer and musician buffers work in the cantinas.\n"
-			.. "- You can found a business, store resources in a Resource Depot and open a better bank account.\n"
+			.. "- You can found a business (a cantina, a farm, a smugglers' guild and more), store resources in a "
+			.. "Resource Depot and open a better bank account.\n"
 			.. "- Starfighters can fly over planets as well as in space.\n\n"
 			.. "Pick a topic for the details. Most pages can put a waypoint in your datapad.",
 	},
@@ -114,17 +115,16 @@ GalacticGuidePages = {
 	},
 	{
 		id = "businesses",
-		title = "Businesses and Resource Depots",
-		sources = { "docs/businesses/BUSINESS-V1.md", "docs/businesses/BUSINESS-V2.md", "custom_scripts/businesses/business_types.lua" },
+		title = "Businesses: how to start one",
+		sources = { "docs/businesses/BUSINESS-V1.md", "docs/businesses/BUSINESS-V2.md", "docs/businesses/BUSINESS-V4.md", "custom_scripts/businesses/business_types.lua" },
 		text = "You can turn a building you own into the headquarters of a business. It keeps its normal use.\n\n"
 			.. "1. Buy a Business License from the Structure Dealer (Business Licenses, 25,000 credits).\n"
 			.. "2. Stand inside a building you own and use the license. Pick a type that suits it and a name.\n"
-			.. "3. Place the Business Terminal from your inventory in the HQ. It holds the books: treasury, tier, "
-			.. "milestones and log.\n\n"
-			.. "Mining Company (house, guild hall or tent): link one of your Resource Depots. What its linked "
-			.. "harvesters bring in counts toward the milestones. No upkeep at tier I.\n"
-			.. "Cantina and Casino (city cantina, large Tatooine house or guild hall): patrons drink and gamble and "
-			.. "the business earns, even while you're away. Earnings are capped per day.\n\n"
+			.. "3. Place the Business Terminal from your inventory in the HQ. Its Business menu keeps the books: "
+			.. "treasury, tier, milestones, upgrades, staff, links and log.\n\n"
+			.. "There are fifteen kinds. Mining Company and Manufacturing Works run your harvesters (through a "
+			.. "Resource Depot) or your factories; no upkeep at tier I. Cantina and Casino, Entertainment Troupe "
+			.. "and Medical Clinic earn from customers, even while you're away. The newer kinds have their own pages.\n\n"
 			.. "Upkeep: each tier has a weekly upkeep, paid from the treasury as the server runs. If the treasury "
 			.. "runs dry the rest is owed: no income and no tier up until a deposit pays it. While the server is "
 			.. "down upkeep stops, and earnings catch up for at most 48 hours.\n\n"
@@ -132,6 +132,124 @@ GalacticGuidePages = {
 			.. "treasury). Up to 3 businesses per character.",
 		waypoints = {
 			{ planet = "tatooine", x = 3496, y = -4945, label = "Structure Dealer (Galactic Guide)" },
+		},
+	},
+	-- Business v4 pages (Claude 2026-12-18, SWG-132): the 10 types and shared features live since 2026-12-18 17:04.
+	{
+		id = "business_types",
+		title = "Businesses: shops, guilds and traders",
+		sources = { "docs/businesses/BUSINESS-V4.md (section 1)", "custom_scripts/businesses/business_types.lua" },
+		text = "Seven kinds of business earn from customers who come and go on their own, even while you're away, "
+			.. "up to a daily cap. At tier I:\n\n"
+			.. "Trading House (merchant tent, house, guild hall or diner): about 5 shoppers an hour at 50 credits.\n"
+			.. "Casino (cantina, guild hall, large house or diner): about 6 guests an hour. Every guest bets, and "
+			.. "the house keeps a tenth of each bet.\n"
+			.. "Property Company (house or guild hall): about 4 rents an hour at 60 credits.\n"
+			.. "Mercenary Company (guild hall or large house): a contract every 2 hours at 500 credits.\n"
+			.. "Bounty Hunters' Guild (guild hall or large house): a bounty every 3 hours at 750.\n"
+			.. "Smugglers' Guild (guild hall, cantina or large house): a run every 4 hours at 1,000.\n"
+			.. "Space Trading Company (garage, shuttleport, guild hall or large house): a cargo run every 5 hours "
+			.. "at 1,250.\n\n"
+			.. "Each tier up to V brings more customers and a higher cap. Upkeep starts at 8,000 a week, and the "
+			.. "first tier up costs 60,000.",
+		waypoints = {
+			{ planet = "tatooine", x = 3496, y = -4945, label = "Structure Dealer (Galactic Guide)" },
+		},
+	},
+	{
+		id = "business_producers",
+		title = "Businesses: farms, ranches and hunters",
+		sources = { "docs/businesses/BUSINESS-V4.md (section 1)", "custom_scripts/businesses/business_types.lua" },
+		text = "Three kinds of business put real resources into one of your Resource Depots every hour, on top of "
+			.. "what their customers pay. At tier I:\n\n"
+			.. "Farm (barn, house or merchant tent): about 200 units an hour of grain, vegetables, fruit and fungi. "
+			.. "Market buyers pay 40 credits, about 4 an hour.\n"
+			.. "Creature Ranch (barn, house or garage): about 150 units an hour of domestic meat, milk, eggs and "
+			.. "wool. Livestock buyers pay 150, one or two an hour.\n"
+			.. "Hunters' Guild (guild hall, house or barn): about 120 units an hour of wild meat, hide and bone. "
+			.. "A hunt pays 200, about one an hour.\n\n"
+			.. "First link a depot: Business > Link Resource Depot on the terminal. With no depot, or with upkeep "
+			.. "owed, nothing grows. Each crop is one of the resources spawning on the HQ's planet right now, and "
+			.. "the depot's log shows every delivery. Higher tiers grow up to five times as much.\n\n"
+			.. "A Farm or Ranch can also feed your other businesses (see Businesses: links and supply chains).",
+		waypoints = {
+			{ planet = "tatooine", x = 3496, y = -4945, label = "Structure Dealer (Galactic Guide)" },
+		},
+	},
+	{
+		id = "business_links",
+		title = "Businesses: links and supply chains",
+		sources = { "docs/businesses/BUSINESS-V4.md (section 2)", "custom_scripts/businesses/business_types.lua (BusinessLinks)" },
+		text = "Businesses that suit each other do better together. On the terminal, Business > Link a business "
+			.. "lists your other businesses that pair with this one and have a free slot. Yours means you own it, "
+			.. "you share a partner, or it belongs to your guild.\n\n"
+			.. "There are twenty pairs, such as a Cantina and Casino with a Casino, a Troupe with a cantina, a "
+			.. "Clinic with a Mercenary Company, or a Trading House with a Space Trading Company. While both are "
+			.. "open, both get a few percent more customers per level; the level is the lower of the two tiers. "
+			.. "All links together add at most 25%. Slots: 2 at tier I, up to 4 at tier V.\n\n"
+			.. "Supply chains: Farm to Cantina and Casino, Creature Ranch to Cantina and Casino, Farm to Creature "
+			.. "Ranch, and Mining Company to Space Trading Company. Every hour the buyer buys matching resources "
+			.. "from the supplier's Resource Depot and pays the supplier's treasury. The buyer's bonus counts only "
+			.. "while deliveries arrive in full. This is how a Mining Company earns credits.\n\n"
+			.. "Business > Business links shows every link and removes one.",
+	},
+	{
+		id = "business_staff",
+		title = "Businesses: staff",
+		sources = { "docs/businesses/BUSINESS-V4.md (section 2, Staff)", "custom_scripts/businesses/business_types.lua (BusinessStaff)" },
+		text = "Business > Staff on the terminal hires workers: bartenders, croupiers, shopkeepers, performers, "
+			.. "nurses, farmhands, ranchers, trackers, guards and clerks. Each kind of business takes the roles "
+			.. "that suit it.\n\n"
+			.. "Places: 2 at tier I, up to 6 at tier V.\n"
+			.. "Each worker brings a few percent more customers (all staff together at most 25%) and adds a "
+			.. "wage of 1,200 to 1,800 credits a week to the upkeep.\n"
+			.. "Workers stand around the Business Terminal while the business is open. They don't fight and "
+			.. "can't be attacked. While the business is closed or its upkeep is owed, they stay home.\n\n"
+			.. "Mining Companies and Manufacturing Works hire no one yet.",
+	},
+	{
+		id = "business_partners",
+		title = "Businesses: partners and guilds",
+		sources = { "docs/businesses/BUSINESS-V4.md (section 2, Partners and guild ownership)" },
+		text = "Run a business with friends.\n\n"
+			.. "Partners: Business > Partners (owner only) adds up to 4 partners by first name, or removes them.\n"
+			.. "Guild: Business > Make guild-owned (owner only) hands the running to your guild. Its leader, and "
+			.. "members with the accept or kick right, act as officers; every member can see it and deposit.\n\n"
+			.. "Who can do what:\n"
+			.. "Owner: everything.\n"
+			.. "Partners and guild officers: deposit, raise the tier, buy upgrades, hire staff, link businesses, "
+			.. "depots and factories, and take landmarks.\n"
+			.. "Guild members: see the overview and log, and deposit.\n"
+			.. "Only the owner withdraws, renames, closes the business and chooses partners and the guild.\n\n"
+			.. "Partners get no share of the profits, and the business doesn't count toward their own limit.",
+	},
+	{
+		id = "business_cities",
+		title = "Businesses: player cities",
+		sources = { "docs/businesses/BUSINESS-V4.md (section 2, City tax and city growth)" },
+		text = "A business whose headquarters stands in a player city pays the city 5% of what its customers spend. "
+			.. "Every hour the tax moves from the business treasury to the city treasury, and the business log "
+			.. "shows it. Supply sales between your own linked businesses aren't taxed.\n\n"
+			.. "An open business also counts toward its city's size: 1 citizen at tier I, up to 5 at tier V. "
+			.. "Here a city can already grow with its mayor alone, so those citizens make no difference yet.",
+	},
+	{
+		id = "business_landmarks",
+		title = "Businesses: landmarks",
+		sources = { "docs/businesses/BUSINESS-V4.md (section 2, Landmarks)", "custom_scripts/businesses/business_types.lua (BusinessLandmarks)" },
+		text = "Famous places in the old cities can be run by a business: Chalmun's Cantina and the Lucky Despot "
+			.. "in Mos Eisley, the Mos Espa, Theed and Coronet cantinas, the Mos Eisley Starport and the Mos Eisley "
+			.. "Theater. Only one business in the galaxy holds each.\n\n"
+			.. "Business > Landmarks lists the ones your kind of business can take: the cantinas for a Cantina and "
+			.. "Casino, the Lucky Despot for a casino, the starport for traders and smugglers, the theater for a "
+			.. "troupe.\n"
+			.. "You need tier III and a buy-in from the treasury of 1 to 1.5 million credits, gone for good.\n"
+			.. "A landmark brings 35 to 50% more customers, makes every link of the business a quarter stronger, "
+			.. "and adds 20,000 to 30,000 a week to the upkeep.\n"
+			.. "You can give it up (nothing comes back); closing the business gives it up too. The building "
+			.. "itself stays as it is.",
+		waypoints = {
+			{ planet = "tatooine", cell = 1082877, label = "Chalmun's Cantina (Galactic Guide)" },
 		},
 	},
 	{
