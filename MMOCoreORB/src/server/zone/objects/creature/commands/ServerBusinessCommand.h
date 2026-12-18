@@ -222,6 +222,33 @@ public:
 					" patrons=" + String::valueOf(data->getCounter("patrons_served")) + " wagered=" + String::valueOf(data->getCounter("credits_wagered")) +
 					" today=" + String::valueOf(data->getIncomeToday(time(0) / 86400)) +
 					" build=" + data->getBuildTrack() + ":" + String::valueOf(data->getBuildLevel()) + ":" + String::valueOf(data->getBuildSecondsLeft()));
+
+				// Shared features (2026-12-17 night).
+				BusinessType* type = manager->getType(data->getTypeKey());
+				String detail;
+				float bonus = manager->getBonus(terminal, type, data, &detail);
+				creature->sendSystemMessage("business features " + String::valueOf(terminal->getObjectID()) + " links=" + String::valueOf(data->getLinkedBusinesses().size()) +
+					" partners=" + String::valueOf(data->getPartners().size()) + " guild=" + String::valueOf(data->getGuildID()) +
+					" staff=" + String::valueOf(data->getTotalStaff()) + " staffPresent=" + String::valueOf(manager->countStaffPresent(terminal->getObjectID())) + " landmark=" + (data->getLandmarkKey().isEmpty() ? String("none") : data->getLandmarkKey()) +
+					" bonus=" + String::valueOf((int)(bonus * 100 + 0.5f)) + " (" + detail + ") extraUpkeep=" + String::valueOf(manager->getExtraUpkeep(type, data)) +
+					" supplyBought=" + String::valueOf(data->getLifetime("supply_bought")) + " supplySold=" + String::valueOf(data->getLifetime("units_supplied")) +
+					" cityTax=" + String::valueOf(data->getLifetime("city_tax_paid")));
+			}
+		} else if (command == "tier") {
+			int tier = tokenizer.hasMoreTokens() ? tokenizer.getIntToken() : 0;
+
+			if (tier < 1 || tier > BusinessDataComponent::MAXTIER) {
+				sendSyntax(creature);
+				return 1;
+			}
+
+			Locker locker(terminal, creature);
+			BusinessDataComponent* data = BusinessManager::getBusinessData(terminal);
+
+			if (data != nullptr) {
+				data->setTier(tier);
+				manager->snapshot(terminal, data);
+				creature->sendSystemMessage("business tier " + String::valueOf(terminal->getObjectID()) + "=" + String::valueOf(data->getTier()));
 			}
 		} else {
 			sendSyntax(creature);
@@ -311,7 +338,7 @@ public:
 
 	static void sendSyntax(CreatureObject* player) {
 		if (player != nullptr)
-			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | upgrade <oid> <track> <level> | place <oid> | fill <harvester oid> [units] | produce <factory oid> <n> [crc]]");
+			player->sendSystemMessage("Syntax: /server business [list | pass [oid] | simulate <oid> <upHours> [downHours] | counter <oid> <key> <n> | register <oid> | info <oid> | tier <oid> <1-5> | upgrade <oid> <track> <level> | place <oid> | fill <harvester oid> [units] | produce <factory oid> <n> [crc]]");
 	}
 };
 

@@ -38,6 +38,7 @@
 #include "templates/tangible/SharedStructureObjectTemplate.h"
 #include "server/zone/objects/player/sui/callbacks/RenameCitySuiCallback.h"
 #include "server/zone/objects/transaction/TransactionLog.h"
+#include "server/zone/objects/tangible/business/BusinessManager.h"
 
 #ifndef CITY_DEBUG
 #define CITY_DEBUG
@@ -762,6 +763,16 @@ void CityManagerImplementation::processCityUpdate(CityRegion* city) {
 		if (cityRank == CLIENT)
 			return; //It's a client region.
 
+		// Solo businesses (2026-12-17): open businesses with their HQ in the city count toward its size. Until the
+		// first business pass since the server started nobody knows them yet: try the update again in 10 minutes.
+		int businessResidents = BusinessManager::instance()->getCityResidents(city->getObjectID());
+
+		if (businessResidents < 0) {
+			info(true) << "City " << city->getCityRegionName() << ": business residents not known yet; update again in 10 minutes";
+			city->rescheduleUpdateEvent(600);
+			return;
+		}
+
 		radius = city->getRadius();
 
 		city->cleanupCitizens();
@@ -779,6 +790,11 @@ void CityManagerImplementation::processCityUpdate(CityRegion* city) {
 		updateCityVoting(city);
 
 		int citizens = city->getCitizenCount();
+
+		if (businessResidents > 0)
+			info(true) << "City " << city->getCityRegionName() << ": " << citizens << " citizens + " << businessResidents << " from businesses";
+
+		citizens += businessResidents;
 
 		if (cityRank - 1 >= citizensPerRank.size())
 			return;

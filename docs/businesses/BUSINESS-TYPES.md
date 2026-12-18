@@ -305,6 +305,28 @@ Replaces the earlier "Smuggling Ring".
 - **Events:** a bad tenant, a famous resident moves in, a housing rush when the city ranks up.
 - **Ties into:** Architect, player cities (population and rank), Living World (bots need homes).
 
+### 15. Farm (owner, 2026-12-17: "with the creature ranch we should have a farm as well")
+- **HQ:** a barn, a house or a merchant tent (a farm stand).
+- **Links:** a Resource Depot (where the harvest goes); sells to a Cantina (food) and a Creature Ranch (feed).
+- **Staff:** farmhands.
+- **What it does:** grows the crops that spawn on its HQ's planet (grain, vegetables, fruit, fungi) and puts the
+  harvest in its Resource Depot as real resources; sells produce at market.
+- **Earns from:** market buyers; supply sales to linked businesses (Cantina, Creature Ranch).
+- **Costs:** upkeep, farmhand wages.
+- **Upgrades:** the shared tracks (Efficiency, Capacity: more harvest and buyers, Prestige).
+- **Tier milestones:** market buyers, units produced, credits earned.
+- **Events (later):** a bumper crop, a blight, a harvest fair.
+- **Ties into:** Chef and food crafting (real crops in the depot), Creature Ranch (feed), Cantina (kitchen), Mining
+  (the same depot).
+
+### What v1 of each type does (2026-12-17, business types v4)
+All ten types after section 2 run on the simulated-customer model the Cantina, Troupe and Clinic use (customers an
+hour x spend, a daily cap, weekly upkeep; numbers in `business_types.lua`, `customers` names them in game). The Farm,
+the Creature Ranch and the Hunters' Guild also **produce real resources** into a linked Resource Depot every pass
+(`produce` classes from the HQ planet's current spawns, `unitsPerHour` by tier). Everything in the sections above
+that isn't in that sentence (events, specializations, risk for smugglers, real ships and contracts, bot tenants) is
+later work; see `BUSINESS-V4.md`.
+
 ---
 
 ## Supply chains (why it's deeper than separate businesses)

@@ -67,7 +67,15 @@ public:
 
 		BusinessDataComponent* data = BusinessManager::getBusinessData(usingObject);
 
-		if (data == nullptr || !BusinessManager::isOwner(creature, data))
+		if (data == nullptr)
+			return;
+
+		// Same rights as the menu (BusinessManager::handleTerminalMenu): owner-only, view (deposit) or run it.
+		bool ownerOnly = mode == BusinessManager::SUI_WITHDRAW || mode == BusinessManager::SUI_RENAME || mode == BusinessManager::SUI_CLOSE ||
+			mode == BusinessManager::SUI_PARTNERS || mode == BusinessManager::SUI_ADD_PARTNER;
+
+		if (ownerOnly ? !BusinessManager::isOwner(creature, data) :
+				(mode == BusinessManager::SUI_DEPOSIT ? !BusinessManager::canView(creature, data) : !BusinessManager::canManage(creature, data)))
 			return;
 
 		bool needsHq = mode != BusinessManager::SUI_CLOSE;
@@ -142,6 +150,40 @@ public:
 
 		case BusinessManager::SUI_RENAME:
 			manager->rename(creature, usingObject, text);
+			break;
+
+		case BusinessManager::SUI_PICK_LINK:
+		case BusinessManager::SUI_LINKS:
+		case BusinessManager::SUI_STAFF:
+		case BusinessManager::SUI_PARTNERS:
+		case BusinessManager::SUI_LANDMARKS: {
+			if (!sui->isListBox())
+				return;
+
+			SuiListBox* list = cast<SuiListBox*>(sui);
+			int index = Integer::valueOf(text);
+
+			if (index < 0 || index >= list->getMenuSize())
+				return;
+
+			uint64 id = list->getMenuObjectID(index);
+
+			if (mode == BusinessManager::SUI_PICK_LINK)
+				manager->linkBusiness(creature, usingObject, id);
+			else if (mode == BusinessManager::SUI_LINKS)
+				manager->unlinkBusiness(creature, usingObject, id);
+			else if (mode == BusinessManager::SUI_STAFF)
+				id == 10000 ? manager->dismissStaff(creature, usingObject) : manager->hireStaff(creature, usingObject, (int)id - 1);
+			else if (mode == BusinessManager::SUI_PARTNERS)
+				id == 1 ? manager->promptAddPartner(creature, usingObject) : manager->removePartner(creature, usingObject, id);
+			else
+				id == 10000 ? manager->releaseLandmark(creature, usingObject) : manager->buyLandmark(creature, usingObject, (int)id - 1);
+
+			break;
+		}
+
+		case BusinessManager::SUI_ADD_PARTNER:
+			manager->addPartner(creature, usingObject, text);
 			break;
 
 		case BusinessManager::SUI_CLOSE:

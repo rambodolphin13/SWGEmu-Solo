@@ -49,6 +49,7 @@ protected:
 	uint64 upkeepDebt;         // upkeep the treasury couldn't pay; while > 0 the business earns nothing
 	uint64 upkeepCarryMilli;   // fractions of a credit of upkeep carried to the next pass (x1000)
 	uint64 patronCarryMilli;   // fractions of a patron carried to the next pass (x1000)
+	uint64 produceCarryMilli;  // producing types: fractions of a unit carried to the next pass (x1000)
 	uint32 incomeDay;          // UTC day (days since 1970) that incomeToday counts
 	uint64 incomeToday;        // credits earned on incomeDay (daily cap)
 	uint64 creditsEarned;      // lifetime credits the business earned (created; goal 16)
@@ -61,6 +62,16 @@ protected:
 
 	// Factories linked to a Manufacturing Works (their production counts toward the milestones).
 	Vector<uint64> linkedFactories;
+
+	// Shared features (2026-12-17, BUSINESS-PROGRESSION.md): business links, supply, partners, guild, staff, landmark.
+	Vector<uint64> linkedBusinesses; // other businesses this one is linked with (both sides keep the link)
+	Vector<uint64> suppliedLinks;    // links whose last supply delivery was in full (their bonus counts)
+	Vector<uint64> partners;         // co-owners besides the founder
+	uint64 guildID;                  // guild object id when guild-owned (0 = not)
+	Vector<String> staffKeys;        // hired staff by role
+	Vector<uint32> staffCounts;
+	SerializableString landmarkKey;  // the NPC-city landmark it runs ("" = none)
+	uint64 supplyCarryMilli;         // fractions of a supply unit carried to the next pass (x1000)
 	int buildLevel;
 	uint64 buildSecondsLeft;
 
@@ -82,6 +93,9 @@ public:
 		upkeepDebt = 0;
 		upkeepCarryMilli = 0;
 		patronCarryMilli = 0;
+		produceCarryMilli = 0;
+		guildID = 0;
+		supplyCarryMilli = 0;
 		incomeDay = 0;
 		incomeToday = 0;
 		creditsEarned = 0;
@@ -119,6 +133,7 @@ public:
 		SERIALIZE_JSON_MEMBER(upkeepDebt);
 		SERIALIZE_JSON_MEMBER(upkeepCarryMilli);
 		SERIALIZE_JSON_MEMBER(patronCarryMilli);
+		SERIALIZE_JSON_MEMBER(produceCarryMilli);
 		SERIALIZE_JSON_MEMBER(incomeDay);
 		SERIALIZE_JSON_MEMBER(incomeToday);
 		SERIALIZE_JSON_MEMBER(creditsEarned);
@@ -127,6 +142,14 @@ public:
 		SERIALIZE_JSON_MEMBER(upgradeLevels);
 		SERIALIZE_JSON_MEMBER(buildTrack);
 		SERIALIZE_JSON_MEMBER(linkedFactories);
+		SERIALIZE_JSON_MEMBER(linkedBusinesses);
+		SERIALIZE_JSON_MEMBER(suppliedLinks);
+		SERIALIZE_JSON_MEMBER(partners);
+		SERIALIZE_JSON_MEMBER(guildID);
+		SERIALIZE_JSON_MEMBER(staffKeys);
+		SERIALIZE_JSON_MEMBER(staffCounts);
+		SERIALIZE_JSON_MEMBER(landmarkKey);
+		SERIALIZE_JSON_MEMBER(supplyCarryMilli);
 		SERIALIZE_JSON_MEMBER(buildLevel);
 		SERIALIZE_JSON_MEMBER(buildSecondsLeft);
 		SERIALIZE_JSON_MEMBER(downtimeAbsorbed);
@@ -179,6 +202,13 @@ public:
 
 	int getTier() const {
 		return tier;
+	}
+
+	// GM tests (/server business tier): set the tier directly; the tier's counters start over.
+	void setTier(int t) {
+		tier = t < 1 ? 1 : (t > MAXTIER ? MAXTIER : t);
+		counterKeys.removeAll();
+		counterValues.removeAll();
 	}
 
 	void raiseTier() {
@@ -340,6 +370,14 @@ public:
 		patronCarryMilli = v;
 	}
 
+	uint64 getProduceCarryMilli() const {
+		return produceCarryMilli;
+	}
+
+	void setProduceCarryMilli(uint64 v) {
+		produceCarryMilli = v;
+	}
+
 	// Takes what the treasury can pay of the upkeep; the rest becomes debt. Returns what was paid.
 	uint64 chargeUpkeep(uint64 amount) {
 		uint64 paid = amount > treasury ? treasury : amount;
@@ -393,6 +431,145 @@ public:
 
 	uint64 getCreditsUpkeep() const {
 		return creditsUpkeep;
+	}
+
+	// ---- shared features: links, supply, partners, guild, staff, landmark
+
+	const Vector<uint64>& getLinkedBusinesses() const {
+		return linkedBusinesses;
+	}
+
+	bool isLinkedTo(uint64 id) const {
+		return linkedBusinesses.contains(id);
+	}
+
+	void addLinkedBusiness(uint64 id) {
+		if (id != 0 && !linkedBusinesses.contains(id))
+			linkedBusinesses.add(id);
+	}
+
+	void removeLinkedBusiness(uint64 id) {
+		for (int i = linkedBusinesses.size() - 1; i >= 0; --i) {
+			if (linkedBusinesses.get(i) == id)
+				linkedBusinesses.remove(i);
+		}
+
+		setSupplied(id, false);
+	}
+
+	bool isSupplied(uint64 id) const {
+		return suppliedLinks.contains(id);
+	}
+
+	void setSupplied(uint64 id, bool ok) {
+		for (int i = suppliedLinks.size() - 1; i >= 0; --i) {
+			if (suppliedLinks.get(i) == id)
+				suppliedLinks.remove(i);
+		}
+
+		if (ok)
+			suppliedLinks.add(id);
+	}
+
+	const Vector<uint64>& getPartners() const {
+		return partners;
+	}
+
+	bool isPartner(uint64 id) const {
+		return partners.contains(id);
+	}
+
+	void addPartner(uint64 id) {
+		if (id != 0 && !partners.contains(id))
+			partners.add(id);
+	}
+
+	void removePartner(uint64 id) {
+		for (int i = partners.size() - 1; i >= 0; --i) {
+			if (partners.get(i) == id)
+				partners.remove(i);
+		}
+	}
+
+	uint64 getGuildID() const {
+		return guildID;
+	}
+
+	void setGuildID(uint64 id) {
+		guildID = id;
+	}
+
+	int getStaffCount(const String& role) const {
+		int i = staffKeys.find(role);
+		return i < 0 ? 0 : (int)staffCounts.get(i);
+	}
+
+	int getTotalStaff() const {
+		int n = 0;
+
+		for (int i = 0; i < staffCounts.size(); ++i)
+			n += (int)staffCounts.get(i);
+
+		return n;
+	}
+
+	void setStaffCount(const String& role, int count) {
+		int i = staffKeys.find(role);
+
+		if (count <= 0) {
+			if (i >= 0) {
+				staffKeys.remove(i);
+				staffCounts.remove(i);
+			}
+
+			return;
+		}
+
+		if (i < 0) {
+			staffKeys.add(role);
+			staffCounts.add((uint32)count);
+		} else {
+			staffCounts.set(i, (uint32)count);
+		}
+	}
+
+	const Vector<String>& getStaffKeys() const {
+		return staffKeys;
+	}
+
+	void clearStaff() {
+		staffKeys.removeAll();
+		staffCounts.removeAll();
+	}
+
+	String getLandmarkKey() const {
+		return landmarkKey;
+	}
+
+	void setLandmarkKey(const String& key) {
+		landmarkKey = key;
+	}
+
+	uint64 getSupplyCarryMilli() const {
+		return supplyCarryMilli;
+	}
+
+	void setSupplyCarryMilli(uint64 v) {
+		supplyCarryMilli = v;
+	}
+
+	// Takes credits out of the treasury for something the business pays someone else (city tax, supply). Returns
+	// what was taken (never more than the treasury). Counted in lifetime counters (city_tax_paid, supply_bought), not in
+	// creditsOut (that is the owner's withdrawals).
+	uint64 payOut(uint64 amount) {
+		uint64 paid = amount > treasury ? treasury : amount;
+		treasury -= paid;
+		return paid;
+	}
+
+	// Credits paid to the business by another business (supply sales; lifetime supply_sold). Moved, not new credits.
+	void receivePayment(uint64 amount) {
+		treasury += amount;
 	}
 
 	// ---- linked factories
@@ -506,6 +683,7 @@ private:
 		addSerializableVariable("upkeepDebt", &upkeepDebt);
 		addSerializableVariable("upkeepCarryMilli", &upkeepCarryMilli);
 		addSerializableVariable("patronCarryMilli", &patronCarryMilli);
+		addSerializableVariable("produceCarryMilli", &produceCarryMilli);
 		addSerializableVariable("incomeDay", &incomeDay);
 		addSerializableVariable("incomeToday", &incomeToday);
 		addSerializableVariable("creditsEarned", &creditsEarned);
@@ -514,6 +692,14 @@ private:
 		addSerializableVariable("upgradeLevels", &upgradeLevels);
 		addSerializableVariable("buildTrack", &buildTrack);
 		addSerializableVariable("linkedFactories", &linkedFactories);
+		addSerializableVariable("linkedBusinesses", &linkedBusinesses);
+		addSerializableVariable("suppliedLinks", &suppliedLinks);
+		addSerializableVariable("partners", &partners);
+		addSerializableVariable("guildID", &guildID);
+		addSerializableVariable("staffKeys", &staffKeys);
+		addSerializableVariable("staffCounts", &staffCounts);
+		addSerializableVariable("landmarkKey", &landmarkKey);
+		addSerializableVariable("supplyCarryMilli", &supplyCarryMilli);
 		addSerializableVariable("buildLevel", &buildLevel);
 		addSerializableVariable("buildSecondsLeft", &buildSecondsLeft);
 		addSerializableVariable("downtimeAbsorbed", &downtimeAbsorbed);

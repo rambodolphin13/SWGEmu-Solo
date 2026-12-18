@@ -30,11 +30,20 @@
 #include "templates/SharedObjectTemplate.h"
 #include "server/zone/managers/director/DirectorManager.h"
 #include "server/zone/managers/auction/SimulatedMarketLedger.h"
+#include "server/zone/managers/resource/ResourceManager.h"
+#include "server/zone/objects/resource/ResourceSpawn.h"
+#include "server/zone/objects/guild/GuildObject.h"
+#include "server/zone/objects/region/CityRegion.h"
+#include "server/zone/managers/creature/CreatureManager.h"
+#include "server/zone/managers/player/PlayerManager.h"
+#include "server/zone/objects/creature/ai/AiAgent.h"
+#include "templates/params/OptionBitmask.h"
 
 const char* BusinessManager::TERMINAL_TEMPLATE = "object/tangible/business/business_terminal.iff";
 const char* BusinessManager::PLAYER_DATA_KEY = "SoloBusiness";
 const char* BusinessManager::REGISTRY_KEY = "solo:businessRegistry";
 const char* BusinessManager::KNOWN_KEY = "solo:businessKnown";
+const char* BusinessManager::LANDMARKS_KEY = "solo:businessLandmarks";
 
 // SWG-126: "a Mining Company" but "an Entertainment Troupe". capital = true for the start of a sentence.
 static String withArticle(const String& name, bool capital = false) {
@@ -52,6 +61,12 @@ BusinessManager::BusinessManager() : Logger("BusinessManager") {
 	registryLoaded = false;
 	operationsStarted = false;
 	bootTime = time(0);
+	maxPartners = 4;
+	guildOwnership = true;
+	cityTaxShare = 0.05f;
+	maxLinkBonus = 0.25f;
+	maxStaffBonus = 0.25f;
+	snapshotsReady = false;
 }
 
 // ---------------------------------------------------------------- types
@@ -99,6 +114,19 @@ void BusinessManager::loadTypes() {
 				type->enabled = entry.getBooleanField("enabled", false);
 				type->needsDepot = entry.getBooleanField("needsDepot", false);
 				type->linksFactories = entry.getBooleanField("linksFactories", false);
+				String customers = entry.getStringField("customers");
+
+				if (!customers.isEmpty())
+					type->customers = customers;
+
+				LuaObject produceList = entry.getObjectField("produce");
+
+				if (produceList.isValidTable()) {
+					for (int p = 1; p <= produceList.getTableSize(); ++p)
+						type->produce.add(produceList.getStringAt(p));
+				}
+
+				produceList.pop();
 
 				LuaObject upgradeList = entry.getObjectField("upgrades");
 
@@ -143,6 +171,7 @@ void BusinessManager::loadTypes() {
 							tier.patronsPerHour = tierObj.getFloatField("patronsPerHour", 0);
 							tier.dailyIncomeCap = tierObj.getLongField("dailyIncomeCap");
 							tier.maxFactories = tierObj.getIntField("maxFactories", 0);
+							tier.unitsPerHour = tierObj.getFloatField("unitsPerHour", 0);
 
 							LuaObject milestones = tierObj.getObjectField("milestones");
 
@@ -246,6 +275,8 @@ void BusinessManager::loadTypes() {
 				type->upgrades.add(track->key);
 		}
 	}
+
+	loadFeatures(lua);
 
 	delete lua;
 
@@ -611,17 +642,27 @@ void BusinessManager::foundBusiness(CreatureObject* creature, SceneObject* licen
 void BusinessManager::fillTerminalMenu(SceneObject* terminal, ObjectMenuResponse* menuResponse, CreatureObject* creature) {
 	BusinessDataComponent* data = getBusinessData(terminal);
 
-	if (data == nullptr || !data->isFounded() || !isOwner(creature, data))
+	if (data == nullptr || !data->isFounded() || !canView(creature, data))
 		return;
 
 	// Businesses founded before v2 join the operations registry the first time their owner opens the terminal.
 	registerBusiness(terminal->getObjectID());
 
 	BusinessType* type = getType(data->getTypeKey());
+	bool owner = isOwner(creature, data);
 
 	menuResponse->addRadialMenuItem(MENU_BUSINESS, 3, "Business");
 	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_DEPOSIT, 3, "Treasury: deposit");
-	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_WITHDRAW, 3, "Treasury: withdraw");
+
+	// Guild members who don't run it: overview, deposit and the log.
+	if (!canManage(creature, data)) {
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LOG, 3, "Log");
+		return;
+	}
+
+	if (owner)
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_WITHDRAW, 3, "Treasury: withdraw");
+
 	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_TIER_UP, 3, "Raise tier");
 
 	if (type != nullptr && type->upgrades.size() > 0)
@@ -641,9 +682,21 @@ void BusinessManager::fillTerminalMenu(SceneObject* terminal, ObjectMenuResponse
 			menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_UNLINK_DEPOT, 3, "Unlink Resource Depot");
 	}
 
+	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LINK_BUSINESS, 3, "Link a business");
+
+	if (data->getLinkedBusinesses().size() > 0)
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LINKS, 3, "Business links");
+
+	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_STAFF, 3, "Staff");
+	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LANDMARK, 3, "Landmarks");
 	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_LOG, 3, "Log");
-	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_RENAME, 3, "Rename");
-	menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_CLOSE, 3, "Close the business");
+
+	if (owner) {
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_PARTNERS, 3, "Partners");
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_GUILD, 3, data->getGuildID() != 0 ? "Stop guild ownership" : "Make guild-owned");
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_RENAME, 3, "Rename");
+		menuResponse->addRadialMenuItemToRadialID(MENU_BUSINESS, MENU_CLOSE, 3, "Close the business");
+	}
 }
 
 int BusinessManager::handleTerminalMenu(SceneObject* terminal, CreatureObject* creature, byte selectedID) {
@@ -657,11 +710,21 @@ int BusinessManager::handleTerminalMenu(SceneObject* terminal, CreatureObject* c
 		return 0;
 	}
 
-	if (selectedID < MENU_BUSINESS || selectedID > MENU_UNLINK_FACTORIES)
+	if (selectedID < MENU_BUSINESS || selectedID > MENU_LANDMARK)
 		return 1;
 
-	if (!isOwner(creature, data)) {
+	// Owner only: money out, the name, closing, and who runs it. Partners and guild officers run everything else;
+	// guild members can look and deposit.
+	bool ownerOnly = selectedID == MENU_WITHDRAW || selectedID == MENU_RENAME || selectedID == MENU_CLOSE || selectedID == MENU_PARTNERS || selectedID == MENU_GUILD;
+	bool viewOnly = selectedID == MENU_BUSINESS || selectedID == MENU_DEPOSIT || selectedID == MENU_LOG;
+
+	if (ownerOnly && !isOwner(creature, data)) {
 		creature->sendSystemMessage("Only the business's owner can do that.");
+		return 0;
+	}
+
+	if (!ownerOnly && !(viewOnly ? canView(creature, data) : canManage(creature, data))) {
+		creature->sendSystemMessage(canView(creature, data) ? "Only the owner, partners and guild officers can do that." : "Only the business's owner can do that.");
 		return 0;
 	}
 
@@ -716,6 +779,24 @@ int BusinessManager::handleTerminalMenu(SceneObject* terminal, CreatureObject* c
 	case MENU_UNLINK_FACTORIES:
 		unlinkFactories(creature, terminal);
 		break;
+	case MENU_LINK_BUSINESS:
+		promptLinkBusiness(creature, terminal);
+		break;
+	case MENU_LINKS:
+		sendLinks(creature, terminal);
+		break;
+	case MENU_STAFF:
+		sendStaff(creature, terminal);
+		break;
+	case MENU_PARTNERS:
+		sendPartners(creature, terminal);
+		break;
+	case MENU_GUILD:
+		toggleGuild(creature, terminal);
+		break;
+	case MENU_LANDMARK:
+		sendLandmarks(creature, terminal);
+		break;
 	default:
 		break;
 	}
@@ -744,6 +825,58 @@ void BusinessManager::sendOverview(CreatureObject* creature, SceneObject* termin
 
 	text << "\nTreasury: " << ResourceDepot::formatUnits(data->getTreasury()) << " credits\n";
 
+	// Shared features: who runs it, links, staff, landmark, city.
+	if (zoneServer != nullptr) {
+		ManagedReference<SceneObject*> ownerObj = zoneServer->getObject(data->getOwnerID());
+		text << "Owner: " << (ownerObj != nullptr && ownerObj->isPlayerCreature() ? ownerObj->asCreatureObject()->getFirstName() : String::valueOf(data->getOwnerID()));
+
+		for (int i = 0; i < data->getPartners().size(); ++i) {
+			ManagedReference<SceneObject*> p = zoneServer->getObject(data->getPartners().get(i));
+			text << (i == 0 ? "; partners: " : ", ") << (p != nullptr && p->isPlayerCreature() ? p->asCreatureObject()->getFirstName() : String::valueOf(data->getPartners().get(i)));
+		}
+
+		if (data->getGuildID() != 0) {
+			ManagedReference<SceneObject*> g = zoneServer->getObject(data->getGuildID());
+			text << "; guild-owned" << (g != nullptr && g->isGuildObject() ? " (" + cast<GuildObject*>(g.get())->getGuildName() + ")" : String(""));
+		}
+
+		text << "\n";
+	}
+
+	if (data->getLinkedBusinesses().size() > 0)
+		text << "Links: " << data->getLinkedBusinesses().size() << " of " << getLinkSlots(data->getTier()) << " (see Business links)\n";
+
+	if (data->getTotalStaff() > 0) {
+		text << "Staff:";
+
+		for (int i = 0, n = 0; i < staffRoles.size(); ++i) {
+			int count = data->getStaffCount(staffRoles.get(i)->key);
+
+			if (count > 0)
+				text << (n++ > 0 ? ", " : " ") << count << " " << staffRoles.get(i)->name << (count > 1 ? "s" : "");
+		}
+
+		text << " (wages " << ResourceDepot::formatUnits(getExtraUpkeep(nullptr, data) - (getLandmark(data->getLandmarkKey()) != nullptr ? getLandmark(data->getLandmarkKey())->upkeep : 0)) << " a week)\n";
+	}
+
+	if (getLandmark(data->getLandmarkKey()) != nullptr)
+		text << "Landmark: " << getLandmark(data->getLandmarkKey())->name << "\n";
+
+	{
+		Reference<BusinessSnapshot*> self = getSnapshot(terminal->getObjectID());
+
+		if (self != nullptr && self->cityID != 0)
+			text << "In a player city: pays " << (int)(cityTaxShare * 100 + 0.5f) << " % of its income in city tax and counts toward the city's size.\n";
+	}
+
+	if (type != nullptr) {
+		String detail;
+		float bonus = getBonus(terminal, type, data, &detail);
+
+		if (bonus > 0.f)
+			text << "Bonuses: +" << (int)(bonus * 100 + 0.5f) << " % (" << detail << ")\n";
+	}
+
 	if (type != nullptr && type->needsDepot) {
 		ManagedReference<SceneObject*> depot = data->getDepotID() != 0 && zoneServer != nullptr ? zoneServer->getObject(data->getDepotID()) : nullptr;
 		text << "Resource Depot: " << (depot != nullptr ? depot->getDisplayedName() : String("none linked")) << "\n";
@@ -754,13 +887,17 @@ void BusinessManager::sendOverview(CreatureObject* creature, SceneObject* termin
 	if (current != nullptr && (current->upkeep > 0 || type->hasIncome)) {
 		text << "\nUpkeep: " << ResourceDepot::formatUnits(current->upkeep) << " credits a week, paid from the treasury as it runs.";
 
+		if (getExtraUpkeep(type, data) > 0)
+			text << " Plus " << ResourceDepot::formatUnits(getExtraUpkeep(type, data)) << " a week for staff and landmark.";
+
 		if (data->getUpkeepDebt() > 0)
 			text << "\nOVERDUE upkeep: " << ResourceDepot::formatUnits(data->getUpkeepDebt()) << " credits. The business earns nothing until you deposit enough to pay it.";
 
 		if (type->hasIncome) {
 			uint32 day = time(0) / 86400;
-			float capacity = getEffectMultiplier(type, data, "income");
-			text << "\nCustomers: about " << String::valueOf((int)(current->patronsPerHour * capacity + 0.5f)) << " an hour. Earned today: "
+			float capacity = getEffectMultiplier(type, data, "income") * (1.f + getBonus(terminal, type, data));
+			String who = type->customers.isEmpty() ? String("Customers") : type->customers.subString(0, 1).toUpperCase() + type->customers.subString(1);
+			text << "\n" << who << ": about " << String::valueOf((int)(current->patronsPerHour * capacity + 0.5f)) << " an hour. Earned today: "
 				<< ResourceDepot::formatUnits(data->getIncomeToday(day)) << " (daily limit " << ResourceDepot::formatUnits((uint64)(current->dailyIncomeCap * capacity + 0.5f))
 				<< "; a catch-up after downtime may go over it).";
 
@@ -788,8 +925,13 @@ void BusinessManager::sendOverview(CreatureObject* creature, SceneObject* termin
 		text << "\nThis business is at its highest tier.\n";
 	}
 
-	if (type != nullptr && type->needsDepot)
+	if (type != nullptr && type->produce.size() > 0) {
+		const BusinessTier* t = type->getTier(data->getTier());
+		text << "\nProduces about " << String::valueOf((int)((t != nullptr ? t->unitsPerHour : 0) * getEffectMultiplier(type, data, "income") * (1.f + getBonus(terminal, type, data)) + 0.5f))
+			<< " units an hour into its Resource Depot. Lifetime: " << ResourceDepot::formatUnits(data->getLifetime("units_produced")) << " units produced.";
+	} else if (type != nullptr && type->needsDepot) {
 		text << "\nLifetime: " << ResourceDepot::formatUnits(data->getLifetime("units_harvested")) << " units harvested.";
+	}
 
 	if (type != nullptr && type->linksFactories) {
 		const BusinessTier* t = type->getTier(data->getTier());
@@ -798,8 +940,8 @@ void BusinessManager::sendOverview(CreatureObject* creature, SceneObject* termin
 	}
 
 	if (type != nullptr && type->hasIncome)
-		text << "\nLifetime: " << ResourceDepot::formatUnits(data->getLifetime("patrons_served")) << " patrons, "
-			<< ResourceDepot::formatUnits(data->getLifetime("credits_wagered")) << " credits wagered, "
+		text << "\nLifetime: " << ResourceDepot::formatUnits(data->getLifetime("patrons_served")) << " " << (type->customers.isEmpty() ? String("patrons") : type->customers) << ", "
+			<< (type->gambleShare > 0 ? ResourceDepot::formatUnits(data->getLifetime("credits_wagered")) + " credits wagered, " : String(""))
 			<< ResourceDepot::formatUnits(data->getCreditsEarned()) << " credits earned.";
 
 	if (type != nullptr && type->upgrades.size() > 0) {
@@ -1333,6 +1475,20 @@ void BusinessManager::closeBusiness(CreatureObject* creature, SceneObject* termi
 	setOwnedBusinesses(creature, owned);
 	forgetBusiness(terminalID);
 
+	// Shared features: its landmark is free again, its workers go home, links on the other side drop at their next pass.
+	if (!data->getLandmarkKey().isEmpty())
+		releaseLandmark(nullptr, terminal);
+
+	despawnStaff(terminalID);
+
+	{
+		Locker guard(&snapshotMutex);
+		int idx = snapshots.find(terminalID);
+
+		if (idx >= 0)
+			snapshots.remove(idx);
+	}
+
 	for (int i = 0; i < data->getLinkedFactories().size(); ++i)
 		setFactoryOwner(data->getLinkedFactories().get(i), 0);
 
@@ -1397,6 +1553,15 @@ String BusinessPassResult::toString() const {
 	buf << (open ? "open" : "closed") << ", running " << upkeepSeconds / 60 << " min, downtime " << downtimeSeconds / 60
 		<< " min, income time " << incomeSeconds / 60 << " min; upkeep " << upkeepPaid << "/" << upkeepOwed
 		<< "; patrons " << patrons << ", wagered " << wagered << ", earned " << earned << (capped ? " (daily cap)" : "");
+
+	if (produceUnits > 0)
+		buf << ", produced " << produced << "/" << produceUnits;
+
+	if (supplyWanted > 0)
+		buf << ", supply " << supplyBought << "/" << supplyWanted;
+
+	if (cityTax > 0)
+		buf << ", city tax " << cityTax;
 
 	if (!note.isEmpty())
 		buf << "; " << note;
@@ -1720,6 +1885,12 @@ void BusinessManager::runAllPasses() {
 		upkeep += result.upkeepPaid;
 	}
 
+	// Every registered business has been seen: player cities can count business residents from now on.
+	{
+		Locker guard(&snapshotMutex);
+		snapshotsReady = true;
+	}
+
 	info(true) << "operations pass: " << ran << "/" << ids.size() << " businesses, earned " << earned << ", upkeep " << upkeep;
 }
 
@@ -1749,7 +1920,100 @@ BusinessPassResult BusinessManager::runPass(SceneObject* terminal, float simulat
 		result = operate(terminal, data, now);
 	}
 
+	locker.release();
+
+	// After the terminal lock: each step locks one other object at a time (depot, supplier, city, workers).
+	if (result.produceUnits > 0)
+		deliverProduction(terminal, result);
+
+	runSupply(terminal, result);
+
+	if (result.cityTax > 0)
+		payCityTax(terminal, result);
+
+	refreshStaff(terminal);
+
 	return result;
+}
+
+void BusinessManager::deliverProduction(SceneObject* terminal, BusinessPassResult& result) {
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+	uint64 depotID = 0;
+	Vector<String> classes;
+
+	{
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+		BusinessType* type = data != nullptr ? getType(data->getTypeKey()) : nullptr;
+
+		if (data == nullptr || type == nullptr)
+			return;
+
+		depotID = data->getDepotID();
+		classes = type->produce;
+	}
+
+	if (zoneServer == nullptr || depotID == 0 || classes.size() == 0)
+		return;
+
+	// What grows or roams on the HQ's planet right now: one of the type's classes, chosen at random, then the others.
+	ResourceManager* resourceManager = zoneServer->getResourceManager();
+	ManagedReference<ResourceSpawn*> spawn;
+	int start = System::random(classes.size() - 1);
+
+	for (int i = 0; i < classes.size() && spawn == nullptr && resourceManager != nullptr; ++i)
+		spawn = resourceManager->getCurrentSpawn(classes.get((start + i) % classes.size()), result.produceZone);
+
+	if (spawn == nullptr) {
+		result.note = result.note.isEmpty() ? "nothing of its kind in season on " + result.produceZone : result.note + "; nothing of its kind in season on " + result.produceZone;
+		return;
+	}
+
+	ManagedReference<SceneObject*> depotObj = zoneServer->getObject(depotID);
+	StructureObject* depot = depotObj != nullptr && ResourceDepot::isDepot(depotObj) ? cast<StructureObject*>(depotObj.get()) : nullptr;
+
+	if (depot == nullptr) {
+		result.note = result.note.isEmpty() ? String("the linked Resource Depot is gone") : result.note + "; the linked Resource Depot is gone";
+		return;
+	}
+
+	String businessName;
+
+	{
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		if (data == nullptr || data->getDepotID() != depotID)
+			return;
+
+		businessName = data->getBusinessName();
+	}
+
+	{
+		Locker locker(depot);
+		ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
+
+		if (depotData == nullptr || depotData->getBusinessID() != terminal->getObjectID())
+			return;
+
+		depotData->addUnits(spawn->getObjectID(), result.produceUnits);
+		depotData->addLogEntry("+" + ResourceDepot::formatUnits(result.produceUnits) + " " + spawn->getName() + " (" + spawn->getFinalClass() + ") from " + businessName);
+	}
+
+	result.produced = result.produceUnits;
+
+	{
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		if (data == nullptr)
+			return;
+
+		if (data->noteSpawn(spawn->getObjectID()))
+			addProgress(data, "resource_types", 1);
+
+		addProgress(data, "units_produced", result.produced);
+	}
 }
 
 BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataComponent* data, uint64 now, int64 forcedRunning, int64 forcedDown) {
@@ -1830,8 +2094,26 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 
 	const BusinessTier* tier = type->getTier(data->getTier());
 
-	// Upkeep: only for time the server ran (costs freeze while it is stopped).
+	// Shared features: what other businesses see of this one (links, city), and links to businesses that are gone.
+	snapshot(terminal, data);
+
+	for (int i = data->getLinkedBusinesses().size() - 1; i >= 0; --i) {
+		uint64 otherID = data->getLinkedBusinesses().get(i);
+		ZoneServer* zs = ServerCore::getZoneServer();
+
+		if (getSnapshot(otherID) == nullptr && zs != nullptr && !zs->isServerShuttingDown()) {
+			ManagedReference<SceneObject*> other = zs->getObject(otherID);
+
+			if (other == nullptr || getBusinessData(other) == nullptr) {
+				data->removeLinkedBusiness(otherID);
+				data->addLogEntry("A linked business closed: link removed");
+			}
+		}
+	}
+
+	// Upkeep: only for time the server ran (costs freeze while it is stopped). Staff wages and a landmark add to it.
 	uint64 weeklyUpkeep = tier != nullptr ? (uint64)(tier->upkeep * getEffectMultiplier(type, data, "upkeep") + 0.5f) : 0;
+	weeklyUpkeep += getExtraUpkeep(type, data);
 
 	if (weeklyUpkeep > 0 && running > 0) {
 		uint64 carry = 0;
@@ -1855,8 +2137,8 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 		}
 	}
 
-	// Income: types with patrons, not while upkeep is overdue.
-	float capacity = getEffectMultiplier(type, data, "income");
+	// Income: types with patrons, not while upkeep is overdue. Links, staff and a landmark bring more customers.
+	float capacity = getEffectMultiplier(type, data, "income") * (1.f + getBonus(terminal, type, data));
 
 	if (incomeEnabled && type->hasIncome && tier != nullptr && tier->patronsPerHour > 0 && result.incomeSeconds > 0) {
 		if (data->getUpkeepDebt() > 0) {
@@ -1895,6 +2177,14 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 				if (earned > 0) {
 					data->addIncome(now / 86400, earned);
 
+					// City tax: a business in a player city pays it a share of what it earns (moved after the pass).
+					Reference<BusinessSnapshot*> self = getSnapshot(terminal->getObjectID());
+
+					if (cityTaxShare > 0 && self != nullptr && self->cityID != 0) {
+						result.cityTax = data->payOut((uint64)(earned * cityTaxShare));
+						result.cityID = self->cityID;
+					}
+
 					StringBuffer detail;
 					detail << patrons << " patrons, " << gamblers << " gamblers, bar " << bar << ", wagered " << wagered << ", house " << house
 						<< (result.capped ? ", capped" : "") << ", " << result.incomeSeconds / 60 << " min";
@@ -1906,6 +2196,22 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 				result.wagered = wagered;
 				result.earned = earned;
 			}
+		}
+	}
+
+	// Production (Farm, Creature Ranch, Hunters' Guild): units owed to the linked depot. Delivered by runPass after it
+	// lets go of the terminal, because the depot has its own lock. Same rules as income: open, upkeep paid, catch-up capped.
+	if (type->produce.size() > 0 && tier != nullptr && tier->unitsPerHour > 0 && result.incomeSeconds > 0) {
+		if (data->getUpkeepDebt() > 0) {
+			if (result.note.isEmpty())
+				result.note = "upkeep overdue: nothing produced";
+		} else if (data->getDepotID() == 0) {
+			result.note = result.note.isEmpty() ? String("no Resource Depot linked: nothing produced") : result.note + "; no Resource Depot linked";
+		} else {
+			uint64 carry = 0;
+			result.produceUnits = BusinessOperationsMath::prorateRate(tier->unitsPerHour * capacity, result.incomeSeconds, data->getProduceCarryMilli(), carry);
+			data->setProduceCarryMilli(carry);
+			result.produceZone = building->getZone() != nullptr ? building->getZone()->getZoneName() : String("");
 		}
 	}
 
@@ -2494,4 +2800,1402 @@ bool BusinessManager::hasBusinessFor(CreatureObject* creature, uint64 hqID) {
 	}
 
 	return false;
+}
+
+// ---------------------------------------------------------------- shared features (2026-12-17 night)
+// Links between businesses, supply chains, staff, partners and guild ownership, city tax and growth, landmarks.
+// Specs: docs/businesses/BUSINESS-PROGRESSION.md sections 1, 2 and 5, BUSINESS-TYPES.md "Supply chains", and
+// docs/businesses/BUSINESS-V4.md (what v1 of each feature does and leaves for later).
+
+static void readIntList(LuaObject& parent, const char* field, Vector<int>& out) {
+	LuaObject list = parent.getObjectField(field);
+
+	if (list.isValidTable()) {
+		out.removeAll();
+
+		for (int i = 1; i <= list.getTableSize(); ++i)
+			out.add(list.getIntAt(i));
+	}
+
+	list.pop();
+}
+
+static void readStringList(LuaObject& parent, const char* field, Vector<String>& out) {
+	LuaObject list = parent.getObjectField(field);
+
+	if (list.isValidTable()) {
+		for (int i = 1; i <= list.getTableSize(); ++i)
+			out.add(list.getStringAt(i));
+	}
+
+	list.pop();
+}
+
+void BusinessManager::loadFeatures(Lua* lua) {
+	LuaObject features = lua->getGlobalObject("BusinessFeatures");
+
+	if (features.isValidTable()) {
+		maxPartners = Math::max(0, (int)features.getIntField("maxPartners", 4));
+		guildOwnership = features.getBooleanField("guildOwnership", true);
+		cityTaxShare = Math::max(0.f, Math::min(0.5f, features.getFloatField("cityTaxShare", 0.05f)));
+		maxLinkBonus = Math::max(0.f, features.getFloatField("maxLinkBonus", 0.25f));
+		maxStaffBonus = Math::max(0.f, features.getFloatField("maxStaffBonus", 0.25f));
+		readIntList(features, "cityResidents", cityResidents);
+		readIntList(features, "linkSlots", linkSlots);
+		readIntList(features, "staffSlots", staffSlots);
+	}
+
+	features.pop();
+
+	LuaObject links = lua->getGlobalObject("BusinessLinks");
+
+	if (links.isValidTable()) {
+		for (int i = 1; i <= links.getTableSize(); ++i) {
+			LuaObject entry = links.getObjectAt(i);
+
+			if (entry.isValidTable()) {
+				Reference<BusinessLinkDef*> def = new BusinessLinkDef();
+				def->a = entry.getStringField("a");
+				def->b = entry.getStringField("b");
+				def->label = entry.getStringField("label");
+				def->bonus = entry.getFloatField("bonus", 0);
+				def->unitsPerHour = entry.getFloatField("unitsPerHour", 0);
+				def->pricePerUnit = entry.getFloatField("pricePerUnit", 0);
+				readStringList(entry, "supply", def->supply);
+
+				if (!types.contains(def->a) || !types.contains(def->b) || def->a == def->b)
+					error() << "business link " << def->a << " -> " << def->b << ": unknown or same type (ignored)";
+				else
+					linkDefs.add(def);
+			}
+
+			entry.pop();
+		}
+	}
+
+	links.pop();
+
+	LuaObject staff = lua->getGlobalObject("BusinessStaff");
+
+	if (staff.isValidTable()) {
+		for (int i = 1; i <= staff.getTableSize(); ++i) {
+			LuaObject entry = staff.getObjectAt(i);
+
+			if (entry.isValidTable()) {
+				Reference<BusinessStaffRole*> role = new BusinessStaffRole();
+				role->key = entry.getStringField("key");
+				role->name = entry.getStringField("name");
+				role->mobile = entry.getStringField("mobile");
+				role->mood = entry.getStringField("mood");
+				role->wage = entry.getLongField("wage");
+				role->bonus = entry.getFloatField("bonus", 0);
+				readStringList(entry, "types", role->types);
+
+				if (!role->key.isEmpty())
+					staffRoles.add(role);
+			}
+
+			entry.pop();
+		}
+	}
+
+	staff.pop();
+
+	LuaObject marks = lua->getGlobalObject("BusinessLandmarks");
+
+	if (marks.isValidTable()) {
+		for (int i = 1; i <= marks.getTableSize(); ++i) {
+			LuaObject entry = marks.getObjectAt(i);
+
+			if (entry.isValidTable()) {
+				Reference<BusinessLandmark*> mark = new BusinessLandmark();
+				mark->key = entry.getStringField("key");
+				mark->name = entry.getStringField("name");
+				mark->zone = entry.getStringField("zone");
+				mark->cell = entry.getLongField("cell");
+				mark->minTier = entry.getIntField("minTier", 3);
+				mark->buyIn = entry.getLongField("buyIn");
+				mark->upkeep = entry.getLongField("upkeep");
+				mark->traffic = entry.getFloatField("traffic", 0);
+				mark->hub = entry.getFloatField("hub", 0);
+				readStringList(entry, "types", mark->types);
+
+				if (!mark->key.isEmpty())
+					landmarks.add(mark);
+			}
+
+			entry.pop();
+		}
+	}
+
+	marks.pop();
+
+	info(true) << "Business features: " << linkDefs.size() << " link pairs, " << staffRoles.size() << " staff roles, " << landmarks.size()
+		<< " landmarks, " << maxPartners << " partners, guild ownership " << (guildOwnership ? "on" : "off") << ", city tax " << (int)(cityTaxShare * 100 + 0.5f) << " %.";
+}
+
+int BusinessManager::getLinkSlots(int tier) const {
+	if (linkSlots.size() == 0)
+		return 2;
+
+	return linkSlots.get(Math::max(0, Math::min(tier, linkSlots.size()) - 1));
+}
+
+int BusinessManager::getStaffSlots(int tier) const {
+	if (staffSlots.size() == 0)
+		return tier + 1;
+
+	return staffSlots.get(Math::max(0, Math::min(tier, staffSlots.size()) - 1));
+}
+
+bool BusinessManager::canManage(CreatureObject* creature, BusinessDataComponent* data) {
+	if (creature == nullptr || data == nullptr)
+		return false;
+
+	uint64 id = creature->getObjectID();
+
+	if (id == data->getOwnerID() || data->isPartner(id))
+		return true;
+
+	if (data->getGuildID() == 0)
+		return false;
+
+	ManagedReference<GuildObject*> guild = creature->getGuildObject().get();
+
+	return guild != nullptr && guild->getObjectID() == data->getGuildID() &&
+		(guild->getGuildLeaderID() == id || guild->hasAcceptPermission(id) || guild->hasKickPermission(id));
+}
+
+bool BusinessManager::canView(CreatureObject* creature, BusinessDataComponent* data) {
+	if (canManage(creature, data))
+		return true;
+
+	if (creature == nullptr || data == nullptr || data->getGuildID() == 0)
+		return false;
+
+	ManagedReference<GuildObject*> guild = creature->getGuildObject().get();
+
+	return guild != nullptr && guild->getObjectID() == data->getGuildID();
+}
+
+// ---- snapshots
+
+void BusinessManager::snapshot(SceneObject* terminal, BusinessDataComponent* data) {
+	if (terminal == nullptr || data == nullptr || !data->isFounded())
+		return;
+
+	Reference<BusinessSnapshot*> snap = new BusinessSnapshot();
+	snap->name = data->getBusinessName();
+	snap->typeKey = data->getTypeKey();
+	snap->tier = data->getTier();
+	snap->ownerID = data->getOwnerID();
+	snap->guildID = data->getGuildID();
+	snap->partners = data->getPartners();
+	snap->depotID = data->getDepotID();
+	snap->landmark = data->getLandmarkKey();
+	snap->links = data->getLinkedBusinesses();
+
+	ManagedReference<SceneObject*> root = terminal->getRootParent();
+	BuildingObject* building = root != nullptr && root->isBuildingObject() ? cast<BuildingObject*>(root.get()) : nullptr;
+
+	snap->open = building != nullptr && isInHq(terminal, data) && building->getOwnerObjectID() == data->getOwnerID() && data->getUpkeepDebt() == 0;
+
+	ManagedReference<CityRegion*> city = building != nullptr ? building->getCityRegion().get() : nullptr;
+	snap->cityID = city != nullptr && !city->isClientRegion() ? city->getObjectID() : 0;
+
+	Locker guard(&snapshotMutex);
+	snapshots.put(terminal->getObjectID(), snap);
+}
+
+Reference<BusinessSnapshot*> BusinessManager::getSnapshot(uint64 terminalID) {
+	Locker guard(&snapshotMutex);
+
+	if (!snapshots.contains(terminalID))
+		return nullptr;
+
+	return snapshots.get(terminalID);
+}
+
+bool BusinessManager::related(BusinessSnapshot* a, BusinessSnapshot* b) {
+	if (a == nullptr || b == nullptr)
+		return false;
+
+	if (a->ownerID == b->ownerID)
+		return true;
+
+	if (a->guildID != 0 && a->guildID == b->guildID)
+		return true;
+
+	if (b->partners.contains(a->ownerID) || a->partners.contains(b->ownerID))
+		return true;
+
+	for (int i = 0; i < a->partners.size(); ++i) {
+		if (b->partners.contains(a->partners.get(i)))
+			return true;
+	}
+
+	return false;
+}
+
+BusinessLinkDef* BusinessManager::findLinkDef(const String& typeA, const String& typeB) {
+	loadTypes();
+
+	for (int i = 0; i < linkDefs.size(); ++i) {
+		BusinessLinkDef* def = linkDefs.get(i);
+
+		if ((def->a == typeA && def->b == typeB) || (def->a == typeB && def->b == typeA))
+			return def;
+	}
+
+	return nullptr;
+}
+
+BusinessLandmark* BusinessManager::getLandmark(const String& key) {
+	if (key.isEmpty())
+		return nullptr;
+
+	loadTypes();
+
+	for (int i = 0; i < landmarks.size(); ++i) {
+		if (landmarks.get(i)->key == key)
+			return landmarks.get(i);
+	}
+
+	return nullptr;
+}
+
+// ---- bonuses
+
+float BusinessManager::getBonus(SceneObject* terminal, BusinessType* type, BusinessDataComponent* data, String* detail) {
+	if (terminal == nullptr || type == nullptr || data == nullptr)
+		return 0;
+
+	Reference<BusinessSnapshot*> self = getSnapshot(terminal->getObjectID());
+	BusinessLandmark* myMark = getLandmark(data->getLandmarkKey());
+	float links = 0, staff = 0, traffic = 0;
+
+	for (int i = 0; i < data->getLinkedBusinesses().size(); ++i) {
+		uint64 otherID = data->getLinkedBusinesses().get(i);
+		Reference<BusinessSnapshot*> other = getSnapshot(otherID);
+
+		if (other == nullptr || !other->open || !related(self, other))
+			continue;
+
+		BusinessLinkDef* def = findLinkDef(data->getTypeKey(), other->typeKey);
+
+		if (def == nullptr)
+			continue;
+
+		// The buying side of a supply link only gets its bonus while its last delivery came in full.
+		bool buyer = def->unitsPerHour > 0 && def->b == data->getTypeKey();
+
+		if (buyer && !data->isSupplied(otherID))
+			continue;
+
+		BusinessLandmark* otherMark = getLandmark(other->landmark);
+		float hub = 1.f + (myMark != nullptr ? myMark->hub : 0.f) + (otherMark != nullptr ? otherMark->hub : 0.f);
+		int level = Math::min(data->getTier(), other->tier);
+
+		links += def->bonus * level * hub;
+	}
+
+	links = Math::min(links, maxLinkBonus);
+
+	for (int i = 0; i < staffRoles.size(); ++i) {
+		BusinessStaffRole* role = staffRoles.get(i);
+		staff += role->bonus * data->getStaffCount(role->key);
+	}
+
+	staff = Math::min(staff, maxStaffBonus);
+
+	if (myMark != nullptr && getLandmarkHolder(myMark->key) == terminal->getObjectID())
+		traffic = myMark->traffic;
+
+	if (detail != nullptr) {
+		StringBuffer buf;
+		buf << "links +" << (int)(links * 100 + 0.5f) << " %, staff +" << (int)(staff * 100 + 0.5f) << " %, landmark +" << (int)(traffic * 100 + 0.5f) << " %";
+		*detail = buf.toString();
+	}
+
+	return links + staff + traffic;
+}
+
+uint64 BusinessManager::getExtraUpkeep(BusinessType* type, BusinessDataComponent* data) {
+	if (data == nullptr)
+		return 0;
+
+	uint64 extra = 0;
+
+	for (int i = 0; i < staffRoles.size(); ++i) {
+		BusinessStaffRole* role = staffRoles.get(i);
+		extra += role->wage * (uint64)data->getStaffCount(role->key);
+	}
+
+	BusinessLandmark* mark = getLandmark(data->getLandmarkKey());
+
+	if (mark != nullptr)
+		extra += mark->upkeep;
+
+	return extra;
+}
+
+// ---- links
+
+void BusinessManager::promptLinkBusiness(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+	BusinessType* type = data != nullptr ? getType(data->getTypeKey()) : nullptr;
+
+	if (data == nullptr || type == nullptr)
+		return;
+
+	int slots = getLinkSlots(data->getTier());
+
+	if (data->getLinkedBusinesses().size() >= slots) {
+		creature->sendSystemMessage("At tier " + tierName(data->getTier()) + " this business has " + String::valueOf(slots) + " link slots, all in use.");
+		return;
+	}
+
+	snapshot(terminal, data);
+	Reference<BusinessSnapshot*> self = getSnapshot(terminal->getObjectID());
+
+	VectorMap<uint64, Reference<BusinessSnapshot*> > all;
+
+	{
+		Locker guard(&snapshotMutex);
+		all = snapshots;
+	}
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(creature->getZoneServer(), SUI_PICK_LINK));
+	box->setPromptTitle("Link a business");
+	box->setPromptText("Businesses with the same owner, a shared partner or the same guild can link. Both get the link's bonus "
+		"(times the link level: the lower of the two tiers) while both are open. On a supply link the buyer pays the "
+		"supplier for resources from the supplier's Resource Depot every pass, and its bonus needs the last delivery in full. "
+		"A business shows here after its first operations pass since the server started.");
+	box->setOkButton(true, "@ok");
+	box->setCancelButton(true, "@cancel");
+
+	int count = 0;
+
+	for (int i = 0; i < all.size(); ++i) {
+		uint64 otherID = all.elementAt(i).getKey();
+		BusinessSnapshot* other = all.elementAt(i).getValue();
+
+		if (otherID == terminal->getObjectID() || data->isLinkedTo(otherID) || !related(self, other))
+			continue;
+
+		BusinessLinkDef* def = findLinkDef(data->getTypeKey(), other->typeKey);
+
+		if (def == nullptr || other->links.size() >= getLinkSlots(other->tier))
+			continue;
+
+		BusinessType* otherType = getType(other->typeKey);
+		StringBuffer row;
+		row << other->name << " (" << (otherType != nullptr ? otherType->name : other->typeKey) << ", tier " << tierName(other->tier) << "): "
+			<< def->label << ", +" << (int)(def->bonus * 100 + 0.5f) << " % a level";
+
+		if (def->unitsPerHour > 0) {
+			BusinessType* buyer = getType(def->b);
+			row << "; " << (buyer != nullptr ? buyer->name : def->b) << " buys " << (int)def->unitsPerHour << " units an hour a level at "
+				<< (int)def->pricePerUnit << " cr";
+		}
+
+		box->addMenuItem(row.toString(), otherID);
+		++count;
+	}
+
+	if (count == 0) {
+		creature->sendSystemMessage("None of your businesses can link with this one (it needs a matching type with a free link slot).");
+		return;
+	}
+
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::linkBusiness(CreatureObject* creature, SceneObject* terminal, uint64 otherID) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr || otherID == 0 || otherID == terminal->getObjectID() || data->isLinkedTo(otherID))
+		return;
+
+	snapshot(terminal, data);
+	Reference<BusinessSnapshot*> self = getSnapshot(terminal->getObjectID());
+	Reference<BusinessSnapshot*> other = getSnapshot(otherID);
+
+	if (other == nullptr || !related(self, other) || findLinkDef(data->getTypeKey(), other->typeKey) == nullptr) {
+		creature->sendSystemMessage("Those two businesses can't link.");
+		return;
+	}
+
+	if (data->getLinkedBusinesses().size() >= getLinkSlots(data->getTier()) || other->links.size() >= getLinkSlots(other->tier)) {
+		creature->sendSystemMessage("One of the two has no free link slot.");
+		return;
+	}
+
+	settle(terminal, data);
+	data->addLinkedBusiness(otherID);
+	data->addLogEntry("Linked with " + other->name);
+	snapshot(terminal, data);
+
+	creature->sendSystemMessage(data->getBusinessName() + " is now linked with " + other->name + ".");
+
+	// The other side in its own task: one terminal lock at a time.
+	uint64 selfID = terminal->getObjectID();
+	String selfName = data->getBusinessName();
+
+	Core::getTaskManager()->executeTask([selfID, otherID, selfName] () {
+		BusinessManager* manager = BusinessManager::instance();
+		ZoneServer* zoneServer = ServerCore::getZoneServer();
+		ManagedReference<SceneObject*> otherTerminal = zoneServer != nullptr ? zoneServer->getObject(otherID) : nullptr;
+
+		if (otherTerminal == nullptr)
+			return;
+
+		Locker locker(otherTerminal);
+		BusinessDataComponent* otherData = getBusinessData(otherTerminal);
+
+		if (otherData == nullptr)
+			return;
+
+		manager->settle(otherTerminal, otherData);
+		otherData->addLinkedBusiness(selfID);
+		otherData->addLogEntry("Linked with " + selfName);
+		manager->snapshot(otherTerminal, otherData);
+	}, "BusinessLinkOther");
+}
+
+void BusinessManager::sendLinks(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr)
+		return;
+
+	snapshot(terminal, data);
+	Reference<BusinessSnapshot*> self = getSnapshot(terminal->getObjectID());
+	BusinessLandmark* myMark = getLandmark(data->getLandmarkKey());
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(creature->getZoneServer(), SUI_LINKS));
+	box->setPromptTitle("Business links");
+	box->setPromptText(String::valueOf(data->getLinkedBusinesses().size()) + " of " + String::valueOf(getLinkSlots(data->getTier())) +
+		" link slots used. Pick a link to remove it.");
+	box->setOkButton(true, "Unlink");
+	box->setCancelButton(true, "@cancel");
+
+	for (int i = 0; i < data->getLinkedBusinesses().size(); ++i) {
+		uint64 otherID = data->getLinkedBusinesses().get(i);
+		Reference<BusinessSnapshot*> other = getSnapshot(otherID);
+		StringBuffer row;
+
+		if (other == nullptr) {
+			row << "Business " << otherID << ": not seen since the server started (checked at the next pass)";
+		} else {
+			BusinessLinkDef* def = findLinkDef(data->getTypeKey(), other->typeKey);
+			BusinessType* otherType = getType(other->typeKey);
+			int level = Math::min(data->getTier(), other->tier);
+			bool buyer = def != nullptr && def->unitsPerHour > 0 && def->b == data->getTypeKey();
+			BusinessLandmark* otherMark = getLandmark(other->landmark);
+			float hub = 1.f + (myMark != nullptr ? myMark->hub : 0.f) + (otherMark != nullptr ? otherMark->hub : 0.f);
+
+			row << other->name << " (" << (otherType != nullptr ? otherType->name : other->typeKey) << "): " << (def != nullptr ? def->label : String("?"))
+				<< ", level " << level << ", +" << (int)((def != nullptr ? def->bonus : 0) * level * hub * 100 + 0.5f) << " %";
+
+			if (!other->open)
+				row << " (paused: it is closed or behind on upkeep)";
+			else if (!related(self, other))
+				row << " (paused: no longer the same owner, partner or guild)";
+			else if (buyer && !data->isSupplied(otherID))
+				row << " (paused: waiting for a full supply delivery)";
+			else if (def != nullptr && def->unitsPerHour > 0)
+				row << (buyer ? " (buying its supply)" : " (selling supply)");
+		}
+
+		box->addMenuItem(row.toString(), otherID);
+	}
+
+	if (data->getLinkedBusinesses().size() == 0) {
+		creature->sendSystemMessage(data->getBusinessName() + " has no links. Use Business -> Link a business.");
+		return;
+	}
+
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::unlinkBusiness(CreatureObject* creature, SceneObject* terminal, uint64 otherID) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr || !data->isLinkedTo(otherID))
+		return;
+
+	settle(terminal, data);
+
+	Reference<BusinessSnapshot*> other = getSnapshot(otherID);
+	String otherName = other != nullptr ? other->name : String::valueOf(otherID);
+
+	data->removeLinkedBusiness(otherID);
+	data->addLogEntry("Unlinked from " + otherName);
+	snapshot(terminal, data);
+
+	if (creature != nullptr)
+		creature->sendSystemMessage(data->getBusinessName() + " is no longer linked with " + otherName + ".");
+
+	uint64 selfID = terminal->getObjectID();
+	String selfName = data->getBusinessName();
+
+	Core::getTaskManager()->executeTask([selfID, otherID, selfName] () {
+		ZoneServer* zoneServer = ServerCore::getZoneServer();
+		ManagedReference<SceneObject*> otherTerminal = zoneServer != nullptr ? zoneServer->getObject(otherID) : nullptr;
+
+		if (otherTerminal == nullptr)
+			return;
+
+		Locker locker(otherTerminal);
+		BusinessDataComponent* otherData = getBusinessData(otherTerminal);
+
+		if (otherData == nullptr || !otherData->isLinkedTo(selfID))
+			return;
+
+		BusinessManager::instance()->settle(otherTerminal, otherData);
+		otherData->removeLinkedBusiness(selfID);
+		otherData->addLogEntry("Unlinked from " + selfName);
+		BusinessManager::instance()->snapshot(otherTerminal, otherData);
+	}, "BusinessUnlinkOther");
+}
+
+// ---- supply chains
+
+void BusinessManager::runSupply(SceneObject* terminal, BusinessPassResult& result) {
+	if (!result.ran || !result.open || result.incomeSeconds == 0)
+		return;
+
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	Vector<uint64> suppliers, depots, wantUnits, reserved;
+	Vector<Reference<BusinessLinkDef*> > defs;
+	String buyerName;
+	uint64 selfID = terminal->getObjectID();
+
+	{
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		if (data == nullptr || data->getUpkeepDebt() > 0)
+			return;
+
+		buyerName = data->getBusinessName();
+		Reference<BusinessSnapshot*> self = getSnapshot(selfID);
+
+		for (int i = 0; i < data->getLinkedBusinesses().size(); ++i) {
+			uint64 otherID = data->getLinkedBusinesses().get(i);
+			Reference<BusinessSnapshot*> other = getSnapshot(otherID);
+			BusinessLinkDef* def = other != nullptr ? findLinkDef(data->getTypeKey(), other->typeKey) : nullptr;
+
+			if (def == nullptr || def->unitsPerHour <= 0 || def->b != data->getTypeKey())
+				continue;
+
+			if (!other->open || !related(self, other) || other->depotID == 0) {
+				data->setSupplied(otherID, false);
+				continue;
+			}
+
+			int level = Math::min(data->getTier(), other->tier);
+			uint64 units = (uint64)(def->unitsPerHour * level * (double)result.incomeSeconds / 3600.0 + 0.5);
+
+			if (units == 0)
+				continue;
+
+			uint64 cost = (uint64)(units * def->pricePerUnit + 0.5f);
+
+			if (cost > data->getTreasury()) {
+				data->setSupplied(otherID, false);
+				result.note = result.note.isEmpty() ? "can't pay for supply from " + other->name : result.note + "; can't pay for supply from " + other->name;
+				continue;
+			}
+
+			// Reserve the payment now; whatever the depot can't deliver comes back.
+			data->payOut(cost);
+
+			suppliers.add(otherID);
+			depots.add(other->depotID);
+			wantUnits.add(units);
+			reserved.add(cost);
+			defs.add(def);
+		}
+	}
+
+	for (int i = 0; i < suppliers.size(); ++i) {
+		uint64 supplierID = suppliers.get(i);
+		BusinessLinkDef* def = defs.get(i);
+		uint64 want = wantUnits.get(i);
+		uint64 taken = 0;
+		ManagedReference<SceneObject*> depotObj = zoneServer->getObject(depots.get(i));
+		StructureObject* depot = depotObj != nullptr && ResourceDepot::isDepot(depotObj) ? cast<StructureObject*>(depotObj.get()) : nullptr;
+
+		if (depot != nullptr) {
+			Locker locker(depot);
+			ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
+
+			if (depotData != nullptr && depotData->getBusinessID() == supplierID) {
+				// Largest matching stacks first, so a delivery comes from as few spawns as possible.
+				for (int pass = 0; pass < 16 && taken < want; ++pass) {
+					int best = -1;
+					uint64 bestUnits = 0;
+
+					for (int l = 0; l < depotData->getLineCount(); ++l) {
+						uint64 units = depotData->getLineUnits(l);
+
+						if (units <= bestUnits)
+							continue;
+
+						bool matches = def->supply.size() == 0;
+
+						if (!matches) {
+							ManagedReference<SceneObject*> obj = zoneServer->getObject(depotData->getLineSpawnID(l));
+							ResourceSpawn* spawn = obj != nullptr && obj->isResourceSpawn() ? cast<ResourceSpawn*>(obj.get()) : nullptr;
+
+							for (int c = 0; spawn != nullptr && c < def->supply.size() && !matches; ++c)
+								matches = spawn->isType(def->supply.get(c));
+						}
+
+						if (matches) {
+							best = l;
+							bestUnits = units;
+						}
+					}
+
+					if (best < 0)
+						break;
+
+					uint64 spawnID = depotData->getLineSpawnID(best);
+					uint64 got = depotData->removeUnits(spawnID, want - taken);
+
+					if (got > 0) {
+						ManagedReference<SceneObject*> obj = zoneServer->getObject(spawnID);
+						depotData->addLogEntry("-" + ResourceDepot::formatUnits(got) + " " + (obj != nullptr ? obj->getDisplayedName() : String("resource")) + " sold to " + buyerName);
+					}
+
+					taken += got;
+				}
+			}
+		}
+
+		uint64 paid = (uint64)(taken * def->pricePerUnit + 0.5f);
+
+		if (paid > reserved.get(i))
+			paid = reserved.get(i);
+
+		uint64 refund = reserved.get(i) - paid;
+		String supplierName;
+
+		ManagedReference<SceneObject*> supplierTerminal = zoneServer->getObject(supplierID);
+
+		if (supplierTerminal != nullptr && paid > 0) {
+			Locker locker(supplierTerminal);
+			BusinessDataComponent* sdata = getBusinessData(supplierTerminal);
+
+			if (sdata != nullptr) {
+				supplierName = sdata->getBusinessName();
+				sdata->receivePayment(paid);
+				addProgress(sdata, "units_supplied", taken);
+				addProgress(sdata, "supply_sold", paid);
+				writeLedger("business_supply_sale", supplierTerminal, sdata, 0, 0, String::valueOf(taken) + " units to " + buyerName, paid);
+			} else {
+				refund += paid;
+				paid = 0;
+			}
+		} else {
+			refund += paid;
+			paid = 0;
+		}
+
+		{
+			Locker locker(terminal);
+			BusinessDataComponent* data = getBusinessData(terminal);
+
+			if (data == nullptr)
+				continue;
+
+			if (refund > 0)
+				data->receivePayment(refund);
+
+			bool full = taken >= want && paid > 0;
+			data->setSupplied(supplierID, full);
+			addProgress(data, "supply_bought", taken);
+
+			if (paid > 0)
+				writeLedger("business_supply_buy", terminal, data, 0, 0, String::valueOf(taken) + " units from " + supplierName, paid);
+
+			if (!full)
+				data->addLogEntry("Supply short: " + ResourceDepot::formatUnits(taken) + " of " + ResourceDepot::formatUnits(want) + " units from " +
+					(supplierName.isEmpty() ? String("a linked supplier") : supplierName) + "; that link's bonus pauses until a full delivery");
+
+			snapshot(terminal, data);
+		}
+
+		result.supplyWanted += want;
+		result.supplyBought += taken;
+	}
+}
+
+// ---- city tax
+
+void BusinessManager::payCityTax(SceneObject* terminal, BusinessPassResult& result) {
+	if (result.cityTax == 0)
+		return;
+
+	ManagedReference<CityRegion*> city;
+
+	{
+		Locker locker(terminal);
+		ManagedReference<SceneObject*> root = terminal->getRootParent();
+		city = root != nullptr ? root->getCityRegion().get() : nullptr;
+	}
+
+	if (city != nullptr && city->getObjectID() == result.cityID && !city->isClientRegion()) {
+		Locker clocker(city);
+		city->addToCityTreasury(result.cityTax);
+	} else {
+		city = nullptr;
+	}
+
+	Locker locker(terminal);
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr)
+		return;
+
+	if (city == nullptr) {
+		// The city went away during the pass: the tax stays with the business.
+		data->receivePayment(result.cityTax);
+		result.cityTax = 0;
+		return;
+	}
+
+	addProgress(data, "city_tax_paid", result.cityTax);
+	writeLedger("business_city_tax", terminal, data, 0, 0, "to city " + String::valueOf(result.cityID), result.cityTax);
+}
+
+int BusinessManager::getCityResidents(uint64 cityID) {
+	Locker guard(&snapshotMutex);
+
+	// Before the first pass since the server started nothing is known yet: -1 tells the city to wait.
+	if (!snapshotsReady)
+		return -1;
+
+	int residents = 0;
+
+	for (int i = 0; i < snapshots.size(); ++i) {
+		BusinessSnapshot* snap = snapshots.elementAt(i).getValue();
+
+		if (snap->cityID != cityID || !snap->open || snap->tier < 1)
+			continue;
+
+		residents += cityResidents.size() == 0 ? 1 : cityResidents.get(Math::min(snap->tier, cityResidents.size()) - 1);
+	}
+
+	return residents;
+}
+
+// ---- staff
+
+void BusinessManager::sendStaff(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr)
+		return;
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(creature->getZoneServer(), SUI_STAFF));
+	box->setPromptTitle("Staff");
+	box->setPromptText("Workers stand in the HQ while it is open and bring in more customers (or production). Their wages are added "
+		"to the weekly upkeep. " + String::valueOf(data->getTotalStaff()) + " of " + String::valueOf(getStaffSlots(data->getTier())) +
+		" places filled at tier " + tierName(data->getTier()) + ". Pick a role to hire one more.");
+	box->setOkButton(true, "@ok");
+	box->setCancelButton(true, "@cancel");
+
+	int count = 0;
+
+	for (int i = 0; i < staffRoles.size(); ++i) {
+		BusinessStaffRole* role = staffRoles.get(i);
+
+		if (!role->types.contains(data->getTypeKey()))
+			continue;
+
+		StringBuffer row;
+		row << "Hire a " << role->name << " (" << data->getStaffCount(role->key) << " hired; " << ResourceDepot::formatUnits(role->wage)
+			<< " credits a week each; +" << (int)(role->bonus * 100 + 0.5f) << " % each)";
+		box->addMenuItem(row.toString(), i + 1);
+		++count;
+	}
+
+	if (data->getTotalStaff() > 0)
+		box->addMenuItem("Dismiss all staff", 10000);
+
+	if (count == 0 && data->getTotalStaff() == 0) {
+		creature->sendSystemMessage("No staff roles fit this kind of business yet.");
+		return;
+	}
+
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::hireStaff(CreatureObject* creature, SceneObject* terminal, int roleIndex) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr || roleIndex < 0 || roleIndex >= staffRoles.size())
+		return;
+
+	BusinessStaffRole* role = staffRoles.get(roleIndex);
+
+	if (!role->types.contains(data->getTypeKey())) {
+		creature->sendSystemMessage("This business can't hire a " + role->name + ".");
+		return;
+	}
+
+	if (data->getTotalStaff() >= getStaffSlots(data->getTier())) {
+		creature->sendSystemMessage("All " + String::valueOf(getStaffSlots(data->getTier())) + " staff places are filled at tier " + tierName(data->getTier()) + ". Raise the tier for more.");
+		return;
+	}
+
+	// Bill the time so far at the old upkeep before the wage starts.
+	settle(terminal, data);
+
+	data->setStaffCount(role->key, data->getStaffCount(role->key) + 1);
+	data->addLogEntry("Hired a " + role->name);
+	creature->sendSystemMessage("You hired a " + role->name + " for " + data->getBusinessName() + ". Wages: " + ResourceDepot::formatUnits(role->wage) +
+		" credits a week from the treasury.");
+
+	ManagedReference<SceneObject*> strong = terminal;
+
+	Core::getTaskManager()->executeTask([strong] () {
+		BusinessManager::instance()->refreshStaff(strong);
+	}, "BusinessStaffHire");
+}
+
+void BusinessManager::dismissStaff(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr)
+		return;
+
+	settle(terminal, data);
+
+	int n = data->getTotalStaff();
+	data->clearStaff();
+	data->addLogEntry("Dismissed all staff (" + String::valueOf(n) + ")");
+	creature->sendSystemMessage("You dismissed " + String::valueOf(n) + " workers.");
+
+	ManagedReference<SceneObject*> strong = terminal;
+
+	Core::getTaskManager()->executeTask([strong] () {
+		BusinessManager::instance()->refreshStaff(strong);
+	}, "BusinessStaffDismiss");
+}
+
+void BusinessManager::despawnStaff(uint64 terminalID) {
+	Reference<BusinessStaffBodies*> bodies;
+
+	{
+		Locker guard(&staffMutex);
+
+		if (!staffBodies.contains(terminalID))
+			return;
+
+		bodies = staffBodies.get(terminalID);
+		staffBodies.remove(staffBodies.find(terminalID));
+	}
+
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+	for (int i = 0; zoneServer != nullptr && i < bodies->bodies.size(); ++i) {
+		ManagedReference<SceneObject*> body = zoneServer->getObject(bodies->bodies.get(i));
+
+		if (body != nullptr) {
+			Locker locker(body);
+			body->destroyObjectFromWorld(true);
+		}
+	}
+}
+
+void BusinessManager::refreshStaff(SceneObject* terminal) {
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+
+	if (terminal == nullptr || zoneServer == nullptr || zoneServer->isServerShuttingDown())
+		return;
+
+	uint64 terminalID = terminal->getObjectID();
+	Vector<String> want;
+	uint64 cellID = 0;
+	float px = 0, pz = 0, py = 0;
+	ManagedReference<Zone*> zone;
+	String businessName;
+
+	{
+		Locker locker(terminal);
+		BusinessDataComponent* data = getBusinessData(terminal);
+
+		if (data != nullptr && data->isFounded()) {
+			ManagedReference<SceneObject*> root = terminal->getRootParent();
+			BuildingObject* building = root != nullptr && root->isBuildingObject() ? cast<BuildingObject*>(root.get()) : nullptr;
+			bool open = building != nullptr && isInHq(terminal, data) && building->getOwnerObjectID() == data->getOwnerID() && data->getUpkeepDebt() == 0;
+
+			if (open) {
+				for (int i = 0; i < staffRoles.size(); ++i) {
+					BusinessStaffRole* role = staffRoles.get(i);
+
+					for (int n = 0; n < data->getStaffCount(role->key); ++n)
+						want.add(role->key);
+				}
+
+				cellID = terminal->getParentID();
+				px = terminal->getPositionX();
+				pz = terminal->getPositionZ();
+				py = terminal->getPositionY();
+				zone = root->getZone();
+				businessName = data->getBusinessName();
+			}
+		}
+	}
+
+	if (want.size() == 0) {
+		despawnStaff(terminalID);
+		return;
+	}
+
+	if (zone == nullptr)
+		return;
+
+	Reference<BusinessStaffBodies*> bodies;
+
+	{
+		Locker guard(&staffMutex);
+
+		if (!staffBodies.contains(terminalID))
+			staffBodies.put(terminalID, new BusinessStaffBodies());
+
+		bodies = staffBodies.get(terminalID);
+	}
+
+	// Keep the workers still standing in the HQ cell that are still wanted; send the rest home.
+	Vector<String> need = want;
+	Vector<uint64> keptBodies;
+	Vector<String> keptRoles;
+
+	for (int i = 0; i < bodies->bodies.size(); ++i) {
+		ManagedReference<SceneObject*> body = zoneServer->getObject(bodies->bodies.get(i));
+		String role = bodies->roles.get(i);
+		int wanted = need.find(role);
+
+		if (body != nullptr && body->getZone() != nullptr && body->getParentID() == cellID && wanted >= 0) {
+			need.remove(wanted);
+			keptBodies.add(body->getObjectID());
+			keptRoles.add(role);
+			continue;
+		}
+
+		if (body != nullptr) {
+			Locker locker(body);
+			body->destroyObjectFromWorld(true);
+		}
+	}
+
+	CreatureManager* creatureManager = zone->getCreatureManager();
+
+	for (int i = 0; creatureManager != nullptr && i < need.size(); ++i) {
+		BusinessStaffRole* role = nullptr;
+
+		for (int r = 0; r < staffRoles.size() && role == nullptr; ++r) {
+			if (staffRoles.get(r)->key == need.get(i))
+				role = staffRoles.get(r);
+		}
+
+		if (role == nullptr || role->mobile.isEmpty())
+			continue;
+
+		// Around the terminal, one worker every 60 degrees, facing it.
+		int slot = keptBodies.size();
+		float angle = slot * 1.0472f;
+		float x = px + 1.8f * cosf(angle);
+		float y = py + 1.8f * sinf(angle);
+		float heading = atan2f(px - x, py - y) * 57.29578f;
+
+		CreatureObject* npc = creatureManager->spawnCreature(role->mobile.hashCode(), 0, x, pz, y, cellID, false, heading);
+
+		if (npc == nullptr) {
+			error() << "staff: could not spawn " << role->mobile << " for business " << terminalID;
+			continue;
+		}
+
+		Locker locker(npc);
+		npc->setCustomObjectName(role->name + " (" + businessName + ")", true);
+		npc->setPvpStatusBitmask(0, true);
+		npc->setOptionBit(OptionBitmask::INVULNERABLE, true);
+
+		if (npc->isAiAgent()) {
+			AiAgent* agent = npc->asAiAgent();
+			agent->clearPatrolPoints();
+			agent->setCreatureBitmask(0);
+			agent->setAITemplate();
+		}
+
+		if (!role->mood.isEmpty())
+			npc->setMoodString(role->mood, true);
+
+		info() << "staff: " << role->name << " " << npc->getObjectID() << " for business " << terminalID << " in cell " << cellID;
+
+		keptBodies.add(npc->getObjectID());
+		keptRoles.add(role->key);
+	}
+
+	Locker guard(&staffMutex);
+	bodies->bodies = keptBodies;
+	bodies->roles = keptRoles;
+}
+
+int BusinessManager::countStaffPresent(uint64 terminalID) {
+	ZoneServer* zoneServer = ServerCore::getZoneServer();
+	Vector<uint64> ids;
+
+	{
+		Locker guard(&staffMutex);
+
+		if (!staffBodies.contains(terminalID))
+			return 0;
+
+		ids = staffBodies.get(terminalID)->bodies;
+	}
+
+	int present = 0;
+
+	for (int i = 0; zoneServer != nullptr && i < ids.size(); ++i) {
+		ManagedReference<SceneObject*> body = zoneServer->getObject(ids.get(i));
+
+		if (body != nullptr && body->getZone() != nullptr)
+			++present;
+	}
+
+	return present;
+}
+
+// ---- partners and guild ownership
+
+void BusinessManager::sendPartners(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+	ZoneServer* zoneServer = creature->getZoneServer();
+
+	if (data == nullptr || zoneServer == nullptr)
+		return;
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(zoneServer, SUI_PARTNERS));
+	box->setPromptTitle("Partners");
+	box->setPromptText("Partners run the business with you: deposits, tier, upgrades, staff, links, depot and factories. Only you "
+		"withdraw, rename, close it and choose partners. " + String::valueOf(data->getPartners().size()) + " of " + String::valueOf(maxPartners) +
+		" partners. Pick a partner to remove them.");
+	box->setOkButton(true, "@ok");
+	box->setCancelButton(true, "@cancel");
+
+	if (data->getPartners().size() < maxPartners)
+		box->addMenuItem("Add a partner", 1);
+
+	for (int i = 0; i < data->getPartners().size(); ++i) {
+		uint64 id = data->getPartners().get(i);
+		ManagedReference<SceneObject*> obj = zoneServer->getObject(id);
+		String name = obj != nullptr && obj->isPlayerCreature() ? obj->asCreatureObject()->getFirstName() : String::valueOf(id);
+		box->addMenuItem("Remove " + name, id);
+	}
+
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::promptAddPartner(CreatureObject* creature, SceneObject* terminal) {
+	ManagedReference<SuiInputBox*> box = new SuiInputBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(creature->getZoneServer(), SUI_ADD_PARTNER));
+	box->setPromptTitle("Add a partner");
+	box->setPromptText("First name of the character to make a partner:");
+	box->setMaxInputSize(40);
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::addPartner(CreatureObject* creature, SceneObject* terminal, const String& name) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+	ZoneServer* zoneServer = creature->getZoneServer();
+
+	if (data == nullptr || zoneServer == nullptr)
+		return;
+
+	if (data->getPartners().size() >= maxPartners) {
+		creature->sendSystemMessage("A business can have " + String::valueOf(maxPartners) + " partners.");
+		return;
+	}
+
+	ManagedReference<CreatureObject*> partner = zoneServer->getPlayerManager()->getPlayer(name.trim().toLowerCase());
+
+	if (partner == nullptr) {
+		creature->sendSystemMessage("No character named " + name.trim() + ".");
+		return;
+	}
+
+	if (partner->getObjectID() == data->getOwnerID() || data->isPartner(partner->getObjectID())) {
+		creature->sendSystemMessage(partner->getFirstName() + " already runs this business.");
+		return;
+	}
+
+	settle(terminal, data);
+	data->addPartner(partner->getObjectID());
+	data->addLogEntry(partner->getFirstName() + " became a partner");
+	snapshot(terminal, data);
+
+	creature->sendSystemMessage(partner->getFirstName() + " is now a partner in " + data->getBusinessName() + ".");
+
+	if (partner->isOnline())
+		partner->sendSystemMessage(creature->getFirstName() + " made you a partner in " + data->getBusinessName() + ".");
+}
+
+void BusinessManager::removePartner(CreatureObject* creature, SceneObject* terminal, uint64 partnerID) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr || !data->isPartner(partnerID))
+		return;
+
+	settle(terminal, data);
+	data->removePartner(partnerID);
+
+	ManagedReference<SceneObject*> obj = creature->getZoneServer()->getObject(partnerID);
+	String name = obj != nullptr && obj->isPlayerCreature() ? obj->asCreatureObject()->getFirstName() : String::valueOf(partnerID);
+
+	data->addLogEntry(name + " is no longer a partner");
+	snapshot(terminal, data);
+	creature->sendSystemMessage(name + " is no longer a partner in " + data->getBusinessName() + ".");
+}
+
+void BusinessManager::toggleGuild(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr)
+		return;
+
+	if (data->getGuildID() != 0) {
+		settle(terminal, data);
+		data->setGuildID(0);
+		data->addLogEntry("No longer guild-owned");
+		snapshot(terminal, data);
+		creature->sendSystemMessage(data->getBusinessName() + " is no longer guild-owned.");
+		return;
+	}
+
+	if (!guildOwnership) {
+		creature->sendSystemMessage("Guild-owned businesses are switched off on this server.");
+		return;
+	}
+
+	ManagedReference<GuildObject*> guild = creature->getGuildObject().get();
+
+	if (guild == nullptr) {
+		creature->sendSystemMessage("You aren't in a guild.");
+		return;
+	}
+
+	settle(terminal, data);
+	data->setGuildID(guild->getObjectID());
+	data->addLogEntry("Now owned with guild " + guild->getGuildName());
+	snapshot(terminal, data);
+	creature->sendSystemMessage(data->getBusinessName() + " is now guild-owned by " + guild->getGuildName() +
+		": its leader and officers can run it, and every member can see it and deposit.");
+}
+
+// ---- landmarks
+
+VectorMap<String, uint64> BusinessManager::loadLandmarks() {
+	VectorMap<String, uint64> holders;
+	String text = DirectorManager::instance()->getQuestStatus(LANDMARKS_KEY);
+	StringTokenizer tokenizer(text);
+	tokenizer.setDelimeter(",");
+
+	while (tokenizer.hasMoreTokens()) {
+		String token;
+		tokenizer.getStringToken(token);
+		int eq = token.indexOf("=");
+
+		if (eq > 0)
+			holders.put(token.subString(0, eq), UnsignedLong::valueOf(token.subString(eq + 1)));
+	}
+
+	return holders;
+}
+
+void BusinessManager::saveLandmarks(const VectorMap<String, uint64>& holders) {
+	StringBuffer text;
+
+	for (int i = 0; i < holders.size(); ++i) {
+		if (i > 0)
+			text << ",";
+
+		text << holders.elementAt(i).getKey() << "=" << holders.elementAt(i).getValue();
+	}
+
+	DirectorManager::instance()->setQuestStatus(LANDMARKS_KEY, text.toString());
+}
+
+uint64 BusinessManager::getLandmarkHolder(const String& key) {
+	Locker guard(&registryMutex);
+	VectorMap<String, uint64> holders = loadLandmarks();
+
+	return holders.contains(key) ? holders.get(key) : 0;
+}
+
+void BusinessManager::sendLandmarks(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+	ZoneServer* zoneServer = creature->getZoneServer();
+
+	if (data == nullptr || zoneServer == nullptr)
+		return;
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::BUSINESS_TERMINAL);
+	box->setCallback(new BusinessSuiCallback(zoneServer, SUI_LANDMARKS));
+	box->setPromptTitle("Landmarks");
+	box->setOkButton(true, "@ok");
+	box->setCancelButton(true, "@cancel");
+
+	BusinessLandmark* mine = getLandmark(data->getLandmarkKey());
+
+	if (mine != nullptr) {
+		box->setPromptText(data->getBusinessName() + " runs " + mine->name + ": +" + String::valueOf((int)(mine->traffic * 100 + 0.5f)) +
+			" % customers, links +" + String::valueOf((int)(mine->hub * 100 + 0.5f)) + " %, " + ResourceDepot::formatUnits(mine->upkeep) +
+			" credits a week more upkeep. Giving it up returns nothing of the buy-in.");
+		box->addMenuItem("Give up " + mine->name, 10000);
+		box->setUsingObject(terminal);
+		sendBox(creature, box);
+		return;
+	}
+
+	box->setPromptText("Famous places in NPC cities. One business on the server runs each; it needs a tier and a buy-in from the "
+		"treasury (gone for good), and brings more customers, stronger links and higher upkeep. The building stays as it is.");
+
+	VectorMap<String, uint64> holders;
+
+	{
+		Locker guard(&registryMutex);
+		holders = loadLandmarks();
+	}
+
+	int count = 0;
+
+	for (int i = 0; i < landmarks.size(); ++i) {
+		BusinessLandmark* mark = landmarks.get(i);
+
+		if (!mark->types.contains(data->getTypeKey()))
+			continue;
+
+		uint64 holder = holders.contains(mark->key) ? holders.get(mark->key) : 0;
+		Reference<BusinessSnapshot*> holderSnap = holder != 0 ? getSnapshot(holder) : nullptr;
+		StringBuffer row;
+		row << mark->name << " (" << mark->zone << "): tier " << tierName(mark->minTier) << "+, buy-in " << ResourceDepot::formatUnits(mark->buyIn)
+			<< ", +" << (int)(mark->traffic * 100 + 0.5f) << " % customers; "
+			<< (holder == 0 ? String("free") : "run by " + (holderSnap != nullptr ? holderSnap->name : String::valueOf(holder)));
+		box->addMenuItem(row.toString(), i + 1);
+		++count;
+	}
+
+	if (count == 0) {
+		creature->sendSystemMessage("No landmark takes this kind of business.");
+		return;
+	}
+
+	box->setUsingObject(terminal);
+	sendBox(creature, box);
+}
+
+void BusinessManager::buyLandmark(CreatureObject* creature, SceneObject* terminal, int landmarkIndex) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr || landmarkIndex < 0 || landmarkIndex >= landmarks.size())
+		return;
+
+	BusinessLandmark* mark = landmarks.get(landmarkIndex);
+
+	if (!data->getLandmarkKey().isEmpty()) {
+		creature->sendSystemMessage(data->getBusinessName() + " already runs a landmark.");
+		return;
+	}
+
+	if (!mark->types.contains(data->getTypeKey())) {
+		creature->sendSystemMessage(mark->name + " doesn't take this kind of business.");
+		return;
+	}
+
+	settle(terminal, data);
+
+	if (data->getTier() < mark->minTier) {
+		creature->sendSystemMessage(mark->name + " needs a business of tier " + tierName(mark->minTier) + " or higher.");
+		return;
+	}
+
+	if (data->getUpkeepDebt() > 0) {
+		creature->sendSystemMessage("Pay the overdue upkeep first (" + ResourceDepot::formatUnits(data->getUpkeepDebt()) + " credits).");
+		return;
+	}
+
+	Locker guard(&registryMutex);
+	VectorMap<String, uint64> holders = loadLandmarks();
+
+	if (holders.contains(mark->key) && holders.get(mark->key) != 0 && holders.get(mark->key) != terminal->getObjectID()) {
+		creature->sendSystemMessage("Another business already runs " + mark->name + ".");
+		return;
+	}
+
+	if (!data->spendCredits(mark->buyIn)) {
+		creature->sendSystemMessage("The treasury needs " + ResourceDepot::formatUnits(mark->buyIn) + " credits for the buy-in.");
+		return;
+	}
+
+	holders.put(mark->key, terminal->getObjectID());
+	saveLandmarks(holders);
+
+	TransactionLog trx(terminal, nullptr, TrxCode::PLAYERMISCACTION, (int)Math::min(mark->buyIn, (uint64)2000000000ULL), true);
+	trx.addState("business", "landmark");
+
+	data->setLandmarkKey(mark->key);
+	data->addLogEntry("Took over " + mark->name + " (" + ResourceDepot::formatUnits(mark->buyIn) + " credits)");
+	writeLedger("business_landmark", terminal, data, 0, mark->buyIn, "buy-in for " + mark->key);
+	snapshot(terminal, data);
+
+	creature->sendSystemMessage(data->getBusinessName() + " now runs " + mark->name + ".");
+}
+
+void BusinessManager::releaseLandmark(CreatureObject* creature, SceneObject* terminal) {
+	BusinessDataComponent* data = getBusinessData(terminal);
+
+	if (data == nullptr || data->getLandmarkKey().isEmpty())
+		return;
+
+	settle(terminal, data);
+
+	String key = data->getLandmarkKey();
+	BusinessLandmark* mark = getLandmark(key);
+
+	{
+		Locker guard(&registryMutex);
+		VectorMap<String, uint64> holders = loadLandmarks();
+
+		if (holders.contains(key) && holders.get(key) == terminal->getObjectID()) {
+			holders.remove(holders.find(key));
+			saveLandmarks(holders);
+		}
+	}
+
+	data->setLandmarkKey("");
+	data->addLogEntry("Gave up " + (mark != nullptr ? mark->name : key));
+	snapshot(terminal, data);
+
+	if (creature != nullptr)
+		creature->sendSystemMessage(data->getBusinessName() + " no longer runs " + (mark != nullptr ? mark->name : key) + ".");
 }

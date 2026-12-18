@@ -72,8 +72,9 @@ public:
 	float patronsPerHour;   // income types: simulated customers per hour
 	uint64 dailyIncomeCap;  // income types: most credits earned per UTC day
 	int maxFactories;       // types that link factories: how many at this tier
+	float unitsPerHour;     // producing types: resource units an hour into the linked depot
 
-	BusinessTier() : cost(0), upkeep(0), patronsPerHour(0), dailyIncomeCap(0), maxFactories(0) {
+	BusinessTier() : cost(0), upkeep(0), patronsPerHour(0), dailyIncomeCap(0), maxFactories(0), unitsPerHour(0) {
 	}
 
 	// Never saved; Vector needs these to exist.
@@ -105,6 +106,9 @@ public:
 	float houseEdge;        // share of wagers the house keeps
 
 	Vector<String> upgrades; // tracks this type offers, in menu order
+
+	String customers;        // what its simulated customers are called in game ("shoppers", "contracts"); empty = "patrons"
+	Vector<String> produce;  // producing types: resource classes it puts in its linked depot (e.g. "meat_domesticated")
 
 	BusinessType() : enabled(false), needsDepot(false), hasIncome(false), linksFactories(false), spendPerPatron(0), gambleShare(0), betPerGambler(0), houseEdge(0) {
 	}
@@ -157,6 +161,82 @@ public:
 };
 
 // What one operations pass did (for the log, the ledger and the GM command).
+// ---- shared features (2026-12-17 night; BUSINESS-PROGRESSION.md sections 1, 2 and 5, BUSINESS-TYPES.md supply chains).
+
+// A natural pair of business types that can link (BusinessLinks in business_types.lua). `a` supplies or works with `b`.
+class BusinessLinkDef : public Object {
+public:
+	String a;
+	String b;
+	String label;
+	float bonus;            // extra customers (and production) per link level, for both businesses
+	Vector<String> supply;  // resource classes b buys from a's depot (empty = any)
+	float unitsPerHour;     // supply per link level (0 = a bonus-only link)
+	float pricePerUnit;     // credits b's treasury pays a's for each unit
+
+	BusinessLinkDef() : bonus(0), unitsPerHour(0), pricePerUnit(0) {
+	}
+};
+
+// A kind of worker a business can hire (BusinessStaff). Workers stand in the HQ as NPCs while it is open.
+class BusinessStaffRole : public Object {
+public:
+	String key;
+	String name;
+	String mobile;          // mobile template the worker spawns as
+	String mood;            // animation it stands with
+	Vector<String> types;   // business types that can hire it
+	uint64 wage;            // credits a week for each worker, added to upkeep
+	float bonus;            // extra customers (and production) for each worker
+
+	BusinessStaffRole() : wage(0), bonus(0) {
+	}
+};
+
+// A famous place in an NPC city a business can take over (BusinessLandmarks).
+class BusinessLandmark : public Object {
+public:
+	String key;
+	String name;
+	String zone;
+	uint64 cell;            // a cell of the landmark building (from the city screenplays)
+	Vector<String> types;
+	int minTier;
+	uint64 buyIn;           // taken from the treasury (a sink)
+	uint64 upkeep;          // extra credits a week
+	float traffic;          // extra customers (and production)
+	float hub;              // extra bonus for every link of the business that runs it
+
+	BusinessLandmark() : cell(0), minTier(3), buyIn(0), upkeep(0), traffic(0), hub(0) {
+	}
+};
+
+// What other businesses need to know about one business, without locking it (refreshed under its own lock by every
+// pass and by every action that changes it).
+class BusinessSnapshot : public Object {
+public:
+	String name;
+	String typeKey;
+	int tier;
+	uint64 ownerID;
+	uint64 guildID;
+	Vector<uint64> partners;
+	uint64 depotID;
+	bool open;
+	uint64 cityID;
+	String landmark;
+	Vector<uint64> links;
+
+	BusinessSnapshot() : tier(0), ownerID(0), guildID(0), depotID(0), open(false), cityID(0) {
+	}
+};
+
+class BusinessStaffBodies : public Object {
+public:
+	Vector<uint64> bodies;  // spawned worker NPCs (not saved; a new set spawns after a restart)
+	Vector<String> roles;
+};
+
 class BusinessPassResult {
 public:
 	bool ran;
@@ -170,10 +250,17 @@ public:
 	uint64 wagered;
 	uint64 earned;
 	bool capped;
+	uint64 produceUnits;    // producing types: units this pass owes the linked depot (delivered after the terminal lock)
+	String produceZone;     // the HQ's planet: its current spawns are what gets produced
+	uint64 produced;        // units actually delivered
+	uint64 cityTax;         // credits this pass's income owes its player city (paid after the terminal lock)
+	uint64 cityID;
+	uint64 supplyWanted;    // units this pass tried to buy from linked suppliers
+	uint64 supplyBought;    // units they delivered
 	String note;
 
 	BusinessPassResult() : ran(false), open(false), upkeepSeconds(0), incomeSeconds(0), downtimeSeconds(0), upkeepOwed(0),
-		upkeepPaid(0), patrons(0), wagered(0), earned(0), capped(false) {
+		upkeepPaid(0), patrons(0), wagered(0), earned(0), capped(false), produceUnits(0), produced(0), cityTax(0), cityID(0), supplyWanted(0), supplyBought(0) {
 	}
 
 	String toString() const;
@@ -207,6 +294,25 @@ class BusinessManager : public Singleton<BusinessManager>, public Logger, public
 	bool operationsStarted;
 	uint64 bootTime;
 
+	// Shared features (BusinessFeatures, BusinessLinks, BusinessStaff, BusinessLandmarks in business_types.lua).
+	int maxPartners;
+	bool guildOwnership;
+	float cityTaxShare;
+	Vector<int> cityResidents;   // by tier
+	Vector<int> linkSlots;       // by tier
+	Vector<int> staffSlots;      // by tier
+	float maxLinkBonus;
+	float maxStaffBonus;
+	Vector<Reference<BusinessLinkDef*> > linkDefs;
+	Vector<Reference<BusinessStaffRole*> > staffRoles;
+	Vector<Reference<BusinessLandmark*> > landmarks;
+
+	Mutex snapshotMutex;
+	bool snapshotsReady;
+	VectorMap<uint64, Reference<BusinessSnapshot*> > snapshots;
+	Mutex staffMutex;
+	VectorMap<uint64, Reference<BusinessStaffBodies*> > staffBodies;
+
 public:
 	enum {
 		MENU_OVERVIEW = 20,
@@ -222,6 +328,12 @@ public:
 		MENU_UPGRADES = 239,
 		MENU_LINK_FACTORY = 240,
 		MENU_UNLINK_FACTORIES = 241,
+		MENU_LINK_BUSINESS = 242,
+		MENU_LINKS = 243,
+		MENU_STAFF = 244,
+		MENU_PARTNERS = 245,
+		MENU_GUILD = 246,
+		MENU_LANDMARK = 247,
 	};
 
 	enum {
@@ -234,13 +346,20 @@ public:
 		SUI_CLOSE,
 		SUI_INFO,
 		SUI_UPGRADES,
-		SUI_PICK_FACTORY
+		SUI_PICK_FACTORY,
+		SUI_PICK_LINK,
+		SUI_LINKS,
+		SUI_STAFF,
+		SUI_PARTNERS,
+		SUI_ADD_PARTNER,
+		SUI_LANDMARKS
 	};
 
 	static const char* TERMINAL_TEMPLATE;
 	static const char* PLAYER_DATA_KEY;
 	static const char* REGISTRY_KEY;
 	static const char* KNOWN_KEY;
+	static const char* LANDMARKS_KEY;
 
 	BusinessManager();
 
@@ -343,6 +462,50 @@ public:
 	// Is the terminal standing in its HQ?
 	static bool isInHq(SceneObject* terminal, BusinessDataComponent* data);
 	static bool isOwner(CreatureObject* creature, BusinessDataComponent* data);
+	// Owner, partner, or guild leader/officer (accept or kick rights) of a guild-owned business: runs it.
+	static bool canManage(CreatureObject* creature, BusinessDataComponent* data);
+	// canManage, or a member of the guild that owns it: sees it and can deposit.
+	static bool canView(CreatureObject* creature, BusinessDataComponent* data);
+
+	// ---- shared features (2026-12-17 night)
+	// Links between related businesses (same owner, a shared partner, or the same guild).
+	void promptLinkBusiness(CreatureObject* creature, SceneObject* terminal);
+	void linkBusiness(CreatureObject* creature, SceneObject* terminal, uint64 otherID);
+	void sendLinks(CreatureObject* creature, SceneObject* terminal);
+	void unlinkBusiness(CreatureObject* creature, SceneObject* terminal, uint64 otherID);
+	BusinessLinkDef* findLinkDef(const String& typeA, const String& typeB);
+	// Staff.
+	void sendStaff(CreatureObject* creature, SceneObject* terminal);
+	void hireStaff(CreatureObject* creature, SceneObject* terminal, int roleIndex);
+	void dismissStaff(CreatureObject* creature, SceneObject* terminal);
+	// Puts the business's workers in its HQ (or takes them away when it is closed). Locks the terminal briefly.
+	void refreshStaff(SceneObject* terminal);
+	void despawnStaff(uint64 terminalID);
+	// Partners and guild ownership.
+	void sendPartners(CreatureObject* creature, SceneObject* terminal);
+	void promptAddPartner(CreatureObject* creature, SceneObject* terminal);
+	void addPartner(CreatureObject* creature, SceneObject* terminal, const String& name);
+	void removePartner(CreatureObject* creature, SceneObject* terminal, uint64 partnerID);
+	void toggleGuild(CreatureObject* creature, SceneObject* terminal);
+	// Landmarks.
+	void sendLandmarks(CreatureObject* creature, SceneObject* terminal);
+	void buyLandmark(CreatureObject* creature, SceneObject* terminal, int landmarkIndex);
+	void releaseLandmark(CreatureObject* creature, SceneObject* terminal);
+	BusinessLandmark* getLandmark(const String& key);
+	uint64 getLandmarkHolder(const String& key);
+	// City growth: citizens the open businesses in this player city add to its size (CityManager).
+	int getCityResidents(uint64 cityID);
+	// Refreshes what other businesses see of this one. Caller holds the terminal's lock.
+	void snapshot(SceneObject* terminal, BusinessDataComponent* data);
+	Reference<BusinessSnapshot*> getSnapshot(uint64 terminalID);
+	// Extra customers/production from links, staff and a landmark (0.25 = +25 %). Caller holds the terminal's lock.
+	float getBonus(SceneObject* terminal, BusinessType* type, BusinessDataComponent* data, String* detail = nullptr);
+	// Weekly wages and landmark upkeep on top of the tier's upkeep.
+	uint64 getExtraUpkeep(BusinessType* type, BusinessDataComponent* data);
+	int getLinkSlots(int tier) const;
+	int getStaffSlots(int tier) const;
+	// Workers of this business standing in the world now (0 before the first refresh).
+	int countStaffPresent(uint64 terminalID);
 
 	// Which business, if any, has this building as its HQ (searches the building's cells).
 	static SceneObject* findHqTerminal(BuildingObject* building);
@@ -363,6 +526,15 @@ private:
 	static uint64 creditRoom(CreatureObject* creature);
 	void notifyOwnerIfOnline(BusinessDataComponent* data, const String& message);
 	void writeLedger(const String& flow, SceneObject* terminal, BusinessDataComponent* data, int64 created, int64 destroyed, const String& detail, int64 transferred = 0);
+	// Producing types: put this pass's units in the linked depot. Locks the depot, then the terminal, one at a time.
+	void deliverProduction(SceneObject* terminal, BusinessPassResult& result);
+	// Linked suppliers' depots sell this business its supply (consumer side of each supply link).
+	void runSupply(SceneObject* terminal, BusinessPassResult& result);
+	void payCityTax(SceneObject* terminal, BusinessPassResult& result);
+	bool related(BusinessSnapshot* a, BusinessSnapshot* b);
+	void loadFeatures(Lua* lua);
+	void saveLandmarks(const VectorMap<String, uint64>& holders);
+	VectorMap<String, uint64> loadLandmarks();
 	void loadRegistry();
 	void saveRegistry();
 	Vector<uint64> getOwnedBusinesses(CreatureObject* creature);
