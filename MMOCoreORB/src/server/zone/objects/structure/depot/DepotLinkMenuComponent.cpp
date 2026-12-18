@@ -11,11 +11,12 @@
 void DepotLinkMenuComponent::fillObjectMenuResponse(SceneObject* sceneObject, ObjectMenuResponse* menuResponse, CreatureObject* player) const {
 	ObjectMenuComponent::fillObjectMenuResponse(sceneObject, menuResponse, player);
 
-	menuResponse->addRadialMenuItem(20, 3, "View depot stock");
+	menuResponse->addRadialMenuItem(ResourceDepot::LINK_MENU_VIEW, 3, "View depot stock");
+	menuResponse->addRadialMenuItem(ResourceDepot::LINK_MENU_PLAN, 3, "Plan a factory run");
 }
 
 int DepotLinkMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, CreatureObject* player, byte selectedID) const {
-	if (selectedID != 20)
+	if (selectedID != ResourceDepot::LINK_MENU_VIEW && selectedID != ResourceDepot::LINK_MENU_PLAN)
 		return ObjectMenuComponent::handleObjectMenuSelect(sceneObject, player, selectedID);
 
 	ManagedReference<StructureObject*> depot = ResourceDepot::getDepotFromLink(sceneObject);
@@ -30,7 +31,10 @@ int DepotLinkMenuComponent::handleObjectMenuSelect(SceneObject* sceneObject, Cre
 		return 0;
 	}
 
-	ResourceDepot::sendStock(player, depot, sceneObject, true);
+	if (selectedID == ResourceDepot::LINK_MENU_PLAN)
+		ResourceDepot::sendPlanPicker(player, depot, sceneObject, true);
+	else
+		ResourceDepot::sendStock(player, depot, sceneObject, true);
 
 	return 0;
 }

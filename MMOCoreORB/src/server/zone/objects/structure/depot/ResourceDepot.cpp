@@ -25,8 +25,19 @@
 #include "server/zone/objects/player/sui/inputbox/SuiInputBox.h"
 #include "server/zone/objects/player/sui/SuiWindowType.h"
 #include "server/zone/packets/object/ObjectMenuResponse.h"
+#include "server/zone/objects/tangible/TangibleObject.h"
+#include "server/zone/objects/manufactureschematic/ManufactureSchematic.h"
+#include "server/zone/objects/manufactureschematic/factoryblueprint/BlueprintEntry.h"
+#include "server/zone/managers/resource/ResourceManager.h"
+#include "server/zone/objects/draftschematic/DraftSchematic.h"
+#include "templates/crafting/draftslot/DraftSlot.h"
+#include "templates/crafting/resourceweight/ResourceWeight.h"
+#include "templates/manager/TemplateManager.h"
+#include "templates/tangible/SharedStructureObjectTemplate.h"
 
 const char* ResourceDepot::LINK_TEMPLATE = "object/intangible/data_item/data_resource_depot_link.iff";
+// Factory upkeep in the plan uses this template's base rates (all four factory types share them today).
+const char* ResourceDepot::FACTORY_RATE_TEMPLATE = "object/installation/manufacture/weapon_factory.iff";
 
 namespace {
 	struct StatInfo {
@@ -179,6 +190,7 @@ void ResourceDepot::fillTerminalMenu(StructureObject* depot, ObjectMenuResponse*
 	menuResponse->addRadialMenuItemToRadialID(MENU_DEPOT, MENU_DEPOSIT, 3, "Deposit a stack");
 	menuResponse->addRadialMenuItemToRadialID(MENU_DEPOT, MENU_DEPOSIT_ALL, 3, "Deposit all resources");
 	menuResponse->addRadialMenuItemToRadialID(MENU_DEPOT, MENU_SEARCH, 3, "Search by stat");
+	menuResponse->addRadialMenuItemToRadialID(MENU_DEPOT, MENU_PLAN, 3, "Plan a factory run");
 	menuResponse->addRadialMenuItemToRadialID(MENU_DEPOT, MENU_HARVESTERS, 3, "Linked harvesters");
 	menuResponse->addRadialMenuItemToRadialID(MENU_DEPOT, MENU_SWEEP_NOW, 3, "Collect from harvesters now");
 	menuResponse->addRadialMenuItemToRadialID(MENU_DEPOT, MENU_LOG, 3, "Log");
@@ -186,7 +198,7 @@ void ResourceDepot::fillTerminalMenu(StructureObject* depot, ObjectMenuResponse*
 }
 
 bool ResourceDepot::handleTerminalMenu(StructureObject* depot, SceneObject* terminal, CreatureObject* creature, byte selectedID) {
-	if (selectedID < MENU_DEPOT || selectedID > MENU_SWEEP_NOW)
+	if (selectedID < MENU_DEPOT || selectedID > MENU_PLAN)
 		return false;
 
 	if (!canUse(creature, depot)) {
@@ -212,6 +224,9 @@ bool ResourceDepot::handleTerminalMenu(StructureObject* depot, SceneObject* term
 	}
 	case MENU_SEARCH:
 		sendStatPicker(creature, depot, terminal, false);
+		break;
+	case MENU_PLAN:
+		sendPlanPicker(creature, depot, terminal, false);
 		break;
 	case MENU_HARVESTERS:
 		sendHarvesters(creature, depot, terminal);
@@ -495,6 +510,402 @@ void ResourceDepot::sendHarvesters(CreatureObject* creature, StructureObject* de
 
 	if (linked.size() == 0)
 		box->addMenuItem("(none linked)");
+
+	box->setUsingObject(usingObject);
+	sendBox(creature, box);
+}
+
+// ---------------------------------------------------------------- factory run planner
+
+namespace {
+	// The manufacturing schematic with this id, if there is one in the creature's datapad.
+	ManagedReference<ManufactureSchematic*> getDatapadSchematic(CreatureObject* creature, uint64 schematicID) {
+		ZoneServer* zoneServer = creature->getZoneServer();
+		ManagedReference<SceneObject*> datapad = creature->getSlottedObject("datapad");
+
+		if (zoneServer == nullptr || datapad == nullptr || schematicID == 0)
+			return nullptr;
+
+		ManagedReference<SceneObject*> obj = zoneServer->getObject(schematicID);
+
+		if (obj == nullptr || !obj->isManufactureSchematic() || obj->getParentID() != datapad->getObjectID())
+			return nullptr;
+
+		return obj.castTo<ManufactureSchematic*>();
+	}
+
+	// The item's name (a crafted name if it has one), else the schematic's.
+	String planName(ManufactureSchematic* schematic) {
+		ManagedReference<TangibleObject*> prototype = schematic->getPrototype();
+
+		return prototype != nullptr ? prototype->getDisplayedName() : schematic->getDisplayedName();
+	}
+
+	// How well a resource suits the schematic, 0-1000: its stats weighted the way the schematic's experiments weigh
+	// them (types 1-11 as in CraftingManager). A schematic with no weighted stat falls back to OQ.
+	int scoreSpawn(ResourceSpawn* spawn, const float* weights) {
+		if (spawn == nullptr)
+			return 0;
+
+		float total = 0, sum = 0;
+
+		for (int type = 1; type <= 11; ++type) {
+			if (weights[type] <= 0)
+				continue;
+
+			total += weights[type];
+			sum += weights[type] * spawn->getValueOf(type);
+		}
+
+		if (total <= 0)
+			return spawn->getValueOf("res_quality");
+
+		return (int)(sum / total + 0.5f);
+	}
+
+	// Does the resource belong to every class in this comma-separated list (the slots one resource fills)?
+	bool fitsClasses(ResourceSpawn* spawn, const String& classes) {
+		if (spawn == nullptr || classes.isEmpty())
+			return false;
+
+		int start = 0;
+
+		while (start < classes.length()) {
+			int comma = classes.indexOf(",", start);
+			String cls = comma < 0 ? classes.subString(start) : classes.subString(start, comma);
+
+			if (!spawn->isType(cls))
+				return false;
+
+			if (comma < 0)
+				break;
+
+			start = comma + 1;
+		}
+
+		return true;
+	}
+}
+
+void ResourceDepot::sendPlanPicker(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject, bool viewOnly) {
+	ManagedReference<SceneObject*> datapad = creature->getSlottedObject("datapad");
+
+	if (datapad == nullptr)
+		return;
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::RESOURCE_DEPOT);
+	box->setCallback(new ResourceDepotSuiCallback(creature->getZoneServer(), SUI_PLAN_PICK, depot->getObjectID(), viewOnly));
+	box->setPromptTitle("Plan a factory run");
+	box->setPromptText("Pick a manufacturing schematic from your datapad. The plan shows what the runs need, what this depot "
+		"holds and what is missing. It moves nothing.");
+	box->setOkButton(true, "@ok");
+	box->setCancelButton(true, "@cancel");
+
+	int count = 0;
+
+	for (int i = 0; i < datapad->getContainerObjectsSize(); ++i) {
+		ManagedReference<SceneObject*> obj = datapad->getContainerObject(i);
+
+		if (obj == nullptr || !obj->isManufactureSchematic())
+			continue;
+
+		ManagedReference<ManufactureSchematic*> schematic = obj.castTo<ManufactureSchematic*>();
+
+		if (schematic == nullptr)
+			continue;
+
+		StringBuffer label;
+		label << planName(schematic) << " - " << schematic->getManufactureLimit() << " runs left";
+		box->addMenuItem(label.toString(), obj->getObjectID());
+		++count;
+	}
+
+	if (count == 0) {
+		creature->sendSystemMessage("You have no manufacturing schematics in your datapad. Make one at a crafting tool, then plan with it. "
+			"A schematic loaded in a factory has to be back in your datapad first.");
+		return;
+	}
+
+	box->setUsingObject(usingObject);
+	sendBox(creature, box);
+}
+
+void ResourceDepot::promptPlanRuns(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject, bool viewOnly, uint64 schematicID) {
+	ManagedReference<ManufactureSchematic*> schematic = getDatapadSchematic(creature, schematicID);
+
+	if (schematic == nullptr) {
+		creature->sendSystemMessage("That manufacturing schematic is no longer in your datapad.");
+		return;
+	}
+
+	int limit = schematic->getManufactureLimit();
+
+	ManagedReference<SuiInputBox*> box = new SuiInputBox(creature, SuiWindowType::RESOURCE_DEPOT);
+	box->setCallback(new ResourceDepotSuiCallback(creature->getZoneServer(), SUI_PLAN_RUNS, depot->getObjectID(), viewOnly, schematicID));
+	box->setPromptTitle("Plan a factory run");
+	box->setPromptText(planName(schematic) + "\nThis schematic has " + String::valueOf(limit) + " runs left.\nHow many runs do you want to plan?");
+	box->setDefaultInput(String::valueOf(limit > 0 ? limit : 1));
+	box->setMaxInputSize(10);
+	box->setUsingObject(usingObject);
+	sendBox(creature, box);
+}
+
+void ResourceDepot::sendPlan(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject, bool viewOnly, uint64 schematicID, uint64 runs) {
+	ZoneServer* zoneServer = creature->getZoneServer();
+
+	if (zoneServer == nullptr)
+		return;
+
+	if (runs == 0 || runs > (uint64)MAX_PLAN_RUNS) {
+		creature->sendSystemMessage("Enter a number of runs from 1 to " + formatUnits(MAX_PLAN_RUNS) + ".");
+		return;
+	}
+
+	ManagedReference<ManufactureSchematic*> schematic = getDatapadSchematic(creature, schematicID);
+
+	if (schematic == nullptr) {
+		creature->sendSystemMessage("That manufacturing schematic is no longer in your datapad.");
+		return;
+	}
+
+	ManagedReference<DraftSchematic*> draft = schematic->getDraftSchematic();
+
+	// What one item takes: the schematic's factory blueprint, the list the factory itself consumes
+	// (FactoryObjectImplementation::startFactory). Resources by their exact spawn name, components by name.
+	ResourceManager* resourceManager = zoneServer->getResourceManager();
+	Vector<uint64> resIDs;
+	Vector<uint64> resPerRun;
+	Vector<String> resClasses;
+	Vector<String> missingNames;
+	Vector<uint64> missingPerRun;
+	Vector<String> compNames;
+	Vector<uint64> compPerRun;
+
+	for (int i = 0; i < schematic->getBlueprintSize(); ++i) {
+		BlueprintEntry* entry = schematic->getBlueprintEntry(i);
+
+		if (entry == nullptr || entry->getQuantity() <= 0)
+			continue;
+
+		uint64 quantity = entry->getQuantity();
+
+		if (entry->getType() != "resource") {
+			String name = entry->getDisplayedName();
+			int at = -1;
+
+			for (int j = 0; j < compNames.size(); ++j) {
+				if (compNames.get(j) == name) {
+					at = j;
+					break;
+				}
+			}
+
+			if (at < 0) {
+				compNames.add(name);
+				compPerRun.add(quantity);
+			} else {
+				compPerRun.set(at, compPerRun.get(at) + quantity);
+			}
+
+			continue;
+		}
+
+		ManagedReference<ResourceSpawn*> spawn = resourceManager != nullptr ? resourceManager->getResourceSpawn(entry->getKey()) : nullptr;
+
+		if (spawn == nullptr) {
+			missingNames.add(entry->getDisplayedName());
+			missingPerRun.add(quantity);
+			continue;
+		}
+
+		// The blueprint no longer says which slots this resource filled: an alternative has to fit every
+		// resource class of the draft that this resource fits.
+		String cls;
+
+		if (draft != nullptr) {
+			for (int j = 0; j < draft->getDraftSlotCount(); ++j) {
+				DraftSlot* draftSlot = draft->getDraftSlot(j);
+
+				if (draftSlot == nullptr)
+					continue;
+
+				String type = draftSlot->getResourceType();
+
+				if (!type.isEmpty() && spawn->isType(type) && cls.indexOf(type) < 0)
+					cls = cls.isEmpty() ? type : cls + "," + type;
+			}
+		}
+
+		int at = -1;
+
+		for (int j = 0; j < resIDs.size(); ++j) {
+			if (resIDs.get(j) == spawn->getObjectID()) {
+				at = j;
+				break;
+			}
+		}
+
+		if (at < 0) {
+			resIDs.add(spawn->getObjectID());
+			resPerRun.add(quantity);
+			resClasses.add(cls);
+		} else {
+			resPerRun.set(at, resPerRun.get(at) + quantity);
+		}
+	}
+
+	// Which stats the schematic's experiments care about, summed over its weighted properties.
+	float weights[12] = {0};
+
+	if (draft != nullptr) {
+		for (int i = 0; i < draft->getResourceWeightCount(); ++i) {
+			ResourceWeight* weight = draft->getResourceWeight(i);
+
+			if (weight == nullptr || weight->isFiller())
+				continue;
+
+			for (int p = 0; p < weight->getPropertyListSize(); ++p) {
+				int type = weight->getTypeAndWeight(p) >> 4;
+
+				if (type >= 1 && type <= 11)
+					weights[type] += weight->getPropertyPercentage(p);
+			}
+		}
+	}
+
+	// Factory time and upkeep: one item every complexity / 2 seconds (FactoryObjectImplementation::startFactory).
+	uint64 perItem = (uint64)((int)schematic->getComplexity() / 2);
+	uint64 totalSeconds = perItem * runs;
+	int limit = schematic->getManufactureLimit();
+	String itemName = planName(schematic);
+
+	SharedStructureObjectTemplate* rates = dynamic_cast<SharedStructureObjectTemplate*>(
+		TemplateManager::instance()->getTemplate(String(FACTORY_RATE_TEMPLATE).hashCode()));
+
+	Locker locker(depot, creature);
+
+	ResourceDepotDataComponent* data = getDepotData(depot);
+
+	if (data == nullptr)
+		return;
+
+	uint64 coverable = runs;
+	Vector<String> rows;
+
+	for (int r = 0; r < resIDs.size(); ++r) {
+		uint64 spawnID = resIDs.get(r);
+		ManagedReference<ResourceSpawn*> spawn = getSpawn(zoneServer, spawnID);
+		uint64 per = resPerRun.get(r);
+		uint64 need = per * runs;
+		uint64 have = data->getUnits(spawnID);
+
+		if (have / per < coverable)
+			coverable = have / per;
+
+		StringBuffer row;
+		row << describeSpawn(spawn) << ": " << formatUnits(per) << " a run, " << formatUnits(need) << " in all. Depot: "
+			<< formatUnits(have) << ". ";
+
+		if (have >= need)
+			row << "Enough.";
+		else
+			row << "Short " << formatUnits(need - have) << ".";
+
+		rows.add(row.toString());
+
+		if (have >= need)
+			continue;
+
+		// The best other stock that fits every slot this resource fills, scored by the schematic's stat weights.
+		uint64 bestID = 0, bestUnits = 0;
+		int bestScore = -1;
+
+		for (int i = 0; i < data->getLineCount(); ++i) {
+			uint64 otherID = data->getLineSpawnID(i);
+
+			if (otherID == spawnID)
+				continue;
+
+			ManagedReference<ResourceSpawn*> other = getSpawn(zoneServer, otherID);
+
+			if (other == nullptr || !fitsClasses(other, resClasses.get(r)))
+				continue;
+
+			int score = scoreSpawn(other, weights);
+
+			if (score > bestScore || (score == bestScore && data->getLineUnits(i) > bestUnits)) {
+				bestID = otherID;
+				bestUnits = data->getLineUnits(i);
+				bestScore = score;
+			}
+		}
+
+		if (bestID == 0) {
+			rows.add("   Nothing else in the depot fits this slot.");
+			continue;
+		}
+
+		ManagedReference<ResourceSpawn*> best = getSpawn(zoneServer, bestID);
+		StringBuffer alt;
+		alt << "   Best other in the depot: " << describeSpawn(best) << ", " << formatUnits(bestUnits) << " units, score "
+			<< bestScore << " (this schematic's: " << scoreSpawn(spawn, weights) << "). A factory takes only "
+			<< (spawn != nullptr ? spawn->getName() : String("the schematic's resource")) << ": craft a new schematic to use it.";
+		rows.add(alt.toString());
+	}
+
+	for (int m = 0; m < missingNames.size(); ++m) {
+		coverable = 0;
+		rows.add(missingNames.get(m) + ": " + formatUnits(missingPerRun.get(m)) + " a run. This resource is no longer known to the server.");
+	}
+
+	for (int c = 0; c < compNames.size(); ++c) {
+		StringBuffer row;
+		row << compNames.get(c) << ": " << formatUnits(compPerRun.get(c)) << " a run, " << formatUnits(compPerRun.get(c) * runs)
+			<< " in all. Components are not kept in the depot.";
+		rows.add(row.toString());
+	}
+
+	StringBuffer prompt;
+	prompt << formatUnits(runs) << " runs of " << itemName << ".";
+
+	if (runs > (uint64)(limit > 0 ? limit : 0))
+		prompt << "\nThis schematic has only " << limit << " runs left: the rest needs another schematic.";
+
+	prompt << "\nTime at one factory: " << (totalSeconds < 60 ? String::valueOf(totalSeconds) + " s" : BusinessManager::formatDuration(totalSeconds)) << " (" << perItem << " s an item).";
+
+	if (rates != nullptr) {
+		uint64 maintenanceRate = rates->getBaseMaintenanceRate(), powerRate = rates->getBasePowerRate();
+
+		prompt << "\nFactory upkeep for that time: about " << formatUnits((totalSeconds * maintenanceRate + 3599) / 3600)
+			<< " credits and " << formatUnits((totalSeconds * powerRate + 3599) / 3600) << " power (base rates: "
+			<< maintenanceRate << " credits and " << powerRate << " power an hour).";
+	}
+
+	if (resIDs.size() == 0 && missingNames.size() == 0)
+		prompt << "\nThis schematic takes no resources.";
+	else if (coverable >= runs)
+		prompt << "\nThe depot holds the resources for all " << formatUnits(runs) << " runs.";
+	else
+		prompt << "\nThe depot holds the resources for " << formatUnits(coverable) << " of the " << formatUnits(runs) << " runs.";
+
+	if (compNames.size() > 0)
+		prompt << " Components come from elsewhere.";
+
+	if (viewOnly)
+		prompt << "\nView only: withdraw at the depot's terminal, then load the factory's ingredient hopper.";
+	else
+		prompt << "\nWithdraw with Stock / Withdraw, then load the factory's ingredient hopper.";
+
+	ManagedReference<SuiListBox*> box = new SuiListBox(creature, SuiWindowType::RESOURCE_DEPOT);
+	box->setPromptTitle("Factory plan - " + depot->getDisplayedName());
+	box->setPromptText(prompt.toString());
+	box->setOkButton(true, "@ok");
+
+	for (int i = 0; i < rows.size(); ++i)
+		box->addMenuItem(rows.get(i));
+
+	if (rows.size() == 0)
+		box->addMenuItem("(no ingredients)");
 
 	box->setUsingObject(usingObject);
 	sendBox(creature, box);

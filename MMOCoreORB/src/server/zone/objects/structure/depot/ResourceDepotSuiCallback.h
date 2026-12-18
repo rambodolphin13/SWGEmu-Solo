@@ -111,6 +111,39 @@ public:
 			break;
 		}
 
+		case ResourceDepot::SUI_PLAN_PICK: {
+			// Read only, like the stock: no range check, so the Depot Link can plan too.
+			if (!sui->isListBox() || args->size() < 1)
+				return;
+
+			SuiListBox* list = cast<SuiListBox*>(sui);
+			int index = Integer::valueOf(args->get(0).toString());
+
+			if (index < 0 || index >= list->getMenuSize())
+				return;
+
+			ResourceDepot::promptPlanRuns(creature, depot, usingObject, viewOnly, list->getMenuObjectID(index));
+			break;
+		}
+
+		case ResourceDepot::SUI_PLAN_RUNS: {
+			if (!sui->isInputBox() || args->size() < 1)
+				return;
+
+			String text = args->get(0).toString().replaceAll(",", "").trim();
+			uint64 runs = 0;
+
+			try {
+				runs = UnsignedLong::valueOf(text);
+			} catch (...) {
+				runs = 0;
+			}
+
+			// spawnID carries the schematic's id in this mode.
+			ResourceDepot::sendPlan(creature, depot, usingObject, viewOnly, spawnID, runs);
+			break;
+		}
+
 		case ResourceDepot::SUI_WITHDRAW_AMOUNT: {
 			if (!sui->isInputBox() || args->size() < 1)
 				return;

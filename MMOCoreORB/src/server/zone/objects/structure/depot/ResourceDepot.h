@@ -59,7 +59,14 @@ public:
 		MENU_LINK_HARVESTER = 217,
 		MENU_UNLINK_HARVESTER = 218,
 		MENU_GET_LINK = 219,
-		MENU_SWEEP_NOW = 220
+		MENU_SWEEP_NOW = 220,
+		MENU_PLAN = 221
+	};
+
+	// Depot Link radials (the link's own menu, not the terminal's).
+	enum {
+		LINK_MENU_VIEW = 20,
+		LINK_MENU_PLAN = 21
 	};
 
 	// Windows the callbacks know how to answer.
@@ -69,10 +76,14 @@ public:
 		SUI_DEPOSIT_LIST,
 		SUI_SEARCH_STAT,
 		SUI_INFO,
-		SUI_PICK_DEPOT_FOR_HARVESTER
+		SUI_PICK_DEPOT_FOR_HARVESTER,
+		SUI_PLAN_PICK,
+		SUI_PLAN_RUNS
 	};
 
 	static const int SWEEP_INTERVAL_MS = 10 * 60 * 1000;
+	static const int MAX_PLAN_RUNS = 1000000;
+	static const char* FACTORY_RATE_TEMPLATE;
 	static const int USE_RANGE = 16;
 
 	static const char* LINK_TEMPLATE;
@@ -99,6 +110,12 @@ public:
 	static void sendDepositList(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject);
 	static void sendLog(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject);
 	static void sendHarvesters(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject);
+
+	// Factory run planner (goal 24). Read only: it never moves resources, so the Depot Link can use it too.
+	// Pick a manufacturing schematic in the datapad, enter a number of runs, read the plan.
+	static void sendPlanPicker(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject, bool viewOnly);
+	static void promptPlanRuns(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject, bool viewOnly, uint64 schematicID);
+	static void sendPlan(CreatureObject* creature, StructureObject* depot, SceneObject* usingObject, bool viewOnly, uint64 schematicID, uint64 runs);
 
 	// Actions. Callers hold the creature's lock; these lock the depot.
 	static uint64 withdraw(CreatureObject* creature, StructureObject* depot, uint64 spawnID, uint64 amount);
