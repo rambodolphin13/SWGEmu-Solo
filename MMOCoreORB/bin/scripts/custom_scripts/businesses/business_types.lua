@@ -203,8 +203,8 @@ BusinessTypes = {
 	{
 		key = "trading_house",
 		name = "Trading House",
-		-- Retail: simulated shoppers. BUSINESS-TYPES.md section 3. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Retail: simulated shoppers. BUSINESS-TYPES.md section 3. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player_merchant_tent", "player_house", "player_guildhall", "player/city/diner_" },
 		needsDepot = false,
 		description = "A shop and trade office. Shoppers buy from its shelves, even while you're away; pays weekly upkeep from its treasury.",
@@ -233,8 +233,8 @@ BusinessTypes = {
 	{
 		key = "casino",
 		name = "Casino",
-		-- Standalone casino: every guest gambles (the Cantina and Casino is the bar-first version). BUSINESS-TYPES.md section 5. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Standalone casino: every guest gambles (the Cantina and Casino is the bar-first version). BUSINESS-TYPES.md section 5. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "cantina", "player_guildhall", "player_house_corellia_large", "player_house_generic_large", "player_house_naboo_large", "player_house_tatooine_large", "player/city/diner_" },
 		needsDepot = false,
 		description = "A gambling hall: the house keeps an edge on every bet, even while you're away; pays weekly upkeep from its treasury.",
@@ -263,8 +263,8 @@ BusinessTypes = {
 	{
 		key = "mercenary_company",
 		name = "Mercenary Company",
-		-- Simulated contracts (companions as staff are Codex's G2; not needed for v1). BUSINESS-TYPES.md section 9. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Simulated contracts (companions as staff are Codex's G2; not needed for v1). BUSINESS-TYPES.md section 9. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player_guildhall", "player_house_corellia_large", "player_house_generic_large", "player_house_naboo_large", "player_house_tatooine_large" },
 		needsDepot = false,
 		description = "Hired guns take security and escort contracts, even while you're away; pays weekly upkeep from its treasury.",
@@ -293,8 +293,8 @@ BusinessTypes = {
 	{
 		key = "bounty_hunters_guild",
 		name = "Bounty Hunters' Guild",
-		-- Simulated bounties. BUSINESS-TYPES.md section 10. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Simulated bounties. BUSINESS-TYPES.md section 10. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player_guildhall", "player_house_corellia_large", "player_house_generic_large", "player_house_naboo_large", "player_house_tatooine_large" },
 		needsDepot = false,
 		description = "Hunters take bounties off the board and bring in the rewards, even while you're away; pays weekly upkeep from its treasury.",
@@ -323,8 +323,8 @@ BusinessTypes = {
 	{
 		key = "hunters_guild",
 		name = "Hunters' Guild",
-		-- Produces wild creature resources from the HQ planet's current spawns into its linked depot, plus trophy sales. BUSINESS-TYPES.md section 11. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Produces wild creature resources from the HQ planet's current spawns into its linked depot, plus trophy sales. BUSINESS-TYPES.md section 11. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player_guildhall", "player_house", "player/city/barn_" },
 		needsDepot = true,
 		description = "Hunters bring back meat, hide and bone to its Resource Depot and sell trophies, even while you're away; pays weekly upkeep from its treasury.",
@@ -358,8 +358,8 @@ BusinessTypes = {
 	{
 		key = "smugglers_guild",
 		name = "Smugglers' Guild",
-		-- Simulated runs. BUSINESS-TYPES.md section 12. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Simulated runs. BUSINESS-TYPES.md section 12. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player_guildhall", "cantina", "player_house_corellia_large", "player_house_generic_large", "player_house_naboo_large", "player_house_tatooine_large" },
 		needsDepot = false,
 		description = "Smugglers run contraband for a cut, even while you're away; pays weekly upkeep from its treasury.",
@@ -388,8 +388,8 @@ BusinessTypes = {
 	{
 		key = "space_trading_company",
 		name = "Space Trading Company",
-		-- Simulated cargo runs (real ships are Codex's JTL lane). BUSINESS-TYPES.md section 8. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Simulated cargo runs (real ships are Codex's JTL lane). BUSINESS-TYPES.md section 8. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player_garage", "player_guildhall", "shuttleport_", "player_house_corellia_large", "player_house_generic_large", "player_house_naboo_large", "player_house_tatooine_large" },
 		needsDepot = false,
 		description = "Freighters haul cargo between worlds for fees, even while you're away; pays weekly upkeep from its treasury.",
@@ -418,8 +418,8 @@ BusinessTypes = {
 	{
 		key = "creature_ranch",
 		name = "Creature Ranch",
-		-- Produces domesticated creature resources from the HQ planet's current spawns into its linked depot, plus livestock sales. BUSINESS-TYPES.md section 13. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Produces domesticated creature resources from the HQ planet's current spawns into its linked depot, plus livestock sales. BUSINESS-TYPES.md section 13. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player/city/barn_", "player_house", "player_garage" },
 		needsDepot = true,
 		description = "Herds raised for meat, milk, eggs and wool go into its Resource Depot, and buyers purchase livestock, even while you're away; pays weekly upkeep from its treasury.",
@@ -453,8 +453,8 @@ BusinessTypes = {
 	{
 		key = "farm",
 		name = "Farm",
-		-- Produces domesticated crops from the HQ planet's current spawns into its linked depot, plus market sales. BUSINESS-TYPES.md new section 15 (owner 2026-12-17: "with the creature ranch we should have a farm"). Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Produces domesticated crops from the HQ planet's current spawns into its linked depot, plus market sales. BUSINESS-TYPES.md new section 15 (owner 2026-12-17: "with the creature ranch we should have a farm"). Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player/city/barn_", "player_house", "player_merchant_tent" },
 		needsDepot = true,
 		description = "Fields of grain, vegetables and fruit fill its Resource Depot at harvest, and market buyers purchase produce, even while you're away; pays weekly upkeep from its treasury.",
@@ -488,8 +488,8 @@ BusinessTypes = {
 	{
 		key = "property_company",
 		name = "Property Company",
-		-- Simulated tenants (real player-to-NPC rentals later). BUSINESS-TYPES.md section 14. Business types v4 (2026-12-17 night): sandbox only until the owner turns it on.
-		enabled = false,
+		-- Simulated tenants (real player-to-NPC rentals later). BUSINESS-TYPES.md section 14. Business types v4: live since 2026-12-18 (owner: "yes, deploy it live").
+		enabled = true,
 		hq = { "player_house", "player_guildhall" },
 		needsDepot = false,
 		description = "Rents out rooms and homes; tenants pay rent, even while you're away; pays weekly upkeep from its treasury.",
