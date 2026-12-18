@@ -31,6 +31,7 @@
 #include "server/zone/objects/creature/ai/AiAgent.h"
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/managers/creature/PetManager.h"
+#include "server/zone/managers/offline/DowntimeMath.h"
 
 namespace {
 	const uint32 HOPPER_DOWNTIME_CATCHUP = 48 * 3600;   // owner, 2026-12-10 (OFFLINE-TIME-POLICY.md rule 4)
@@ -278,10 +279,15 @@ void InstallationObjectImplementation::applyServerDowntime() {
 	StructureObjectImplementation::applyServerDowntime();
 	uint32 downtimeSkipped = lastMaintenanceTime.getTime() > maintenanceBefore ? lastMaintenanceTime.getTime() - maintenanceBefore : 0;
 
+	if (downtimeSkipped == 0 || !isActive())
+		return;
+
+	DowntimeMath::CatchUp catchUp = DowntimeMath::catchUp(downtimeSkipped, HOPPER_DOWNTIME_CATCHUP);
+
 	// Solo (goal 11, rule 4, owner 2026-12-10): a harvester or generator still fills its hopper for a stop, but at
 	// most 48 hours of it. Move the hopper's clock past the rest (never past now).
-	if (downtimeSkipped > HOPPER_DOWNTIME_CATCHUP && isActive()) {
-		uint32 skip = downtimeSkipped - HOPPER_DOWNTIME_CATCHUP;
+	if (catchUp.skipped > 0) {
+		uint32 skip = (uint32)catchUp.skipped;
 		uint32 nowSeconds = time(0);
 		uint32 hopperTime = resourceHopperTimestamp.getTime();
 		uint32 moved = hopperTime + skip > nowSeconds ? (nowSeconds > hopperTime ? nowSeconds - hopperTime : 0) : skip;
@@ -290,6 +296,15 @@ void InstallationObjectImplementation::applyServerDowntime() {
 			resourceHopperTimestamp.addMiliTime((uint64)moved * 1000);
 			info() << "server downtime: hopper catch-up capped at 48 h (" << moved << " s skipped)";
 		}
+	}
+
+	// Solo (goal 11, decision 1, owner 2026-12-18): the hours a harvester or generator catches up pay their
+	// maintenance and power, so a stop never earns more than the same hours of running would. Move the maintenance
+	// clock back over them; updateMaintenance then bills them (and, if the pools run dry, stops the hopper there).
+	// Factories catch up nothing (they produce on uptime), so their whole stop stays free.
+	if (catchUp.earned > 0 && (isHarvesterObject() || isGeneratorObject())) {
+		lastMaintenanceTime = (uint32)(lastMaintenanceTime.getTime() - (uint32)catchUp.earned);
+		info() << "server downtime: " << catchUp.earned << " s caught up, billed for maintenance and power";
 	}
 }
 

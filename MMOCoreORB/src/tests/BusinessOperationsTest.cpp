@@ -234,3 +234,30 @@ TEST(BusinessOperationsTest, UpgradeBoughtLateOnlyGetsTimeAfterPurchase) {
 	EXPECT_FALSE(data.advanceBuild(pass.running));
 	EXPECT_EQ(data.getBuildSecondsLeft(), H - 60);
 }
+
+// Owner 2026-12-18 (docs/offline/OFFLINE-POLICY.md, decision 1): caught-up hours pay their running costs.
+TEST(BusinessOperationsTest, CaughtUpHoursPayUpkeepWhenTheyEarn) {
+	// 1 h running after a 72 h stop: income for 1 h + 48 h, upkeep for the same 49 h.
+	Times t = computeTimesFromClock(T0, T0 + 73 * H, 72 * H, 48);
+	EXPECT_EQ(t.incomeSeconds, 49 * H);
+	EXPECT_EQ(upkeepSeconds(t.running, t.incomeSeconds, true), 49 * H);
+
+	// A tier I cantina (10,000 a week) pays 2,916 for those 49 h instead of 59 for the hour it ran.
+	uint64 carry = 0;
+	EXPECT_EQ(prorate(10000, upkeepSeconds(t.running, t.incomeSeconds, true), 604800ULL, 0, carry), 2916u);
+}
+
+TEST(BusinessOperationsTest, StopCostsNothingWhenItEarnsNothing) {
+	// A type with no income or production (or one already overdue) pays only for the time the server ran.
+	Times t = computeTimesFromClock(T0, T0 + 73 * H, 72 * H, 48);
+	EXPECT_EQ(upkeepSeconds(t.running, t.incomeSeconds, false), H);
+	// No stop: the same either way.
+	EXPECT_EQ(upkeepSeconds(2 * H, 2 * H, true), 2 * H);
+}
+
+TEST(BusinessOperationsTest, CatchUpOnlyWhenTheTreasuryCanPay) {
+	// 49 h of 10,000 a week = 2,916: a treasury of 3,000 can pay, 2,000 can't (that pass then catches nothing up).
+	EXPECT_TRUE(canPayCatchUp(10000, 49 * H, 3000));
+	EXPECT_FALSE(canPayCatchUp(10000, 49 * H, 2000));
+	EXPECT_TRUE(canPayCatchUp(0, 49 * H, 0));
+}

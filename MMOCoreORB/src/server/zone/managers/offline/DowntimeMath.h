@@ -100,6 +100,20 @@ namespace DowntimeMath {
 		s.seconds = owed < room ? owed : room;
 		return s;
 	}
+
+	struct CatchUp {
+		uint64_t earned = 0;     // downtime the hopper catches up (at most the cap)
+		uint64_t skipped = 0;    // the rest of the stop, which produces nothing
+	};
+
+	// Rule 4 (owner 2026-12-10): a stop catches up at most `cap` seconds of work. Decision 1 (owner 2026-12-18): the
+	// caught-up seconds pay their maintenance and power, the skipped rest costs nothing (see InstallationObject).
+	inline CatchUp catchUp(uint64_t downtime, uint64_t cap) {
+		CatchUp c;
+		c.earned = downtime < cap ? downtime : cap;
+		c.skipped = downtime - c.earned;
+		return c;
+	}
 }
 
 #endif /* DOWNTIMEMATH_H_ */

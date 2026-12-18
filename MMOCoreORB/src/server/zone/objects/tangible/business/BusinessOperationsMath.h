@@ -93,6 +93,27 @@ namespace BusinessOperationsMath {
 		return t;
 	}
 
+	/**
+	 * Owner 2026-12-18 (docs/offline/OFFLINE-POLICY.md, decision 1): hours a stop catches up pay their running costs,
+	 * so a stop never earns more than the same hours of running would. Upkeep covers the running time, plus the
+	 * caught-up downtime when the business earns from it (income or production). A business that earns nothing from
+	 * a stop pays nothing for it (costs freeze while the server is stopped).
+	 */
+	inline uint64 upkeepSeconds(uint64 running, uint64 incomeSeconds, bool earnsFromDowntime) {
+		if (!earnsFromDowntime || incomeSeconds <= running)
+			return running;
+
+		return incomeSeconds;
+	}
+
+	/**
+	 * Decision 1, continued: a business only catches up hours it can pay for. When the treasury can't cover the
+	 * upkeep for running + caught-up time, it catches up nothing (that pass counts running time only).
+	 */
+	inline bool canPayCatchUp(uint64 weeklyUpkeep, uint64 upkeepSeconds, uint64 treasury) {
+		return weeklyUpkeep * upkeepSeconds / 604800ULL <= treasury;
+	}
+
 	/** Whole units for `seconds` at `perPeriod` per `periodSeconds`; fractions carry (x1000) to the next pass. */
 	inline uint64 prorate(uint64 perPeriod, uint64 seconds, uint64 periodSeconds, uint64 carryInMilli, uint64& carryOutMilli) {
 		uint64 milli = perPeriod * 1000ULL * seconds / periodSeconds + carryInMilli;

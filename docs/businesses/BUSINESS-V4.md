@@ -37,7 +37,7 @@ each linked buyer's share for the pass (its supply link's units) is grown in a c
 one of the type's classes picked at random among those with a current spawn on the HQ's planet (SWG-130, 2026-12-18:
 before, the whole pass was one random class, so a feed link could come up empty). The depot log shows
 "+N <resource> (<class>) from <business>" for each. With no depot linked, or upkeep overdue, nothing is
-produced. Downtime catch-up follows the income rule (at most 48 h).
+produced. Downtime catch-up follows the income rule (at most 48 h, and upkeep is paid for those hours: offline decision 1, 2026-12-18).
 
 New in the code for the types: `customers` (the in-game word for a type's customers; the overview says "Shoppers:
 about 5 an hour"), `produce` and `unitsPerHour`, the counter `units_produced`, and ", produced N/N" in pass results.

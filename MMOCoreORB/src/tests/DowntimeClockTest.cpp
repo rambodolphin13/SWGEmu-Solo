@@ -124,3 +124,20 @@ TEST(DowntimeClock, ReaderLeavesOrdinaryGapsToTheBeat) {
 	EXPECT_EQ(clock.lastRunning, T + 60);
 	EXPECT_EQ(clock.total, 0u);
 }
+
+// Rule 4 (48 h cap) and decision 1 (owner 2026-12-18): the caught-up part of a stop is billed, the rest is free.
+TEST(DowntimeClock, CatchUpSplitsAStopAtTheCap) {
+	const uint64_t CAP = 48 * 3600;
+
+	CatchUp longStop = catchUp(72 * 3600, CAP);
+	EXPECT_EQ(longStop.earned, CAP);
+	EXPECT_EQ(longStop.skipped, 24 * 3600u);
+
+	CatchUp shortStop = catchUp(10 * 3600, CAP);
+	EXPECT_EQ(shortStop.earned, 10 * 3600u);
+	EXPECT_EQ(shortStop.skipped, 0u);
+
+	CatchUp none = catchUp(0, CAP);
+	EXPECT_EQ(none.earned, 0u);
+	EXPECT_EQ(none.skipped, 0u);
+}

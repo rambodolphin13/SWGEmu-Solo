@@ -2207,13 +2207,32 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 		}
 	}
 
-	// Upkeep: only for time the server ran (costs freeze while it is stopped). Staff wages and a landmark add to it.
+	// Upkeep: for the time the server ran, plus the downtime this pass catches up when the business earns from it
+	// (owner 2026-12-18, offline policy decision 1: caught-up hours pay their running costs). A business that earns
+	// nothing from a stop pays nothing for it. Staff wages and a landmark add to it.
 	uint64 weeklyUpkeep = tier != nullptr ? (uint64)(tier->upkeep * getEffectMultiplier(type, data, "upkeep") + 0.5f) : 0;
 	weeklyUpkeep += getExtraUpkeep(type, data);
 
-	if (weeklyUpkeep > 0 && running > 0) {
+	bool earnsIncome = incomeEnabled && type->hasIncome && tier != nullptr && tier->patronsPerHour > 0;
+	bool produces = type->produce.size() > 0 && tier != nullptr && tier->unitsPerHour > 0 && data->getDepotID() != 0;
+	// Already overdue: the catch-up would earn nothing, so it costs nothing either.
+	bool earnsFromDowntime = (earnsIncome || produces) && data->getUpkeepDebt() == 0;
+	uint64 upkeepTime = BusinessOperationsMath::upkeepSeconds(running, incomeSeconds, earnsFromDowntime);
+
+	if (upkeepTime > running && !BusinessOperationsMath::canPayCatchUp(weeklyUpkeep, upkeepTime, data->getTreasury())) {
+		// Can't pay for the hours it would catch up: it catches none up (a stop never earns without paying for it).
+		upkeepTime = running;
+		incomeSeconds = running;
+		result.incomeSeconds = running;
+		result.note = result.note.isEmpty() ? String("treasury too low to pay for the downtime catch-up: none caught up") :
+			result.note + "; treasury too low to pay for the downtime catch-up: none caught up";
+	}
+
+	uint64 caughtUp = upkeepTime - running;
+
+	if (weeklyUpkeep > 0 && upkeepTime > 0) {
 		uint64 carry = 0;
-		uint64 owed = BusinessOperationsMath::prorate(weeklyUpkeep, running, 604800ULL, data->getUpkeepCarryMilli(), carry);
+		uint64 owed = BusinessOperationsMath::prorate(weeklyUpkeep, upkeepTime, 604800ULL, data->getUpkeepCarryMilli(), carry);
 
 		data->setUpkeepCarryMilli(carry);
 
@@ -2224,7 +2243,7 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 			result.upkeepPaid = data->chargeUpkeep(owed);
 
 			if (result.upkeepPaid > 0)
-				writeLedger("business_upkeep", terminal, data, 0, result.upkeepPaid, "upkeep for " + String::valueOf(running / 60) + " min");
+				writeLedger("business_upkeep", terminal, data, 0, result.upkeepPaid, "upkeep for " + String::valueOf(upkeepTime / 60) + " min" + (caughtUp > 0 ? " (" + String::valueOf(caughtUp / 60) + " min caught up)" : String("")));
 
 			if (!wasInDebt && data->getUpkeepDebt() > 0) {
 				data->addLogEntry("The treasury ran out: upkeep is overdue and the business earns nothing until it is paid");
@@ -2327,9 +2346,12 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 	}
 
 	if (down > 0 && result.ran) {
+		// Owner 2026-12-18 (decision 1): the hours caught up paid their upkeep; the rest of the stop cost nothing.
+		String caught = caughtUp > 0 ? "upkeep paid for the " + String::valueOf(caughtUp / 3600) + " h " + String::valueOf((caughtUp % 3600) / 60) +
+			" min caught up (at most " + String::valueOf(downtimeCatchUpHours) + " h), not for the rest" : String("upkeep paused");
+
 		data->addLogEntry("Server was down " + String::valueOf(down / 3600) + " h " + String::valueOf((down % 3600) / 60) +
-			" min: upkeep paused" + (type->hasIncome ? ", " + formatCredits(result.earned) + " credits earned while away (catch-up capped at " +
-			String::valueOf(downtimeCatchUpHours) + " h)" : String("")));
+			" min: " + caught + (type->hasIncome ? ", " + formatCredits(result.earned) + " credits earned while away" : String("")));
 	}
 
 	return result;
