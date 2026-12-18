@@ -231,8 +231,8 @@ Efficiency 1–5 + Capacity 1–5 + the landmark buy-in. Prestige is left out: i
 Chalmun's, a Casino at the Lucky Despot and a Troupe at the Theater, linked as a triangle (5 %, 5 %, 4 % pairs). Net
 **≈ 233,000 a day**: 280,800 created against 47,600 upkeep. That is 1.6 M a week from one character.
 
-**Per account**: the limit counts characters, not accounts. With the galaxy's 10 characters per account, one player can
-run **30** businesses. Partners and guild ownership let one character deposit into, tier up, upgrade, staff and link
+**Per account**: the limit counts characters, not accounts. With 10 characters per account (taken from an earlier project note, not checked
+in this server's config for this report), one player can run **30** businesses. Partners and guild ownership let one character deposit into, tier up, upgrade, staff and link
 all of them (BM 3047-3063, 3115-3134); each alt only has to log in to withdraw. The 7 landmarks are one business each
 server-wide. That gives about 575,000-600,000 a day from the 7 landmark businesses plus 23 stacked Cantinas without a
 landmark at ≈ 71,000 each: **≈ 2.2 M a day net**. For comparison, the simulated bazaar buyer pays at most 1 M per
@@ -261,7 +261,10 @@ step) **PASS 14/14**, run `20261218-181255`. Sandbox removed afterwards.
 | withdraw, then 200 h | upkeep 0/9,524 (debt), earned 0 | 8,000 × 720,000 / 604,800 + carry = 9,524 | none: debt writes no line, and closing dropped it |
 
 Ledger totals for the run: created 23,128 (= 4,878 + 6,250 + 12,000), destroyed 1,190 (= 1,142 + 48), deposit 20,000
-and withdraw 41,938 as transfers. Every formula in section 2 matches the server to the credit. The pending rule
+and withdraw 41,938 as transfers. These match the formulas to the credit **for the Trading House only**: customer
+income, the daily cap, upkeep proration, the 48 h catch-up and debt. Not run in this sandbox: the gambling term
+(Casino, Cantina), production, supply payments, staff wages, landmarks, city tax and the stacking factor. Those numbers
+rest on code reading and on the v4 tests listed in ISSUES SWG-128. The pending rule
 was not run here. The goal 11 session tests it in its own sandbox `claude-offline` (for example
 `business/casino-income` 13/0 at 18:06 with the edited scenarios). Its result is the evidence for that rule.
 
