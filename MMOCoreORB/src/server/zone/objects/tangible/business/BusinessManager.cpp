@@ -36,6 +36,12 @@ const char* BusinessManager::PLAYER_DATA_KEY = "SoloBusiness";
 const char* BusinessManager::REGISTRY_KEY = "solo:businessRegistry";
 const char* BusinessManager::KNOWN_KEY = "solo:businessKnown";
 
+// SWG-126: "a Mining Company" but "an Entertainment Troupe". capital = true for the start of a sentence.
+static String withArticle(const String& name, bool capital = false) {
+	bool vowel = !name.isEmpty() && String("AEIOUaeiou").indexOf(name.charAt(0)) >= 0;
+	return String(capital ? (vowel ? "An " : "A ") : (vowel ? "an " : "a ")) + name;
+}
+
 BusinessManager::BusinessManager() : Logger("BusinessManager") {
 	loaded = false;
 	maxPerCharacter = 3;
@@ -536,7 +542,7 @@ void BusinessManager::foundBusiness(CreatureObject* creature, SceneObject* licen
 	// Codex review 2026-12-12: the player may have walked into another building since picking the type. The license
 	// is only used up further down, so refusing here keeps it.
 	if (!fitsHq(type, building)) {
-		creature->sendSystemMessage("A " + type->name + " can't have this building as its HQ. Use the license again inside the building you picked.");
+		creature->sendSystemMessage(withArticle(type->name, true) + " can't have this building as its HQ. Use the license again inside the building you picked.");
 		return;
 	}
 
@@ -594,10 +600,10 @@ void BusinessManager::foundBusiness(CreatureObject* creature, SceneObject* licen
 	trx.addState("business", "founded");
 	trx.addState("businessType", type->key);
 
-	creature->sendSystemMessage("You founded " + name + ", a " + type->name + ". Its Business Terminal is in your inventory: place it inside this building.");
+	creature->sendSystemMessage("You founded " + name + ", " + withArticle(type->name) + ". Its Business Terminal is in your inventory: place it inside this building.");
 
 	if (type->needsDepot)
-		creature->sendSystemMessage("A " + type->name + " works through a Resource Depot: use the terminal's Link Resource Depot with a Depot Link in your datapad.");
+		creature->sendSystemMessage(withArticle(type->name, true) + " works through a Resource Depot: use the terminal's Link Resource Depot with a Depot Link in your datapad.");
 }
 
 // ---------------------------------------------------------------- terminal
