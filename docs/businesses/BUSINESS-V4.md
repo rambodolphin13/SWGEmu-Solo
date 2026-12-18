@@ -32,9 +32,11 @@ Every type: tiers I-V with upkeep 8,000 / 20,000 / 42,000 / 75,000 / 120,000 a w
 produced for the three producing types). Each also gets the three upgrade tracks.
 
 **Producing types** (Farm, Creature Ranch, Hunters' Guild) need a Resource Depot (Business -> Link Resource Depot, like
-the Mining Company). Each pass puts `unitsPerHour` x the pass's hours (x Capacity and bonuses) of one of the type's
-resource classes into the depot, picked at random among the classes that have a current spawn on the HQ's planet.
-The depot log shows "+N <resource> (<class>) from <business>". With no depot linked, or upkeep overdue, nothing is
+the Mining Company). Each pass puts `unitsPerHour` x the pass's hours (x Capacity and bonuses) into the depot. First
+each linked buyer's share for the pass (its supply link's units) is grown in a class that buyer accepts; the rest is
+one of the type's classes picked at random among those with a current spawn on the HQ's planet (SWG-130, 2026-12-18:
+before, the whole pass was one random class, so a feed link could come up empty). The depot log shows
+"+N <resource> (<class>) from <business>" for each. With no depot linked, or upkeep overdue, nothing is
 produced. Downtime catch-up follows the income rule (at most 48 h).
 
 New in the code for the types: `customers` (the in-game word for a type's customers; the overview says "Shoppers:
@@ -76,12 +78,16 @@ about 5 an hour"), `produce` and `unitsPerHour`, the counter `units_produced`, a
   a partner's list of businesses, selling or handing the business over.
 
 ### City tax and city growth
-- A business whose HQ stands in a player city pays the city `cityTaxShare` (5 %) of every credit it earns. The tax is
+- A business whose HQ stands in a player city pays the city `cityTaxShare` (5 %) of what it earns from customers. Supply
+  sales between linked businesses are not taxed (credits moved between the owner's own treasuries). The tax is
   moved from the business treasury to the city treasury after the pass (ledger flow `business_city_tax`); the pass
   result shows ", city tax N".
 - An open business counts toward its city's size at the city's regular update: 1-5 citizens by tier
   (`cityResidents`). Until the first business pass since the server started, a city update waits 10 minutes, so a
   restart can't shrink a city that relies on its businesses.
+- On this server growth from businesses changes nothing yet: the solo city tuning (`CitizensPerRank = {1, 1, 1, 1, 1}`
+  in city_manager.lua, owner 2026-05-10) lets a city grow with its mayor alone. Business residents only matter if
+  those numbers are raised (owner's call; OVERNIGHT-NOTES).
 - Not in v1: a mayor-set tax rate (fixed 5 % for now), the city status window showing business residents.
 
 ### Landmarks (section 2)
@@ -98,5 +104,10 @@ about 5 an hour"), `produce` and `unitsPerHour`, the counter `units_produced`, a
 - `/server business info <oid>` now also prints `business features <oid> links= partners= guild= staff= landmark=
   bonus= extraUpkeep= supplyBought= supplySold= cityTax=`.
 - Scenarios: `business/<type>-income` for each new type; `business/shared-features` (links, supply, staff,
-  landmark; GM only); `business/partners` (paired: the second character as a partner). Run producer and depot tests on
-  a fresh sandbox: a leftover Resource Depot from an earlier run gets picked when linking.
+  landmark; GM only); `business/partners` (paired: the second character as a partner, who deposits, hires and raises
+  the tier). 2026-12-18: `business/supply-ranch` (Ranch -> Cantina and Farm -> Ranch, depots renamed so the link menu
+  tells them apart), `business/supply-mining` (Mining -> Space Trading), `business/guild` (paired: guild hall, guild,
+  member and officer rights), `business/city-tax` then, after a sandbox restart, `business/city-wait` (player city,
+  tax, forced city updates before and after the first pass; check the sandbox log for "from businesses" and
+  "not known yet"). Run producer and depot tests on a fresh sandbox: a leftover Resource Depot from an earlier run
+  gets picked when linking.

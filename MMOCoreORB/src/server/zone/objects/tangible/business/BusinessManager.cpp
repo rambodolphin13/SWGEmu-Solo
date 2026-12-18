@@ -1940,6 +1940,10 @@ void BusinessManager::deliverProduction(SceneObject* terminal, BusinessPassResul
 	ZoneServer* zoneServer = ServerCore::getZoneServer();
 	uint64 depotID = 0;
 	Vector<String> classes;
+	// 2026-12-18: what linked buyers take each pass (their supply classes and units). Their share is grown in a class they
+	// accept, so a supply link can't come up empty because this pass happened to pick another crop (SWG-130).
+	Vector<Reference<BusinessLinkDef*> > buyerDefs;
+	Vector<uint64> buyerUnits;
 
 	{
 		Locker locker(terminal);
@@ -1951,20 +1955,104 @@ void BusinessManager::deliverProduction(SceneObject* terminal, BusinessPassResul
 
 		depotID = data->getDepotID();
 		classes = type->produce;
+
+		for (int i = 0; i < data->getLinkedBusinesses().size(); ++i) {
+			Reference<BusinessSnapshot*> other = getSnapshot(data->getLinkedBusinesses().get(i));
+			BusinessLinkDef* def = other != nullptr ? findLinkDef(data->getTypeKey(), other->typeKey) : nullptr;
+
+			if (def == nullptr || def->unitsPerHour <= 0 || def->a != data->getTypeKey() || !other->open)
+				continue;
+
+			int level = Math::min(data->getTier(), other->tier);
+			uint64 units = (uint64)(def->unitsPerHour * level * (double)result.incomeSeconds / 3600.0 + 0.5);
+
+			if (units > 0) {
+				buyerDefs.add(def);
+				buyerUnits.add(units);
+			}
+		}
 	}
 
 	if (zoneServer == nullptr || depotID == 0 || classes.size() == 0)
 		return;
 
-	// What grows or roams on the HQ's planet right now: one of the type's classes, chosen at random, then the others.
 	ResourceManager* resourceManager = zoneServer->getResourceManager();
-	ManagedReference<ResourceSpawn*> spawn;
-	int start = System::random(classes.size() - 1);
 
-	for (int i = 0; i < classes.size() && spawn == nullptr && resourceManager != nullptr; ++i)
-		spawn = resourceManager->getCurrentSpawn(classes.get((start + i) % classes.size()), result.produceZone);
+	if (resourceManager == nullptr)
+		return;
 
-	if (spawn == nullptr) {
+	// What grows or roams on the HQ's planet right now: one of the type's classes, chosen at random, then the others.
+	// With a supply list, only a spawn of one of those classes counts.
+	auto pickSpawn = [&] (const Vector<String>* accepted) -> ManagedReference<ResourceSpawn*> {
+		int start = System::random(classes.size() - 1);
+
+		for (int i = 0; i < classes.size(); ++i) {
+			ManagedReference<ResourceSpawn*> candidate = resourceManager->getCurrentSpawn(classes.get((start + i) % classes.size()), result.produceZone);
+
+			if (candidate == nullptr)
+				continue;
+
+			if (accepted == nullptr || accepted->size() == 0)
+				return candidate;
+
+			for (int c = 0; c < accepted->size(); ++c) {
+				if (candidate->isType(accepted->get(c)))
+					return candidate;
+			}
+		}
+
+		return nullptr;
+	};
+
+	Vector<ManagedReference<ResourceSpawn*> > spawns;
+	Vector<uint64> amounts;
+	uint64 left = result.produceUnits;
+
+	for (int i = 0; i < buyerDefs.size() && left > 0; ++i) {
+		ManagedReference<ResourceSpawn*> spawn = pickSpawn(&buyerDefs.get(i)->supply);
+
+		if (spawn == nullptr)
+			continue;
+
+		uint64 units = Math::min(left, buyerUnits.get(i));
+		int at = -1;
+
+		for (int s = 0; s < spawns.size() && at < 0; ++s) {
+			if (spawns.get(s)->getObjectID() == spawn->getObjectID())
+				at = s;
+		}
+
+		if (at < 0) {
+			spawns.add(spawn);
+			amounts.add(units);
+		} else {
+			amounts.set(at, amounts.get(at) + units);
+		}
+
+		left -= units;
+	}
+
+	if (left > 0) {
+		ManagedReference<ResourceSpawn*> spawn = pickSpawn(nullptr);
+
+		if (spawn != nullptr) {
+			int at = -1;
+
+			for (int s = 0; s < spawns.size() && at < 0; ++s) {
+				if (spawns.get(s)->getObjectID() == spawn->getObjectID())
+					at = s;
+			}
+
+			if (at < 0) {
+				spawns.add(spawn);
+				amounts.add(left);
+			} else {
+				amounts.set(at, amounts.get(at) + left);
+			}
+		}
+	}
+
+	if (spawns.size() == 0) {
 		result.note = result.note.isEmpty() ? "nothing of its kind in season on " + result.produceZone : result.note + "; nothing of its kind in season on " + result.produceZone;
 		return;
 	}
@@ -1989,6 +2077,8 @@ void BusinessManager::deliverProduction(SceneObject* terminal, BusinessPassResul
 		businessName = data->getBusinessName();
 	}
 
+	uint64 delivered = 0;
+
 	{
 		Locker locker(depot);
 		ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
@@ -1996,11 +2086,15 @@ void BusinessManager::deliverProduction(SceneObject* terminal, BusinessPassResul
 		if (depotData == nullptr || depotData->getBusinessID() != terminal->getObjectID())
 			return;
 
-		depotData->addUnits(spawn->getObjectID(), result.produceUnits);
-		depotData->addLogEntry("+" + ResourceDepot::formatUnits(result.produceUnits) + " " + spawn->getName() + " (" + spawn->getFinalClass() + ") from " + businessName);
+		for (int s = 0; s < spawns.size(); ++s) {
+			ResourceSpawn* spawn = spawns.get(s);
+			depotData->addUnits(spawn->getObjectID(), amounts.get(s));
+			depotData->addLogEntry("+" + ResourceDepot::formatUnits(amounts.get(s)) + " " + spawn->getName() + " (" + spawn->getFinalClass() + ") from " + businessName);
+			delivered += amounts.get(s);
+		}
 	}
 
-	result.produced = result.produceUnits;
+	result.produced = delivered;
 
 	{
 		Locker locker(terminal);
@@ -2009,8 +2103,10 @@ void BusinessManager::deliverProduction(SceneObject* terminal, BusinessPassResul
 		if (data == nullptr)
 			return;
 
-		if (data->noteSpawn(spawn->getObjectID()))
-			addProgress(data, "resource_types", 1);
+		for (int s = 0; s < spawns.size(); ++s) {
+			if (data->noteSpawn(spawns.get(s)->getObjectID()))
+				addProgress(data, "resource_types", 1);
+		}
 
 		addProgress(data, "units_produced", result.produced);
 	}
