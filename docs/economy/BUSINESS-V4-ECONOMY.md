@@ -19,7 +19,9 @@ Two upkeep rules are modelled throughout:
   each stop (BM 2210-2234 charges `running`; income uses `incomeSeconds` = running + min(down, 48 h), Math 71-90).
 - **Pending rule** (goal 11 decision 1, owner 2026-12-18; in progress in sandbox `claude-offline`, uncommitted
   working-tree diff of BM and Math): caught-up hours pay their upkeep too. A business whose treasury can't cover
-  running + caught-up upkeep catches up nothing (`upkeepSeconds`, `canPayCatchUp`).
+  running + caught-up upkeep catches up nothing (`upkeepSeconds`, `canPayCatchUp`). Harvesters also pay maintenance
+  and power for their caught-up hours (at most 48 h; `InstallationObjectImplementation.cpp`). The C++ diff is final
+  unless that session's sandbox tests turn something up; it is neither committed nor live yet.
 
 ## 1. Every flow
 
@@ -341,7 +343,7 @@ accounted for", and today's daily caps do that, except that stacking triples the
 | S7 | City tax: destroy part of it (for example 5 % → 10 % with half destroyed as "city fees"), or exclude business tax from mayor withdrawals | Makes the tax a real sink. Today it comes back to a mayor who is also the owner |
 | S8 | Wages that scale with tier (wage × tier) | A Shopkeeper (+5 %) at tier V brings 1,500 a day and costs 214 today; at ×5 it costs 1,071, a real decision |
 | S9 | Farm: upkeep at 70 % of the others (tier V 84,000 a week). Raising `spendPerPatron` alone hits the cap: 50 gives 20,000, not 24,000 | Farm tier V net 2,057 → 7,200 a day. Today it ends year one at −40,000 under the pending rule |
-| S10 | Pending rule, `canPayCatchUp`: check the treasury plus this pass's income, or keep it strict | Today a business with a nearly empty treasury loses its whole catch-up even though the catch-up would pay for itself. Strict is safer, though. Told the goal 11 session |
+| S10 | Pending rule, `canPayCatchUp`: **owner's rule, 2026-12-18** ("catch up nothing"): a business that is overdue, or can't pay the catch-up upkeep from the treasury it already has, catches up nothing and pays only for running time. The treasury is checked before this pass's income on purpose. Alternative, which reverses an owner decision and so needs the owner's OK: also count this pass's income | Tradeoff: a business with a nearly empty treasury loses its whole catch-up, even when that catch-up would have paid for itself. The rule is stricter, but a stop can never earn without paying |
 | S11 | SWG-137: build every business's snapshot before the first pass after a boot (in the startup task at BM 1792-1815) | The catch-up gets its links in any registry order |
 
 ## 7. Reproduce
