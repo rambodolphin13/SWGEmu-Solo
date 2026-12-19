@@ -6,6 +6,7 @@ gardulla_the_hutt = Creature:new {
   customName = "Gardulla the Hutt",
   socialGroup = "jabba",
   faction = "jabba",
+  mobType = MOB_NPC,
   level = 100,
   chanceHit = 1,
   damageMin = 645,

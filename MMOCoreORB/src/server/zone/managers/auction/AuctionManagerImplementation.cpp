@@ -1806,6 +1806,7 @@ void AuctionManagerImplementation::refillSimulatedBazaar(bool startupTask) {
 		~RefillDone() { flag.store(false); }
 	} refillDone{refillRunning};
 
+	int excludedFromListing = 0;
 	static const int TARGET_LISTINGS = 6000;
 	static const int MAX_PER_REFILL = 250;
 
@@ -1983,6 +1984,12 @@ void AuctionManagerImplementation::refillSimulatedBazaar(bool startupTask) {
 		if (entry == nullptr)
 			entry = &SIMULATED_BAZAAR_POOL[System::random(SIMULATED_BAZAAR_POOL_SIZE - 1)];
 
+		// SWG-104: Core3 already rejects these objects. Preserve the draw, retry and player price lookup.
+		if (!entry->allowSystemListing) {
+			++excludedFromListing;
+			continue;
+		}
+
 		ManagedReference<SceneObject*> object = createSimulatedBazaarObject(entry->templatePath);
 		if (object == nullptr)
 			continue;
@@ -2105,7 +2112,8 @@ void AuctionManagerImplementation::refillSimulatedBazaar(bool startupTask) {
 		<< " resourceTarget=" << RESOURCE_LISTING_TARGET
 		<< " terminals=" << terminalCount
 		<< " pool=" << SIMULATED_BAZAAR_POOL_SIZE
-		<< " batch=" << generationBatch;
+		<< " batch=" << generationBatch
+		<< " excludedFromListing=" << excludedFromListing;
 }
 
 AuctionItem* AuctionManagerImplementation::createSystemBazaarItem(SceneObject* objectToSell, SceneObject* bazaarTerminal, const String& sellerDisplayName, const UnicodeString& description, int price, unsigned int duration, unsigned int generationBatch) {

@@ -26,6 +26,25 @@ public:
 
 	Reference<LockMockSceneObject*> monitor;
 
+	// Locker(ReadWriteLock*, ReadWriteLock*) bypasses the virtual lock(Lockable*)
+	// hook in MOCK_LOCKS. Use the Lockable overload when exercising the detector.
+	Lockable* crossTarget() const {
+		return sceneObject1.get();
+	}
+
+	void checkCrossLock(LockMockSceneObject* other) {
+		EXPECT_LOCKED(sceneObject1);
+		EXPECT_LOCKED(other);
+		EXPECT_TOTAL_LOCKED(2);
+		auto* trace = Thread::getCurrentThread()->getLockableTrace();
+		ASSERT_GT(trace->size(), 0);
+		const auto& last = trace->get(trace->size() - 1);
+		EXPECT_TRUE(last.locked);
+		EXPECT_EQ(last.lockable, other);
+		EXPECT_EQ(last.crossedTo, sceneObject1.get());
+		EXPECT_FALSE(last.monitorLike);
+	}
+
 	DISABLED_GeneralDeadlockTestBase() {
 		// Perform creation setup here.
 	}
@@ -60,17 +79,11 @@ public:
 TEST_F(DISABLED_GeneralDeadlockTestBase, CrossLockTest) {
 	EXPECT_TOTAL_LOCKED(0);
 
-	try {
-		Locker locker(sceneObject1);
-		Locker locker2(sceneObject2);
-
-	} catch (DeadlockException& e) {
-		SUCCEED();
-
-		return;
-	}
-
-	FAIL() << "Cross lock deadlock not detected!";
+	Locker locker(sceneObject1);
+	EXPECT_LOCKED(sceneObject1);
+	EXPECT_TOTAL_LOCKED(1);
+	EXPECT_THROW({ Locker locker2(sceneObject2); }, DeadlockException);
+	EXPECT_UNLOCKED(sceneObject2);
 }
 /*
 TEST_F(DISABLED_GeneralDeadlockTestBase, CrossLockToNullTest) {
@@ -106,18 +119,12 @@ TEST_F(DISABLED_GeneralDeadlockTestBase, CrossLockToUnlockedTest) {
 TEST_F(DISABLED_GeneralDeadlockTestBase, ThreeLocksTest) {
 	EXPECT_TOTAL_LOCKED(0);
 
-	try {
-		Locker locker(sceneObject1);
-		Locker locker2(sceneObject2, sceneObject1);
+	Locker locker(sceneObject1);
+	Locker locker2(sceneObject2, crossTarget());
+	checkCrossLock(sceneObject2);
 
-		Locker locker3(sceneObject3);
-	} catch (DeadlockException& e) {
-		SUCCEED();
-
-		return;
-	}
-
-	FAIL() << "Could not detect a 3 way deadlock!";
+	EXPECT_THROW({ Locker locker3(sceneObject3); }, DeadlockException);
+	EXPECT_UNLOCKED(sceneObject3);
 }
 
 TEST_F(DISABLED_GeneralDeadlockTestBase, MonitorLockTest) {
@@ -125,9 +132,11 @@ TEST_F(DISABLED_GeneralDeadlockTestBase, MonitorLockTest) {
 
 	Locker locker(sceneObject1);
 
-	Locker locker2(sceneObject2, sceneObject1);
+	Locker locker2(sceneObject2, crossTarget());
+	checkCrossLock(sceneObject2);
 
 	Locker locker3(monitor);
+	EXPECT_LOCKED(monitor);
 
 	EXPECT_TOTAL_LOCKED(3);
 }
@@ -137,31 +146,42 @@ TEST_F(DISABLED_GeneralDeadlockTestBase, MultipleLocksTest) {
 
 	Locker locker(sceneObject1);
 
-	Locker locker2(sceneObject2, sceneObject1);
+	Locker locker2(sceneObject2, crossTarget());
+	checkCrossLock(sceneObject2);
 
 	Locker locker3(monitor);
+	EXPECT_LOCKED(monitor);
 
 	EXPECT_TOTAL_LOCKED(3);
 
 	locker3.release();
+	EXPECT_UNLOCKED(monitor);
+	EXPECT_TOTAL_LOCKED(2);
 
 	Locker locker4(monitor);
+	EXPECT_LOCKED(monitor);
 
 	EXPECT_TOTAL_LOCKED(3);
 
 	locker4.release();
+	EXPECT_UNLOCKED(monitor);
+	EXPECT_TOTAL_LOCKED(2);
 
 	locker2.release();
+	EXPECT_UNLOCKED(sceneObject2);
+	EXPECT_TOTAL_LOCKED(1);
 
 	Locker locker5(monitor);
+	EXPECT_LOCKED(monitor);
 
 	EXPECT_TOTAL_LOCKED(2);
 
 	locker5.release();
+	EXPECT_UNLOCKED(monitor);
+	EXPECT_TOTAL_LOCKED(1);
 
-	Locker locker6(sceneObject3, sceneObject1);
-
-	EXPECT_TOTAL_LOCKED(2);
+	Locker locker6(sceneObject3, crossTarget());
+	checkCrossLock(sceneObject3);
 }
 
 void DeadlockDetector::detectDeadlock() {

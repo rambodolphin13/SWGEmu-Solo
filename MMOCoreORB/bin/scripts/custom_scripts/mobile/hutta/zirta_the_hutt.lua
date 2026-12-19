@@ -6,6 +6,7 @@ zirta_the_hutt = Creature:new {
 	customName = "Zirta Besadii",
 	socialGroup = "borvo",
 	faction = "borvo",
+	mobType = MOB_NPC,
 	level = 100,
 	chanceHit = 1,
 	damageMin = 645,

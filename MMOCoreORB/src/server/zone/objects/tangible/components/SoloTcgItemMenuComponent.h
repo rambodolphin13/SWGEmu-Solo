@@ -288,26 +288,31 @@ public:
 
 inline void awardNextSkillShare(CreatureObject* player, SceneObject* item, const Spec* spec, const String& skillName);
 
-inline void collectNextSkills(CreatureObject* player, const Skill* node, Vector<String>& out, int depth) {
+inline int nextSkillShare(const Skill* skill, int percent) {
+	return static_cast<int>(static_cast<int64>(skill->getXpCost()) * percent / 100);
+}
+
+inline void collectNextSkills(CreatureObject* player, const Skill* node, Vector<String>& out, int depth, int percent) {
 	if (node == nullptr || depth > 12 || out.size() >= 30)
 		return;
 
 	const String& name = node->getSkillName();
 	const String& xpType = node->getXpType();
 
-	if (!name.isEmpty() && node->getXpCost() > 0 && !xpType.isEmpty() && !node->isGodOnly() && !player->hasSkill(name) &&
+	if (!name.isEmpty() && nextSkillShare(node, percent) > 0 && !xpType.isEmpty() && xpType != "unobtainable" &&
+			!node->isGodOnly() && !player->hasSkill(name) &&
 			!xpType.beginsWith("jedi") && !xpType.beginsWith("force") && !xpType.beginsWith("fs_") && !name.beginsWith("force_") &&
 			SkillManager::instance()->fulfillsSkillPrerequisites(name, player) && !out.contains(name)) {
 		out.add(name);
 	}
 
 	for (int c = 0; c < node->getTotalChildren(); ++c)
-		collectNextSkills(player, node->getChildNode(c), out, depth + 1);
+		collectNextSkills(player, node->getChildNode(c), out, depth + 1, percent);
 }
 
 // The boxes you could learn next (prerequisites met) that cost XP. The skill tree's root is private in SkillManager,
 // so climb to it from any box you own.
-inline Vector<String> nextSkills(CreatureObject* player) {
+inline Vector<String> nextSkills(CreatureObject* player, int percent) {
 	Vector<String> out;
 	const SkillList* list = player->getSkillList();
 	const Skill* root = nullptr;
@@ -321,7 +326,7 @@ inline Vector<String> nextSkills(CreatureObject* player) {
 		root = s;
 	}
 
-	collectNextSkills(player, root, out, 0);
+	collectNextSkills(player, root, out, 0, percent);
 	return out;
 }
 
@@ -538,7 +543,7 @@ inline int useItem(SceneObject* item, CreatureObject* player, const Spec* spec, 
 		break;
 	}
 	case XP_NEXT: {
-		Vector<String> skills = nextSkills(player);
+		Vector<String> skills = nextSkills(player, spec->value);
 
 		if (skills.isEmpty()) {
 			player->sendSystemMessage("There is no next skill box you could put this toward.");
@@ -825,7 +830,7 @@ inline int useItem(SceneObject* item, CreatureObject* player, const Spec* spec, 
 }
 
 inline void awardNextSkillShare(CreatureObject* player, SceneObject* item, const Spec* spec, const String& skillName) {
-	Vector<String> skills = nextSkills(player);
+	Vector<String> skills = nextSkills(player, spec->value);
 
 	if (!skills.contains(skillName))
 		return;
@@ -835,9 +840,15 @@ inline void awardNextSkillShare(CreatureObject* player, SceneObject* item, const
 	if (skill == nullptr)
 		return;
 
-	int amount = skill->getXpCost() * spec->value / 100;
+	const int amount = nextSkillShare(skill, spec->value);
+	PlayerObject* ghost = player->getPlayerObject();
 	PlayerManager* playerManager = player->getZoneServer()->getPlayerManager();
-	playerManager->awardExperience(player, skill->getXpType(), amount, true, 1.0f, false);
+	if (amount <= 0 || ghost == nullptr || ghost->hasCappedExperience(skill->getXpType()) ||
+			playerManager->awardExperience(player, skill->getXpType(), amount, true, 1.0f, false) <= 0) {
+		player->sendSystemMessage("No experience was added. You keep the item.");
+		return;
+	}
+
 	consume(item);
 }
 

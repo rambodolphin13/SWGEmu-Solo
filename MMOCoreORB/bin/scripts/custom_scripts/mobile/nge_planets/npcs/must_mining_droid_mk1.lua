@@ -39,6 +39,7 @@ must_mining_droid_mk1 = Creature:new {
 	conversationTemplate = "",
 	defaultWeapon = "object/weapon/ranged/droid/droid_astromech_ranged.iff",
 	defaultAttack = "attack",
+	primaryAttacks = {{"attack", ""}},
 }
 
 CreatureTemplates:addCreatureTemplate(must_mining_droid_mk1, "must_mining_droid_mk1")

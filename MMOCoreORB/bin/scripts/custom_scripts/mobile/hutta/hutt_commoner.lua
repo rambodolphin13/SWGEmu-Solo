@@ -7,6 +7,7 @@ hutt_commoner = Creature:new {
   randomNameTag = true,
 	socialGroup = "borvo",
 	faction = "borvo",
+	mobType = MOB_NPC,
 	level = 100,
 	chanceHit = 1,
 	damageMin = 645,

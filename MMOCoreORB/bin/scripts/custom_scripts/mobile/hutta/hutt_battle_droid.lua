@@ -5,6 +5,7 @@ hutt_battle_droid = Creature:new {
 	customName = "a Hutt Cartel Battle Droid",
 	socialGroup = "hutt",
 	faction = "hutt",
+	mobType = MOB_DROID,
 	level = 70,
 	chanceHit = 0.27,
 	damageMin = 2550,
@@ -35,9 +36,9 @@ hutt_battle_droid = Creature:new {
 			lootChance = 2100000
 		}
 	},
-	weapons = {"pirate_weapons_light"},
+	primaryWeapon = "pirate_weapons_light",
 	conversationTemplate = "",
-	attacks = merge(marksmannovice)
+	primaryAttacks = merge(marksmannovice)
 }
 
 CreatureTemplates:addCreatureTemplate(hutt_battle_droid, "hutt_battle_droid")
