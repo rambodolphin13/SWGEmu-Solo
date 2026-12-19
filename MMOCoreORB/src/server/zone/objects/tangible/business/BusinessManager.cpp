@@ -3588,10 +3588,20 @@ void BusinessManager::runSupply(SceneObject* terminal, BusinessPassResult& resul
 		BusinessLinkDef* def = defs.get(i);
 		uint64 want = wantUnits.get(i);
 		uint64 taken = 0;
+		Vector<uint64> takenSpawns, takenUnits; // SWG-150: what left the supplier's depot, to put back if the sale can't be paid
 		ManagedReference<SceneObject*> depotObj = zoneServer->getObject(depots.get(i));
 		StructureObject* depot = depotObj != nullptr && ResourceDepot::isDepot(depotObj) ? cast<StructureObject*>(depotObj.get()) : nullptr;
 
-		if (depot != nullptr) {
+		// SWG-150: no supplier to pay (closed since its snapshot), so nothing is taken from its depot.
+		ManagedReference<SceneObject*> supplierTerminal = zoneServer->getObject(supplierID);
+		bool supplierThere = false;
+
+		if (supplierTerminal != nullptr) {
+			Locker slocker(supplierTerminal);
+			supplierThere = getBusinessData(supplierTerminal) != nullptr;
+		}
+
+		if (depot != nullptr && supplierThere) {
 			Locker locker(depot);
 			ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
 
@@ -3630,6 +3640,9 @@ void BusinessManager::runSupply(SceneObject* terminal, BusinessPassResult& resul
 					uint64 got = depotData->removeUnits(spawnID, want - taken);
 
 					if (got > 0) {
+						takenSpawns.add(spawnID);
+						takenUnits.add(got);
+
 						ManagedReference<SceneObject*> obj = zoneServer->getObject(spawnID);
 						depotData->addLogEntry("-" + ResourceDepot::formatUnits(got) + " " + (obj != nullptr ? obj->getDisplayedName() : String("resource")) + " sold to " + buyerName);
 					}
@@ -3645,9 +3658,8 @@ void BusinessManager::runSupply(SceneObject* terminal, BusinessPassResult& resul
 			paid = reserved.get(i);
 
 		uint64 refund = reserved.get(i) - paid;
+		uint64 due = paid;
 		String supplierName;
-
-		ManagedReference<SceneObject*> supplierTerminal = zoneServer->getObject(supplierID);
 
 		if (supplierTerminal != nullptr && paid > 0) {
 			Locker locker(supplierTerminal);
@@ -3666,6 +3678,21 @@ void BusinessManager::runSupply(SceneObject* terminal, BusinessPassResult& resul
 		} else {
 			refund += paid;
 			paid = 0;
+		}
+
+		// SWG-150: the supplier went away between the check above and its payment. The buyer gets its credits back
+		// below; the units go back to the depot they came from.
+		if (due > 0 && paid == 0 && taken > 0 && depot != nullptr) {
+			Locker locker(depot);
+			ResourceDepotDataComponent* depotData = ResourceDepot::getDepotData(depot);
+
+			if (depotData != nullptr) {
+				for (int t = 0; t < takenSpawns.size(); ++t)
+					depotData->restoreUnits(takenSpawns.get(t), takenUnits.get(t));
+
+				depotData->addLogEntry("+" + ResourceDepot::formatUnits(taken) + " returned: the sale to " + buyerName + " was not completed");
+				taken = 0;
+			}
 		}
 
 		{

@@ -1435,6 +1435,7 @@ int ResourceDepot::sweepHarvesters(StructureObject* depot) {
 		Vector<uint64> spawnIDs;
 		Vector<int> amounts;
 		Vector<String> names;
+		Vector<ManagedReference<ResourceContainer*> > emptied; // SWG-150: to refill if the depot can't take them
 		bool stale = false;
 
 		if (harvester == nullptr) {
@@ -1462,6 +1463,7 @@ int ResourceDepot::sweepHarvesters(StructureObject* depot) {
 					spawnIDs.add(container->getSpawnID());
 					amounts.add(container->getQuantity());
 					names.add(describeSpawn(container->getSpawnObject()));
+					emptied.add(container);
 
 					harvester->updateResourceContainerQuantity(container, 0, true);
 				}
@@ -1469,6 +1471,29 @@ int ResourceDepot::sweepHarvesters(StructureObject* depot) {
 		}
 
 		uint64 businessID = 0;
+		bool depotGone = false;
+
+		{
+			Locker locker(depot);
+			depotGone = getDepotData(depot) == nullptr;
+		}
+
+		if (depotGone) {
+			// SWG-150: the depot lost its data (being destroyed) after the hopper was emptied: the harvest goes back
+			// into the hopper instead of vanishing. One lock at a time: the depot's is released above.
+			if (harvester != nullptr && emptied.size() > 0) {
+				Locker hlocker(harvester);
+
+				for (int i = 0; i < emptied.size(); ++i) {
+					ResourceContainer* container = emptied.get(i);
+
+					harvester->addResourceToHopper(container);
+					harvester->updateResourceContainerQuantity(container, container->getQuantity() + amounts.get(i), true);
+				}
+			}
+
+			return moved;
+		}
 
 		{
 			Locker locker(depot);

@@ -422,7 +422,11 @@ case("review-store-lost", function()
 	boot()
 	for _ = 1, 3 do tick() end
 	local reviewed
-	for id, o in pairs(ledger().orders) do if o.status == "review" then reviewed = id end end
+	-- SWG-140: two orders are in review here (sc-00001 INCONSISTENT, the second STORE_LOST) and only STORE_LOST
+	-- freezes the supplier, so pick that one by reason; picking any review made the case pass or fail by pairs() order.
+	for id, o in pairs(ledger().orders) do
+		if o.status == "review" and o.review.reason == "STORE_LOST" then reviewed = id end
+	end
 	check(reviewed ~= nil, "lost receipt store found")
 	local third = openOrder()
 	stack(ana, 10)

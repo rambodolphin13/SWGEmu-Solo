@@ -641,10 +641,16 @@ function WorldEventRunner:giveRewards(run)
 
 	local given = { players = 0, credits = 0, items = 0 }
 
+	-- SWG-151: each participant is paid at most once per run. The mark is saved before the payment, so an error
+	-- part-way (the tick's pcall keeps the runner alive and the run is read again) can't pay anyone twice.
+	run.paid = run.paid or {}
+
 	for oid, name in pairs(run.participants) do
 		local pPlayer = getSceneObject(tonumber(oid))
 		-- Recheck even for participants recorded before the roster filter.
-		if pPlayer ~= nil and SceneObject(pPlayer):isPlayerCreature() and not isBotPlayer(pPlayer) then
+		if not run.paid[oid] and pPlayer ~= nil and SceneObject(pPlayer):isPlayerCreature() and not isBotPlayer(pPlayer) then
+			run.paid[oid] = true
+			self:saveRun(run)
 			given.players = given.players + 1
 			if (rw.credits or 0) > 0 then
 				CreatureObject(pPlayer):addCashCredits(rw.credits, true)
@@ -665,7 +671,8 @@ function WorldEventRunner:giveRewards(run)
 			if rw.message ~= nil and rw.message ~= "" then
 				CreatureObject(pPlayer):sendSystemMessage(rw.message)
 			end
-			if PlayerObject(CreatureObject(pPlayer):getPlayerObject()):isPrivileged() then
+			local pGhost = CreatureObject(pPlayer):getPlayerObject()
+			if pGhost ~= nil and PlayerObject(pGhost):isPrivileged() then
 				CreatureObject(pPlayer):sendSystemMessage("wev-reward " .. run.name .. " credits=" .. (rw.credits or 0))
 			end
 		end
