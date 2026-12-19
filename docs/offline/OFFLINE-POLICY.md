@@ -91,7 +91,7 @@ that uses the clock. "Rollback" means a crash or a restore of an older world sav
    `Core3.Offline` `CatchUpHours = 48`, `ClockJumpDays = 7`, read once at startup by `DowntimeClock`; harvesters,
    generators and businesses take both from it. The `business_types.lua` keys are gone (setting them logs a warning). The Guide's business page shows the
    catch-up from the setting (`{catchUpHours}` in `pages.lua`, filled by `guide.lua` through the Lua function
-   `getOfflineSettings`; built 2026-12-18, not live).*
+   `getOfflineSettings`; live 2026-12-18 20:59).*
 5. **A forward clock jump of 7 days or less is normal running time** for every system: harvests, income (a daily cap
    per day), maintenance, and expiry of listings, orders and bank tiers. This follows the approved 7-day threshold.
    Listed so the owner knows that a clock set 6 days ahead equals 6 days of play.
