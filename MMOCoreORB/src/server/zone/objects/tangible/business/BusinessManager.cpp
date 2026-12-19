@@ -2377,7 +2377,29 @@ void BusinessManager::settle(SceneObject* terminal, BusinessDataComponent* data)
 		return;
 
 	// A pass at the same timestamp right after counts nothing, so the hourly pass can't bill this time again.
-	operate(terminal, data, time(0));
+	BusinessPassResult result = operate(terminal, data, time(0));
+
+	// SWG-149: the interval's production and city tax are owed like a pass's (operate has moved the production carry on
+	// and taken the tax out of the treasury). The caller holds this terminal's lock, and the depot and the city have their
+	// own, so they are delivered in a task: one lock at a time, as runPass does once it lets go of the terminal.
+	// Supply links are left to the hourly pass (they round per pass, so many short settles would buy more than an hour's).
+	if (result.produceUnits == 0 && result.cityTax == 0)
+		return;
+
+	ManagedReference<SceneObject*> strongTerminal = terminal;
+
+	Core::getTaskManager()->executeTask([strongTerminal, result] () mutable {
+		BusinessManager* manager = BusinessManager::instance();
+
+		if (manager == nullptr)
+			return;
+
+		if (result.produceUnits > 0)
+			manager->deliverProduction(strongTerminal, result);
+
+		if (result.cityTax > 0)
+			manager->payCityTax(strongTerminal, result);
+	}, "BusinessSettleDelivery");
 }
 
 uint64 BusinessManager::creditRoom(CreatureObject* creature) {
