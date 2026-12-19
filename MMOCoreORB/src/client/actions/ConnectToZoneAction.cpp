@@ -113,11 +113,17 @@ public:
 		core.zone = new Zone(&core, accountId, sessionId, zoneHost, galaxy.getPort());
 		core.zone->start();
 
-		// Wait briefly for connection to establish
-		Thread::sleep(100);
+		// Zone::run starts the separate receiver, waits for BaseClient's bounded
+		// connection attempt and sends ClientIdMessage. Read its result only after
+		// that startup thread finishes, even when scheduling takes longer than 100 ms.
+		core.zone->join();
 
+		if (!core.zone->isStarted()) {
+			result.setError("Zone connection failed during startup", 4);
+			return;
+		}
 		if (!core.zone->isConnected()) {
-			result.setError("Zone connection failed", 4);
+			result.setError("Zone disconnected before character entry", 4);
 			return;
 		}
 
