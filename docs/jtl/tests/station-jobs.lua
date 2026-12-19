@@ -777,3 +777,29 @@ screen(escort,"cash")
 assert(escort.cash == 2171)
 StationJobs.prices.convoy = oldPrice
 print("PASS rounded convoy fees preserve the exact one- and two-survivor quotes")
+
+-- Check the last two ticks of each station countdown, including the second
+-- before a new shift. An expired job must close instead of showing zero.
+local timerPilot = pilot("talus")
+for remaining = 2, 1, -1 do
+	local duration = remaining == 1 and "1 second" or "2 seconds"
+	now = 60000 + 480 - remaining
+	local open = screen(timerPilot,"list")
+	assert(option(open,"convoy") and open.text:find("Distress call closes in " .. duration .. ".",1,true),open.text)
+	now = 60000 + 600 - remaining
+	local closed = screen(timerPilot,"list")
+	assert(not option(closed,"convoy") and closed.text:find("Next convoy signal in " .. duration .. ".",1,true),closed.text)
+	timerPilot.stats.next = "60600"
+	assert(screen(timerPilot,"list").text == "Dispatch will reopen in " .. duration .. ".")
+	timerPilot.stats.next = nil
+end
+now = 60600
+start(timerPilot,"mine")
+now = now + 898
+assert(screen(timerPilot,"list").text:find("2 seconds left.",1,true))
+now = now + 1
+assert(screen(timerPilot,"list").text:find("1 second left.",1,true))
+now = now + 1
+assert(screen(timerPilot,"list").text == "Contract closed.")
+clean(timerPilot)
+print("PASS singular and plural timers at dispatch, convoy opening, closing and contract expiry")

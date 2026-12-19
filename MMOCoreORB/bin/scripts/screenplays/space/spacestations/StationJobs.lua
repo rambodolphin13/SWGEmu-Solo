@@ -65,6 +65,10 @@ end
 
 -- A station shares one schedule across pilots. A distress call is open for
 -- eight minutes out of ten. Its clock stops mattering once a pilot responds.
+local function seconds(n)
+	return n .. (n == 1 and " second" or " seconds")
+end
+
 local function schedule(route)
 	local time = os.time() + route.offset
 	return math.floor(time / 600), time % 600
@@ -474,6 +478,7 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 	if active ~= 0 then
 		local mode, when = readStringData(k .. "mode"), readData(k .. "round")
 		local home = routeFor(k)
+		local remaining = readData(k .. "deadline") - os.time()
 		if not currentPilot(p, k, home) then
 			finish(p, "Contract expired or flight interrupted.")
 			return endScreen(screen, "Contract closed.")
@@ -512,7 +517,7 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 			marker(p, point, title, sector)
 			return endScreen(screen, "Navigation marker updated.")
 		end
-		screen:setCustomDialogText(posting(mode, when, origin) .. ". " .. title .. ". " .. (readData(k .. "deadline") - os.time()) .. " seconds left.")
+		screen:setCustomDialogText(posting(mode, when, origin) .. ". " .. title .. ". " .. seconds(remaining) .. " left.")
 		option("Refresh navigation marker", "track")
 		option("Abandon job", "cancel")
 		return
@@ -520,7 +525,7 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 
 	if ShipObject(ship):isShipDisabled() then return endScreen(screen, "Repair your ship before taking a job.") end
 	local delay = stat(p, "next") - os.time()
-	if delay > 0 then return endScreen(screen, "Dispatch will reopen in " .. delay .. " seconds.") end
+	if delay > 0 then return endScreen(screen, "Dispatch will reopen in " .. seconds(delay) .. ".") end
 	local paid = stat(p, "paid")
 	if StationJobs.prices[action] or StationTrades.prices[action] then
 		local shown = readScreenPlayData(p, self.className, "offer")
@@ -541,7 +546,7 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 			.. " (" .. StationJobs.netPayment(StationJobs.prices.elite) .. " credits)", "elite")
 	end
 	if elapsed < 480 then
-		info = info .. " Distress call closes in " .. (480 - elapsed) .. " seconds."
+		info = info .. " Distress call closes in " .. seconds(480 - elapsed) .. "."
 		local one = StationJobs.netPayment(StationJobs.prices.convoy)
 		local both = StationJobs.netPayment(2 * StationJobs.prices.convoy)
 		-- The fee is rounded once on the combined voucher.
@@ -551,7 +556,7 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 		end
 		option("Defend the " .. posting("convoy", round) .. " (" .. reward .. ")", "convoy")
 	else
-		info = info .. " Next convoy signal in " .. (600 - elapsed) .. " seconds."
+		info = info .. " Next convoy signal in " .. seconds(600 - elapsed) .. "."
 	end
 	option("Freight, smuggling, salvage and mining", "trades")
 	screen:setCustomDialogText(info)
