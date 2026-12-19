@@ -252,7 +252,8 @@ String BankingManager::formatCredits(int64 amount) {
 
 // Offline time (goal 11 decision 3, owner 2026-12-18): paid days pause while the server is stopped. The account keeps
 // how much of the downtime clock's total it has absorbed; at each check its paid-until time moves on by the rest.
-// A stop after the paid time ran out moves it on too, but never past the check, so it can't revive an expired account.
+// Known gap (SWG-141): the whole unabsorbed stop is added even if the paid time had already run out before the stop
+// began (expired, but no terminal used since), which can give free days. Fix needs the stop's start from the clock.
 void BankingManager::pauseForDowntime(CreatureObject* creature) {
 	ManagedReference<PlayerObject*> ghost = creature->getPlayerObject();
 	DowntimeClock* clock = DowntimeClock::instance();

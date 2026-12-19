@@ -47,7 +47,8 @@ costs more than one period's fee and never pays out anything.
 At each terminal use, before the fee check, the paid-until time moves on by the server downtime the account hasn't
 counted yet (`SoloBank` `downtimeAbsorbed`, set when a period starts), and the account log says
 "Server was down H h M min: your paid days were paused". Time the player is offline while the server runs still
-counts. A stop after the paid time ran out moves it on too, but an expired account still renews at the next use.
+counts. **Known gap (SWG-141, not fixed):** if the paid time ran out while the server was running and no terminal was
+used before a stop, the whole stop is still added, which can extend an expired account for free.
 
 ### Item storage
 
