@@ -114,6 +114,12 @@ namespace BusinessOperationsMath {
 		return weeklyUpkeep * upkeepSeconds / 604800ULL <= treasury;
 	}
 
+	/** SWG-139: a business overdue when the pass starts catches nothing up ("Catch up nothing", owner 2026-12-18), so
+	 *  its income time is its running time. */
+	inline uint64 incomeTime(uint64 running, uint64 incomeSeconds, bool overdue) {
+		return overdue && incomeSeconds > running ? running : incomeSeconds;
+	}
+
 	/** Whole units for `seconds` at `perPeriod` per `periodSeconds`; fractions carry (x1000) to the next pass. */
 	inline uint64 prorate(uint64 perPeriod, uint64 seconds, uint64 periodSeconds, uint64 carryInMilli, uint64& carryOutMilli) {
 		uint64 milli = perPeriod * 1000ULL * seconds / periodSeconds + carryInMilli;

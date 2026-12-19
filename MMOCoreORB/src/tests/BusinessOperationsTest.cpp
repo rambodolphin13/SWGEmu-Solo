@@ -261,3 +261,12 @@ TEST(BusinessOperationsTest, CatchUpOnlyWhenTheTreasuryCanPay) {
 	EXPECT_FALSE(canPayCatchUp(10000, 49 * H, 2000));
 	EXPECT_TRUE(canPayCatchUp(0, 49 * H, 0));
 }
+
+// SWG-139: an overdue business's summary no longer says it caught up 48 h after a 72 h stop.
+TEST(BusinessOperationsTest, OverdueBusinessIncomeTimeIsRunningTimeOnly) {
+	const uint64 H = 3600;
+	EXPECT_EQ(incomeTime(0, 48 * H, true), 0u);
+	EXPECT_EQ(incomeTime(30 * 60, 30 * 60 + 48 * H, true), 30u * 60);
+	EXPECT_EQ(incomeTime(30 * 60, 30 * 60 + 48 * H, false), 30u * 60 + 48 * H);
+	EXPECT_EQ(incomeTime(H, H, true), H);
+}

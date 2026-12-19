@@ -2223,6 +2223,17 @@ BusinessPassResult BusinessManager::operate(SceneObject* terminal, BusinessDataC
 	bool earnsFromDowntime = (earnsIncome || produces) && data->getUpkeepDebt() == 0;
 	uint64 upkeepTime = BusinessOperationsMath::upkeepSeconds(running, incomeSeconds, earnsFromDowntime);
 
+	// SWG-139: overdue at the start of the pass, it catches nothing up (owner 2026-12-18, "Catch up nothing"), so its
+	// summary counts running time only. It earns, produces and buys nothing while overdue either way, and debt is only
+	// paid by a deposit, never during a pass, so this changes the report and nothing else.
+	uint64 reportedBefore = incomeSeconds;
+	incomeSeconds = BusinessOperationsMath::incomeTime(running, incomeSeconds, data->getUpkeepDebt() > 0);
+	result.incomeSeconds = incomeSeconds;
+
+	// With no running time the income step below is skipped, so say here why the stop earned nothing.
+	if (incomeSeconds < reportedBefore && incomeSeconds == 0)
+		result.note = result.note.isEmpty() ? String("upkeep overdue: downtime not caught up") : result.note + "; upkeep overdue: downtime not caught up";
+
 	if (upkeepTime > running && !BusinessOperationsMath::canPayCatchUp(weeklyUpkeep, upkeepTime, data->getTreasury())) {
 		// Can't pay for the hours it would catch up: it catches none up (a stop never earns without paying for it).
 		upkeepTime = running;
