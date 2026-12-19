@@ -52,8 +52,10 @@ class PlayEvents {
 	std::vector<JSONSerializationType> events;
 	std::map<uint64, PlayObject> objects;
 	// Messages are handled on several task threads (ZoneClient::processMessage), so an object's baseline can be
-	// handled before its SceneObjectCreateMessage. A name that arrives first waits here for the create.
+	// handled before its SceneObjectCreateMessage. Hold early fields until creation or removal.
 	std::map<uint64, std::string> earlyNames;
+	std::map<uint64, int> earlyShipIds;
+	std::map<uint64, uint64> earlyContainers;
 	std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
 	bool echo = false;
 	bool echoObjects = false;
@@ -61,6 +63,13 @@ class PlayEvents {
 	uint32 objectSeq = 0;
 	std::map<int, uint64> shipIds;
 	std::map<std::string, std::string> vars;
+
+	// Called with mutex held. Another ship may have reused this short ID.
+	void forgetShipId(uint64 oid, int id) {
+		if (id <= 0) return;
+		auto it = shipIds.find(id);
+		if (it != shipIds.end() && it->second == oid) shipIds.erase(it);
+	}
 
 	static int eventsFdFromEnv() {
 		const char* v = getenv("CORE3_EVENTS_FD");
@@ -179,11 +188,23 @@ public:
 
 	void objectCreated(uint64 oid, uint32 crc, float x, float z, float y) {
 		std::string early;
+		uint64 earlyParent = 0;
+		int earlyId = -1;
 		{
 			std::lock_guard<std::mutex> lock(mutex);
 			PlayObject& o = objects[oid];
 			o.oid = oid; o.crc = crc; o.x = x; o.z = z; o.y = y;
 			o.seq = ++objectSeq;
+			auto ship = earlyShipIds.find(oid);
+			if (ship != earlyShipIds.end()) {
+				o.shipId = earlyId = ship->second;
+				earlyShipIds.erase(ship);
+			}
+			auto container = earlyContainers.find(oid);
+			if (container != earlyContainers.end()) {
+				o.container = earlyParent = container->second;
+				earlyContainers.erase(container);
+			}
 			auto it = earlyNames.find(oid);
 			if (it != earlyNames.end()) {
 				o.name = early = it->second;
@@ -193,6 +214,13 @@ public:
 		JSONSerializationType ev;
 		ev["oid"] = oid; ev["crc"] = crc; ev["x"] = x; ev["z"] = z; ev["y"] = y;
 		add("object", ev);
+		if (earlyParent || earlyId >= 0) {
+			JSONSerializationType note;
+			note["oid"] = oid; note["crc"] = crc;
+			if (earlyParent) note["container"] = earlyParent;
+			if (earlyId >= 0) note["shipId"] = earlyId;
+			add("earlyobject", note);
+		}
 		if (!early.empty()) {
 			JSONSerializationType nev;
 			nev["oid"] = oid; nev["name"] = early;
@@ -221,8 +249,17 @@ public:
 	void objectGone(uint64 oid) {
 		{
 			std::lock_guard<std::mutex> lock(mutex);
-			if (objects.erase(oid) == 0)
-				return;
+			earlyNames.erase(oid);
+			earlyContainers.erase(oid);
+			auto pending = earlyShipIds.find(oid);
+			if (pending != earlyShipIds.end()) {
+				forgetShipId(oid, pending->second);
+				earlyShipIds.erase(pending);
+			}
+			auto it = objects.find(oid);
+			if (it == objects.end()) return;
+			forgetShipId(oid, it->second.shipId);
+			objects.erase(it);
 		}
 		JSONSerializationType ev;
 		ev["oid"] = oid;
@@ -265,6 +302,8 @@ public:
 			auto it = objects.find(oid);
 			if (it != objects.end()) it->second.container = parent;
 			else if (oid == self) { PlayObject& o = objects[oid]; o.oid = oid; o.container = parent; }
+			else if (parent != 0) earlyContainers[oid] = parent;
+			else earlyContainers.erase(oid);
 			mine = oid == self;
 		}
 		if (mine) {
@@ -307,9 +346,14 @@ public:
 
 	void setShipId(uint64 oid, int id) {
 		std::lock_guard<std::mutex> lock(mutex);
-		if (id != 0) shipIds[id] = oid;
 		auto it = objects.find(oid);
-		if (it != objects.end()) it->second.shipId = id;
+		int& slot = it == objects.end() ? earlyShipIds[oid] : it->second.shipId;
+		// Zero marks an AI ship awaiting its ID. A late baseline must
+		// not replace a real ID already seen in a delta or transform.
+		if (id == 0 && slot > 0) return;
+		if (slot != id) forgetShipId(oid, slot);
+		slot = id;
+		if (id > 0) shipIds[id] = oid;
 	}
 
 	// A ship transform names the ship by its short id; returns the ship's oid (0 if not known yet).
@@ -317,7 +361,7 @@ public:
 		std::lock_guard<std::mutex> lock(mutex);
 		auto s = shipIds.find(id);
 		if (s == shipIds.end()) {
-			// AI ships come with id 0 in their baseline and get their real id later (a delta we do not read):
+			// AI ships may move before the delta assigning their real ID arrives.
 			// tie an unknown id to the nearest ship still waiting for one.
 			// Only when exactly one such ship is within 100 m, so a wrong guess is unlikely.
 			PlayObject* best = nullptr;

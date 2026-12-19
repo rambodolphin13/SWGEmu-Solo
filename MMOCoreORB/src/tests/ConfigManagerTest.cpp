@@ -48,8 +48,13 @@ TEST_F(ConfigManagerTest, BoolTest) {
 }
 
 TEST_F(ConfigManagerTest, Int16Test) {
-	const uint16& dbPort = configManager->getDBPort();
-	ASSERT_EQ(dbPort, 3306);
+	// Solo and each restore slot use different ports. Check the actual
+	// configured value before narrowing it to the port type.
+	const int configured = configManager->getInt("Core3.DBPort", -1);
+	ASSERT_GE(configured, 1);
+	ASSERT_LE(configured, 65535);
+	const uint16 dbPort = configManager->getDBPort();
+	ASSERT_EQ(dbPort, configured);
 }
 
 TEST_F(ConfigManagerTest, EnabledZones) {
