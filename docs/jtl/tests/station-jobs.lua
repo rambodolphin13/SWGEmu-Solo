@@ -374,12 +374,27 @@ for station, route in pairs(StationJobs.routes) do
 	end
 end
 now = 60000
+for _,model in ipairs({"basic_z95", "basic_tiefighter", "basic_hutt_light"}) do
+	local basic = pilot("corellia")
+	basic.ship.template = "object/ship/" .. model .. ".iff"
+	local file = assert(io.open(base .. "object/ship/" .. model .. ".lua"))
+	assert(file:read("*a"):find(basic.ship.template, 1, true))
+	file:close()
+	for _,job in ipairs({"freight", "smuggle"}) do
+		assert(option(screen(basic,"trades"),job))
+		local rejected = screen(basic,job)
+		assert(rejected.stop and rejected.text:find("hyperdrive is required",1,true))
+		clean(basic)
+		assert(not basic.stats.due and not basic.stats.next)
+	end
+	start(basic,"mine")
+	screen(basic,"cancel")
+	screen(basic,"confirm")
+	clean(basic)
+end
+print("PASS all three basic ships reject both cargo jobs without blocking local work")
 p = pilot("corellia")
-p.ship.template = "object/ship/xwing_basic.iff"
-screen(p,"trades")
-screen(p,"freight")
-assert(not p.tick)
-p.ship.template = nil
+p.ship.template = "object/ship/prototype_z95.iff"
 start(p,"freight")
 assert(p.marker.zone == "space_tatooine")
 screen(p,"unload")
