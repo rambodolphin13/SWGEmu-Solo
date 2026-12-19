@@ -61,10 +61,11 @@ end
 
 function StationTrades.list(station, round, screen, option)
 	screen:setCustomDialogText("Use one ship throughout. Cargo needs a hyperdrive. Salvage and mining stay in this sector. Pick a material reward or take the listed payment after fees.")
-	option("Freight - " .. StationTrades.title(station, "freight", round) .. " (1800 cr)", "freight")
-	option("Smuggle - " .. StationTrades.title(station, "smuggle", round) .. " (3240 cr)", "smuggle")
-	option(StationTrades.title(station, "salvage", round) .. " or 1260 cr", "salvage")
-	option("Mine 200 units of iron or take 1440 cr", "mine")
+	local function payment(mode) return StationJobs.netPayment(StationTrades.prices[mode]) .. " cr" end
+	option("Freight - " .. StationTrades.title(station, "freight", round) .. " (" .. payment("freight") .. ")", "freight")
+	option("Smuggle - " .. StationTrades.title(station, "smuggle", round) .. " (" .. payment("smuggle") .. ")", "smuggle")
+	option(StationTrades.title(station, "salvage", round) .. " or " .. payment("salvage"), "salvage")
+	option("Mine 200 units of iron or take " .. payment("mine"), "mine")
 	option("Back to dispatch", "list")
 end
 
@@ -225,7 +226,14 @@ function StationTrades.tick(api, k, p, ship, mode, round, phase)
 	if oid == 0 then
 		if range > 1600 then return end
 		local pos = site(station, mode, round)
-		local node = spawnSceneObject(zone, pos[1], pos[2], pos[3], pos[4], 0, 0, 1, 0, 0)
+		local node
+		if spawnNamedSceneObject then
+			local name = mode == "mine" and "Iron asteroid" or "Salvage wreck"
+			node = spawnNamedSceneObject(zone, pos[1], pos[2], pos[3], pos[4], 0, 0, 1, 0, 0, name)
+		else
+			-- Older builds still provide the site and both navigation markers.
+			node = spawnSceneObject(zone, pos[1], pos[2], pos[3], pos[4], 0, 0, 1, 0, 0)
+		end
 		if not node then return api.finish(p, "Site unavailable. Claim released.") end
 		oid = SceneObject(node):getObjectID()
 		writeData(k .. "site", oid)

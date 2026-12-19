@@ -508,6 +508,15 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 	luaEngine->registerFunction("writeStringVectorSharedMemory", writeStringVectorSharedMemory);
 	luaEngine->registerFunction("deleteStringVectorSharedMemory", deleteStringVectorSharedMemory);
 	luaEngine->registerFunction("spawnSceneObject", spawnSceneObject);
+	luaEngine->registerFunction("spawnNamedSceneObject", [](lua_State* L) -> int {
+		if (lua_type(L, -1) != LUA_TSTRING) {
+			return luaL_error(L, "spawnNamedSceneObject expects a final name");
+		}
+
+		const String name = lua_tostring(L, -1);
+		lua_pop(L, 1);
+		return spawnSceneObjectWithName(L, name);
+	});
 	luaEngine->registerFunction("spawnActiveArea", spawnActiveArea);
 	luaEngine->registerFunction("spawnSpaceActiveArea", spawnSpaceActiveArea);
 	luaEngine->registerFunction("spawnBuilding", spawnBuilding);
@@ -3096,6 +3105,10 @@ int DirectorManager::destroyBuilding(lua_State* L) {
 }
 
 int DirectorManager::spawnSceneObject(lua_State* L) {
+	return spawnSceneObjectWithName(L, "");
+}
+
+int DirectorManager::spawnSceneObjectWithName(lua_State* L, const String& name) {
 	int numberOfArguments = lua_gettop(L);
 	if (numberOfArguments != 10 && numberOfArguments != 7) {
 		String err = "incorrect number of arguments passed to DirectorManager::spawnSceneObject";
@@ -3149,6 +3162,12 @@ int DirectorManager::spawnSceneObject(lua_State* L) {
 
 		object->initializePosition(x, z, y);
 		object->setDirection(dw, dx, dy, dz);
+
+		// Transfer sends the initial baseline. Static objects do not broadcast
+		// a later custom name change to pilots already in range.
+		if (!name.isEmpty()) {
+			object->setCustomObjectName(name, false);
+		}
 
 		if (object->isBuildingObject()) {
 			BuildingObject* building = object->asBuildingObject();

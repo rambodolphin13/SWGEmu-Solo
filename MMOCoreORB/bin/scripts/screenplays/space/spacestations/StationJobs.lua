@@ -46,7 +46,13 @@ local warrants = {
 }
 local cargo = { "bacta", "water condensers", "reactor coils", "food supplies" }
 local roles = { "leader", "wing", "first", "second", "raider", "reinforcement" }
-local prices = { ["local"] = 1500, elite = 3500, convoy = 2400 }
+-- Gross credits per warrant or per freighter that escapes.
+StationJobs.prices = { ["local"] = 1500, elite = 3500, convoy = 1200 }
+
+function StationJobs.netPayment(gross)
+	return gross - math.floor(gross / 10)
+end
+
 local function id(p) return SceneObject(p):getObjectID() end
 local function key(p) return id(p) .. ":StationJobs:" end
 local function tell(p, text) CreatureObject(p):sendSystemMessage("Station dispatch - " .. text) end
@@ -269,7 +275,7 @@ local function escort(p, ship, round, destination)
 	end
 	if arrived == #survivors and close and distance(ship, destination) <= 1500 then
 		return finish(p, arrived == 2 and "Both freighters escaped!" or "One freighter escaped.",
-			arrived == 2 and prices.convoy or 1200)
+			arrived * StationJobs.prices.convoy)
 	end
 end
 
@@ -310,7 +316,7 @@ function StationJobs:credited(p, victim)
 		-- Do not send the credited kill down the survivor despawn path.
 		CreatureObject(p):removeSpaceMissionObject(id(victim), true)
 		deleteData(k .. "leader")
-		finish(p, "Warrant fulfilled.", prices[mode], "credited")
+		finish(p, "Warrant fulfilled.", StationJobs.prices[mode], "credited")
 	end
 	return 1
 end
@@ -409,17 +415,17 @@ end
 local function collect(p, gross)
 	-- Keep one outstanding voucher on the player. Clear it before crediting
 	-- cash so reopening the conversation cannot repeat a settled job.
-	local fee = math.floor(gross / 10)
+	local amount = StationJobs.netPayment(gross)
 	-- CreditObject caps both balances. Keep the voucher if the award would
 	-- otherwise be truncated when the excess rolls over into the bank.
 	local wallet = CreatureObject(p)
 	local cap = 2000000000
-	if (cap - wallet:getCashCredits()) + (cap - wallet:getBankCredits()) < gross - fee then
+	if (cap - wallet:getCashCredits()) + (cap - wallet:getBankCredits()) < amount then
 		return "Credit limit reached. Make room and collect your payment later."
 	end
 	settled(p)
-	wallet:addCashCredits(gross - fee, true)
-	local text = string.format("%d credits paid after a %d credit station commission.", gross - fee, fee)
+	wallet:addCashCredits(amount, true)
+	local text = string.format("%d credits paid after a %d credit station commission.", amount, gross - amount)
 	tell(p, text)
 	return text
 end
@@ -461,7 +467,7 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 		end
 		screen:setCustomDialogText(material and "Keep the material or sell it. The cash offer includes the station fee."
 			or "Dispatch has confirmed your report. The station retains a 10% commission.")
-		option("Collect " .. math.floor(due * 0.9) .. " credits", "cash")
+		option("Collect " .. StationJobs.netPayment(due) .. " credits", "cash")
 		if material then option("Keep " .. material, "keep") end
 		return
 	end
@@ -516,7 +522,7 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 	local delay = stat(p, "next") - os.time()
 	if delay > 0 then return endScreen(screen, "Dispatch will reopen in " .. delay .. " seconds.") end
 	local paid = stat(p, "paid")
-	if prices[action] or StationTrades.prices[action] then
+	if StationJobs.prices[action] or StationTrades.prices[action] then
 		local shown = readScreenPlayData(p, self.className, "offer")
 		if shown ~= station .. "/" .. round or (action == "convoy" and elapsed >= 480) then
 			return endScreen(screen, "That posting expired. Hail again for the current board.")
@@ -528,11 +534,22 @@ function StationJobs:offer(station, p, npc, screenID, screen)
 	if action == "trades" then return StationTrades.list(station, round, screen, option) end
 	local info = "One job per pilot. Stay in this ship for up to 15 minutes. Only cargo runs change sectors. Collect at any civilian station. Prices include a 10% commission."
 	if paid < 2 then info = info .. " Veteran hunts unlock after two paid jobs (" .. paid .. "/2)." end
-	option("Bounty - " .. posting("local", round) .. " (1350 credits)", "local")
-	if paid >= 2 then option("Veteran bounty + wingman - " .. posting("elite", round) .. " (3150 credits)", "elite") end
+	option("Bounty - " .. posting("local", round)
+		.. " (" .. StationJobs.netPayment(StationJobs.prices["local"]) .. " credits)", "local")
+	if paid >= 2 then
+		option("Veteran bounty + wingman - " .. posting("elite", round)
+			.. " (" .. StationJobs.netPayment(StationJobs.prices.elite) .. " credits)", "elite")
+	end
 	if elapsed < 480 then
 		info = info .. " Distress call closes in " .. (480 - elapsed) .. " seconds."
-		option("Defend the " .. posting("convoy", round) .. " (1080 credits per survivor)", "convoy")
+		local one = StationJobs.netPayment(StationJobs.prices.convoy)
+		local both = StationJobs.netPayment(2 * StationJobs.prices.convoy)
+		-- The fee is rounded once on the combined voucher.
+		local reward = one .. " credits per survivor"
+		if both ~= 2 * one then
+			reward = one .. " credits for one, " .. both .. " for both"
+		end
+		option("Defend the " .. posting("convoy", round) .. " (" .. reward .. ")", "convoy")
 	else
 		info = info .. " Next convoy signal in " .. (600 - elapsed) .. " seconds."
 	end

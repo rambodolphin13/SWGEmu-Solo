@@ -130,6 +130,7 @@ namespace server {
 		static int spawnEventMobile(lua_State* L);
 		static int spawnShipAgent(lua_State* L);
 		static int spawnSceneObject(lua_State* L);
+		static int spawnSceneObjectWithName(lua_State* L, const String& name);
 		static int spawnActiveArea(lua_State* L);
 		static int spawnSpaceActiveArea(lua_State* L);
 		static int spawnBuilding(lua_State* L);

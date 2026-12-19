@@ -698,3 +698,67 @@ assert(runner.stats.due == "3600")
 screen(runner,"cash")
 assert(runner.cash == 3240)
 print("PASS cargo sector abandonment, interceptor removal and interrupted drop at 200 m")
+
+-- The displayed offer and settlement must follow the same gross price.
+-- Use an uneven value to catch rounding the fee in the wrong direction.
+now = 60000
+local buyer = pilot("corellia")
+buyer.stats.paid = "2"
+local function checkPrice(menu,action,price)
+	local choice = assert(option(menu,action))
+	assert(menu.options[choice][1]:find(tostring(price),1,true), menu.options[choice][1])
+end
+for mode,gross in pairs(StationTrades.prices) do
+	StationTrades.prices[mode] = 2001
+	checkPrice(screen(buyer,"trades"),mode,1801)
+	StationTrades.prices[mode] = gross
+end
+for mode,gross in pairs(StationJobs.prices) do
+	StationJobs.prices[mode] = 2001
+	checkPrice(screen(buyer,"list"),mode,1801)
+	StationJobs.prices[mode] = gross
+end
+buyer.stats.due = "2001"
+checkPrice(screen(buyer,"list"),"cash",1801)
+screen(buyer,"cash")
+assert(buyer.cash == 1801 and buyer.message:find("200 credit station commission"))
+print("PASS changed gross prices drive all seven postings and the net claim including fee rounding")
+
+-- All preceding runs used the older spawn function. On updated builds the
+-- label must be supplied at creation, before the player receives a baseline.
+function spawnNamedSceneObject(zone,path,x,z,y,parent,w,dx,dy,dz,name)
+	assert(parent == 0 and w == 0 and dx == 1 and dy == 0 and dz == 0)
+	local node = spawnSceneObject(zone,path,x,z,y)
+	node.name = name
+	return node
+end
+for mode,label in pairs({mine="Iron asteroid", salvage="Salvage wreck"}) do
+	local worker = pilot("naboo")
+	start(worker,mode)
+	arrive(worker)
+	assert(role(worker,"site").name == label, "missing dispatch label: " .. mode)
+	notify(LOGGEDOUT,worker)
+	clean(worker)
+end
+print("PASS station-created sites have job-specific object names")
+
+-- The fee applies to the combined claim. Rounding down the fee per
+-- survivor can overstate the two-ship payout when rewards are retuned.
+local oldPrice = StationJobs.prices.convoy
+StationJobs.prices.convoy = 1206
+local escort = pilot("corellia")
+local offered = screen(escort,"list")
+local text = offered.options[assert(option(offered,"convoy"))][1]
+assert(text:find("1086",1,true) and text:find("2171",1,true), text)
+start(escort,"convoy")
+arrive(escort)
+role(escort,"first"):move(escort.marker)
+role(escort,"second"):move(escort.marker)
+escort.ship:move(escort.marker)
+tick(escort)
+clean(escort)
+checkPrice(screen(escort,"list"),"cash",2171)
+screen(escort,"cash")
+assert(escort.cash == 2171)
+StationJobs.prices.convoy = oldPrice
+print("PASS rounded convoy fees preserve the exact one- and two-survivor quotes")
