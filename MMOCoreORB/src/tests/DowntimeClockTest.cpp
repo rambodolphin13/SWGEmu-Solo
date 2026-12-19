@@ -159,3 +159,28 @@ TEST(DowntimeClock, PaidTimePausesForUnabsorbedDowntime) {
 	EXPECT_EQ(olderClock.seconds, 0u);
 	EXPECT_EQ(olderClock.applied, 5000u);
 }
+
+// SWG-141 (2026-12-18): an account whose paid time ran out while the server was running, with no terminal use before a
+// stop, must still renew afterwards. The pause adds only the stop; the running time after expiry still counts.
+TEST(DowntimeClock, PaidTimeThatRanOutBeforeAStopStaysExpired) {
+	const uint64_t DAY = 86400;
+	const uint64_t bought = 1000000000, absorbed = 5000;   // wall time of purchase, clock total then
+	const uint64_t paidUntil = bought + 30 * DAY;
+
+	uint64_t stopStart = paidUntil + 3600;                    // expired an hour before the stop, no terminal use
+	uint64_t stop = 10 * DAY;
+	uint64_t now = stopStart + stop + 60;                     // first terminal use a minute after the restart
+
+	Pause p = pauseFor(absorbed, absorbed + stop);
+	EXPECT_EQ(p.seconds, stop);
+	EXPECT_LT(paidUntil + p.seconds, now);                    // still expired: renews (or lapses)
+
+	// Several stops, the last one after expiry: still expired.
+	Pause two = pauseFor(absorbed, absorbed + 2 * DAY + stop);
+	uint64_t nowTwo = now + 2 * DAY;                          // the earlier 2-day stop also pushed every wall time on
+	EXPECT_LT(paidUntil + two.seconds, nowTwo);
+
+	// Paid an hour more when the stop began: that hour is kept, and only that hour.
+	uint64_t paidLonger = stopStart + 3600;
+	EXPECT_EQ(paidLonger + p.seconds - now, 3600u - 60u);
+}
