@@ -264,9 +264,30 @@ function SupplyContracts:tick()
 	createEvent(SupplyContractsConfig.tickMs, "SupplyContracts", "tick", nil, "")
 end
 
+-- Offline time (goal 11 decision 2): pause deadlines, claims and the bots' grace day by the time the server was
+-- stopped (or a forward clock jump the downtime clock counts as a stop). Runs first in every tick; the clock is read
+-- each time, the ledger only when its total changed.
+function SupplyContracts:absorbDowntime(e)
+	if not getServerDowntime then
+		return false
+	end
+	local total, tracking = getServerDowntime()
+	if not tracking or math.type(total) ~= "integer" or readData("sc:downtime") == total + 1 then
+		return false
+	end
+	local r = e:absorbDowntime(total)
+	assert(r.ok, r.message)
+	writeData("sc:downtime", total + 1)
+	if r.paused > 0 then
+		self:log("server was stopped " .. r.paused .. " s: " .. r.message)
+	end
+	return r.orders > 0
+end
+
 function SupplyContracts:tickBody()
 	local e = self:engine()
-	local changed = #e:reconcile() > 0
+	local changed = self:absorbDowntime(e)
+	changed = #e:reconcile() > 0 or changed
 	assert(not e.storageError, e.storageError)
 	changed = self:handleRequests(e) or changed
 	assert(not e.storageError, e.storageError)

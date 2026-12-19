@@ -200,7 +200,7 @@ local function validateOrder(o, L)
 		type(e.account) == "string" and type(o.feeRate) == "number" and o.feeRate >= 0 and o.feeRate <= 1 and
 		natural(o.quantity) and o.quantity > 0 and natural(o.takenUnits, o.quantity) and
 		type(o.goods.template) == "string" and o.goods.template == o.qualify.template and
-		natural(o.qualify.maxConditionDamage or 0) and natural(o.deadline) and
+		natural(o.qualify.maxConditionDamage or 0) and natural(o.deadline) and natural(o.pausedSeconds or 0) and
 		type(o.terms) == "table" and natural(o.terms.v) and o.terms.v > 0 and
 		type(o.terms.tag) == "string" and o.terms.tag:match("^%x%x%x%x%x%x%x%x$"), "invalid terms")
 	for _, k in ipairs({ "remaining", "paid", "owed", "fee", "refunded" }) do
@@ -327,6 +327,7 @@ function SupplyContractsCore:load()
 	end
 	assert(natural(L.queue.offset, 2^52) and type(L.queue.seen) == "table" and type(L.queue.recent) == "table",
 		"invalid queue")
+	assert(L.downtimeAbsorbed == nil or natural(L.downtimeAbsorbed, 2^52), "invalid downtimeAbsorbed")
 	local count = 0
 	for id, o in pairs(L.orders) do
 		local num = type(id) == "string" and tonumber(id:match("%-(%d+)$"))
@@ -479,6 +480,51 @@ end
 
 function SupplyContractsCore:currentBoot(L)
 	return self.bootId or L.boot
+end
+
+-- Offline time (goal 11 decision 2, owner 2026-12-18): while the server is stopped, order deadlines, claims and the
+-- bots' grace day pause. `total` is the downtime clock's total stopped seconds (getServerDowntime). The ledger keeps
+-- what it has absorbed (total + 1; nil = never synced, so the first call only syncs) and saves it with the shift, so
+-- a crash can neither shift twice nor lose a shift. A total below the absorbed value (an older clock database) shifts
+-- nothing and resyncs. The deadline is part of the signed terms and never changes here: the pause goes into
+-- o.pausedSeconds, which dueAt adds. Claims are not terms and move directly.
+local PAUSES = { open = true, claimed = true, held = true, settling = true, review = true }
+
+function SupplyContractsCore.dueAt(o)
+	return o.deadline + (o.pausedSeconds or 0)
+end
+
+function SupplyContractsCore:absorbDowntime(total)
+	if not natural(total, 2^52 - 2) then
+		return result(false, "bad_total", "downtime total must be a whole number of seconds")
+	end
+	local L = self:load()
+	local absorbed = L.downtimeAbsorbed
+	if absorbed == total + 1 then
+		return result(true, "ok", "nothing to absorb", { paused = 0, orders = 0 })
+	end
+	local owed = (absorbed ~= nil and total + 1 > absorbed) and total + 1 - absorbed or 0
+	local n = 0
+	if owed > 0 then
+		local now = self.clock.now()
+		for _, o in pairs(L.orders) do
+			if PAUSES[o.status] then
+				o.pausedSeconds = (o.pausedSeconds or 0) + owed
+				if o.claimExpiresAt ~= nil then
+					o.claimExpiresAt = o.claimExpiresAt + owed
+				end
+				history(o, now, "paused " .. owed .. " s (server stopped)", "downtime")
+				n = n + 1
+			end
+		end
+	end
+	L.downtimeAbsorbed = total + 1
+	local ok, err = self:save(L)
+	if not ok then
+		return result(false, "store_error", "ledger save failed: " .. tostring(err))
+	end
+	return result(true, "ok", absorbed == nil and "downtime clock synced" or ("paused " .. n .. " order(s) " .. owed .. " s"),
+		{ paused = owed, orders = n })
 end
 
 -- Request bookkeeping: called by the worker before handling a request line, and after it if nothing was saved.
@@ -637,6 +683,9 @@ function SupplyContractsCore:amend(orderId, changes, by)
 	local tag, err = self:appendTerms(new, v)
 	if not tag then
 		return result(false, "store_error", "terms not written, order unchanged: " .. tostring(err))
+	end
+	if new.deadline ~= o.deadline then
+		o.pausedSeconds = nil -- a new deadline is set from now on; earlier stops no longer extend it
 	end
 	o.quantity, o.payout, o.feeRate, o.deadline = new.quantity, new.payout, new.feeRate, new.deadline
 	o.qualify.maxConditionDamage = new.qualify.maxConditionDamage
@@ -1690,7 +1739,7 @@ function SupplyContractsCore:expireOne(L, o, now)
 		o.claimExpiresAt = nil
 		self:event(L, "claim_lapsed", o)
 	end
-	if (o.status == "open" or o.status == "claimed" or o.status == "held") and now > o.deadline then
+	if (o.status == "open" or o.status == "claimed" or o.status == "held") and now > SupplyContractsCore.dueAt(o) then
 		self:closeOrder(L, o, "expired", "deadline")
 		return true
 	end
@@ -1928,8 +1977,10 @@ function SupplyContractsCore.view(o, now)
 		payout = o.payout,
 		feeRate = o.feeRate,
 		terms = copy(o.terms),
-		deadline = o.deadline,
-		secondsLeft = now and math.max(0, o.deadline - now) or nil,
+		deadline = SupplyContractsCore.dueAt(o),
+		termsDeadline = o.deadline,
+		pausedSeconds = o.pausedSeconds or 0,
+		secondsLeft = now and math.max(0, SupplyContractsCore.dueAt(o) - now) or nil,
 		claimant = o.claimant and { id = o.claimant.id, name = o.claimant.name, kind = o.claimant.kind } or nil,
 		claimExpiresAt = o.claimExpiresAt,
 		closing = o.closing and o.closing.reason or nil,

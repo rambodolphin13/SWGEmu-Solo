@@ -502,6 +502,104 @@ case("readers", function()
 	check(text:find('"ledgerId":"' .. T.LEDGER_ID .. '"', 1, true) ~= nil, "status.json carries the ledger ID")
 end)
 
+-- Offline time (goal 11 decision 2, owner 2026-12-18): deadlines, claims and the bots' grace day pause while the
+-- server is stopped. getServerDowntime is the core3 binding (DirectorManager.cpp); only these cases define it.
+local function withDowntime(fn)
+	local DT = { total = 5000, tracking = true }
+	getServerDowntime = function() return DT.total, DT.tracking end
+	local ok, err = pcall(fn, DT)
+	getServerDowntime = nil
+	assert(ok, err)
+end
+local function stop(DT, seconds)
+	T.setNow(T.getNow() + seconds)
+	DT.total = DT.total + seconds
+	restart()
+	tick()
+end
+
+case("downtime-pauses-deadline-and-claim", function()
+	withDowntime(function(DT)
+		local ana = fresh()
+		tick()
+		local L = ledger()
+		eq(L.downtimeAbsorbed, DT.total + 1, "first tick only syncs with the downtime clock")
+		eq(L.orders["sc-00001"].pausedSeconds, nil, "nothing paused before any stop")
+		local terms = L.orders["sc-00001"].deadline
+		eq(ask(ana, "claim", "sc-00001"), "ok", "Ana claims")
+		local claimUntil = ledger().orders["sc-00001"].claimExpiresAt
+		stop(DT, 3 * 86400)
+		local o = ledger().orders["sc-00001"]
+		eq(o.status, "claimed", "a 3-day stop neither expires the 72 h order nor lapses the claim")
+		eq(o.pausedSeconds, 3 * 86400, "the stop is paused")
+		eq(o.deadline, terms, "the signed terms deadline is unchanged")
+		eq(o.claimExpiresAt, claimUntil + 3 * 86400, "the claim moved by the stop")
+		eq(SupplyContracts:getOrder("sc-00001").secondsLeft, 72 * 3600, "72 h left after the stop, as before it")
+		tick()
+		restart()
+		tick()
+		eq(ledger().orders["sc-00001"].pausedSeconds, 3 * 86400, "no second shift on later ticks or a restart without a stop")
+		T.setNow(T.getNow() + 31 * 60)
+		tick()
+		eq(ledger().orders["sc-00001"].status, "open", "running time still lapses the claim")
+		T.setNow(T.getNow() + 72 * 3600)
+		tick()
+		eq(ledger().orders["sc-00001"].status, "expired", "running time still expires the order")
+		conserved("downtime-pause")
+	end)
+end)
+
+case("downtime-clock-back-and-untracked", function()
+	withDowntime(function(DT)
+		fresh()
+		tick()
+		DT.total = DT.total - 100
+		tick()
+		eq(ledger().orders["sc-00001"].pausedSeconds, nil, "a lower total (older clock database) pauses nothing")
+		eq(ledger().downtimeAbsorbed, DT.total + 1, "and resyncs")
+		DT.tracking = false
+		stop(DT, 86400)
+		eq(ledger().orders["sc-00001"].pausedSeconds, nil, "no downtime clock this run: nothing paused")
+		eq(ledger().downtimeAbsorbed, DT.total - 86400 + 1, "and the absorbed value is left alone")
+		DT.tracking = true
+		tick()
+		eq(ledger().orders["sc-00001"].pausedSeconds, 86400, "the next run with a clock pauses the stop it missed")
+	end)
+end)
+
+case("downtime-crash-before-save", function()
+	withDowntime(function(DT)
+		fresh()
+		tick()
+		T.setNow(T.getNow() + 86400)
+		DT.total = DT.total + 86400
+		boot() -- reloads core.lua, so the failing save is put in after it
+		local real = SupplyContractsCore.save
+		SupplyContractsCore.save = function() return false, "disk full" end
+		tick()
+		SupplyContractsCore.save = real
+		eq(T.running, false, "the worker stops when the shifted ledger can't be saved")
+		eq(ledger().orders["sc-00001"].pausedSeconds, nil, "a failed save shifts nothing")
+		restart()
+		tick()
+		eq(ledger().orders["sc-00001"].pausedSeconds, 86400, "the next start pauses the stop once")
+	end)
+end)
+
+case("downtime-amend-resets-pause", function()
+	withDowntime(function(DT)
+		fresh()
+		tick()
+		stop(DT, 3600)
+		eq(ledger().orders["sc-00001"].pausedSeconds, 3600, "paused an hour")
+		local newDeadline = T.getNow() + 10 * 3600
+		eq(kit("amend", "sc-00001", "deadline=" .. newDeadline), "ok", "kit sets a new deadline")
+		local o = ledger().orders["sc-00001"]
+		eq(o.pausedSeconds, nil, "a new deadline is counted from now on")
+		eq(SupplyContracts:getOrder("sc-00001").deadline, newDeadline, "the view shows the new deadline")
+	end)
+end)
+
 -- Run --------------------------------------------------------------------------------------------------------
 
 for _, c in ipairs(cases) do

@@ -389,6 +389,35 @@ local function firstTick()
 	eq(open(), "sc-00002", "no second settlement")
 	eq(SupplyContractsCore.audit(ledger:load()), true, "consistent escrow")
 end
+-- Offline time (goal 11 decision 2, owner 2026-12-18): the bots' grace day pauses while the server is stopped, so a
+-- bot waits for 24 h of running time after an order is posted. getServerDowntime is the core3 binding.
+local function graceThroughStop()
+	syncSupplyFile = function() return true end
+	local DT = { total = 7000 }
+	getServerDowntime = function() return DT.total, true end
+	provision()
+	sc:start()
+	sc:tickBody()
+	local id = open()
+	bot.parent = room
+	stack(bot.inv, 701, 10)
+	now = now + 20 * 3600
+	sc:tickBody()
+	shared = {}
+	now, DT.total = now + 10 * 3600, DT.total + 10 * 3600
+	sc:start()
+	sc:tickBody()
+	eq(sc:getOrder(id).pausedSeconds, 10 * 3600, "the 10 h stop is paused")
+	eq(buyer:trySubmit(bot), nil, "30 h after posting, 20 h of it running: still the players' day")
+	now = now + 4 * 3600 - 1
+	eq(buyer:trySubmit(bot), nil, "one second short of 24 h running")
+	now = now + 1
+	local req = buyer:trySubmit(bot)
+	eq(req ~= nil, true, "after 24 h of running time the bot may deliver")
+	sc:tickBody()
+	eq(sc:result(req), "settled", "bot delivery settles")
+	getServerDowntime = nil
+end
 local ok, err = pcall(run)
 for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json","terms.log"}) do os.remove(sc:path(file)) end
 os.remove(prefix)
@@ -396,6 +425,13 @@ if not ok then error(err) end
 shared, ana.bank, ana.receipts, ana.inv.children = {}, 0, {}, {}
 cfg.maxEvents = 500
 ok, err = pcall(firstTick)
+for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json","terms.log"}) do os.remove(sc:path(file)) end
+if not ok then error(err) end
+shared, bot.bank, bot.receipts, bot.inv.children = {}, 0, {}, {}
+ana.bank, ana.receipts, ana.inv.children = 0, {}, {}
+for k in pairs(quest) do quest[k] = nil end -- payee records of the earlier ledger (same ledger ID)
+ok, err = pcall(graceThroughStop)
+getServerDowntime = nil
 for _, file in ipairs({"ledger.lua","journal.lua","requests.txt","status.json","terms.log"}) do os.remove(sc:path(file)) end
 if not ok then error(err) end
 print("BOARD TOTAL " .. passed .. " pass, 0 fail")

@@ -78,6 +78,7 @@
 #include "server/zone/packets/scene/PlayClientEffectLocMessage.h"
 #include "server/zone/managers/player/BadgeList.h"
 #include "server/zone/managers/player/LuaQuestInfo.h"
+#include "server/zone/managers/offline/DowntimeClock.h"
 #include "server/zone/managers/player/LuaQuestTask.h"
 #include "server/zone/managers/player/LuaQuestTasks.h"
 #include "server/zone/objects/tangible/misc/FsPuzzlePack.h"
@@ -456,6 +457,15 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 	luaEngine->registerFunction("supplyContractsVersion", [](lua_State* L) -> int {
 		lua_pushinteger(L, 2);
 		return 1;
+	});
+	// Offline time (goal 11 decision 2, owner 2026-12-18): seconds the server has been stopped in total, and whether
+	// the downtime clock tracks this run. Supply contracts pause deadlines, claims and the bots' grace day by it.
+	luaEngine->registerFunction("getServerDowntime", [](lua_State* L) -> int {
+		DowntimeClock* clock = DowntimeClock::instance();
+		uint64 total = clock->getTotalDowntime();
+		lua_pushinteger(L, (lua_Integer)total);
+		lua_pushboolean(L, clock->isTracking());
+		return 2;
 	});
 	luaEngine->registerFunction("createEvent", createEvent);
 	luaEngine->registerFunction("cancelEvent", cancelEvent);

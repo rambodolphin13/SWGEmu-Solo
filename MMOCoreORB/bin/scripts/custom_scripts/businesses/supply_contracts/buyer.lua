@@ -3,10 +3,12 @@ SupplyContractBuyer = {}
 
 local function candidate(e, who, ledger, order)
 	if not order or order.destination.city ~= "mos_eisley" or order.issuer.account ~= "city:mos_eisley"
-		or order.goods.kind ~= "item" or e.clock.now() > order.deadline then return false end
+		or order.goods.kind ~= "item" or e.clock.now() > SupplyContractsCore.dueAt(order) then return false end
 	if order.status == "open" then
-		-- createdAt is written alongside order_created and survives event rotation.
-		if order.claimant or not order.createdAt or e.clock.now() < order.createdAt + e.config.botGraceSeconds
+		-- createdAt is written alongside order_created and survives event rotation. The grace day pauses while the
+		-- server is stopped (offline decision 2): pausedSeconds holds those stops.
+		if order.claimant or not order.createdAt
+			or e.clock.now() < order.createdAt + (order.pausedSeconds or 0) + e.config.botGraceSeconds
 			or (ledger.accounts[order.issuer.account] or 0) < math.max(e.config.botReserve, order.payout) then
 			return false
 		end
