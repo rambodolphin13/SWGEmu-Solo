@@ -101,6 +101,25 @@ namespace DowntimeMath {
 		return s;
 	}
 
+	struct Pause {
+		uint64_t applied = 0;    // the account's new "downtime already absorbed" value
+		uint64_t seconds = 0;    // how far its paid-until time moves on
+	};
+
+	// Decision 3 (owner 2026-12-18): paid time (a bank tier's 30 days) pauses while the server is stopped. An account
+	// that has absorbed `applied` seconds of the total moves its paid-until time on by the rest. Unsynced (bought
+	// before this existed) and out-of-range values (an older clock database) just sync, moving nothing.
+	inline Pause pauseFor(uint64_t applied, uint64_t total) {
+		Pause p;
+		p.applied = total;
+
+		if (applied == UNSYNCED || applied >= total)
+			return p;
+
+		p.seconds = total - applied;
+		return p;
+	}
+
 	struct CatchUp {
 		uint64_t earned = 0;     // downtime the hopper catches up (at most the cap)
 		uint64_t skipped = 0;    // the rest of the stop, which produces nothing

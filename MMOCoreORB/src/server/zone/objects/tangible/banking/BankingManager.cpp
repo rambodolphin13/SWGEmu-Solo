@@ -19,6 +19,8 @@
 #include "server/zone/objects/transaction/TransactionLog.h"
 #include "server/zone/packets/object/ObjectMenuResponse.h"
 #include "conf/ConfigManager.h"
+#include "server/zone/managers/offline/DowntimeClock.h"
+#include "server/zone/managers/offline/DowntimeMath.h"
 
 const char* BankingManager::PLAYER_DATA_KEY = "SoloBank";
 
@@ -164,6 +166,10 @@ void BankingManager::setAccount(CreatureObject* creature, int tierIndex, uint64 
 	ghost->setScreenPlayData(PLAYER_DATA_KEY, "tier", tier->key);
 	ghost->setScreenPlayData(PLAYER_DATA_KEY, "paidUntil", String::valueOf(paidUntil));
 
+	// A new period starts now: stops before it never extend it (offline decision 3).
+	if (DowntimeClock::instance()->isTracking())
+		ghost->setScreenPlayData(PLAYER_DATA_KEY, "downtimeAbsorbed", String::valueOf(DowntimeClock::instance()->getTotalDowntime()));
+
 	applyStorage(creature, tier);
 }
 
@@ -244,6 +250,42 @@ String BankingManager::formatCredits(int64 amount) {
 
 // ---------------------------------------------------------------- renewal and perks
 
+// Offline time (goal 11 decision 3, owner 2026-12-18): paid days pause while the server is stopped. The account keeps
+// how much of the downtime clock's total it has absorbed; at each check its paid-until time moves on by the rest.
+// A stop after the paid time ran out moves it on too, but never past the check, so it can't revive an expired account.
+void BankingManager::pauseForDowntime(CreatureObject* creature) {
+	ManagedReference<PlayerObject*> ghost = creature->getPlayerObject();
+	DowntimeClock* clock = DowntimeClock::instance();
+
+	if (ghost == nullptr || !clock->isTracking())
+		return;
+
+	uint64 total = clock->getTotalDowntime();
+	String text = ghost->getScreenPlayData(PLAYER_DATA_KEY, "downtimeAbsorbed");
+	uint64 applied = DowntimeMath::UNSYNCED;
+
+	if (!text.isEmpty()) {
+		try {
+			applied = UnsignedLong::valueOf(text);
+		} catch (...) {
+			applied = DowntimeMath::UNSYNCED;
+		}
+	}
+
+	DowntimeMath::Pause pause = DowntimeMath::pauseFor(applied, total);
+	uint64 paidUntil = getPaidUntil(creature);
+
+	if (pause.seconds > 0 && paidUntil > 0) {
+		ghost->setScreenPlayData(PLAYER_DATA_KEY, "paidUntil", String::valueOf(paidUntil + pause.seconds));
+
+		if (pause.seconds >= 60)
+			addLogEntry(creature, "Server was down " + String::valueOf(pause.seconds / 3600) + " h " + String::valueOf((pause.seconds % 3600) / 60) + " min: your paid days were paused");
+	}
+
+	if (pause.applied != applied)
+		ghost->setScreenPlayData(PLAYER_DATA_KEY, "downtimeAbsorbed", String::valueOf(pause.applied));
+}
+
 void BankingManager::checkRenewal(CreatureObject* creature) {
 	loadConfig();
 
@@ -255,6 +297,8 @@ void BankingManager::checkRenewal(CreatureObject* creature) {
 
 	if (index == 0 || tier->fee <= 0)
 		return;
+
+	pauseForDowntime(creature);
 
 	uint64 now = time(nullptr);
 

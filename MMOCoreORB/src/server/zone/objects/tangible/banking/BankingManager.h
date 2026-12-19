@@ -104,6 +104,9 @@ public:
 	// every bank terminal use. Needs the creature locked.
 	void checkRenewal(CreatureObject* creature);
 
+	// Offline decision 3: move a paid account's paid-until time on by the server downtime it hasn't absorbed yet.
+	void pauseForDowntime(CreatureObject* creature);
+
 	// Perks, read by the stock bank code.
 	bool hasGlobalStorage(CreatureObject* creature);
 	// Surcharge for a bank-to-bank transfer of amount credits (stock /tip bank: 5%, at least 1).

@@ -43,6 +43,12 @@ The fee is checked whenever you use a bank terminal. When the paid time has run 
 the account drops to Standard and the log says so. This follows the offline-time idea (goal 11): downtime never
 costs more than one period's fee and never pays out anything.
 
+**Server stops pause the paid days** (goal 11 decision 3, owner 2026-12-18; built 12-18, sandbox only until deployed).
+At each terminal use, before the fee check, the paid-until time moves on by the server downtime the account hasn't
+counted yet (`SoloBank` `downtimeAbsorbed`, set when a period starts), and the account log says
+"Server was down H h M min: your paid days were paused". Time the player is offline while the server runs still
+counts. A stop after the paid time ran out moves it on too, but an expired account still renews at the next use.
+
 ### Item storage
 
 The bank's slot limit follows the tier. Dropping to a smaller tier keeps every item; you just can't store more until

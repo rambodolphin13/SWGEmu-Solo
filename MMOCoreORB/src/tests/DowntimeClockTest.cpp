@@ -141,3 +141,21 @@ TEST(DowntimeClock, CatchUpSplitsAStopAtTheCap) {
 	EXPECT_EQ(none.earned, 0u);
 	EXPECT_EQ(none.skipped, 0u);
 }
+
+// Offline decision 3 (owner 2026-12-18): paid bank days pause while the server is stopped.
+TEST(DowntimeClock, PaidTimePausesForUnabsorbedDowntime) {
+	Pause stop = pauseFor(1000, 1000 + 3 * 86400);
+	EXPECT_EQ(stop.seconds, 3u * 86400);
+	EXPECT_EQ(stop.applied, 1000u + 3 * 86400);
+
+	Pause again = pauseFor(stop.applied, stop.applied);
+	EXPECT_EQ(again.seconds, 0u);
+
+	Pause fresh = pauseFor(UNSYNCED, 5000);
+	EXPECT_EQ(fresh.seconds, 0u);
+	EXPECT_EQ(fresh.applied, 5000u);
+
+	Pause olderClock = pauseFor(9000, 5000);
+	EXPECT_EQ(olderClock.seconds, 0u);
+	EXPECT_EQ(olderClock.applied, 5000u);
+}
