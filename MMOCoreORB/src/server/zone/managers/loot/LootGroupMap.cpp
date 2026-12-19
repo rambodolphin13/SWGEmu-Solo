@@ -78,7 +78,8 @@ int LootGroupMap::addLootGroupTemplate(lua_State* L) {
 
 	instance()->putLootGroupTemplate(name, group);
 
-	if (currentFilename != name)
+	// Solo: the custom mods keep many templates in one file named groups.lua (custom_scripts/loot/<mod>/); no warning there.
+	if (currentFilename != name && currentFilename != "groups")
 		instance()->warning("Loot group template name: " + name + " does not match file name: " + currentFilename);
 
 	return 0;
@@ -94,7 +95,8 @@ int LootGroupMap::addLootItemTemplate(lua_State* L) {
 
 	instance()->putLootItemTemplate(name, item);
 
-	if (currentFilename != name)
+	// Solo: as above, for the mods' items.lua.
+	if (currentFilename != name && currentFilename != "items")
 		instance()->warning("Loot item template name: " + name + " does not match file name: " + currentFilename);
 
 	return 0;
