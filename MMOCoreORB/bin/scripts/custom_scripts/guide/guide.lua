@@ -88,6 +88,28 @@ end
 
 -- One page -------------------------------------------------------------------------------------------------------
 
+-- Page text can name the owner's offline settings (config.lua Core3.Offline): {catchUpHours} becomes "48 hours".
+-- Without the server function (an older core3) the defaults are shown.
+function GalacticGuide:pageText(page)
+	local hours, days = 48, 7
+
+	if (getOfflineSettings ~= nil) then
+		local h, d = getOfflineSettings()
+
+		if (type(h) == "number" and type(d) == "number") then
+			hours, days = h, d
+		end
+	end
+
+	local function count(n, unit)
+		return n .. " " .. unit .. (n == 1 and "" or "s")
+	end
+
+	local text = string.gsub(page.text, "{catchUpHours}", count(hours, "hour"))
+	text = string.gsub(text, "{clockJumpDays}", count(days, "day"))
+	return text
+end
+
 function GalacticGuide:openPage(pPlayer, pageIndex)
 	local page = GalacticGuidePages[pageIndex]
 
@@ -100,7 +122,7 @@ function GalacticGuide:openPage(pPlayer, pageIndex)
 	local sui = SuiListBox.new("GalacticGuide", "pageCallback")
 	sui.setForceCloseDistance(0)
 	sui.setTitle("Galactic Guide: " .. page.title)
-	sui.setPrompt(page.text)
+	sui.setPrompt(self:pageText(page))
 	sui.add("<< Back to the topics", "back")
 
 	local wp = self:pickWaypoint(pPlayer, page)

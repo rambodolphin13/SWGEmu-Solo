@@ -127,7 +127,7 @@ GalacticGuidePages = {
 			.. "and Medical Clinic earn from customers, even while you're away. The newer kinds have their own pages.\n\n"
 			.. "Upkeep: each tier has a weekly upkeep, paid from the treasury as the server runs. If the treasury "
 			.. "runs dry the rest is owed: no income and no tier up until a deposit pays it. While the server is "
-			.. "down nothing is charged. When it starts again, a business catches up at most 48 hours of earnings "
+			.. "down nothing is charged. When it starts again, a business catches up at most {catchUpHours} of earnings "
 			.. "and pays upkeep for those hours; one that owes upkeep, or can't pay it, catches up nothing.\n\n"
 			.. "Tiers I to V: when every milestone of your tier is met, Raise tier (the cost comes out of the "
 			.. "treasury). Up to 3 businesses per character.",

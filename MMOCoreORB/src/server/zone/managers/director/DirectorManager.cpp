@@ -460,6 +460,14 @@ void DirectorManager::initializeLuaEngine(Lua* luaEngine) {
 	});
 	// Offline time (goal 11 decision 2, owner 2026-12-18): seconds the server has been stopped in total, and whether
 	// the downtime clock tracks this run. Supply contracts pause deadlines, claims and the bots' grace day by it.
+	// Offline decision 4 (2026-12-18): the owner's two numbers from config.lua Core3.Offline, for text such as the Guide.
+	luaEngine->registerFunction("getOfflineSettings", [](lua_State* L) -> int {
+		DowntimeClock* clock = DowntimeClock::instance();
+		lua_pushinteger(L, (lua_Integer)clock->getCatchUpHours());
+		lua_pushinteger(L, (lua_Integer)clock->getClockJumpDays());
+		return 2;
+	});
+
 	luaEngine->registerFunction("getServerDowntime", [](lua_State* L) -> int {
 		DowntimeClock* clock = DowntimeClock::instance();
 		uint64 total = clock->getTotalDowntime();
