@@ -162,6 +162,16 @@ Core3 = {
 		AtmosphericFlight = true,
 	},
 
+	-- Solo: offline time (goal 11, docs/offline/OFFLINE-POLICY.md; decision 4, owner 2026-12-18). One setting each:
+	-- CatchUpHours: the most of one server stop that harvesters, generators and businesses catch up (and, since
+	-- decision 1, pay running costs for); the rest of the stop produces and costs nothing.
+	-- ClockJumpDays: a forward clock jump bigger than this while the server runs counts as a stop.
+	-- Read once at startup: change them with the server stopped.
+	Offline = {
+		CatchUpHours = 48,
+		ClockJumpDays = 7,
+	},
+
 	------TRE config------
 	-- Solo: reload string/en/*.stf from the TREs at every start. Without it the server keeps the strings it read the
 	-- first time, so names added by mods (solo_economy and later) show blank in server messages.

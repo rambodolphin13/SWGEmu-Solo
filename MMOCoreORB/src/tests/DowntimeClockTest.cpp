@@ -184,3 +184,19 @@ TEST(DowntimeClock, PaidTimeThatRanOutBeforeAStopStaysExpired) {
 	uint64_t paidLonger = stopStart + 3600;
 	EXPECT_EQ(paidLonger + p.seconds - now, 3600u - 60u);
 }
+
+// Offline decision 4 (owner 2026-12-18): config.lua Core3.Offline CatchUpHours / ClockJumpDays.
+TEST(DowntimeClock, OfflineSettingsAndTheirLimits) {
+	EXPECT_EQ(catchUpSeconds(DEFAULT_CATCH_UP_HOURS), 48u * 3600);
+	EXPECT_EQ(jumpSeconds(DEFAULT_CLOCK_JUMP_DAYS), 7u * 24 * 3600);
+	EXPECT_EQ(catchUpSeconds(24), 24u * 3600);
+	EXPECT_EQ(catchUpSeconds(0), 0u);
+	EXPECT_EQ(catchUpSeconds(-5), 0u);
+	EXPECT_EQ(jumpSeconds(0), 24u * 3600);
+	EXPECT_EQ(jumpSeconds(-3), 24u * 3600);
+
+	// A 24 h setting halves a 48 h stop's catch-up.
+	CatchUp c = catchUp(48 * 3600, catchUpSeconds(24));
+	EXPECT_EQ(c.earned, 24u * 3600);
+	EXPECT_EQ(c.skipped, 24u * 3600);
+}

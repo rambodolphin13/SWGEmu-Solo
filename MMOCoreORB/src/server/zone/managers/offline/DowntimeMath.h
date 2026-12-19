@@ -101,6 +101,19 @@ namespace DowntimeMath {
 		return s;
 	}
 
+	// Decision 4 (owner 2026-12-18): one setting each, config.lua Core3.Offline. Defaults are the owner's numbers of
+	// 2026-12-10; a negative catch-up means none, a jump limit under one day means one day.
+	const int DEFAULT_CATCH_UP_HOURS = 48;
+	const int DEFAULT_CLOCK_JUMP_DAYS = 7;
+
+	inline uint64_t catchUpSeconds(int hours) {
+		return hours > 0 ? (uint64_t)hours * 3600 : 0;
+	}
+
+	inline uint64_t jumpSeconds(int days) {
+		return (uint64_t)(days > 1 ? days : 1) * 24 * 3600;
+	}
+
 	struct Pause {
 		uint64_t applied = 0;    // the account's new "downtime already absorbed" value
 		uint64_t seconds = 0;    // how far its paid-until time moves on

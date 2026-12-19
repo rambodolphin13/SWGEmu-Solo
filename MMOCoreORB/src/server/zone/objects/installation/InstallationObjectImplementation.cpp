@@ -32,10 +32,7 @@
 #include "server/zone/objects/intangible/PetControlDevice.h"
 #include "server/zone/managers/creature/PetManager.h"
 #include "server/zone/managers/offline/DowntimeMath.h"
-
-namespace {
-	const uint32 HOPPER_DOWNTIME_CATCHUP = 48 * 3600;   // owner, 2026-12-10 (OFFLINE-TIME-POLICY.md rule 4)
-}
+#include "server/zone/managers/offline/DowntimeClock.h"
 
 void InstallationObjectImplementation::loadTemplateData(SharedObjectTemplate* templateData) {
 	StructureObjectImplementation::loadTemplateData(templateData);
@@ -282,7 +279,7 @@ void InstallationObjectImplementation::applyServerDowntime() {
 	if (downtimeSkipped == 0 || !isActive())
 		return;
 
-	DowntimeMath::CatchUp catchUp = DowntimeMath::catchUp(downtimeSkipped, HOPPER_DOWNTIME_CATCHUP);
+	DowntimeMath::CatchUp catchUp = DowntimeMath::catchUp(downtimeSkipped, DowntimeClock::instance()->getCatchUpSeconds());   // config.lua Core3.Offline.CatchUpHours
 
 	// Solo (goal 11, rule 4, owner 2026-12-10): a harvester or generator still fills its hopper for a stop, but at
 	// most 48 hours of it. Move the hopper's clock past the rest (never past now).

@@ -21,7 +21,7 @@ Builds on v1 (`BUSINESS-V1.md`). Follows the owner-approved offline-time policy
 | Case | Upkeep | Income |
 |---|---|---|
 | Server running | charged for the time that passed | earned for the time that passed, up to the daily cap |
-| Server stopped | frozen for the part of the stop that earns nothing; **paid for the hours caught up** (owner 2026-12-18, `docs/offline/OFFLINE-POLICY.md` decision 1). A business already overdue, or whose treasury can't pay for the caught-up hours, catches none up | caught up at the first pass after the start, **at most 48 h** (`downtimeCatchUpHours`; answer 4) |
+| Server stopped | frozen for the part of the stop that earns nothing; **paid for the hours caught up** (owner 2026-12-18, `docs/offline/OFFLINE-POLICY.md` decision 1). A business already overdue, or whose treasury can't pay for the caught-up hours, catches none up | caught up at the first pass after the start, **at most 48 h** (`config.lua` `Core3.Offline.CatchUpHours` since offline decision 4; answer 4) |
 | Clock moved back | nothing counted; the clock restarts | same |
 | Clock jumped forward more than 7 days while running | treated as a stop (upkeep only for the caught-up hours) | capped like a stop |
 | Terminal not in its HQ, or the HQ changed hands | none ("closed") | none |

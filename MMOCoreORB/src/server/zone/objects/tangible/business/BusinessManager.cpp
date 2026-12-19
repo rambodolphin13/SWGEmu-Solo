@@ -93,10 +93,14 @@ void BusinessManager::loadTypes() {
 	if (config.isValidTable()) {
 		maxPerCharacter = config.getIntField("maxPerCharacter", 3);
 		operationsIntervalMinutes = Math::max(1, (int)config.getIntField("operationsIntervalMinutes", 60));
-		downtimeCatchUpHours = Math::max(0, (int)config.getIntField("downtimeCatchUpHours", 48));
-		clockJumpDays = Math::max(1, (int)config.getIntField("clockJumpDays", 7));
+		if (!config.getStringField("downtimeCatchUpHours").isEmpty() || !config.getStringField("clockJumpDays").isEmpty())
+			warning() << "business_types.lua downtimeCatchUpHours / clockJumpDays are ignored: set Core3.Offline in config.lua (offline decision 4)";
 		incomeEnabled = config.getBooleanField("incomeEnabled", true);
 	}
+
+	// Offline decision 4 (owner 2026-12-18): one setting each, read by the downtime clock from config.lua Core3.Offline.
+	downtimeCatchUpHours = DowntimeClock::instance()->getCatchUpHours();
+	clockJumpDays = DowntimeClock::instance()->getClockJumpDays();
 
 	config.pop();
 

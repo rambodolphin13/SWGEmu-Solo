@@ -18,6 +18,11 @@
 class DowntimeClock : public Singleton<DowntimeClock>, public Logger, public Object {
 	Mutex mutex;
 	bool started = false;
+	bool settingsRead = false;
+	int catchUpHours = DowntimeMath::DEFAULT_CATCH_UP_HOURS;
+	int clockJumpDays = DowntimeMath::DEFAULT_CLOCK_JUMP_DAYS;
+
+	void readSettings();
 	DowntimeMath::Running running;
 	LocalDatabase* database = nullptr;
 
@@ -29,7 +34,6 @@ class DowntimeClock : public Singleton<DowntimeClock>, public Logger, public Obj
 
 public:
 	static const int BEAT_SECONDS = 60;
-	static const uint64 JUMP_SECONDS = 7 * 24 * 3600;   // owner, 2026-12-10: a forward jump over 7 days is a stop
 
 	DowntimeClock();
 
@@ -49,6 +53,13 @@ public:
 	uint64 takeDowntime(uint64 key);
 
 	void beat();
+
+	// Goal 11 decision 4 (owner 2026-12-18): the two owner numbers, read once from config.lua Core3.Offline
+	// (CatchUpHours, default 48; ClockJumpDays, default 7). Harvesters, generators and businesses use these.
+	uint64 getCatchUpSeconds();   // the most of one stop that output and income catch up
+	uint64 getJumpSeconds();      // a forward clock jump over this while running counts as a stop
+	int getCatchUpHours();
+	int getClockJumpDays();
 
 	uint64 getLastRunning() {
 		Locker locker(&mutex);

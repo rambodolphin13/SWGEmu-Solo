@@ -6,6 +6,7 @@
 
 #include "DowntimeClock.h"
 #include "DowntimeMath.h"
+#include "conf/ConfigManager.h"
 
 namespace {
 	const uint64 KEY_LAST_RUNNING = 1;
@@ -19,6 +20,40 @@ namespace {
 }
 
 DowntimeClock::DowntimeClock() : Logger("DowntimeClock") {
+}
+
+void DowntimeClock::readSettings() {
+	if (settingsRead)
+		return;
+
+	settingsRead = true;
+	ConfigManager* config = ConfigManager::instance();
+	catchUpHours = Math::max(0, config->getInt("Core3.Offline.CatchUpHours", DowntimeMath::DEFAULT_CATCH_UP_HOURS));
+	clockJumpDays = Math::max(1, config->getInt("Core3.Offline.ClockJumpDays", DowntimeMath::DEFAULT_CLOCK_JUMP_DAYS));
+}
+
+uint64 DowntimeClock::getCatchUpSeconds() {
+	Locker locker(&mutex);
+	readSettings();
+	return DowntimeMath::catchUpSeconds(catchUpHours);
+}
+
+uint64 DowntimeClock::getJumpSeconds() {
+	Locker locker(&mutex);
+	readSettings();
+	return DowntimeMath::jumpSeconds(clockJumpDays);
+}
+
+int DowntimeClock::getCatchUpHours() {
+	Locker locker(&mutex);
+	readSettings();
+	return catchUpHours;
+}
+
+int DowntimeClock::getClockJumpDays() {
+	Locker locker(&mutex);
+	readSettings();
+	return clockJumpDays;
 }
 
 uint64 DowntimeClock::readValue(uint64 key) {
@@ -84,6 +119,9 @@ void DowntimeClock::startLocked() {
 		return;
 
 	started = true;
+	readSettings();
+	info(true) << "settings: catch-up " << catchUpHours << " h per stop, a forward clock jump over " << clockJumpDays
+		<< " days while running is a stop (config.lua Core3.Offline)";
 	database = ObjectDatabaseManager::instance()->loadLocalDatabase("solo_clock", true);
 
 	if (database == nullptr) {
@@ -103,7 +141,8 @@ void DowntimeClock::startLocked() {
 		warning() << "the clock is " << formatSeconds(last - now) << " behind the last time the server ran: counting no downtime";
 	} else {
 		running.total += boot.down;
-		info(true) << "the server was stopped " << formatSeconds(boot.down) << "; maintenance is not charged for it (total stopped time "
+		info(true) << "the server was stopped " << formatSeconds(boot.down) << "; caught-up hours (at most " << catchUpHours
+			<< " h) pay their running costs, the rest is free (total stopped time "
 			<< formatSeconds(running.total) << ")";
 	}
 
@@ -123,7 +162,7 @@ uint64 DowntimeClock::getTotalDowntime() {
 	// structure that updates first is not billed the whole jump and every caller sees the same total.
 	uint64 totalBefore = running.total;
 
-	if (running.sample(time(0), JUMP_SECONDS, false)) {
+	if (running.sample(time(0), DowntimeMath::jumpSeconds(clockJumpDays), false)) {
 		warning() << "the clock jumped forward " << formatSeconds(running.total - totalBefore) << " while running: treated as a stop (total stopped time "
 			<< formatSeconds(running.total) << ")";
 		writeValues();
@@ -156,7 +195,7 @@ void DowntimeClock::beat() {
 	if (now < running.lastRunning)
 		warning() << "the clock moved back " << formatSeconds(running.lastRunning - now) << " while running";
 
-	running.sample(now, JUMP_SECONDS, true);
+	running.sample(now, DowntimeMath::jumpSeconds(clockJumpDays), true);
 
 	if (running.total > totalBefore) {
 		warning() << "the clock jumped forward " << formatSeconds(running.total - totalBefore) << " while running: treated as a stop (total stopped time "

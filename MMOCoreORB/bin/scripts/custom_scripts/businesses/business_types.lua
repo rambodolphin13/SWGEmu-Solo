@@ -44,8 +44,8 @@ BusinessConfig = {
 
 	-- v2 operations (BUSINESS-V2.md; offline-time policy, docs/offline-time/OFFLINE-TIME-POLICY.md).
 	operationsIntervalMinutes = 60, -- how often every business runs its upkeep and income
-	downtimeCatchUpHours = 48,      -- income for a stopped server is capped at this; upkeep is frozen
-	clockJumpDays = 7,              -- a forward clock jump bigger than this while running counts as a stop
+	-- The downtime catch-up (48 h) and the clock-jump limit (7 days) moved to config.lua Core3.Offline (offline
+	-- decision 4, 2026-12-18): one setting each, shared with harvesters. Setting them here only logs a warning.
 	incomeEnabled = true,           -- false: no business earns credits (upkeep still runs)
 }
 
