@@ -73,7 +73,7 @@ function Entity:getDistanceToPosition3d(x,z,y)
 	return math.sqrt((x-self.x)^2 + (z-self.z)^2 + (y-self.y)^2)
 end
 function Entity:isInRangeWithObject3d(other, r)
-	return self:getDistanceToPosition3d(other.x, other.z, other.y) <= r
+	return self.zone == other.zone and self:getDistanceToPosition3d(other.x, other.z, other.y) <= r
 end
 function Entity:getPlayerObject() return self end
 function Entity:getConversationSession() return self end
@@ -218,6 +218,27 @@ assert(not q.stats.due)
 assert(not option(screen(p,"list"),"local"))
 print("PASS owner-bound credit, status, replot, range, single collection, cooldown and cancellation")
 
+-- DESTROYEDSHIP can run after the temporary ship has left the zone.
+-- Keep the last coordinates, including altitude, and reject other sectors.
+for _,mode in ipairs({"local", "elite"}) do
+	for _,case in ipairs({{"",2500,true}, {"",2501,false}, {"space_lok",1,false}, {"space_corellia",10,true}}) do
+		local hunter = pilot("corellia")
+		hunter.stats.paid = "2"
+		start(hunter,mode)
+		arrive(hunter)
+		local victim = role(hunter,"leader")
+		victim.zone, victim.z = case[1], hunter.ship.z + case[2]
+		victim.dead = true
+		objects[victim.id] = nil
+		assert(notify(DESTROYEDSHIP,hunter,victim) == 1)
+		clean(hunter)
+		screen(hunter,"cash")
+		screen(hunter,"cash")
+		assert(hunter.cash == (case[3] and (mode == "local" and 1350 or 3150) or 0))
+	end
+end
+print("PASS both warrant tiers after ship removal, 2500 m inclusive, altitude and sector rejection")
+
 -- The board is independent of the old pilot timer and marker.
 now = 60600
 start(p,"convoy")
@@ -226,12 +247,20 @@ assert(p.marker and not role(p,"first"))
 arrive(p)
 local a,b = role(p,"first"), role(p,"second")
 assert(a.goal and a.goal == b.goal and role(p,"raider").target == a)
+local pirate = role(p,"raider")
+objects[pirate.id] = nil
+tick(p)
+assert(not p.marked[pirate.id] and p.marked[a.id] and p.marked[b.id] and p.marked[12])
 local endPoint = p.marker
 p.ship:move(endPoint)
 a:move(endPoint)
 b:move({0,endPoint[2]+900,endPoint[3],endPoint[4]})
 tick(p)
 assert(role(p,"reinforcement").target == b and p.tick)
+local reinforcement = role(p,"reinforcement")
+reinforcement.dead = true
+tick(p)
+assert(not p.marked[reinforcement.id] and p.marked[a.id] and p.marked[b.id] and p.marked[12])
 b:move(endPoint)
 tick(p)
 clean(p)
@@ -240,7 +269,11 @@ assert(p.cash == 3510 and p.stats.paid == "2")
 now = now + 61
 start(p,"elite")
 arrive(p)
-assert(notify(DESTROYEDSHIP,p,role(p,"wing")) == 0)
+local wing = role(p,"wing")
+assert(notify(DESTROYEDSHIP,p,wing) == 0)
+wing.dead = true
+tick(p)
+assert(not p.marked[wing.id] and p.marked[role(p,"leader").id] and p.marked[12])
 notify(DESTROYEDSHIP,p,role(p,"leader"))
 screen(p,"cash")
 assert(p.cash == 6660)
@@ -436,3 +469,232 @@ notify(LOGGEDOUT,p)
 clean(p)
 assert(not objects[node.id] and not p.stats.due)
 print("PASS two-stage salvage and mining, interrupted work, inventory retry, exclusive rewards and site cleanup")
+
+-- Exhaust the rotating trade routes, including the two pairs of stations
+-- that share a sector. Resolve ports independently from the world data.
+local locations = {}
+local source = assert(io.open(base .. "managers/space/space_manager.lua"))
+for line in source:lines() do
+	local name,x,z,y = line:match('templateFile%s*=%s*"spacestation_(%w+)",%s*x%s*=%s*([%d.-]+),%s*z%s*=%s*([%d.-]+),%s*y%s*=%s*([%d.-]+)')
+	if name and StationJobs.routes[name] then locations[name] = {name,tonumber(x),tonumber(z),tonumber(y)} end
+end
+source:close()
+
+local function checkRoute(origin, mode, round)
+	local route = StationJobs.routes[origin]
+	now = round*600 - route.offset + 470
+	local pilot = pilot(origin)
+	start(pilot,mode)
+	local wp = pilot.marker
+	local dest
+	for name,pt in pairs(locations) do
+		local r = StationJobs.routes[name]
+		local expected = mode == "freight" and pt or r[1+round%2]
+		local error = 0
+		for i=2,4 do error = math.max(error,math.abs(expected[i]-wp[i])) end
+		if error <= 1 and r.zone == wp.zone then
+			assert(not dest)
+			dest = name
+		end
+	end
+	assert(dest and wp.zone ~= route.zone)
+	assert(not option(screen(pilot,"list"),"unload"))
+	now = now + 135 -- the origin posting has rotated
+	jump(pilot,dest)
+	assert(pilot.marker.zone == wp.zone and pilot.marker[1] ~= wp[1])
+	for i=2,4 do assert(pilot.marker[i] == wp[i]) end
+	for other,r in pairs(StationJobs.routes) do
+		if other ~= dest and r.zone == wp.zone then
+			pilot.station = other
+			assert(not option(screen(pilot,"unload"),"unload") and not pilot.stats.due)
+		end
+	end
+	pilot.station = dest
+	if mode == "freight" then
+		assert(option(screen(pilot,"list"),"unload"))
+		screen(pilot,"unload")
+	else
+		assert(not option(screen(pilot,"list"),"unload"))
+		arrive(pilot)
+		assert(role(pilot,"raider") and pilot.tick, dest)
+		tick(pilot,11)
+		assert(not pilot.stats.due)
+		tick(pilot,1)
+	end
+	clean(pilot)
+	screen(pilot,"cash")
+	screen(pilot,"cash")
+	assert(pilot.cash == (mode == "freight" and 1800 or 3240) and pilot.stats.paid == "1")
+	return dest
+end
+
+local count = 0
+for station in pairs(StationJobs.routes) do
+	for round=100,111 do
+		local freight = checkRoute(station,"freight",round)
+		local smuggle = checkRoute(station,"smuggle",round)
+		assert(freight ~= smuggle)
+		count = count+2
+	end
+end
+assert(count == 240)
+print("PASS 240 cargo postings against real port positions, shifts, shared sectors, destination markers and net cash")
+
+local runs = 0
+for station, route in pairs(StationJobs.routes) do
+	for round=100,105 do
+		for _,mode in ipairs({"mine","salvage"}) do
+			now = round*600-route.offset
+			local worker = pilot(station)
+			start(worker,mode)
+			local first = worker.marker
+			arrive(worker)
+			local scenery = assert(role(worker,"site"))
+			tick(worker,mode=="mine" and 12 or 9)
+			local second = worker.marker
+			assert(first[2]+840==second[2] and first[3]==second[3] and first[4]==second[4])
+			for _,pt in ipairs({first,second}) do
+				for i=2,4 do assert(math.abs(pt[i]) < 7500) end
+			end
+			arrive(worker)
+			tick(worker,mode=="mine" and 12 or 9)
+			clean(worker)
+			assert(not objects[scenery.id])
+			worker.full = true
+			screen(worker,"keep")
+			assert(not worker.item and not worker.ship.units and not worker.stats.paid)
+			worker.full = false
+			screen(worker,"keep")
+			screen(worker,"cash")
+			assert(worker.cash == 0 and worker.stats.paid=="1")
+			assert(mode=="mine" and worker.ship.units==200 or mode=="salvage" and worker.item)
+			runs = runs+1
+		end
+	end
+end
+assert(runs==120)
+print("PASS 120 mining and salvage routes with full inventory, retry, all materials and no second reward")
+
+local missions = 0
+for station,route in pairs(StationJobs.routes) do
+	for round=100,101 do
+		for _,mode in ipairs({"local","elite","convoy"}) do
+			now = round*600-route.offset+479
+			local hunter = pilot(station)
+			hunter.stats.paid = "2"
+			start(hunter,mode)
+			local start = route[1+round%2]
+			local goal = route[2-round%2]
+			for i=2,4 do assert(hunter.marker[i]==start[i]) end
+			now = now + 125
+			arrive(hunter)
+			if mode=="convoy" then
+				local first,second = role(hunter,"first"),role(hunter,"second")
+				assert(first.goal==goal[1] and second.goal==goal[1])
+				first:move(goal)
+				second:move(goal)
+				hunter.ship:move(goal)
+				tick(hunter)
+			else
+				if mode=="elite" then
+					assert(notify(DESTROYEDSHIP,hunter,role(hunter,"wing"))==0 and not hunter.stats.due)
+				end
+				local leader = role(hunter,"leader")
+				leader.zone,leader.dead = "",true
+				objects[leader.id] = nil
+				tick(hunter)
+				assert(hunter.tick and not hunter.stats.due)
+				notify(DESTROYEDSHIP,hunter,leader)
+			end
+			clean(hunter)
+			screen(hunter,"cash")
+			local net = {["local"]=1350, elite=3150, convoy=2160}
+			assert(hunter.cash==net[mode] and hunter.stats.paid=="3")
+			missions = missions+1
+		end
+	end
+end
+assert(missions==60)
+print("PASS 60 combat routes, both directions across shift changes, delayed kill callback and wingman exclusion")
+
+-- Two pilots may be working at the same coordinates. Each owns one piece
+-- of temporary scenery. Removing one must not disturb the other's hold.
+for _,mode in ipairs({"salvage","mine"}) do
+	now = 66000
+	local first,second = pilot("naboo"),pilot("naboo")
+	start(first,mode)
+	start(second,mode)
+	arrive(first)
+	arrive(second)
+	local one,two = role(first,"site"),role(second,"site")
+	assert(one and two and one ~= two and one.x == two.x and one.z == two.z and one.y == two.y)
+	local stale = first.tick
+	notify(LOGGEDOUT,first)
+	assert(not objects[one.id] and objects[two.id] == two and not first.stats.due)
+	clean(first)
+	second.ship.z = second.marker[3] + 151
+	tick(second,12)
+	assert(second.message:find("Contact lost") and role(second,"site") == two)
+	second.ship.z = second.marker[3] + 150
+	tick(second)
+	local duration = mode == "mine" and 12 or 9
+	tick(second,duration-1)
+	assert(second.marker[2] < two.x)
+	tick(second,1)
+	assert(second.marker[2] > two.x)
+	screen(second,"cancel")
+	screen(second,"confirm")
+	assert(not objects[two.id] and not second.stats.due)
+	clean(second)
+	now = now + 59
+	assert(not option(screen(second,"list"),mode) and not option(screen(second,"list"),"trades"))
+	now = now + 1
+	start(first,mode)
+	StationJobs:tick(first,stale)
+	assert(first.marker and not role(first,"site"))
+	arrive(first)
+	local removed = role(first,"site")
+	objects[removed.id] = nil
+	tick(first)
+	clean(first)
+	assert(not first.stats.due and first.message:find("Site contact lost"))
+	start(second,mode)
+	arrive(second)
+	local lastSite = role(second,"site")
+	tick(second,900)
+	clean(second)
+	assert(not objects[lastSite.id] and not second.stats.due)
+end
+print("PASS overlapping sites, isolated cleanup, vertical boundary, lost scenery and expired holds")
+
+-- Reaching the correct sector is not a licence to leave it again. A smuggler
+-- must complete a fresh hold even after driving off the one interceptor.
+for _,mode in ipairs({"smuggle","freight"}) do
+	now = 60000
+	local hauler = pilot("corellia")
+	start(hauler,mode)
+	jump(hauler,mode == "freight" and "tatooine" or "endor")
+	jump(hauler,"corellia")
+	clean(hauler)
+	assert(not hauler.stats.due and hauler.message:find("sector abandoned"))
+end
+now = 60000
+local runner = pilot("corellia")
+start(runner,"smuggle")
+jump(runner,"endor")
+arrive(runner)
+local interceptor = role(runner,"raider")
+interceptor.dead = true
+runner.ship.z = runner.marker[3] + 201
+tick(runner,12)
+assert(not runner.marked[interceptor.id] and runner.marked[12] and runner.message:find("Contact lost"))
+runner.ship.z = runner.marker[3] + 200
+tick(runner)
+tick(runner,11)
+assert(not runner.stats.due and not role(runner,"raider"))
+tick(runner,1)
+clean(runner)
+assert(runner.stats.due == "3600")
+screen(runner,"cash")
+assert(runner.cash == 3240)
+print("PASS cargo sector abandonment, interceptor removal and interrupted drop at 200 m")

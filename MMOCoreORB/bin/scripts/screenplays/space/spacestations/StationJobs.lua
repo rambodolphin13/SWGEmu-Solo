@@ -110,14 +110,16 @@ local function agent(p, role)
 	end
 end
 
-local function retire(p, role)
+local function retire(p, role, lostOnly)
 	local k = key(p) .. role
 	local oid = readData(k)
 	if oid == 0 then return end
 	local ship = agent(p, role)
+	local alive = ship and not ShipObject(ship):isShipDestroyed()
+	if lostOnly and alive then return end
 	deleteData(k)
 	CreatureObject(p):removeSpaceMissionObject(oid, true)
-	if ship and not ShipObject(ship):isShipDestroyed() then
+	if alive then
 		-- Suppress the disabled-ship timer before removing a surviving NPC.
 		ShipObject(ship):setHyperspacing(true)
 		createEvent(2000, "SpaceHelpers", "delayedDestroyShipAgent", ship, "")
@@ -223,7 +225,7 @@ local function startEncounter(p, ship, mode, round, start, destination)
 end
 
 local function distance(ship, point)
-	-- The engine's getDistanceToPosition3d binding currently ignores Z.
+	-- Older Core3 builds ignore Z in getDistanceToPosition3d.
 	local s = SceneObject(ship)
 	local dx, dz, dy = s:getPositionX() - point[2], s:getPositionZ() - point[3], s:getPositionY() - point[4]
 	return math.sqrt(dx * dx + dz * dz + dy * dy)
@@ -296,8 +298,13 @@ function StationJobs:credited(p, victim)
 			or not SceneObject(victim):isShipAiAgent() or ShipAiAgent(victim):getMissionOwnerID() ~= id(p) then
 		return 0
 	end
-	local ship = currentPilot(p, k, routeFor(k))
-	if not ship or not SceneObject(ship):isInRangeWithObject3d(victim, 2500) then
+	local route = routeFor(k)
+	local ship = currentPilot(p, k, route)
+	-- DestroyShipTask can detach the NPC before the delayed kill credit.
+	-- Its final position survives, but isInRangeWithObject3d rejects a nil zone.
+	-- The exact mission-owned leader was spawned in this contract's sector.
+	local zone = SceneObject(victim):getZoneName()
+	if not ship or (zone ~= "" and zone ~= route.zone) or distance(ship, pointNear(victim)) > 2500 then
 		finish(p, "Kill outside contract range. No payment.", nil, "credited")
 	else
 		-- Do not send the credited kill down the survivor despawn path.
@@ -321,6 +328,13 @@ function StationJobs:tick(p, token)
 	local mode = readStringData(k .. "mode")
 	local round = readData(k .. "round")
 	local start, destination = route[1 + round % 2], route[2 - round % 2]
+	-- Unmark lost attackers promptly. Leave the leader for delayed kill credit.
+	if mode == "convoy" or mode == "smuggle" then
+		retire(p, "raider", true)
+		if mode == "convoy" then retire(p, "reinforcement", true) end
+	elseif mode == "elite" then
+		retire(p, "wing", true)
+	end
 	if StationTrades.prices[mode] then
 		StationTrades.tick(tradeTools, k, p, ship, mode, round, readData(k .. "phase"))
 	elseif readData(k .. "phase") == 0 then

@@ -446,7 +446,7 @@ int LuaSceneObject::getDistanceToPosition3d(lua_State* L) {
 	Coordinate position;
 	position.setPosition(x, z, y);
 
-	float dist = realObject->getDistanceTo(&position);
+	float dist = realObject->getDistanceTo3d(&position);
 
 	lua_pushnumber(L, dist);
 
